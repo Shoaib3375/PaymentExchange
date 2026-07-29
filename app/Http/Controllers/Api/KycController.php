@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\KycDocumentResource;
+use App\Models\KycDocument;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class KycController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $documents = $request->user()->kycDocuments()->orderByDesc('created_at')->get();
+
+        return response()->json([
+            'kyc_status' => $request->user()->kyc_status,
+            'documents' => KycDocumentResource::collection($documents),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', 'in:national_id,passport,driving_license,selfie,address_proof'],
+            'document' => ['required', 'file', 'max:10240'],
+        ]);
+
+        $path = $request->file('document')->store('kyc', 'local');
+
+        $doc = KycDocument::create([
+            'user_id' => $request->user()->id,
+            'type' => $data['type'],
+            'file_path' => $path,
+            'status' => 'pending',
+        ]);
+
+        if ($request->user()->kyc_status === 'none') {
+            $request->user()->update(['kyc_status' => 'pending']);
+        }
+
+        return response()->json(['data' => new KycDocumentResource($doc)], 201);
+    }
+}

@@ -1,0 +1,143 @@
+<?php
+
+use App\Http\Controllers\Api\Admin\ActivityLogController;
+use App\Http\Controllers\Api\Admin\BroadcastController;
+use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\ExchangeRequestController as AdminExchangeRequestController;
+use App\Http\Controllers\Api\Admin\KycController as AdminKycController;
+use App\Http\Controllers\Api\Admin\PaymentMethodController as AdminPaymentMethodController;
+use App\Http\Controllers\Api\Admin\ReportController;
+use App\Http\Controllers\Api\Admin\RoleController;
+use App\Http\Controllers\Api\Admin\SettingController;
+use App\Http\Controllers\Api\Admin\SupportTicketController as AdminSupportTicketController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CurrencyController;
+use App\Http\Controllers\Api\ExchangeCalculateController;
+use App\Http\Controllers\Api\ExchangeRequestController;
+use App\Http\Controllers\Api\Guest\GuestExchangeController;
+use App\Http\Controllers\Api\KycController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PaymentMethodController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SupportTicketController;
+use App\Http\Controllers\Api\WalletController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
+    Route::middleware('api.maintenance')->group(function () {
+        // Public
+        Route::prefix('auth')->group(function () {
+            Route::post('register', [AuthController::class, 'register']);
+            Route::post('login', [AuthController::class, 'login']);
+            Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+            Route::post('reset-password', [AuthController::class, 'resetPassword']);
+        });
+
+        Route::get('currencies', [CurrencyController::class, 'index']);
+        Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
+        Route::get('payment-methods', [PaymentMethodController::class, 'index']);
+        Route::post('exchange/calculate', ExchangeCalculateController::class);
+
+        Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
+            Route::post('exchange', [GuestExchangeController::class, 'store']);
+            Route::get('exchange/{reference}', [GuestExchangeController::class, 'show']);
+            Route::post('exchange/{reference}/proof', [GuestExchangeController::class, 'uploadProof']);
+        });
+
+        // Authenticated user
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::post('auth/logout', [AuthController::class, 'logout']);
+
+            Route::prefix('me')->group(function () {
+                Route::get('/', [ProfileController::class, 'show']);
+                Route::patch('/', [ProfileController::class, 'update']);
+                Route::post('password', [ProfileController::class, 'changePassword']);
+                Route::get('sessions', [ProfileController::class, 'sessions']);
+                Route::delete('sessions/{session}', [ProfileController::class, 'revokeSession']);
+                Route::post('2fa/enable', [ProfileController::class, 'enableTwoFactor']);
+                Route::post('2fa/disable', [ProfileController::class, 'disableTwoFactor']);
+            });
+
+            Route::get('wallets', [WalletController::class, 'index']);
+            Route::get('wallets/{currency}', [WalletController::class, 'show']);
+
+            Route::get('exchange-requests', [ExchangeRequestController::class, 'index']);
+            Route::post('exchange-requests', [ExchangeRequestController::class, 'store']);
+            Route::get('exchange-requests/{exchangeRequest}', [ExchangeRequestController::class, 'show']);
+
+            Route::prefix('kyc')->group(function () {
+                Route::get('documents', [KycController::class, 'index']);
+                Route::post('documents', [KycController::class, 'store']);
+            });
+
+            Route::prefix('support-tickets')->group(function () {
+                Route::get('/', [SupportTicketController::class, 'index']);
+                Route::post('/', [SupportTicketController::class, 'store']);
+                Route::get('{supportTicket}', [SupportTicketController::class, 'show']);
+                Route::post('{supportTicket}/messages', [SupportTicketController::class, 'addMessage']);
+            });
+
+            Route::prefix('notifications')->group(function () {
+                Route::get('/', [NotificationController::class, 'index']);
+                Route::post('read-all', [NotificationController::class, 'markAllRead']);
+                Route::post('{notification}/read', [NotificationController::class, 'markRead']);
+            });
+        });
+
+        // Admin
+        Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
+            Route::get('dashboard/stats', [DashboardController::class, 'stats']);
+            Route::get('dashboard/rate-history', [DashboardController::class, 'rateHistory']);
+
+            Route::get('users', [AdminUserController::class, 'index']);
+            Route::get('users/{user}', [AdminUserController::class, 'show']);
+            Route::post('users/{user}/suspend', [AdminUserController::class, 'suspend']);
+            Route::post('users/{user}/ban', [AdminUserController::class, 'ban']);
+            Route::post('users/{user}/activate', [AdminUserController::class, 'activate']);
+
+            Route::apiResource('currencies', AdminCurrencyController::class);
+
+            Route::get('exchange-requests', [AdminExchangeRequestController::class, 'index']);
+            Route::get('exchange-requests/{exchangeRequest}', [AdminExchangeRequestController::class, 'show']);
+            Route::post('exchange-requests/{exchangeRequest}/approve', [AdminExchangeRequestController::class, 'approve']);
+            Route::post('exchange-requests/{exchangeRequest}/reject', [AdminExchangeRequestController::class, 'reject']);
+            Route::post('exchange-requests/{exchangeRequest}/complete', [AdminExchangeRequestController::class, 'complete']);
+
+            Route::get('wallets', [AdminWalletController::class, 'index']);
+            Route::get('wallets/{wallet}', [AdminWalletController::class, 'show']);
+            Route::post('wallets/{wallet}/freeze', [AdminWalletController::class, 'freeze']);
+            Route::post('wallets/{wallet}/unfreeze', [AdminWalletController::class, 'unfreeze']);
+            Route::post('wallets/{wallet}/adjust', [AdminWalletController::class, 'adjust']);
+            Route::get('users/{user}/wallets', [AdminWalletController::class, 'userWallets']);
+
+            Route::apiResource('payment-methods', AdminPaymentMethodController::class);
+
+            Route::get('kyc', [AdminKycController::class, 'index']);
+            Route::post('kyc/{kycDocument}/approve', [AdminKycController::class, 'approve']);
+            Route::post('kyc/{kycDocument}/reject', [AdminKycController::class, 'reject']);
+
+            Route::get('reports/summary', [ReportController::class, 'summary']);
+            Route::get('reports/exchanges', [ReportController::class, 'exportExchanges']);
+
+            Route::get('support-tickets', [AdminSupportTicketController::class, 'index']);
+            Route::get('support-tickets/{supportTicket}', [AdminSupportTicketController::class, 'show']);
+            Route::post('support-tickets/{supportTicket}/reply', [AdminSupportTicketController::class, 'reply']);
+            Route::post('support-tickets/{supportTicket}/close', [AdminSupportTicketController::class, 'close']);
+
+            Route::get('broadcasts', [BroadcastController::class, 'index']);
+            Route::post('broadcasts', [BroadcastController::class, 'store']);
+
+            Route::get('settings', [SettingController::class, 'index']);
+            Route::patch('settings', [SettingController::class, 'update']);
+
+            Route::get('roles', [RoleController::class, 'roles']);
+            Route::get('admins', [RoleController::class, 'admins']);
+            Route::post('admins', [RoleController::class, 'storeAdmin']);
+
+            Route::get('logs', [ActivityLogController::class, 'index']);
+        });
+    });
+});

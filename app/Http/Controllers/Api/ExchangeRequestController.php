@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\ExchangeRequestResource;
+use App\Models\ExchangeRequest;
+use App\Services\ExchangeService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use InvalidArgumentException;
+
+class ExchangeRequestController extends Controller
+{
+    public function __construct(private ExchangeService $exchangeService) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $requests = ExchangeRequest::where('user_id', $request->user()->id)
+            ->with(['fromCurrency', 'toCurrency', 'paymentMethod'])
+            ->orderByDesc('created_at')
+            ->paginate($request->integer('per_page', 15));
+
+        return response()->json(ExchangeRequestResource::collection($requests)->response()->getData(true));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', 'in:buy,sell'],
+            'from_currency_id' => ['required', 'exists:currencies,id'],
+            'to_currency_id' => ['required', 'exists:currencies,id', 'different:from_currency_id'],
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'payment_method_id' => ['nullable', 'exists:payment_methods,id'],
+            'proof' => ['nullable', 'file', 'max:5120'],
+            'idempotency_key' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        if ($request->hasFile('proof')) {
+            $data['proof_path'] = $request->file('proof')->store('exchange-proofs', 'local');
+        }
+
+        try {
+            $exchange = $this->exchangeService->createForUser($request->user(), $data);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $exchange->load(['fromCurrency', 'toCurrency', 'paymentMethod']);
+
+        return response()->json(['data' => new ExchangeRequestResource($exchange)], 201);
+    }
+
+    public function show(Request $request, ExchangeRequest $exchangeRequest): JsonResponse
+    {
+        if ($exchangeRequest->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $exchangeRequest->load(['fromCurrency', 'toCurrency', 'paymentMethod']);
+
+        return response()->json(['data' => new ExchangeRequestResource($exchangeRequest)]);
+    }
+}
