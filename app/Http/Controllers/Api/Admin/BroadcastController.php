@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendBroadcast;
 use App\Models\Broadcast;
 use App\Models\ExchangeRequest;
 use App\Models\User;
@@ -37,19 +38,7 @@ class BroadcastController extends Controller
             'sent_at' => now(),
         ]);
 
-        if (in_array('in_app', $data['channels'], true)) {
-            User::where('is_admin', false)->where('status', 'active')->chunk(200, function ($users) use ($data) {
-                $rows = $users->map(fn (User $u) => [
-                    'user_id' => $u->id,
-                    'type' => 'system',
-                    'title' => $data['title'],
-                    'body' => $data['message'],
-                    'created_at' => now(),
-                ])->all();
-
-                UserNotification::insert($rows);
-            });
-        }
+        SendBroadcast::dispatch($broadcast);
 
         activity()->performedOn($broadcast)->causedBy($request->user())->log('Broadcast sent');
 

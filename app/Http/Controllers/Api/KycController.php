@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\KycDocumentResource;
+use App\Jobs\ProcessKycDocument;
 use App\Models\KycDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,8 @@ class KycController extends Controller
             'file_path' => $path,
             'status' => 'pending',
         ]);
+
+        ProcessKycDocument::dispatch($doc);
 
         if ($request->user()->kyc_status === 'none') {
             $request->user()->update(['kyc_status' => 'pending']);

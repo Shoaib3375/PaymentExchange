@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendExchangeStatusNotification;
 use App\Models\Currency;
 use App\Models\ExchangeRequest;
 use App\Models\User;
@@ -172,21 +173,14 @@ class ExchangeService
                 'reviewed_at' => now(),
             ]);
 
+            $this->notifyUser($request, 'system', 'Exchange completed', "Your exchange {$request->reference} has been completed.");
+
             return $request->fresh(['fromCurrency', 'toCurrency', 'user', 'paymentMethod']);
         });
     }
 
     private function notifyUser(ExchangeRequest $request, string $type, string $title, string $body): void
     {
-        if (! $request->user_id) {
-            return;
-        }
-
-        UserNotification::create([
-            'user_id' => $request->user_id,
-            'type' => $type,
-            'title' => $title,
-            'body' => $body,
-        ]);
+        SendExchangeStatusNotification::dispatch($request, $type, $title, $body);
     }
 }
