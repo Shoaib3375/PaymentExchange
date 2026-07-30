@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGIO — Exchange currency at the real rate</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:      '#12212B',
+          ink2:     '#1B323F',
+          paper:    '#F2F4EF',
+          paper2:   '#E4E8DF',
+          emerald:  '#1F7A5C',
+          brick:    '#B14634',
+          gold:     '#C9A227',
+          goldDark: '#A8871E',
+          muted:    '#5B6B70',
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'sans-serif'],
+          body: ['"IBM Plex Sans"', 'sans-serif'],
+          mono: ['"IBM Plex Mono"', 'monospace'],
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  .font-tab { font-variant-numeric: tabular-nums; }
+
+  .ticker-track { display: flex; width: max-content; animation: ticker 32s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+  .tick { color: #E9ECE4; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 1.75rem; white-space: nowrap; border-right: 1px solid rgba(242,244,239,0.12); }
+  .tick b { margin: 0 .4rem; color: #F2F4EF; }
+
+  .digit {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.9rem; height: 2.8rem;
+    background: #0E1B23; border: 1px solid rgba(201,162,39,0.35); border-radius: 5px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 1.6rem; color: #F2F4EF;
+  }
+  .digit.punct { min-width: 0.8rem; border: none; background: transparent; color: #C9A227; }
+
+  .stamp {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .55rem; font-family: 'IBM Plex Mono', monospace; font-size: .68rem;
+    letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px;
+  }
+
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #C9A227; outline-offset: 2px; border-radius: 3px;
+  }
+
+  .feature-card { transition: border-color .15s ease, transform .15s ease; }
+  .feature-card:hover { border-color: #C9A227; transform: translateY(-2px); }
+
+  .curr-chip { transition: border-color .15s ease, background-color .15s ease; }
+  .curr-chip:hover { border-color: #C9A227; background: #fff; }
+
+  .step-line { background: repeating-linear-gradient(to right, #C9A227 0, #C9A227 6px, transparent 6px, transparent 12px); height: 2px; }
+
+  #mobileMenu { transition: max-height .25s ease; overflow: hidden; }
+
+  /* ============ guest exchange wizard ============ */
+  .cat-chip { transition: background-color .15s ease, color .15s ease; color: rgba(242,244,239,0.6); border-color: rgba(242,244,239,0.18); }
+  .cat-chip.active { background: #C9A227; color: #12212B; border-color: #C9A227; }
+  .curr-row { display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; cursor: pointer; border-radius: 6px; transition: background-color .12s ease; }
+  .curr-row:hover { background: #1B323F; }
+  .curr-row .row-ic { width: 1.6rem; height: 1.6rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 600; color: #fff; flex-shrink: 0; }
+  .curr-empty { padding: 1.25rem; text-align: center; font-size: .78rem; color: rgba(242,244,239,0.5); }
+  .gw-picker { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: 280px; background: #0E1B23; border: 1px solid #1B323F; border-radius: 10px; box-shadow: 0 12px 32px -8px rgba(0,0,0,0.5); }
+
+  .gw-dot { width: 1.6rem; height: 1.6rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: .68rem; background: #1B323F; color: rgba(242,244,239,0.5); flex-shrink: 0; }
+  .gw-dot.current { background: #C9A227; color: #12212B; }
+  .gw-dot.done { background: #1F7A5C; color: #fff; }
+  .gw-line { flex: 1; height: 1px; background: #1B323F; }
+  .gw-line.done { background: #1F7A5C; }
+
+  .gw-step { display: none; }
+  .gw-step.active { display: block; }
+
+  .gw-dropzone { transition: border-color .15s ease, background-color .15s ease; }
+  .gw-dropzone.drag { border-color: #C9A227; background: rgba(201,162,39,0.08); }
+
+  .gw-switch { width: 2.25rem; height: 1.25rem; border-radius: 999px; background: #1B323F; position: relative; transition: background-color .15s ease; cursor: pointer; flex-shrink: 0; }
+  .gw-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: .95rem; height: .95rem; border-radius: 999px; background: #F2F4EF; transition: transform .15s ease; }
+  .gw-switch.on { background: #C9A227; }
+  .gw-switch.on::after { transform: translateX(1rem); background: #12212B; }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+  <!-- ============ NAV ============ -->
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-paper2">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-6">
+      <a href="#" class="flex items-center gap-2 shrink-0">
+        <span class="w-8 h-8 rounded-sm bg-ink flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight">AGIO</span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-ink/80 mx-auto">
+        <a href="#features" class="hover:text-ink">Product</a>
+        <a href="#currencies" class="hover:text-ink">Currencies</a>
+        <a href="#subscriptions" class="hover:text-ink">Subscriptions</a>
+        <a href="#security" class="hover:text-ink">Security</a>
+        <a href="#pricing" class="hover:text-ink">Pricing</a>
+      </nav>
+
+      <div class="ml-auto hidden lg:flex items-center gap-3">
+        <a href="auth.html" class="text-sm font-medium px-4 py-2 hover:text-gold">Log in</a>
+        <a href="auth.html" class="text-sm font-medium bg-ink text-white px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">Open free account</a>
+      </div>
+
+      <button id="mobileToggle" class="lg:hidden ml-auto p-2" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+    <div id="mobileMenu" class="lg:hidden max-h-0 border-t border-paper2 bg-paper">
+      <div class="px-4 py-4 flex flex-col gap-3 text-sm font-medium">
+        <a href="#features">Product</a>
+        <a href="#currencies">Currencies</a>
+        <a href="#subscriptions">Subscriptions</a>
+        <a href="#security">Security</a>
+        <a href="#pricing">Pricing</a>
+        <div class="h-px bg-paper2 my-1"></div>
+        <a href="auth.html" class="text-gold">Log in</a>
+        <a href="auth.html" class="bg-ink text-white text-center px-4 py-2.5 rounded-md">Open free account</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section class="relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      <div>
+        <span class="stamp text-emerald mb-5">Licensed money service business</span>
+        <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] mt-4">
+          Exchange currency at the rate on the board — not the rate they hope you won't check.
+        </h1>
+        <p class="text-muted text-lg mt-5 max-w-lg leading-relaxed">
+          Buy, sell, and hold 12 fiat and crypto currencies with fees shown before you confirm. Don't want an account yet? Exchange by document verification instead — no login needed, except for BDT.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 mt-8">
+          <a href="auth.html" class="text-center bg-emerald text-white font-medium px-6 py-3.5 rounded-md hover:bg-emerald/90 transition-colors">Open a free account</a>
+          <a href="#how" class="text-center border border-ink/20 font-medium px-6 py-3.5 rounded-md hover:bg-ink hover:text-white transition-colors">See how it works</a>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-8 text-xs text-muted font-mono">
+          <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>No account required</span>
+          <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>2-minute setup</span>
+          <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>Bank-grade security</span>
+        </div>
+      </div>
+
+      <!-- hero guest exchange wizard -->
+      <div class="relative">
+        <div id="gw" class="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
+
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <p class="text-paper/50 text-xs tracking-[0.1em] uppercase">Exchange without an account</p>
+              <p class="text-paper text-sm font-medium mt-0.5">Verify by document instead of login</p>
+            </div>
+            <span id="gwStepBadge" class="stamp text-gold shrink-0">Step 1 / 5</span>
+          </div>
+
+          <!-- stepper -->
+          <div class="flex items-center mb-6" id="gwDots">
+            <span class="gw-dot current" data-dot="1">1</span><span class="gw-line" data-line="1"></span>
+            <span class="gw-dot" data-dot="2">2</span><span class="gw-line" data-line="2"></span>
+            <span class="gw-dot" data-dot="3">3</span><span class="gw-line" data-line="3"></span>
+            <span class="gw-dot" data-dot="4">4</span><span class="gw-line" data-line="4"></span>
+            <span class="gw-dot" data-dot="5">5</span>
+          </div>
+
+          <!-- STEP 1: currency + amount -->
+          <div class="gw-step active" data-step="1">
+            <div class="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
+              <div class="relative">
+                <label class="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Give</label>
+                <button type="button" data-gw-side="give" class="gw-trigger w-full flex items-center gap-2 bg-ink2 rounded-md px-3 py-2.5 hover:bg-[#22394A] transition-colors">
+                  <span class="gw-ic w-6 h-6 rounded-full bg-emerald text-white flex items-center justify-center text-[10px] font-semibold shrink-0">$</span>
+                  <span class="gw-label text-sm font-mono font-medium text-paper">USD</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(242,244,239,0.5)" stroke-width="2" class="ml-auto"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div id="gwPickerGive" class="gw-picker hidden">
+                  <div class="p-2.5 border-b border-ink2">
+                    <input type="text" class="gw-search bg-ink2 rounded-md px-2.5 py-1.5 text-sm text-paper outline-none w-full placeholder:text-paper/40" placeholder="Search…">
+                    <div class="flex flex-wrap gap-1 mt-2">
+                      <button class="cat-chip active text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="all">All</button>
+                      <button class="cat-chip text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="fiat">Fiat</button>
+                      <button class="cat-chip text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="stable">Stable</button>
+                      <button class="cat-chip text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="coin">Coins</button>
+                    </div>
+                  </div>
+                  <div class="gw-list max-h-44 overflow-y-auto p-1.5"></div>
+                </div>
+              </div>
+
+              <span class="mb-2.5 text-paper/30">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+
+              <div class="relative">
+                <label class="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Receive</label>
+                <button type="button" data-gw-side="receive" class="gw-trigger w-full flex items-center gap-2 bg-ink2 rounded-md px-3 py-2.5 hover:bg-[#22394A] transition-colors">
+                  <span class="gw-ic w-6 h-6 rounded-full bg-gold text-ink flex items-center justify-center text-[10px] font-semibold shrink-0">€</span>
+                  <span class="gw-label text-sm font-mono font-medium text-paper">EUR</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(242,244,239,0.5)" stroke-width="2" class="ml-auto"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div id="gwPickerReceive" class="gw-picker hidden right-0 left-auto">
+                  <div class="p-2.5 border-b border-ink2">
+                    <input type="text" class="gw-search bg-ink2 rounded-md px-2.5 py-1.5 text-sm text-paper outline-none w-full placeholder:text-paper/40" placeholder="Search…">
+                    <div class="flex flex-wrap gap-1 mt-2">
+                      <button class="cat-chip active text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="all">All</button>
+                      <button class="cat-chip text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="fiat">Fiat</button>
+                      <button class="cat-chip text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="stable">Stable</button>
+                      <button class="cat-chip text-[10px] font-mono px-2 py-0.5 rounded-full border" data-cat="coin">Coins</button>
+                    </div>
+                  </div>
+                  <div class="gw-list max-h-44 overflow-y-auto p-1.5"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <label class="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Amount to send</label>
+              <input id="gwAmount" type="text" inputmode="decimal" value="500.00" class="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold">
+            </div>
+
+            <div id="gwBdtWarning" class="hidden mt-3 bg-brick/15 border border-brick/40 rounded-md p-3 text-xs text-paper/80 leading-relaxed">
+              BDT exchanges require a verified AGIO account under local regulations. <a href="auth.html" class="text-gold underline">Log in or open an account</a> to continue with BDT.
+            </div>
+
+            <button class="gw-next w-full mt-4 bg-gold text-ink font-semibold text-sm py-3 rounded-md hover:bg-goldDark hover:text-white transition-colors" data-to="2">Continue</button>
+          </div>
+
+          <!-- STEP 2: receiving details -->
+          <div class="gw-step" data-step="2">
+            <p class="text-paper text-sm font-medium mb-1">Where should we send your <span id="gwReceiveLabel2" class="text-gold">EUR</span>?</p>
+            <p class="text-paper/50 text-xs mb-4">Bank account, card, or wallet address — wherever you'd like to receive funds.</p>
+            <div class="space-y-3">
+              <div>
+                <label class="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Receiving account / address</label>
+                <input type="text" placeholder="IBAN, account number, or wallet address" class="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30">
+              </div>
+              <div>
+                <label class="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Account holder name</label>
+                <input type="text" placeholder="As it appears on the account" class="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30">
+              </div>
+            </div>
+            <div class="flex gap-2 mt-5">
+              <button class="gw-back border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors" data-to="1">Back</button>
+              <button class="gw-next flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors" data-to="3">Continue</button>
+            </div>
+          </div>
+
+          <!-- STEP 3: identity -->
+          <div class="gw-step" data-step="3">
+            <p class="text-paper text-sm font-medium mb-1">A few details in place of a login</p>
+            <p class="text-paper/50 text-xs mb-4">Used only to verify this transfer and reach you if there's an issue.</p>
+            <div class="space-y-3">
+              <input type="text" placeholder="Full name" class="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30">
+              <input type="text" placeholder="National ID / Passport number" class="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30">
+              <div class="gw-dropzone border-2 border-dashed border-ink2 rounded-md p-4 text-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(242,244,239,0.5)" stroke-width="1.6" class="mx-auto mb-1.5"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+                <p class="text-xs text-paper/70">Upload a photo of your ID</p>
+              </div>
+            </div>
+            <div class="flex gap-2 mt-5">
+              <button class="gw-back border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors" data-to="2">Back</button>
+              <button class="gw-next flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors" data-to="4">Continue</button>
+            </div>
+          </div>
+
+          <!-- STEP 4: send payment + proof -->
+          <div class="gw-step" data-step="4">
+            <p class="text-paper text-sm font-medium mb-1">Send <span id="gwGiveLabel4" class="text-gold">500.00 USD</span> to</p>
+            <div class="bg-ink2 rounded-md p-3 mb-3 flex items-center justify-between">
+              <div>
+                <p class="text-paper/40 text-[10px] uppercase tracking-wide">AGIO wallet / account</p>
+                <p class="text-sm font-mono text-paper">0021 4487 902</p>
+              </div>
+              <button class="text-[11px] font-medium border border-paper/20 text-paper/80 px-2.5 py-1 rounded hover:bg-ink transition-colors">Copy</button>
+            </div>
+            <p class="text-paper/50 text-xs mb-3">Include reference <span class="font-mono text-gold">AGIO-GUEST-0417</span> in the memo, then upload proof below.</p>
+            <div class="gw-dropzone border-2 border-dashed border-ink2 rounded-md p-4 text-center mb-3">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(242,244,239,0.5)" stroke-width="1.6" class="mx-auto mb-1.5"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+              <p class="text-xs text-paper/70">Upload payment screenshot or PDF</p>
+            </div>
+            <div class="flex gap-2">
+              <button class="gw-back border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors" data-to="3">Back</button>
+              <button class="gw-next flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors" data-to="5">Continue</button>
+            </div>
+          </div>
+
+          <!-- STEP 5: email + optional account -->
+          <div class="gw-step" data-step="5">
+            <p class="text-paper text-sm font-medium mb-1">Last step</p>
+            <p class="text-paper/50 text-xs mb-4">We'll email you once your transfer is verified — usually within a few hours.</p>
+            <input type="email" placeholder="Email address" class="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30">
+
+            <div class="flex items-start gap-3 bg-ink2 rounded-md p-3 mt-3">
+              <div id="gwAcctSwitch" class="gw-switch mt-0.5"></div>
+              <div>
+                <p class="text-sm text-paper font-medium">Create an AGIO account with this exchange?</p>
+                <p class="text-xs text-paper/50 mt-0.5">We'll send a temporary password to your email. Set your own password within <b class="text-gold">12 hours</b> or the account won't be activated.</p>
+              </div>
+            </div>
+
+            <div class="flex gap-2 mt-5">
+              <button class="gw-back border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors" data-to="4">Back</button>
+              <button id="gwSubmit" class="flex-1 bg-emerald text-white font-semibold text-sm py-2.5 rounded-md hover:bg-emerald/90 transition-colors">Submit exchange</button>
+            </div>
+          </div>
+
+          <!-- CONFIRMATION -->
+          <div class="gw-step" data-step="done">
+            <div class="text-center py-2">
+              <span class="w-12 h-12 rounded-full bg-emerald/15 text-emerald flex items-center justify-center mx-auto mb-4">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>
+              </span>
+              <p class="text-paper font-display font-semibold text-lg">Request submitted</p>
+              <p class="text-paper/50 text-sm mt-1">Reference <span class="font-mono text-gold">AGIO-GUEST-0417</span></p>
+              <p id="gwAcctNote" class="hidden text-xs text-paper/60 mt-4 bg-ink2 rounded-md p-3 leading-relaxed">Check your inbox for a temporary password. Sign in and set a new password within 12 hours to activate your account.</p>
+              <p class="text-xs text-paper/40 mt-4">We'll verify your payment and email you once it's complete.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- floating badge -->
+        <div class="hidden sm:flex absolute -bottom-5 -left-5 bg-white border border-paper2 rounded-lg p-3.5 items-center gap-3 shadow-lg">
+          <span class="w-9 h-9 rounded-full bg-gold/10 text-goldDark flex items-center justify-center shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
+          <div>
+            <p class="text-xs font-medium">No login required</p>
+            <p class="text-[11px] text-muted font-mono">Verify by document instead</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- rate ticker -->
+    <div class="bg-ink overflow-hidden border-y border-ink2">
+      <div class="ticker-track py-2">
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">ETH / USD <b class="text-emerald">3,412</b> <i class="text-emerald not-italic">▲ 0.92%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+          <span class="tick">USD / AED <b class="text-gold">3.6725</b> <i class="text-gold not-italic">— 0.00%</i></span>
+        </div>
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">ETH / USD <b class="text-emerald">3,412</b> <i class="text-emerald not-italic">▲ 0.92%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+          <span class="tick">USD / AED <b class="text-gold">3.6725</b> <i class="text-gold not-italic">— 0.00%</i></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section class="border-b border-paper2 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 lg:grid-cols-4 gap-6">
+      <div>
+        <p class="font-display text-3xl font-semibold font-tab">$2.4B<span class="text-gold">+</span></p>
+        <p class="text-xs text-muted uppercase tracking-wide mt-1">Exchanged annually</p>
+      </div>
+      <div>
+        <p class="font-display text-3xl font-semibold font-tab">180K<span class="text-gold">+</span></p>
+        <p class="text-xs text-muted uppercase tracking-wide mt-1">Verified users</p>
+      </div>
+      <div>
+        <p class="font-display text-3xl font-semibold font-tab">12</p>
+        <p class="text-xs text-muted uppercase tracking-wide mt-1">Currencies supported</p>
+      </div>
+      <div>
+        <p class="font-display text-3xl font-semibold font-tab">99.98<span class="text-gold">%</span></p>
+        <p class="text-xs text-muted uppercase tracking-wide mt-1">Platform uptime</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="max-w-xl mb-12">
+      <span class="stamp text-gold">Why AGIO</span>
+      <h2 class="font-display text-3xl font-semibold tracking-tight mt-4">Built like a ledger, not a black box</h2>
+      <p class="text-muted mt-3 leading-relaxed">Every rate, fee, and reserve figure is visible before you commit — the same way a currency counter shows you the board.</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div class="feature-card bg-white border border-paper2 rounded-lg p-6">
+        <span class="w-10 h-10 rounded-md bg-emerald/10 text-emerald flex items-center justify-center mb-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        </span>
+        <h3 class="font-display font-semibold mb-1.5">Instant settlement</h3>
+        <p class="text-sm text-muted leading-relaxed">Card and mobile wallet exchanges settle immediately. Bank transfers clear in 1–2 business days.</p>
+      </div>
+      <div class="feature-card bg-white border border-paper2 rounded-lg p-6">
+        <span class="w-10 h-10 rounded-md bg-gold/10 text-goldDark flex items-center justify-center mb-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>
+        </span>
+        <h3 class="font-display font-semibold mb-1.5">Bank-grade security</h3>
+        <p class="text-sm text-muted leading-relaxed">Funds held in segregated reserve accounts. 2FA, encryption, and continuous monitoring by default.</p>
+      </div>
+      <div class="feature-card bg-white border border-paper2 rounded-lg p-6">
+        <span class="w-10 h-10 rounded-md bg-brick/10 text-brick flex items-center justify-center mb-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+        </span>
+        <h3 class="font-display font-semibold mb-1.5">Transparent fees</h3>
+        <p class="text-sm text-muted leading-relaxed">The fee is shown as a number, not buried in a marked-up rate. Calculate before you commit — always.</p>
+      </div>
+      <div class="feature-card bg-white border border-paper2 rounded-lg p-6">
+        <span class="w-10 h-10 rounded-md bg-ink/10 text-ink flex items-center justify-center mb-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>
+        </span>
+        <h3 class="font-display font-semibold mb-1.5">Multi-currency wallets</h3>
+        <p class="text-sm text-muted leading-relaxed">Hold USD, EUR, GBP, JPY, BTC and more in one account. Move between them without leaving the app.</p>
+      </div>
+      <div class="feature-card bg-white border border-paper2 rounded-lg p-6">
+        <span class="w-10 h-10 rounded-md bg-emerald/10 text-emerald flex items-center justify-center mb-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <h3 class="font-display font-semibold mb-1.5">Human support</h3>
+        <p class="text-sm text-muted leading-relaxed">Support tickets are answered by people who can see your transaction, not a script.</p>
+      </div>
+      <div class="feature-card bg-white border border-paper2 rounded-lg p-6">
+        <span class="w-10 h-10 rounded-md bg-gold/10 text-goldDark flex items-center justify-center mb-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        </span>
+        <h3 class="font-display font-semibold mb-1.5">Compliant by design</h3>
+        <p class="text-sm text-muted leading-relaxed">KYC verification keeps the platform safe for everyone and unlocks higher limits as you go.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how" class="bg-white border-y border-paper2">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div class="max-w-xl mb-14">
+        <span class="stamp text-emerald">How it works</span>
+        <h2 class="font-display text-3xl font-semibold tracking-tight mt-4">Three steps, no branch visit</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
+        <div class="hidden sm:block step-line absolute top-6 left-[16.5%] right-[16.5%]"></div>
+
+        <div class="relative">
+          <span class="w-12 h-12 rounded-full bg-ink text-gold font-display font-semibold flex items-center justify-center relative z-10 mb-5">01</span>
+          <h3 class="font-display font-semibold mb-1.5">Create &amp; verify</h3>
+          <p class="text-sm text-muted leading-relaxed">Sign up in two minutes, then upload an ID for KYC — most accounts are approved same-day.</p>
+        </div>
+        <div class="relative">
+          <span class="w-12 h-12 rounded-full bg-ink text-gold font-display font-semibold flex items-center justify-center relative z-10 mb-5">02</span>
+          <h3 class="font-display font-semibold mb-1.5">Fund your wallet</h3>
+          <p class="text-sm text-muted leading-relaxed">Deposit by bank transfer, card, or mobile wallet. Funds land directly in your AGIO wallet.</p>
+        </div>
+        <div class="relative">
+          <span class="w-12 h-12 rounded-full bg-ink text-gold font-display font-semibold flex items-center justify-center relative z-10 mb-5">03</span>
+          <h3 class="font-display font-semibold mb-1.5">Exchange instantly</h3>
+          <p class="text-sm text-muted leading-relaxed">Pick a pair, see the exact rate and fee, and confirm. Your new balance updates immediately.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CURRENCIES ============ -->
+  <section id="currencies" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+      <div class="max-w-xl">
+        <span class="stamp text-gold">Currencies</span>
+        <h2 class="font-display text-3xl font-semibold tracking-tight mt-4">Fiat and crypto, side by side</h2>
+      </div>
+      <p class="text-sm text-muted">More added quarterly based on demand.</p>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">$</p><p class="text-xs font-mono mt-1">USD</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">€</p><p class="text-xs font-mono mt-1">EUR</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">£</p><p class="text-xs font-mono mt-1">GBP</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">¥</p><p class="text-xs font-mono mt-1">JPY</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">₿</p><p class="text-xs font-mono mt-1">BTC</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">Ξ</p><p class="text-xs font-mono mt-1">ETH</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">₹</p><p class="text-xs font-mono mt-1">INR</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">৳</p><p class="text-xs font-mono mt-1">BDT</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">AED</p><p class="text-xs font-mono mt-1">AED</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">CHF</p><p class="text-xs font-mono mt-1">CHF</p>
+      </div>
+      <div class="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
+        <p class="font-display font-semibold text-lg">C$</p><p class="text-xs font-mono mt-1">CAD</p>
+      </div>
+      <div class="curr-chip border border-dashed border-paper2 rounded-lg p-4 text-center flex flex-col items-center justify-center text-muted">
+        <p class="text-lg leading-none">+</p><p class="text-[11px] font-mono mt-1">More soon</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUBSCRIPTIONS ============ -->
+  <section id="subscriptions" class="bg-white border-y border-paper2">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div class="max-w-xl">
+          <span class="stamp text-emerald">New</span>
+          <h2 class="font-display text-3xl font-semibold tracking-tight mt-4">Pay for global subscriptions without a foreign card</h2>
+          <p class="text-muted mt-3 leading-relaxed">ChatGPT Plus, Claude Pro, Netflix, and more — pay in BDT through bKash, Nagad, or bank transfer, and we settle the charge in USD on your behalf.</p>
+        </div>
+        <a href="subscription-payments.html" class="shrink-0 inline-flex items-center gap-2 bg-ink text-white font-medium px-6 py-3 rounded-md hover:bg-ink2 transition-colors">
+          Browse subscriptions
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+        <div class="curr-chip bg-paper border border-paper2 rounded-lg p-4 text-center">
+          <span class="w-9 h-9 rounded-lg bg-emerald text-white flex items-center justify-center font-display font-semibold text-xs mx-auto mb-2">GPT</span>
+          <p class="text-xs font-medium">ChatGPT Plus</p>
+        </div>
+        <div class="curr-chip bg-paper border border-paper2 rounded-lg p-4 text-center">
+          <span class="w-9 h-9 rounded-lg bg-gold text-ink flex items-center justify-center font-display font-semibold text-xs mx-auto mb-2">C</span>
+          <p class="text-xs font-medium">Claude Pro</p>
+        </div>
+        <div class="curr-chip bg-paper border border-paper2 rounded-lg p-4 text-center">
+          <span class="w-9 h-9 rounded-lg bg-brick text-white flex items-center justify-center font-display font-semibold text-xs mx-auto mb-2">N</span>
+          <p class="text-xs font-medium">Netflix</p>
+        </div>
+        <div class="curr-chip bg-paper border border-paper2 rounded-lg p-4 text-center">
+          <span class="w-9 h-9 rounded-lg bg-emerald text-white flex items-center justify-center font-display font-semibold text-xs mx-auto mb-2">S</span>
+          <p class="text-xs font-medium">Spotify</p>
+        </div>
+        <div class="curr-chip bg-paper border border-paper2 rounded-lg p-4 text-center">
+          <span class="w-9 h-9 rounded-lg bg-ink2 text-white flex items-center justify-center font-display font-semibold text-xs mx-auto mb-2">M365</span>
+          <p class="text-xs font-medium">Microsoft 365</p>
+        </div>
+        <div class="curr-chip bg-paper border border-dashed border-paper2 rounded-lg p-4 text-center flex flex-col items-center justify-center text-muted">
+          <p class="text-lg leading-none">+10</p><p class="text-[11px] font-mono mt-1">more</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 rounded-full bg-emerald/10 text-emerald flex items-center justify-center font-mono text-xs font-semibold shrink-0">1</span>
+          <p class="text-sm text-muted">Pick a service and plan — the BDT amount is shown up front.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 rounded-full bg-emerald/10 text-emerald flex items-center justify-center font-mono text-xs font-semibold shrink-0">2</span>
+          <p class="text-sm text-muted">Pay with bKash, Nagad, or a local bank transfer — no card needed.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 rounded-full bg-emerald/10 text-emerald flex items-center justify-center font-mono text-xs font-semibold shrink-0">3</span>
+          <p class="text-sm text-muted">We charge it in USD and activate your account — usually within 30 minutes.</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-muted mt-8 max-w-2xl leading-relaxed">
+        AGIO is an independent payment facilitator and is not affiliated with, endorsed by, or sponsored by OpenAI, Anthropic, Netflix, Spotify, Microsoft, or any other provider listed. Brand names are used for identification purposes only.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECURITY ============ -->
+  <section id="security" class="bg-ink text-paper">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div class="max-w-xl mb-12">
+        <span class="stamp text-gold">Security &amp; trust</span>
+        <h2 class="font-display text-3xl font-semibold tracking-tight mt-4">Held to the standard of a bank counter, not a startup</h2>
+        <p class="text-paper/60 mt-3 leading-relaxed">Every reserve is segregated, every session is logged, and every large exchange is reviewed by a person before it settles.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div>
+          <span class="w-11 h-11 rounded-md bg-ink2 flex items-center justify-center mb-4 text-gold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </span>
+          <h3 class="font-display font-semibold mb-1.5">End-to-end encryption</h3>
+          <p class="text-sm text-paper/60 leading-relaxed">TLS in transit, AES-256 at rest for every wallet and document.</p>
+        </div>
+        <div>
+          <span class="w-11 h-11 rounded-md bg-ink2 flex items-center justify-center mb-4 text-gold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
+          <h3 class="font-display font-semibold mb-1.5">Segregated reserves</h3>
+          <p class="text-sm text-paper/60 leading-relaxed">Customer funds are never commingled with operating capital.</p>
+        </div>
+        <div>
+          <span class="w-11 h-11 rounded-md bg-ink2 flex items-center justify-center mb-4 text-gold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87M4.6 15a1.7 1.7 0 01-.34 1.87M12 3v2M12 19v2"/></svg>
+          </span>
+          <h3 class="font-display font-semibold mb-1.5">2FA on every account</h3>
+          <p class="text-sm text-paper/60 leading-relaxed">Login and withdrawal confirmation via authenticator app or SMS.</p>
+        </div>
+        <div>
+          <span class="w-11 h-11 rounded-md bg-ink2 flex items-center justify-center mb-4 text-gold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+          </span>
+          <h3 class="font-display font-semibold mb-1.5">Full audit trail</h3>
+          <p class="text-sm text-paper/60 leading-relaxed">Every rate, fee, and admin action on your account is logged and reviewable.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRICING TEASER ============ -->
+  <section id="pricing" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-10 items-center">
+      <div class="lg:col-span-2">
+        <span class="stamp text-emerald">Pricing</span>
+        <h2 class="font-display text-3xl font-semibold tracking-tight mt-4">One fee line. No footnotes.</h2>
+        <p class="text-muted mt-3 leading-relaxed">Fees scale down as your monthly volume grows — automatically, no negotiation required.</p>
+      </div>
+      <div class="lg:col-span-3 bg-white border border-paper2 rounded-lg overflow-hidden">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
+              <th class="font-medium px-5 py-3">Monthly volume</th>
+              <th class="font-medium px-5 py-3">Buy fee</th>
+              <th class="font-medium px-5 py-3">Sell fee</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-paper2 font-mono">
+            <tr>
+              <td class="px-5 py-3">Up to 5,000 USD</td>
+              <td class="px-5 py-3">1.5%</td>
+              <td class="px-5 py-3">1.2%</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3">5,000 – 25,000 USD</td>
+              <td class="px-5 py-3">1.1%</td>
+              <td class="px-5 py-3">0.9%</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3">25,000 USD+</td>
+              <td class="px-5 py-3 text-emerald">0.8%</td>
+              <td class="px-5 py-3 text-emerald">0.6%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+    <div class="bg-ink rounded-xl px-6 sm:px-12 py-12 sm:py-16 text-center relative overflow-hidden">
+      <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-paper max-w-2xl mx-auto">Open an account and see today's rate for yourself</h2>
+      <p class="text-paper/60 mt-3 max-w-md mx-auto">No commitment, no card required to sign up. Verification takes minutes.</p>
+      <a href="auth.html" class="inline-block mt-8 bg-gold text-ink font-semibold px-8 py-3.5 rounded-md hover:bg-goldDark hover:text-white transition-colors">Open a free account</a>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="border-t border-paper2">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-2 sm:grid-cols-4 gap-8">
+      <div class="col-span-2 sm:col-span-1">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-7 h-7 rounded-sm bg-ink flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+          </span>
+          <span class="font-display font-bold">AGIO</span>
+        </div>
+        <p class="text-xs text-muted leading-relaxed">Currency exchange, shown at cost.</p>
+      </div>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide mb-3">Product</p>
+        <ul class="space-y-2 text-sm text-muted">
+          <li><a href="#" class="hover:text-ink">Wallets</a></li>
+          <li><a href="#" class="hover:text-ink">Exchange</a></li>
+          <li><a href="subscription-payments.html" class="hover:text-ink">Subscriptions</a></li>
+          <li><a href="#pricing" class="hover:text-ink">Pricing</a></li>
+          <li><a href="#" class="hover:text-ink">API</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide mb-3">Company</p>
+        <ul class="space-y-2 text-sm text-muted">
+          <li><a href="#" class="hover:text-ink">About</a></li>
+          <li><a href="#" class="hover:text-ink">Security</a></li>
+          <li><a href="#" class="hover:text-ink">Careers</a></li>
+          <li><a href="#" class="hover:text-ink">Support</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide mb-3">Legal</p>
+        <ul class="space-y-2 text-sm text-muted">
+          <li><a href="#" class="hover:text-ink">Terms</a></li>
+          <li><a href="#" class="hover:text-ink">Privacy</a></li>
+          <li><a href="#" class="hover:text-ink">Compliance</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-paper2 py-5">
+      <p class="text-center text-xs text-muted font-mono">© 2026 AGIO Exchange Ltd. · All balances shown are illustrative.</p>
+    </div>
+  </footer>
+
+<script>
+  const mobileToggle = document.getElementById('mobileToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  mobileToggle.addEventListener('click', () => {
+    const isOpen = mobileMenu.style.maxHeight && mobileMenu.style.maxHeight !== '0px';
+    mobileMenu.style.maxHeight = isOpen ? '0px' : mobileMenu.scrollHeight + 'px';
+  });
+
+  // ============ GUEST EXCHANGE WIZARD ============
+  const GW_CURRENCIES = [
+    { code: 'USD', name: 'US Dollar',       cat: 'fiat',   sym: '$', color: '#1F7A5C' },
+    { code: 'EUR', name: 'Euro',            cat: 'fiat',   sym: '€', color: '#C9A227' },
+    { code: 'GBP', name: 'British Pound',   cat: 'fiat',   sym: '£', color: '#B14634' },
+    { code: 'JPY', name: 'Japanese Yen',    cat: 'fiat',   sym: '¥', color: '#12212B' },
+    { code: 'AED', name: 'UAE Dirham',      cat: 'fiat',   sym: 'A', color: '#A8871E' },
+    { code: 'BDT', name: 'Bangladeshi Taka (account required)', cat: 'fiat', sym: '৳', color: '#5B6B70' },
+    { code: 'BTC', name: 'Bitcoin',         cat: 'coin',   sym: '₿', color: '#A8871E' },
+    { code: 'ETH', name: 'Ethereum',        cat: 'coin',   sym: 'Ξ', color: '#1B323F' },
+    { code: 'USDT', name: 'Tether',         cat: 'stable', sym: 'T', color: '#1F7A5C' },
+    { code: 'USDC', name: 'USD Coin',       cat: 'stable', sym: '$', color: '#1B323F' },
+  ];
+
+  const gwPickers = {
+    give:    { el: document.getElementById('gwPickerGive'),    trigger: document.querySelector('.gw-trigger[data-gw-side="give"]'),    cat: 'all', q: '' },
+    receive: { el: document.getElementById('gwPickerReceive'), trigger: document.querySelector('.gw-trigger[data-gw-side="receive"]'), cat: 'all', q: '' },
+  };
+
+  function gwRenderList(side) {
+    const p = gwPickers[side];
+    const list = p.el.querySelector('.gw-list');
+    const filtered = GW_CURRENCIES.filter(c => {
+      const matchesCat = p.cat === 'all' || c.cat === p.cat;
+      const matchesQ = !p.q || c.code.toLowerCase().includes(p.q) || c.name.toLowerCase().includes(p.q);
+      return matchesCat && matchesQ;
+    });
+    list.innerHTML = filtered.length ? filtered.map(c => `
+      <div class="curr-row" data-code="${c.code}" data-sym="${c.sym}" data-color="${c.color}">
+        <span class="row-ic" style="background:${c.color}">${c.sym}</span>
+        <span class="text-sm text-paper flex-1">${c.name}</span>
+        <span class="text-xs font-mono text-paper/40">${c.code}</span>
+      </div>
+    `).join('') : '<div class="curr-empty">No currencies match.</div>';
+    list.querySelectorAll('.curr-row').forEach(row => {
+      row.addEventListener('click', () => gwSelectCurrency(side, row.dataset));
+    });
+  }
+
+  function gwSelectCurrency(side, data) {
+    const p = gwPickers[side];
+    p.trigger.querySelector('.gw-ic').style.background = data.color;
+    p.trigger.querySelector('.gw-ic').textContent = data.sym;
+    p.trigger.querySelector('.gw-label').textContent = data.code;
+    gwClosePickers();
+    gwCheckBdt();
+    gwSyncLabels();
+  }
+
+  function gwOpenPicker(side) {
+    gwClosePickers();
+    gwPickers[side].el.classList.remove('hidden');
+    gwRenderList(side);
+  }
+  function gwClosePickers() {
+    Object.values(gwPickers).forEach(p => p.el.classList.add('hidden'));
+  }
+
+  Object.entries(gwPickers).forEach(([side, p]) => {
+    p.trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !p.el.classList.contains('hidden');
+      isOpen ? gwClosePickers() : gwOpenPicker(side);
+    });
+    p.el.querySelectorAll('.cat-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        p.el.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        p.cat = chip.dataset.cat;
+        gwRenderList(side);
+      });
+    });
+    p.el.querySelector('.gw-search').addEventListener('input', (e) => {
+      p.q = e.target.value.trim().toLowerCase();
+      gwRenderList(side);
+    });
+    p.el.addEventListener('click', (e) => e.stopPropagation());
+  });
+  document.addEventListener('click', gwClosePickers);
+
+  function gwCheckBdt() {
+    const giveCode = gwPickers.give.trigger.querySelector('.gw-label').textContent;
+    const receiveCode = gwPickers.receive.trigger.querySelector('.gw-label').textContent;
+    const warning = document.getElementById('gwBdtWarning');
+    const nextBtn = document.querySelector('#gw [data-step="1"] .gw-next');
+    const isBdt = giveCode === 'BDT' || receiveCode === 'BDT';
+    warning.classList.toggle('hidden', !isBdt);
+    nextBtn.disabled = isBdt;
+    nextBtn.classList.toggle('opacity-40', isBdt);
+    nextBtn.classList.toggle('cursor-not-allowed', isBdt);
+  }
+
+  function gwSyncLabels() {
+    const giveCode = gwPickers.give.trigger.querySelector('.gw-label').textContent;
+    const receiveCode = gwPickers.receive.trigger.querySelector('.gw-label').textContent;
+    const amount = document.getElementById('gwAmount').value || '0.00';
+    document.getElementById('gwReceiveLabel2').textContent = receiveCode;
+    document.getElementById('gwGiveLabel4').textContent = amount + ' ' + giveCode;
+  }
+  document.getElementById('gwAmount').addEventListener('input', gwSyncLabels);
+
+  // step navigation
+  const gwSteps = document.querySelectorAll('#gw .gw-step');
+  const gwDots = document.querySelectorAll('#gwDots .gw-dot');
+  const gwLines = document.querySelectorAll('#gwDots .gw-line');
+  const gwStepBadge = document.getElementById('gwStepBadge');
+
+  function gwGoTo(step) {
+    gwSteps.forEach(s => s.classList.toggle('active', s.dataset.step === String(step)));
+    if (step !== 'done') {
+      gwStepBadge.textContent = 'Step ' + step + ' / 5';
+      gwStepBadge.classList.remove('hidden');
+      gwDots.forEach(d => {
+        const n = Number(d.dataset.dot);
+        d.classList.toggle('current', n === Number(step));
+        d.classList.toggle('done', n < Number(step));
+      });
+      gwLines.forEach(l => l.classList.toggle('done', Number(l.dataset.line) < Number(step)));
+    } else {
+      gwStepBadge.classList.add('hidden');
+    }
+    gwSyncLabels();
+  }
+
+  document.querySelectorAll('#gw .gw-next').forEach(btn => {
+    btn.addEventListener('click', () => { if (!btn.disabled) gwGoTo(btn.dataset.to); });
+  });
+  document.querySelectorAll('#gw .gw-back').forEach(btn => {
+    btn.addEventListener('click', () => gwGoTo(btn.dataset.to));
+  });
+
+  // account-creation toggle
+  const gwAcctSwitch = document.getElementById('gwAcctSwitch');
+  let gwWantsAccount = false;
+  gwAcctSwitch.addEventListener('click', () => {
+    gwWantsAccount = !gwWantsAccount;
+    gwAcctSwitch.classList.toggle('on', gwWantsAccount);
+  });
+
+  document.getElementById('gwSubmit').addEventListener('click', () => {
+    document.getElementById('gwAcctNote').classList.toggle('hidden', !gwWantsAccount);
+    gwGoTo('done');
+  });
+
+  // dropzone visual feedback
+  document.querySelectorAll('.gw-dropzone').forEach(dz => {
+    ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+  });
+
+  gwSyncLabels();
+</script>
+
+</body>
+</html>

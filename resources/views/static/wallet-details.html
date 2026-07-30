@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGIO — USD Wallet</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { ink: '#12212B', ink2: '#1B323F', paper: '#F2F4EF', paper2: '#E4E8DF', emerald: '#1F7A5C', brick: '#B14634', gold: '#C9A227', goldDark: '#A8871E', muted: '#5B6B70' },
+      fontFamily: { display: ['"Space Grotesk"', 'sans-serif'], body: ['"IBM Plex Sans"', 'sans-serif'], mono: ['"IBM Plex Mono"', 'monospace'] },
+    } }
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; } body { font-family: 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  .font-tab { font-variant-numeric: tabular-nums; }
+  .ticker-track { display: flex; width: max-content; animation: ticker 32s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+  .tick { color: #E9ECE4; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 1.75rem; white-space: nowrap; border-right: 1px solid rgba(242,244,239,0.12); }
+  .tick b { margin: 0 .4rem; color: #F2F4EF; }
+  .stamp { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; font-family: 'IBM Plex Mono', monospace; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; }
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; border-radius: 3px; }
+  #sidebar { transition: transform .25s ease; }
+  @media (max-width: 1023px) { #sidebar { transform: translateX(-100%); } #sidebar.open { transform: translateX(0); } }
+  .digit { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 2.1rem; background: #0E1B23; border: 1px solid rgba(201,162,39,0.35); border-radius: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 1.2rem; color: #F2F4EF; }
+  .digit.punct { min-width: 0.6rem; border: none; background: transparent; color: #C9A227; }
+  .wtab { transition: background-color .15s ease, color .15s ease; }
+  .wtab[aria-selected="true"] { background: #12212B; color: #F2F4EF; }
+  .wtab[aria-selected="false"] { color: #5B6B70; }
+  .tab-panel { display: none; } .tab-panel.active { display: block; }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="sticky top-0 z-30 bg-white border-b border-paper2">
+    <div class="flex items-center gap-4 px-4 lg:px-8 h-16">
+      <button id="menuBtn" class="lg:hidden p-2 -ml-2 text-ink" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <a href="user-dashboard.html" class="flex items-center gap-2 shrink-0">
+        <span class="w-8 h-8 rounded-sm bg-ink flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight hidden sm:block">AGIO</span>
+      </a>
+      <div class="flex-1 max-w-md hidden md:flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search transactions, wallets, references…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+      </div>
+      <div class="ml-auto flex items-center gap-1 sm:gap-3">
+        <button class="p-2 rounded-md hover:bg-paper relative" aria-label="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12212B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-brick rounded-full"></span>
+        </button>
+        <div class="w-px h-6 bg-paper2 hidden sm:block"></div>
+        <div class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-md hover:bg-paper cursor-pointer">
+          <div class="w-8 h-8 rounded-full bg-emerald text-white flex items-center justify-center font-display text-sm font-semibold">S</div>
+          <div class="hidden sm:block leading-tight"><p class="text-sm font-medium">Shoaib</p><p class="text-[11px] text-muted">Verified · Tier 2</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-ink overflow-hidden border-t border-ink2">
+      <div class="ticker-track py-1.5">
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+        </div>
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex">
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 lg:top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink text-paper/80 flex flex-col overflow-y-auto">
+      <nav class="flex-1 py-5 px-3 space-y-0.5 font-body text-sm">
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-2">Main</p>
+        <a href="user-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="wallets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-ink2 text-white border-l-2 border-gold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+          Wallets
+        </a>
+        <a href="exchange.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+          Exchange
+        </a>
+        <a href="transactions.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+          Transactions
+        </a>
+        <a href="payment-methods.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Payment Methods
+        </a>
+        <a href="kyc-notifications-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          KYC
+        </a>
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mt-5 mb-2">Account</p>
+        <a href="support-tickets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Support Tickets
+        </a>
+        <a href="kyc-notifications-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          Notifications
+        </a>
+      </nav>
+      <div class="p-3 border-t border-ink2">
+        <a href="auth.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log out
+        </a>
+      </div>
+    </aside>
+    <div id="overlay" class="fixed inset-0 bg-black/40 z-10 hidden lg:hidden"></div>
+
+    <!-- ============ MAIN ============ -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-10">
+
+      <!-- breadcrumb + header -->
+      <a href="wallets.html" class="flex items-center gap-1.5 text-xs text-muted hover:text-ink mb-3 w-fit">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Back to wallets
+      </a>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div class="flex items-center gap-3">
+          <span class="w-12 h-12 rounded-full bg-emerald/10 text-emerald flex items-center justify-center font-display font-semibold text-lg">$</span>
+          <div>
+            <h1 class="font-display text-2xl font-semibold tracking-tight">USD Wallet</h1>
+            <p class="text-sm text-muted mt-0.5">US Dollar · opened Feb 2025</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="bg-emerald text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-emerald/90 transition-colors">Buy</button>
+          <button class="bg-brick text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-brick/90 transition-colors">Sell</button>
+          <button class="border border-ink/20 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink hover:text-white transition-colors">Deposit</button>
+        </div>
+      </div>
+
+      <!-- balance ledger strip -->
+      <div class="bg-ink rounded-lg p-5 flex flex-col md:flex-row md:items-center gap-6 mb-5">
+        <div>
+          <p class="text-paper/60 text-xs tracking-[0.1em] uppercase mb-3">Available balance</p>
+          <div class="flex flex-wrap gap-1" aria-label="5,240.00 dollars">
+            <span class="digit">5</span><span class="digit">2</span><span class="digit">4</span><span class="digit">0</span><span class="digit punct">.</span><span class="digit">0</span><span class="digit">0</span>
+          </div>
+        </div>
+        <div class="hidden md:block w-px h-12 bg-ink2"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 font-mono">
+          <div><p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Frozen</p><p class="text-gold text-lg font-tab">120.00</p></div>
+          <div><p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Pending</p><p class="text-paper text-lg font-tab">40.00</p></div>
+          <div><p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Deposited (total)</p><p class="text-emerald text-lg font-tab">18,200.00</p></div>
+          <div><p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Withdrawn (total)</p><p class="text-brick text-lg font-tab">12,960.00</p></div>
+        </div>
+      </div>
+
+      <!-- tabs -->
+      <div role="tablist" class="inline-flex bg-white border border-paper2 rounded-md p-1 mb-5">
+        <button class="wtab px-4 py-2 rounded-[5px] text-sm font-medium" data-tab="overview" aria-selected="true">Overview</button>
+        <button class="wtab px-4 py-2 rounded-[5px] text-sm font-medium" data-tab="tx" aria-selected="false">Transaction History</button>
+        <button class="wtab px-4 py-2 rounded-[5px] text-sm font-medium" data-tab="ex" aria-selected="false">Exchange History</button>
+        <button class="wtab px-4 py-2 rounded-[5px] text-sm font-medium" data-tab="stats" aria-selected="false">Statistics</button>
+      </div>
+
+      <!-- ================= OVERVIEW ================= -->
+      <div id="tab-overview" class="tab-panel active space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white border border-paper2 rounded-lg p-5">
+            <h2 class="font-display font-semibold mb-4">Balance over time</h2>
+            <svg viewBox="0 0 480 160" class="w-full h-40">
+              <polyline points="0,120 60,100 120,110 180,70 240,90 300,50 360,60 420,30 480,45" fill="none" stroke="#1F7A5C" stroke-width="2.5"/>
+              <polyline points="0,120 60,100 120,110 180,70 240,90 300,50 360,60 420,30 480,45 480,160 0,160" fill="#1F7A5C" opacity="0.08" stroke="none"/>
+              <g font-family="IBM Plex Mono" font-size="10" fill="#5B6B70">
+                <text x="0" y="150">Feb</text><text x="230" y="150">May</text><text x="460" y="150">Jul</text>
+              </g>
+            </svg>
+          </div>
+          <div class="bg-white border border-paper2 rounded-lg p-5">
+            <h2 class="font-display font-semibold mb-4">This wallet</h2>
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between"><span class="text-muted">Total exchanges</span><span class="font-mono">96</span></div>
+              <div class="flex justify-between"><span class="text-muted">Last activity</span><span class="font-mono">2 hours ago</span></div>
+              <div class="flex justify-between"><span class="text-muted">Status</span><span class="stamp text-emerald">Active</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white border border-paper2 rounded-lg p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display font-semibold">Recent activity</h2>
+            <button class="jump-tab text-xs font-medium text-emerald hover:underline" data-tab="tx">View all transactions →</button>
+          </div>
+          <div class="divide-y divide-paper2">
+            <div class="flex items-center justify-between py-3 text-sm">
+              <div><p class="font-medium">Deposit via Bank Transfer</p><p class="text-xs text-muted font-mono">Jul 15, 2:04 PM</p></div>
+              <p class="font-mono text-emerald">+500.00</p>
+            </div>
+            <div class="flex items-center justify-between py-3 text-sm">
+              <div><p class="font-medium">Exchange USD → EUR</p><p class="text-xs text-muted font-mono">Jul 14, 6:20 PM</p></div>
+              <p class="font-mono text-brick">-500.00</p>
+            </div>
+            <div class="flex items-center justify-between py-3 text-sm">
+              <div><p class="font-medium">Withdrawal to Bank Transfer</p><p class="text-xs text-muted font-mono">Jul 12, 9:15 AM</p></div>
+              <p class="font-mono text-brick">-800.00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TRANSACTION HISTORY ================= -->
+      <div id="tab-tx" class="tab-panel space-y-4">
+        <div class="bg-white border border-paper2 rounded-lg p-4 flex flex-col sm:flex-row gap-3">
+          <select class="border border-paper2 rounded-md px-3 h-10 text-sm outline-none focus:border-gold bg-white">
+            <option>All types</option><option>Deposit</option><option>Withdrawal</option>
+          </select>
+          <input type="date" class="border border-paper2 rounded-md px-3 h-10 text-sm outline-none focus:border-gold text-muted">
+        </div>
+        <div class="bg-white border border-paper2 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[600px]">
+              <thead><tr class="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
+                <th class="font-medium px-5 py-3">Type</th><th class="font-medium px-5 py-3">Method</th>
+                <th class="font-medium px-5 py-3">Amount</th><th class="font-medium px-5 py-3">Status</th>
+                <th class="font-medium px-5 py-3">Date</th></tr></thead>
+              <tbody class="divide-y divide-paper2">
+                <tr><td class="px-5 py-3 font-medium">Deposit</td><td class="px-5 py-3 text-muted">Bank Transfer</td><td class="px-5 py-3 font-mono text-emerald">+500.00</td><td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 15</td></tr>
+                <tr><td class="px-5 py-3 font-medium">Withdrawal</td><td class="px-5 py-3 text-muted">Bank Transfer</td><td class="px-5 py-3 font-mono text-brick">-800.00</td><td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 12</td></tr>
+                <tr><td class="px-5 py-3 font-medium">Deposit</td><td class="px-5 py-3 text-muted">Card</td><td class="px-5 py-3 font-mono text-emerald">+1,200.00</td><td class="px-5 py-3"><span class="stamp text-gold">Pending</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 10</td></tr>
+                <tr><td class="px-5 py-3 font-medium">Withdrawal</td><td class="px-5 py-3 text-muted">Mobile Wallet</td><td class="px-5 py-3 font-mono text-brick">-150.00</td><td class="px-5 py-3"><span class="stamp text-brick">Rejected</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 6</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= EXCHANGE HISTORY ================= -->
+      <div id="tab-ex" class="tab-panel space-y-4">
+        <div class="bg-white border border-paper2 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[700px]">
+              <thead><tr class="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
+                <th class="font-medium px-5 py-3">Transaction ID</th><th class="font-medium px-5 py-3">Pair</th>
+                <th class="font-medium px-5 py-3">Rate</th><th class="font-medium px-5 py-3">Amount</th>
+                <th class="font-medium px-5 py-3">Status</th><th class="font-medium px-5 py-3">Date</th></tr></thead>
+              <tbody class="divide-y divide-paper2">
+                <tr><td class="px-5 py-3 font-mono text-xs">AGIO-7841-0092</td><td class="px-5 py-3 font-mono">USD → EUR</td><td class="px-5 py-3 font-mono text-muted">0.9241</td><td class="px-5 py-3 font-mono font-tab">500.00</td><td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 15</td></tr>
+                <tr><td class="px-5 py-3 font-mono text-xs">AGIO-7801-0059</td><td class="px-5 py-3 font-mono">USD → JPY</td><td class="px-5 py-3 font-mono text-muted">157.42</td><td class="px-5 py-3 font-mono font-tab">800.00</td><td class="px-5 py-3"><span class="stamp text-brick">Rejected</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 12</td></tr>
+                <tr><td class="px-5 py-3 font-mono text-xs">AGIO-7765-0028</td><td class="px-5 py-3 font-mono">EUR → USD</td><td class="px-5 py-3 font-mono text-muted">1.0821</td><td class="px-5 py-3 font-mono font-tab">900.00</td><td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td><td class="px-5 py-3 text-muted font-mono text-xs">Jul 13</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= STATISTICS ================= -->
+      <div id="tab-stats" class="tab-panel space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white border border-paper2 rounded-lg p-5">
+            <h2 class="font-display font-semibold mb-4">Buy vs. Sell volume</h2>
+            <div class="flex items-center gap-5">
+              <svg viewBox="0 0 42 42" class="w-28 h-28 shrink-0 -rotate-90">
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#E4E8DF" stroke-width="6"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#1F7A5C" stroke-width="6" stroke-dasharray="62 38"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#B14634" stroke-width="6" stroke-dasharray="38 62" stroke-dashoffset="-62"/>
+              </svg>
+              <ul class="text-sm space-y-2 font-mono">
+                <li class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald"></span>Buy <span class="ml-auto text-muted">62%</span></li>
+                <li class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-brick"></span>Sell <span class="ml-auto text-muted">38%</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="bg-white border border-paper2 rounded-lg p-5">
+            <h2 class="font-display font-semibold mb-4">Monthly exchange count</h2>
+            <svg viewBox="0 0 300 140" class="w-full h-32">
+              <g font-family="IBM Plex Mono" font-size="9" fill="#5B6B70">
+                <rect x="10" y="70" width="24" height="50" rx="2" fill="#1F7A5C" opacity=".85"/><text x="22" y="132" text-anchor="middle">Feb</text>
+                <rect x="60" y="55" width="24" height="65" rx="2" fill="#1F7A5C" opacity=".85"/><text x="72" y="132" text-anchor="middle">Mar</text>
+                <rect x="110" y="80" width="24" height="40" rx="2" fill="#C9A227"/><text x="122" y="132" text-anchor="middle">Apr</text>
+                <rect x="160" y="40" width="24" height="80" rx="2" fill="#1F7A5C" opacity=".85"/><text x="172" y="132" text-anchor="middle">May</text>
+                <rect x="210" y="20" width="24" height="100" rx="2" fill="#12212B"/><text x="222" y="132" text-anchor="middle">Jun</text>
+                <rect x="260" y="35" width="24" height="85" rx="2" fill="#1F7A5C" opacity=".85"/><text x="272" y="132" text-anchor="middle">Jul</text>
+              </g>
+            </svg>
+          </div>
+          <div class="bg-white border border-paper2 rounded-lg p-5">
+            <p class="text-muted text-xs tracking-[0.1em] uppercase mb-2">Average exchange size</p>
+            <p class="font-mono font-tab text-2xl font-medium">612.40</p>
+            <p class="text-xs text-muted mt-1">Across 96 exchanges</p>
+          </div>
+          <div class="bg-white border border-paper2 rounded-lg p-5">
+            <p class="text-muted text-xs tracking-[0.1em] uppercase mb-2">Fees paid (all time)</p>
+            <p class="font-mono font-tab text-2xl font-medium text-gold">881.60</p>
+            <p class="text-xs text-muted mt-1">USD equivalent</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+<script>
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  function toggleMenu(open) { sidebar.classList.toggle('open', open); overlay.classList.toggle('hidden', !open); }
+  menuBtn.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+  overlay.addEventListener('click', () => toggleMenu(false));
+
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    document.querySelectorAll('.wtab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === name));
+  }
+  document.querySelectorAll('.wtab, .jump-tab').forEach(el => el.addEventListener('click', () => showTab(el.dataset.tab)));
+</script>
+
+</body>
+</html>

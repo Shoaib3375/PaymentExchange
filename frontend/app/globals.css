@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-ibm-plex-sans), 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #C9A227;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+@layer components {
+  .font-tab { font-variant-numeric: tabular-nums; }
+
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .55rem;
+    font-family: var(--font-ibm-plex-mono), monospace;
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+  }
+
+  .digit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.55rem;
+    height: 2.35rem;
+    background: #0E1B23;
+    border: 1px solid rgba(201,162,39,0.35);
+    border-radius: 4px;
+    font-family: var(--font-ibm-plex-mono), monospace;
+    font-size: 1.35rem;
+    color: #F2F4EF;
+  }
+  .digit.punct {
+    min-width: 0.7rem;
+    border: none;
+    background: transparent;
+    color: #C9A227;
+  }
+
+  /* Ticker */
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    animation: ticker 32s linear infinite;
+  }
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+  }
+  .tick {
+    color: #E9ECE4;
+    font-family: var(--font-ibm-plex-mono), monospace;
+    font-size: 12px;
+    padding: 0 1.75rem;
+    white-space: nowrap;
+    border-right: 1px solid rgba(242,244,239,0.12);
+  }
+  .tick b { margin: 0 .4rem; color: #F2F4EF; }
+
+  /* Sidebar */
+  #sidebar { transition: transform .25s ease; }
+  @media (max-width: 1023px) {
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+  }
+
+  /* Currency picker */
+  .cat-chip {
+    transition: background-color .15s ease, color .15s ease;
+    color: rgba(242,244,239,0.6);
+    border-color: rgba(242,244,239,0.18);
+  }
+  .cat-chip.active { background: #C9A227; color: #12212B; border-color: #C9A227; }
+
+  .curr-row {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .75rem;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color .12s ease;
+  }
+  .curr-row:hover { background: #1B323F; }
+
+  .gw-picker {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 280px;
+    background: #0E1B23;
+    border: 1px solid #1B323F;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px -8px rgba(0,0,0,0.5);
+  }
+
+  /* Strength bar */
+  .strength-bar { height: 4px; border-radius: 2px; background: #E4E8DF; overflow: hidden; }
+  .strength-fill { height: 100%; width: 0%; transition: width .2s ease, background-color .2s ease; }
+
+  /* Feature cards */
+  .feature-card { transition: border-color .15s ease, transform .15s ease; }
+  .feature-card:hover { border-color: #C9A227; transform: translateY(-2px); }
+
+  .curr-chip { transition: border-color .15s ease, background-color .15s ease; }
+  .curr-chip:hover { border-color: #C9A227; background: #fff; }
+
+  .step-line {
+    background: repeating-linear-gradient(to right, #C9A227 0, #C9A227 6px, transparent 6px, transparent 12px);
+    height: 2px;
+  }
+
+  /* Toast */
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    background: #12212B;
+    color: #F2F4EF;
+    border: 1px solid rgba(242,244,239,0.12);
+    border-radius: 8px;
+    padding: .65rem 1rem;
+    font-size: .85rem;
+    box-shadow: 0 8px 24px -4px rgba(0,0,0,0.4);
+    pointer-events: auto;
+  }
+  .toast.err { border-color: rgba(177,70,52,0.4); }
+  .toast span:first-child { color: #1F7A5C; }
+  .toast.err span:first-child { color: #B14634; }
+
+  /* Skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, #E4E8DF 25%, #F2F4EF 50%, #E4E8DF 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 4px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* OTP input */
+  .otp-input {
+    width: 2.75rem;
+    height: 3rem;
+    text-align: center;
+    font-family: var(--font-ibm-plex-mono), monospace;
+    font-size: 1.25rem;
+  }
+}

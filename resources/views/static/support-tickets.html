@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGIO — Support Tickets</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { ink: '#12212B', ink2: '#1B323F', paper: '#F2F4EF', paper2: '#E4E8DF', emerald: '#1F7A5C', brick: '#B14634', gold: '#C9A227', goldDark: '#A8871E', muted: '#5B6B70' },
+      fontFamily: { display: ['"Space Grotesk"', 'sans-serif'], body: ['"IBM Plex Sans"', 'sans-serif'], mono: ['"IBM Plex Mono"', 'monospace'] },
+    } }
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; } body { font-family: 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  .font-tab { font-variant-numeric: tabular-nums; }
+  .ticker-track { display: flex; width: max-content; animation: ticker 32s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+  .tick { color: #E9ECE4; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 1.75rem; white-space: nowrap; border-right: 1px solid rgba(242,244,239,0.12); }
+  .tick b { margin: 0 .4rem; color: #F2F4EF; }
+  .stamp { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; font-family: 'IBM Plex Mono', monospace; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; }
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; border-radius: 3px; }
+  #sidebar { transition: transform .25s ease; }
+  @media (max-width: 1023px) { #sidebar { transform: translateX(-100%); } #sidebar.open { transform: translateX(0); } }
+  .ticket-row { transition: background-color .12s ease; cursor: pointer; }
+  .ticket-row:hover { background: #FAFAF7; }
+  .ticket-row.active { background: #F2F4EF; border-left: 2px solid #C9A227; }
+  .modal-overlay { transition: opacity .15s ease; }
+  .dropzone { transition: border-color .15s ease, background-color .15s ease; }
+  .dropzone.drag { border-color: #C9A227; background: rgba(201,162,39,0.06); }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="sticky top-0 z-30 bg-white border-b border-paper2">
+    <div class="flex items-center gap-4 px-4 lg:px-8 h-16">
+      <button id="menuBtn" class="lg:hidden p-2 -ml-2 text-ink" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <a href="user-dashboard.html" class="flex items-center gap-2 shrink-0">
+        <span class="w-8 h-8 rounded-sm bg-ink flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight hidden sm:block">AGIO</span>
+      </a>
+      <div class="flex-1 max-w-md hidden md:flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search transactions, wallets, references…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+      </div>
+      <div class="ml-auto flex items-center gap-1 sm:gap-3">
+        <button class="p-2 rounded-md hover:bg-paper relative" aria-label="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12212B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-brick rounded-full"></span>
+        </button>
+        <div class="w-px h-6 bg-paper2 hidden sm:block"></div>
+        <div class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-md hover:bg-paper cursor-pointer">
+          <div class="w-8 h-8 rounded-full bg-emerald text-white flex items-center justify-center font-display text-sm font-semibold">S</div>
+          <div class="hidden sm:block leading-tight"><p class="text-sm font-medium">Shoaib</p><p class="text-[11px] text-muted">Verified · Tier 2</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-ink overflow-hidden border-t border-ink2">
+      <div class="ticker-track py-1.5">
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+        </div>
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex">
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 lg:top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink text-paper/80 flex flex-col overflow-y-auto">
+      <nav class="flex-1 py-5 px-3 space-y-0.5 font-body text-sm">
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-2">Main</p>
+        <a href="user-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="wallets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+          Wallets
+        </a>
+        <a href="exchange.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+          Exchange
+        </a>
+        <a href="transactions.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+          Transactions
+        </a>
+        <a href="payment-methods.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Payment Methods
+        </a>
+        <a href="kyc-notifications-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          KYC
+        </a>
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mt-5 mb-2">Account</p>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-ink2 text-white border-l-2 border-gold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Support Tickets
+        </a>
+        <a href="kyc-notifications-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          Notifications
+        </a>
+        <a href="kyc-notifications-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          Profile
+        </a>
+      </nav>
+      <div class="p-3 border-t border-ink2">
+        <a href="auth.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log out
+        </a>
+      </div>
+    </aside>
+    <div id="overlay" class="fixed inset-0 bg-black/40 z-10 hidden lg:hidden"></div>
+
+    <!-- ============ MAIN ============ -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight">Support Tickets</h1>
+          <p class="text-sm text-muted mt-0.5">2 open · replies usually land within a few hours.</p>
+        </div>
+        <button id="newTicketBtn" class="flex items-center gap-1.5 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors self-start">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          New Ticket
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <!-- ticket list -->
+        <div class="lg:col-span-2 bg-white border border-paper2 rounded-lg overflow-hidden">
+          <div class="p-3 border-b border-paper2">
+            <div class="flex items-center gap-2 bg-paper rounded-md px-3 h-9 border border-paper2 focus-within:border-gold">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input id="ticketSearch" type="text" placeholder="Search your tickets…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+            </div>
+          </div>
+          <div id="ticketList" class="divide-y divide-paper2 max-h-[540px] overflow-y-auto"></div>
+        </div>
+
+        <!-- ticket detail -->
+        <div class="lg:col-span-3 bg-white border border-paper2 rounded-lg p-5" id="ticketDetail"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ NEW TICKET MODAL ============ -->
+  <div id="newTicketOverlay" class="modal-overlay hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg w-full max-w-md">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-paper2">
+        <h3 class="font-display font-semibold">New Ticket</h3>
+        <button class="modal-close w-8 h-8 rounded-md hover:bg-paper flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Subject</label>
+          <input id="ntSubject" type="text" placeholder="What's this about?" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+        </div>
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Category</label>
+          <select class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold bg-white">
+            <option>Exchange issue</option><option>KYC / Verification</option><option>Deposit or withdrawal</option><option>Account &amp; security</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Message</label>
+          <textarea id="ntMessage" rows="4" placeholder="Describe the issue…" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold resize-none"></textarea>
+        </div>
+        <div class="dropzone border-2 border-dashed border-paper2 rounded-md p-4 text-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.6" class="mx-auto mb-1.5"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          <p class="text-xs text-muted">Attach a screenshot or file (optional)</p>
+        </div>
+      </div>
+      <div class="px-5 pb-5 flex gap-2">
+        <button class="modal-close flex-1 border border-ink/20 text-sm font-medium py-2.5 rounded-md hover:bg-paper transition-colors">Cancel</button>
+        <button id="createTicketBtn" class="flex-1 bg-ink text-white text-sm font-medium py-2.5 rounded-md hover:bg-ink2 transition-colors">Create Ticket</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  function toggleMenu(open) { sidebar.classList.toggle('open', open); overlay.classList.toggle('hidden', !open); }
+  menuBtn.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+  overlay.addEventListener('click', () => toggleMenu(false));
+
+  const statusColor = { Open: 'text-gold', Closed: 'text-emerald' };
+  let tickets = [
+    { id: 'T-301', subject: 'KYC document rejected — why?', status: 'Open', updated: '2 hours ago',
+      messages: [
+        { from: 'user', text: 'My address proof was rejected but I re-uploaded the same file. Can someone check?', time: 'Jul 15, 10:02 AM' },
+        { from: 'admin', text: 'Thanks for flagging — the scan was missing a corner. A clearer photo of the full page should clear review.', time: 'Jul 15, 11:40 AM' },
+      ] },
+    { id: 'T-299', subject: 'Bank transfer taking longer than expected', status: 'Open', updated: 'Yesterday',
+      messages: [
+        { from: 'user', text: 'Sent USD 500 three days ago for exchange AGIO-7801, still shows Pending.', time: 'Jul 14, 4:12 PM' },
+      ] },
+    { id: 'T-284', subject: 'Cannot enable 2FA', status: 'Closed', updated: '5 days ago',
+      messages: [
+        { from: 'user', text: 'QR code won\\'t scan in Google Authenticator.', time: 'Jul 10, 2:05 PM' },
+        { from: 'admin', text: 'This was a temporary rendering issue on our end — should be fixed now. Let us know if it persists.', time: 'Jul 11, 9:20 AM' },
+      ] },
+  ];
+  let activeId = tickets[0].id;
+
+  function renderList() {
+    const q = (document.getElementById('ticketSearch').value || '').toLowerCase();
+    const filtered = tickets.filter(t => !q || t.subject.toLowerCase().includes(q) || t.id.toLowerCase().includes(q));
+    document.getElementById('ticketList').innerHTML = filtered.map(t => `
+      <div class="ticket-row p-4 ${t.id === activeId ? 'active' : ''}" data-id="${t.id}">
+        <div class="flex items-center justify-between mb-1">
+          <p class="text-sm font-medium truncate pr-2">${t.subject}</p>
+          <span class="stamp ${statusColor[t.status]} shrink-0">${t.status}</span>
+        </div>
+        <p class="text-xs text-muted">${t.id} · ${t.updated}</p>
+      </div>`).join('') || `<p class="text-sm text-muted p-5">No tickets match.</p>`;
+    document.querySelectorAll('.ticket-row').forEach(r => r.addEventListener('click', () => { activeId = r.dataset.id; renderList(); renderDetail(); }));
+  }
+
+  function renderDetail() {
+    const t = tickets.find(x => x.id === activeId);
+    const box = document.getElementById('ticketDetail');
+    if (!t) { box.innerHTML = '<p class="text-sm text-muted">Select a ticket to view it.</p>'; return; }
+    box.innerHTML = `
+      <div class="flex items-center justify-between mb-1">
+        <p class="font-display font-semibold">${t.subject}</p>
+        <span class="stamp ${statusColor[t.status]}">${t.status}</span>
+      </div>
+      <p class="text-xs text-muted mb-4">${t.id} · last updated ${t.updated}</p>
+      <div class="space-y-3 mb-4 max-h-72 overflow-y-auto pr-1">
+        ${t.messages.map(m => `
+          <div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[80%]">
+              <div class="rounded-md px-3 py-2 text-sm ${m.from === 'user' ? 'bg-ink text-white' : 'bg-paper'}">${m.text}</div>
+              <p class="text-[11px] text-muted mt-1 ${m.from === 'user' ? 'text-right' : ''}">${m.from === 'user' ? 'You' : 'AGIO Support'} · ${m.time}</p>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="border-t border-paper2 pt-4 ${t.status === 'Closed' ? 'opacity-50 pointer-events-none' : ''}">
+        <div class="flex gap-2">
+          <input id="replyInput" type="text" placeholder="Type a reply…" class="flex-1 border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+          <button id="attachBtn" class="border border-paper2 rounded-md px-3 hover:bg-paper transition-colors" aria-label="Attach file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.44 11.05l-9.19 9.19a5 5 0 01-7.07-7.07l9.19-9.19a3.5 3.5 0 014.95 4.95l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <button id="replyBtn" class="bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">Reply</button>
+        </div>
+      </div>
+      <button id="closeTicketBtn" class="w-full mt-3 text-xs font-medium border border-ink/20 py-2 rounded-md hover:bg-ink hover:text-white transition-colors">
+        ${t.status === 'Closed' ? 'Reopen ticket' : 'Close ticket'}
+      </button>`;
+
+    const input = document.getElementById('replyInput');
+    document.getElementById('replyBtn').addEventListener('click', () => {
+      if (!input.value.trim()) return;
+      t.messages.push({ from: 'user', text: input.value.trim(), time: 'Just now' });
+      t.updated = 'Just now';
+      input.value = '';
+      renderList(); renderDetail();
+    });
+    document.getElementById('closeTicketBtn').addEventListener('click', () => {
+      t.status = t.status === 'Closed' ? 'Open' : 'Closed';
+      renderList(); renderDetail();
+    });
+  }
+
+  document.getElementById('ticketSearch').addEventListener('input', renderList);
+  renderList(); renderDetail();
+
+  // new ticket modal
+  const ntOverlay = document.getElementById('newTicketOverlay');
+  document.getElementById('newTicketBtn').addEventListener('click', () => ntOverlay.classList.remove('hidden'));
+  document.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', () => ntOverlay.classList.add('hidden')));
+  ntOverlay.addEventListener('click', (e) => { if (e.target === ntOverlay) ntOverlay.classList.add('hidden'); });
+  document.getElementById('createTicketBtn').addEventListener('click', () => {
+    const subject = document.getElementById('ntSubject').value.trim();
+    if (!subject) return;
+    const id = 'T-' + Math.floor(Math.random() * 900 + 100);
+    tickets.unshift({ id, subject, status: 'Open', updated: 'Just now', messages: [{ from: 'user', text: document.getElementById('ntMessage').value.trim() || subject, time: 'Just now' }] });
+    activeId = id;
+    document.getElementById('ntSubject').value = ''; document.getElementById('ntMessage').value = '';
+    ntOverlay.classList.add('hidden');
+    renderList(); renderDetail();
+  });
+
+  document.querySelectorAll('.dropzone').forEach(dz => {
+    ['dragenter','dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('drag'); }));
+    ['dragleave','drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+  });
+</script>
+
+</body>
+</html>

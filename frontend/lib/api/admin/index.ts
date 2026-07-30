@@ -1,0 +1,85 @@
+import { http } from '../http'
+
+export const AdminDashboardApi = {
+  stats: () => http.get('/admin/dashboard/stats'),
+  rateHistory: () => http.get('/admin/dashboard/rate-history'),
+}
+
+export const AdminUserApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/users', { params }),
+  show: (id: string) => http.get(`/admin/users/${id}`),
+  suspend: (id: string) => http.post(`/admin/users/${id}/suspend`),
+  ban: (id: string) => http.post(`/admin/users/${id}/ban`),
+  activate: (id: string) => http.post(`/admin/users/${id}/activate`),
+}
+
+export const AdminCurrencyApi = {
+  list: () => http.get('/admin/currencies'),
+  create: (p: unknown) => http.post('/admin/currencies', p),
+  update: (id: string, p: unknown) => http.put(`/admin/currencies/${id}`, p),
+  destroy: (id: string) => http.delete(`/admin/currencies/${id}`),
+}
+
+export const AdminExchangeApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/exchange-requests', { params }),
+  show: (id: string) => http.get(`/admin/exchange-requests/${id}`),
+  approve: (id: string) => http.post(`/admin/exchange-requests/${id}/approve`),
+  reject: (id: string) => http.post(`/admin/exchange-requests/${id}/reject`),
+  complete: (id: string) => http.post(`/admin/exchange-requests/${id}/complete`),
+}
+
+export const AdminWalletApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/wallets', { params }),
+  show: (id: string) => http.get(`/admin/wallets/${id}`),
+  freeze: (id: string) => http.post(`/admin/wallets/${id}/freeze`),
+  unfreeze: (id: string) => http.post(`/admin/wallets/${id}/unfreeze`),
+  adjust: (id: string, p: { amount: string; direction: 'credit' | 'debit'; reason: string }) =>
+    http.post(`/admin/wallets/${id}/adjust`, p),
+  userWallets: (userId: string) => http.get(`/admin/users/${userId}/wallets`),
+}
+
+export const AdminPaymentMethodApi = {
+  list: () => http.get('/admin/payment-methods'),
+  create: (p: unknown) => http.post('/admin/payment-methods', p),
+  update: (id: string, p: unknown) => http.put(`/admin/payment-methods/${id}`, p),
+  destroy: (id: string) => http.delete(`/admin/payment-methods/${id}`),
+}
+
+export const AdminKycApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/kyc', { params }),
+  approve: (id: string) => http.post(`/admin/kyc/${id}/approve`),
+  reject: (id: string, reason?: string) => http.post(`/admin/kyc/${id}/reject`, { reason }),
+}
+
+export const AdminReportApi = {
+  summary: () => http.get('/admin/reports/summary'),
+  exportExchanges: (params?: Record<string, unknown>) => http.get('/admin/reports/exchanges', { params, responseType: 'blob' }),
+}
+
+export const AdminSupportApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/support-tickets', { params }),
+  show: (id: string) => http.get(`/admin/support-tickets/${id}`),
+  reply: (id: string, p: { body: string }) => http.post(`/admin/support-tickets/${id}/reply`, p),
+  close: (id: string) => http.post(`/admin/support-tickets/${id}/close`),
+}
+
+export const AdminBroadcastApi = {
+  list: () => http.get('/admin/broadcasts'),
+  create: (p: { title: string; message: string }) => http.post('/admin/broadcasts', p),
+}
+
+export const AdminSettingApi = {
+  list: () => http.get('/admin/settings'),
+  update: (p: Record<string, unknown>) => http.patch('/admin/settings', p),
+}
+
+export const AdminRoleApi = {
+  roles: () => http.get('/admin/roles'),
+  admins: () => http.get('/admin/admins'),
+  storeAdmin: (p: { name: string; email: string; password: string; role: string }) =>
+    http.post('/admin/admins', p),
+}
+
+export const AdminLogApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/logs', { params }),
+}

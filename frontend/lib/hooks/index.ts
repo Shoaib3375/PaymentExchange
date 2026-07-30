@@ -1,0 +1,221 @@
+'use client'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import {
+  WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
+  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi,
+} from '../api'
+import type {
+  ExchangeFilters, ExchangeCreatePayload, TicketPayload,
+  ProfilePayload, PasswordPayload,
+} from '../types'
+import { useAuthStore } from '../stores/authStore'
+import { useDebouncedValue } from './useDebouncedValue'
+
+export { useDebouncedValue }
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+export function useProfile() {
+  const setUser = useAuthStore((s) => s.setUser)
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: () => ProfileApi.show().then((r) => {
+      const user = r.data.data ?? r.data
+      setUser(user)
+      return user
+    }),
+    retry: false,
+  })
+}
+
+export function useLogout() {
+  const clear = useAuthStore((s) => s.clear)
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: AuthApi.logout,
+    onSuccess: () => { clear(); qc.clear(); window.location.href = '/auth' },
+  })
+}
+
+// ── Currencies ────────────────────────────────────────────────────────────────
+export function useCurrencies() {
+  return useQuery({
+    queryKey: ['currencies'],
+    queryFn: () => CurrencyApi.list().then((r) => r.data.data ?? r.data),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useFeeTiers() {
+  return useQuery({
+    queryKey: ['fee-tiers'],
+    queryFn: () => CurrencyApi.feeTiers().then((r) => r.data.data ?? r.data),
+    staleTime: 10 * 60_000,
+  })
+}
+
+// ── Payment Methods ───────────────────────────────────────────────────────────
+export function usePaymentMethods() {
+  return useQuery({
+    queryKey: ['payment-methods'],
+    queryFn: () => PaymentMethodApi.list().then((r) => r.data.data ?? r.data),
+    staleTime: 5 * 60_000,
+  })
+}
+
+// ── Wallets ───────────────────────────────────────────────────────────────────
+export function useWallets() {
+  return useQuery({
+    queryKey: ['wallets'],
+    queryFn: () => WalletApi.list().then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useWallet(currency: string) {
+  return useQuery({
+    queryKey: ['wallets', currency],
+    queryFn: () => WalletApi.show(currency).then((r) => r.data.data ?? r.data),
+  })
+}
+
+// ── Exchange ──────────────────────────────────────────────────────────────────
+export function useExchangeRequests(filters: ExchangeFilters = {}) {
+  return useQuery({
+    queryKey: ['exchange-requests', filters],
+    queryFn: () => ExchangeApi.list(filters).then((r) => r.data),
+  })
+}
+
+export function useCreateExchange() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: ExchangeCreatePayload | FormData) => ExchangeApi.create(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['wallets'] })
+      qc.invalidateQueries({ queryKey: ['exchange-requests'] })
+      toast.success('Exchange submitted')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Something went wrong'),
+  })
+}
+
+// ── KYC ───────────────────────────────────────────────────────────────────────
+export function useKycDocuments() {
+  return useQuery({
+    queryKey: ['kyc'],
+    queryFn: () => KycApi.list().then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useUploadKyc() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (fd: FormData) => KycApi.upload(fd),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kyc'] }); toast.success('Document uploaded') },
+    onError: () => toast.error('Upload failed'),
+  })
+}
+
+// ── Support ───────────────────────────────────────────────────────────────────
+export function useSupportTickets() {
+  return useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => SupportTicketApi.list().then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useSupportTicket(id: string) {
+  return useQuery({
+    queryKey: ['tickets', id],
+    queryFn: () => SupportTicketApi.show(id).then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useCreateTicket() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: TicketPayload) => SupportTicketApi.create(p),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['tickets'] }); toast.success('Ticket created') },
+    onError: () => toast.error('Failed to create ticket'),
+  })
+}
+
+export function useAddTicketMessage(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: { body: string }) => SupportTicketApi.addMessage(id, p),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tickets', id] }),
+    onError: () => toast.error('Failed to send message'),
+  })
+}
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+export function useNotifications() {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => NotificationApi.list().then((r) => r.data.data ?? r.data),
+    refetchInterval: 30_000,
+  })
+}
+
+export function useMarkAllRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: NotificationApi.markAllRead,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+export function useMarkRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => NotificationApi.markRead(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+export function useUpdateProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: ProfilePayload) => ProfileApi.update(p),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['me'] }); toast.success('Profile updated') },
+    onError: () => toast.error('Update failed'),
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (p: PasswordPayload) => ProfileApi.changePassword(p),
+    onSuccess: () => toast.success('Password changed'),
+    onError: () => toast.error('Failed to change password'),
+  })
+}
+
+export function useSessions() {
+  return useQuery({
+    queryKey: ['sessions'],
+    queryFn: () => ProfileApi.sessions().then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useRevokeSession() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => ProfileApi.revokeSession(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sessions'] }); toast.success('Session revoked') },
+  })
+}
+
+export function useToggle2fa(enabled: boolean) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => (enabled ? ProfileApi.disable2fa() : ProfileApi.enable2fa()),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['me'] })
+      toast.success(enabled ? '2FA disabled' : '2FA enabled')
+    },
+    onError: () => toast.error('Failed to update 2FA'),
+  })
+}

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGIO — Wallets</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:      '#12212B',
+          ink2:     '#1B323F',
+          paper:    '#F2F4EF',
+          paper2:   '#E4E8DF',
+          emerald:  '#1F7A5C',
+          brick:    '#B14634',
+          gold:     '#C9A227',
+          goldDark: '#A8871E',
+          muted:    '#5B6B70',
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'sans-serif'],
+          body: ['"IBM Plex Sans"', 'sans-serif'],
+          mono: ['"IBM Plex Mono"', 'monospace'],
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  .font-tab { font-variant-numeric: tabular-nums; }
+
+  .ticker-track { display: flex; width: max-content; animation: ticker 32s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+
+  .digit {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.55rem; height: 2.35rem;
+    background: #0E1B23; border: 1px solid rgba(201,162,39,0.35); border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 1.35rem; color: #F2F4EF;
+  }
+  .digit.punct { min-width: 0.7rem; border: none; background: transparent; color: #C9A227; }
+
+  .stamp {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .55rem; font-family: 'IBM Plex Mono', monospace; font-size: .68rem;
+    letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px;
+  }
+
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #C9A227; outline-offset: 2px; border-radius: 3px;
+  }
+
+  #sidebar { transition: transform .25s ease; }
+  @media (max-width: 1023px) {
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+  }
+
+  .tick { color: #E9ECE4; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 1.75rem; white-space: nowrap; border-right: 1px solid rgba(242,244,239,0.12); }
+  .tick b { margin: 0 .4rem; color: #F2F4EF; }
+
+  .wallet-card { transition: border-color .15s ease, transform .15s ease; }
+  .wallet-card:hover { border-color: #C9A227; }
+
+  .chip { transition: background-color .15s ease, color .15s ease; }
+  .chip.active { background: #12212B; color: #F2F4EF; }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="sticky top-0 z-30 bg-white border-b border-paper2">
+    <div class="flex items-center gap-4 px-4 lg:px-8 h-16">
+      <button id="menuBtn" class="lg:hidden p-2 -ml-2 text-ink" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+
+      <a href="#" class="flex items-center gap-2 shrink-0">
+        <span class="w-8 h-8 rounded-sm bg-ink flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight hidden sm:block">AGIO</span>
+      </a>
+
+      <div class="flex-1 max-w-md hidden md:flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search transactions, wallets, references…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+      </div>
+
+      <div class="ml-auto flex items-center gap-1 sm:gap-3">
+        <button class="p-2 rounded-md hover:bg-paper relative" aria-label="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12212B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-brick rounded-full"></span>
+        </button>
+        <div class="w-px h-6 bg-paper2 hidden sm:block"></div>
+        <div class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-md hover:bg-paper cursor-pointer">
+          <div class="w-8 h-8 rounded-full bg-emerald text-white flex items-center justify-center font-display text-sm font-semibold">S</div>
+          <div class="hidden sm:block leading-tight">
+            <p class="text-sm font-medium">Shoaib</p>
+            <p class="text-[11px] text-muted">Verified · Tier 2</p>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="2" class="hidden sm:block"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ RATE TICKER ============ -->
+    <div class="bg-ink overflow-hidden border-t border-ink2">
+      <div class="ticker-track py-1.5">
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+          <span class="tick">USD / AED <b class="text-gold">3.6725</b> <i class="text-gold not-italic">— 0.00%</i></span>
+        </div>
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+          <span class="tick">USD / AED <b class="text-gold">3.6725</b> <i class="text-gold not-italic">— 0.00%</i></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex">
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 lg:top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink text-paper/80 flex flex-col overflow-y-auto">
+      <nav class="flex-1 py-5 px-3 space-y-0.5 font-body text-sm">
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-2">Main</p>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-ink2 text-white border-l-2 border-gold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+          Wallets
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+          Exchange
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+          Transactions
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Payment Methods
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          KYC
+        </a>
+
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mt-5 mb-2">Account</p>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Support Tickets
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          Notifications
+          <span class="ml-auto text-[10px] bg-gold text-ink font-mono font-semibold px-1.5 py-0.5 rounded">4</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          Profile
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.5 19.6a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 008.5 4.4a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg>
+          Settings
+        </a>
+      </nav>
+      <div class="p-3 border-t border-ink2">
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log out
+        </a>
+      </div>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 bg-black/40 z-10 hidden lg:hidden"></div>
+
+    <!-- ============ MAIN ============ -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- page header -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight">Wallets</h1>
+          <p class="text-sm text-muted mt-0.5">5 currencies held · balances update after every settled exchange.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="flex items-center gap-1.5 border border-ink/20 text-ink text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink hover:text-white transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+            Deposit
+          </button>
+          <button class="flex items-center gap-1.5 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+            Exchange Calculator
+          </button>
+        </div>
+      </div>
+
+      <!-- summary ledger strip -->
+      <div class="bg-ink rounded-lg p-5 flex flex-col md:flex-row md:items-center gap-6">
+        <div>
+          <p class="text-paper/60 text-xs tracking-[0.1em] uppercase mb-3">Total Balance, all wallets</p>
+          <div class="flex flex-wrap gap-1" aria-label="12,480.50 dollars">
+            <span class="digit">1</span><span class="digit">2</span><span class="digit punct">,</span><span class="digit">4</span><span class="digit">8</span><span class="digit">0</span><span class="digit punct">.</span><span class="digit">5</span><span class="digit">0</span>
+            <span class="digit" style="min-width:auto; background:transparent; border:none; color:#C9A227; font-size:1rem;">USD</span>
+          </div>
+        </div>
+        <div class="hidden md:block w-px h-12 bg-ink2"></div>
+        <div class="grid grid-cols-3 gap-6 md:gap-10 font-mono">
+          <div>
+            <p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Frozen</p>
+            <p class="text-gold text-lg font-tab">340.00</p>
+          </div>
+          <div>
+            <p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Pending</p>
+            <p class="text-paper text-lg font-tab">128.40</p>
+          </div>
+          <div>
+            <p class="text-paper/50 text-[11px] uppercase tracking-wide mb-1">30-day flow</p>
+            <p class="text-emerald text-lg font-tab">+2,910.00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- filters -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex items-center gap-2 text-sm">
+          <button class="chip active px-3.5 py-1.5 rounded-full border border-ink/15 font-medium">All</button>
+          <button class="chip px-3.5 py-1.5 rounded-full border border-ink/15 font-medium hover:bg-paper2">Fiat</button>
+          <button class="chip px-3.5 py-1.5 rounded-full border border-ink/15 font-medium hover:bg-paper2">Crypto</button>
+        </div>
+        <div class="sm:ml-auto flex items-center gap-2 bg-white rounded-md px-3 h-10 border border-paper2 focus-within:border-gold w-full sm:w-64">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Filter by currency…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+        </div>
+      </div>
+
+      <!-- wallet cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 pb-8">
+
+        <!-- USD -->
+        <div class="wallet-card bg-white border border-paper2 rounded-lg p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full bg-emerald/10 text-emerald flex items-center justify-center font-display font-semibold text-sm">$</span>
+              <div>
+                <p class="font-display font-semibold leading-tight">USD</p>
+                <p class="text-xs text-muted">US Dollar</p>
+              </div>
+            </div>
+            <span class="stamp text-emerald">Active</span>
+          </div>
+          <p class="text-xs text-muted uppercase tracking-wide mb-1">Balance</p>
+          <p class="font-mono font-tab text-2xl font-medium mb-4">5,240.00</p>
+          <div class="grid grid-cols-2 gap-y-2 text-xs font-mono border-t border-paper2 pt-3 mb-4">
+            <span class="text-muted">Frozen</span><span class="text-right text-gold">120.00</span>
+            <span class="text-muted">Pending</span><span class="text-right">40.00</span>
+            <span class="text-muted">Deposited (total)</span><span class="text-right text-emerald">18,200.00</span>
+            <span class="text-muted">Withdrawn (total)</span><span class="text-right text-brick">12,960.00</span>
+          </div>
+          <div class="mt-auto flex items-center gap-2 pt-1">
+            <button class="flex-1 bg-emerald text-white text-xs font-medium py-2 rounded-md hover:bg-emerald/90 transition-colors">Buy</button>
+            <button class="flex-1 bg-brick text-white text-xs font-medium py-2 rounded-md hover:bg-brick/90 transition-colors">Sell</button>
+            <button class="flex-1 border border-ink/20 text-xs font-medium py-2 rounded-md hover:bg-ink hover:text-white transition-colors">History</button>
+          </div>
+        </div>
+
+        <!-- EUR -->
+        <div class="wallet-card bg-white border border-paper2 rounded-lg p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full bg-gold/10 text-goldDark flex items-center justify-center font-display font-semibold text-sm">€</span>
+              <div>
+                <p class="font-display font-semibold leading-tight">EUR</p>
+                <p class="text-xs text-muted">Euro</p>
+              </div>
+            </div>
+            <span class="stamp text-emerald">Active</span>
+          </div>
+          <p class="text-xs text-muted uppercase tracking-wide mb-1">Balance</p>
+          <p class="font-mono font-tab text-2xl font-medium mb-4">3,180.75</p>
+          <div class="grid grid-cols-2 gap-y-2 text-xs font-mono border-t border-paper2 pt-3 mb-4">
+            <span class="text-muted">Frozen</span><span class="text-right text-gold">0.00</span>
+            <span class="text-muted">Pending</span><span class="text-right">88.40</span>
+            <span class="text-muted">Deposited (total)</span><span class="text-right text-emerald">9,410.00</span>
+            <span class="text-muted">Withdrawn (total)</span><span class="text-right text-brick">6,229.25</span>
+          </div>
+          <div class="mt-auto flex items-center gap-2 pt-1">
+            <button class="flex-1 bg-emerald text-white text-xs font-medium py-2 rounded-md hover:bg-emerald/90 transition-colors">Buy</button>
+            <button class="flex-1 bg-brick text-white text-xs font-medium py-2 rounded-md hover:bg-brick/90 transition-colors">Sell</button>
+            <button class="flex-1 border border-ink/20 text-xs font-medium py-2 rounded-md hover:bg-ink hover:text-white transition-colors">History</button>
+          </div>
+        </div>
+
+        <!-- GBP -->
+        <div class="wallet-card bg-white border border-paper2 rounded-lg p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full bg-brick/10 text-brick flex items-center justify-center font-display font-semibold text-sm">£</span>
+              <div>
+                <p class="font-display font-semibold leading-tight">GBP</p>
+                <p class="text-xs text-muted">British Pound</p>
+              </div>
+            </div>
+            <span class="stamp text-gold">Frozen funds</span>
+          </div>
+          <p class="text-xs text-muted uppercase tracking-wide mb-1">Balance</p>
+          <p class="font-mono font-tab text-2xl font-medium mb-4">980.20</p>
+          <div class="grid grid-cols-2 gap-y-2 text-xs font-mono border-t border-paper2 pt-3 mb-4">
+            <span class="text-muted">Frozen</span><span class="text-right text-gold">220.00</span>
+            <span class="text-muted">Pending</span><span class="text-right">0.00</span>
+            <span class="text-muted">Deposited (total)</span><span class="text-right text-emerald">4,050.00</span>
+            <span class="text-muted">Withdrawn (total)</span><span class="text-right text-brick">3,069.80</span>
+          </div>
+          <div class="mt-auto flex items-center gap-2 pt-1">
+            <button class="flex-1 bg-emerald text-white text-xs font-medium py-2 rounded-md hover:bg-emerald/90 transition-colors">Buy</button>
+            <button class="flex-1 bg-brick text-white text-xs font-medium py-2 rounded-md hover:bg-brick/90 transition-colors">Sell</button>
+            <button class="flex-1 border border-ink/20 text-xs font-medium py-2 rounded-md hover:bg-ink hover:text-white transition-colors">History</button>
+          </div>
+        </div>
+
+        <!-- JPY -->
+        <div class="wallet-card bg-white border border-paper2 rounded-lg p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full bg-ink/10 text-ink flex items-center justify-center font-display font-semibold text-sm">¥</span>
+              <div>
+                <p class="font-display font-semibold leading-tight">JPY</p>
+                <p class="text-xs text-muted">Japanese Yen</p>
+              </div>
+            </div>
+            <span class="stamp text-emerald">Active</span>
+          </div>
+          <p class="text-xs text-muted uppercase tracking-wide mb-1">Balance</p>
+          <p class="font-mono font-tab text-2xl font-medium mb-4">142,600</p>
+          <div class="grid grid-cols-2 gap-y-2 text-xs font-mono border-t border-paper2 pt-3 mb-4">
+            <span class="text-muted">Frozen</span><span class="text-right text-gold">0</span>
+            <span class="text-muted">Pending</span><span class="text-right">6,000</span>
+            <span class="text-muted">Deposited (total)</span><span class="text-right text-emerald">310,000</span>
+            <span class="text-muted">Withdrawn (total)</span><span class="text-right text-brick">167,400</span>
+          </div>
+          <div class="mt-auto flex items-center gap-2 pt-1">
+            <button class="flex-1 bg-emerald text-white text-xs font-medium py-2 rounded-md hover:bg-emerald/90 transition-colors">Buy</button>
+            <button class="flex-1 bg-brick text-white text-xs font-medium py-2 rounded-md hover:bg-brick/90 transition-colors">Sell</button>
+            <button class="flex-1 border border-ink/20 text-xs font-medium py-2 rounded-md hover:bg-ink hover:text-white transition-colors">History</button>
+          </div>
+        </div>
+
+        <!-- BTC -->
+        <div class="wallet-card bg-white border border-paper2 rounded-lg p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full bg-goldDark/10 text-goldDark flex items-center justify-center font-display font-semibold text-sm">₿</span>
+              <div>
+                <p class="font-display font-semibold leading-tight">BTC</p>
+                <p class="text-xs text-muted">Bitcoin</p>
+              </div>
+            </div>
+            <span class="stamp text-emerald">Active</span>
+          </div>
+          <p class="text-xs text-muted uppercase tracking-wide mb-1">Balance</p>
+          <p class="font-mono font-tab text-2xl font-medium mb-4">0.1842</p>
+          <div class="grid grid-cols-2 gap-y-2 text-xs font-mono border-t border-paper2 pt-3 mb-4">
+            <span class="text-muted">Frozen</span><span class="text-right text-gold">0.0000</span>
+            <span class="text-muted">Pending</span><span class="text-right">0.0120</span>
+            <span class="text-muted">Deposited (total)</span><span class="text-right text-emerald">0.5400</span>
+            <span class="text-muted">Withdrawn (total)</span><span class="text-right text-brick">0.3558</span>
+          </div>
+          <div class="mt-auto flex items-center gap-2 pt-1">
+            <button class="flex-1 bg-emerald text-white text-xs font-medium py-2 rounded-md hover:bg-emerald/90 transition-colors">Buy</button>
+            <button class="flex-1 bg-brick text-white text-xs font-medium py-2 rounded-md hover:bg-brick/90 transition-colors">Sell</button>
+            <button class="flex-1 border border-ink/20 text-xs font-medium py-2 rounded-md hover:bg-ink hover:text-white transition-colors">History</button>
+          </div>
+        </div>
+
+        <!-- add-currency / empty slot -->
+        <div class="border border-dashed border-paper2 rounded-lg p-5 flex flex-col items-center justify-center text-center gap-2 text-muted min-h-[280px]">
+          <span class="w-10 h-10 rounded-full bg-paper flex items-center justify-center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <p class="text-sm font-medium text-ink">Add another currency</p>
+          <p class="text-xs max-w-[16rem]">Open a new wallet to hold and exchange additional fiat or crypto currencies.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  function toggleMenu(open) {
+    sidebar.classList.toggle('open', open);
+    overlay.classList.toggle('hidden', !open);
+  }
+  menuBtn.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+  overlay.addEventListener('click', () => toggleMenu(false));
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>

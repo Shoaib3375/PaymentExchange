@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGIO — Log in or create an account</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#12212B', ink2: '#1B323F', paper: '#F2F4EF', paper2: '#E4E8DF',
+          emerald: '#1F7A5C', brick: '#B14634', gold: '#C9A227', goldDark: '#A8871E', muted: '#5B6B70',
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'sans-serif'],
+          body: ['"IBM Plex Sans"', 'sans-serif'],
+          mono: ['"IBM Plex Mono"', 'monospace'],
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  .font-tab { font-variant-numeric: tabular-nums; }
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; border-radius: 3px; }
+
+  .ticker-track { display: flex; width: max-content; animation: ticker 28s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+  .tick { color: #E9ECE4; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 1.5rem; white-space: nowrap; border-right: 1px solid rgba(242,244,239,0.12); }
+  .tick b { margin: 0 .35rem; color: #F2F4EF; }
+
+  .stamp { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; font-family: 'IBM Plex Mono', monospace; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px; }
+
+  .auth-tab { transition: color .15s ease; color: #5B6B70; }
+  .auth-tab.active { color: #12212B; }
+  .auth-tab .underline-bar { height: 2px; background: transparent; transition: background-color .15s ease; }
+  .auth-tab.active .underline-bar { background: #C9A227; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .method-toggle { transition: background-color .15s ease, color .15s ease; }
+  .method-toggle.active { background: #12212B; color: #F2F4EF; }
+
+  .strength-bar { height: 4px; border-radius: 2px; background: #E4E8DF; overflow: hidden; }
+  .strength-fill { height: 100%; width: 0%; transition: width .2s ease, background-color .2s ease; }
+
+  .otp-input { width: 2.75rem; height: 3rem; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 1.25rem; }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-5">
+
+    <!-- ============ BRAND PANEL ============ -->
+    <div class="lg:col-span-2 bg-ink text-paper flex flex-col justify-between p-8 sm:p-12 relative overflow-hidden order-2 lg:order-1">
+      <a href="landing-page.html" class="flex items-center gap-2 relative z-10">
+        <span class="w-8 h-8 rounded-sm bg-ink2 flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight">AGIO</span>
+      </a>
+
+      <div class="relative z-10 py-10 lg:py-0">
+        <span class="stamp text-gold">Licensed money service business</span>
+        <h1 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight leading-tight mt-4 max-w-sm">
+          Exchange at the rate on the board — every time.
+        </h1>
+        <p class="text-paper/60 mt-4 max-w-sm leading-relaxed">
+          12 fiat and crypto currencies, fees shown before you confirm, and a ledger you can actually audit.
+        </p>
+        <div class="flex items-center gap-6 mt-8 text-xs font-mono text-paper/50">
+          <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>Bank-grade security</span>
+          <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>2-minute setup</span>
+        </div>
+      </div>
+
+      <div class="relative z-10 bg-ink2 overflow-hidden rounded-lg -mx-2 sm:mx-0">
+        <div class="ticker-track py-2.5">
+          <div class="flex items-center">
+            <span class="tick">USD / EUR <b class="text-emerald">0.9241</b></span>
+            <span class="tick">GBP / USD <b class="text-brick">1.2718</b></span>
+            <span class="tick">BTC / USD <b class="text-emerald">64,120</b></span>
+            <span class="tick">USD / JPY <b class="text-emerald">157.42</b></span>
+            <span class="tick">USD / AED <b class="text-gold">3.6725</b></span>
+          </div>
+          <div class="flex items-center">
+            <span class="tick">USD / EUR <b class="text-emerald">0.9241</b></span>
+            <span class="tick">GBP / USD <b class="text-brick">1.2718</b></span>
+            <span class="tick">BTC / USD <b class="text-emerald">64,120</b></span>
+            <span class="tick">USD / JPY <b class="text-emerald">157.42</b></span>
+            <span class="tick">USD / AED <b class="text-gold">3.6725</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ FORM PANEL ============ -->
+    <div class="lg:col-span-3 flex items-center justify-center p-6 sm:p-12 order-1 lg:order-2">
+      <div class="w-full max-w-sm">
+
+        <!-- tabs -->
+        <div id="authTabs" class="flex items-center gap-6 mb-8">
+          <button class="auth-tab active" data-tab="login">
+            <span class="text-sm font-medium pb-2 block">Log in</span>
+            <span class="underline-bar block rounded-full"></span>
+          </button>
+          <button class="auth-tab" data-tab="register">
+            <span class="text-sm font-medium pb-2 block">Create account</span>
+            <span class="underline-bar block rounded-full"></span>
+          </button>
+        </div>
+
+        <!-- ================= LOGIN ================= -->
+        <div id="view-login" class="view active">
+          <h2 class="font-display text-xl font-semibold mb-1">Welcome back</h2>
+          <p class="text-sm text-muted mb-6">Log in to manage your wallets and exchanges.</p>
+
+          <div class="inline-flex bg-paper border border-paper2 rounded-md p-1 mb-5 text-sm">
+            <button class="method-toggle active px-4 py-1.5 rounded-[5px] font-medium" data-method="email">Email</button>
+            <button class="method-toggle px-4 py-1.5 rounded-[5px] font-medium" data-method="phone">Phone</button>
+          </div>
+
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label class="text-xs text-muted uppercase tracking-wide block mb-1.5" id="loginIdLabel">Email address</label>
+              <input id="loginId" type="text" placeholder="you@example.com" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs text-muted uppercase tracking-wide">Password</label>
+                <button type="button" id="forgotLink" class="text-xs font-medium text-emerald hover:underline">Forgot password?</button>
+              </div>
+              <div class="relative">
+                <input id="loginPw" type="password" placeholder="••••••••" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold pr-10">
+                <button type="button" class="pw-toggle absolute right-3 top-1/2 -translate-y-1/2 text-muted" data-target="loginPw" aria-label="Show password">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <label class="flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" checked class="accent-ink w-4 h-4"> Remember me for 30 days
+            </label>
+            <button type="submit" class="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Log in</button>
+          </form>
+
+          <div class="flex items-center gap-3 my-6">
+            <div class="h-px bg-paper2 flex-1"></div><span class="text-xs text-muted">or</span><div class="h-px bg-paper2 flex-1"></div>
+          </div>
+
+          <button class="w-full flex items-center justify-center gap-2 border border-paper2 text-sm font-medium py-3 rounded-md text-muted cursor-not-allowed opacity-70" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.4-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.1 0 12 0 7.3 0 3.3 2.7 1.4 6.5l4 3.1C6.3 6.8 8.9 4.7 12 4.7z"/></svg>
+            Continue with Google
+            <span class="stamp text-muted ml-1">Coming soon</span>
+          </button>
+
+          <p class="text-center text-sm text-muted mt-6">Don't have an account? <button class="switch-to-register text-emerald font-medium hover:underline">Create one</button></p>
+          <p class="text-center text-xs text-muted mt-3">Prefer not to sign up? <a href="landing-page.html#hero" class="text-gold hover:underline">Exchange as a guest</a> instead.</p>
+        </div>
+
+        <!-- ================= 2FA STEP ================= -->
+        <div id="view-2fa" class="view">
+          <button class="back-btn flex items-center gap-1.5 text-xs text-muted hover:text-ink mb-5" data-to="login">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Back
+          </button>
+          <h2 class="font-display text-xl font-semibold mb-1">Verification code</h2>
+          <p class="text-sm text-muted mb-6">Enter the 6-digit code from your authenticator app.</p>
+          <div class="flex gap-2 justify-center mb-6">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+          </div>
+          <button id="verify2faBtn" class="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Verify &amp; continue</button>
+          <p class="text-center text-xs text-muted mt-4">Didn't get a code? <button class="text-emerald hover:underline">Resend</button></p>
+        </div>
+
+        <!-- ================= FORGOT: EMAIL ================= -->
+        <div id="view-forgot-email" class="view">
+          <button class="back-btn flex items-center gap-1.5 text-xs text-muted hover:text-ink mb-5" data-to="login">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Back to login
+          </button>
+          <h2 class="font-display text-xl font-semibold mb-1">Reset your password</h2>
+          <p class="text-sm text-muted mb-6">We'll send a one-time code to your email or phone.</p>
+          <div class="inline-flex bg-paper border border-paper2 rounded-md p-1 mb-5 text-sm">
+            <button class="reset-method-toggle active px-4 py-1.5 rounded-[5px] font-medium" data-method="email">Email reset</button>
+            <button class="reset-method-toggle px-4 py-1.5 rounded-[5px] font-medium" data-method="otp">OTP reset</button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label id="resetIdLabel" class="text-xs text-muted uppercase tracking-wide block mb-1.5">Email address</label>
+              <input id="resetId" type="text" placeholder="you@example.com" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+            </div>
+            <button id="sendResetBtn" class="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Send code</button>
+          </div>
+        </div>
+
+        <!-- ================= FORGOT: OTP ================= -->
+        <div id="view-forgot-otp" class="view">
+          <button class="back-btn flex items-center gap-1.5 text-xs text-muted hover:text-ink mb-5" data-to="forgot-email">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Back
+          </button>
+          <h2 class="font-display text-xl font-semibold mb-1">Enter the code</h2>
+          <p id="otpSentTo" class="text-sm text-muted mb-6">We sent a 6-digit code to your email.</p>
+          <div class="flex gap-2 justify-center mb-6">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+            <input class="otp-input border border-paper2 rounded-md outline-none focus:border-gold" maxlength="1" inputmode="numeric">
+          </div>
+          <button id="verifyResetOtpBtn" class="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Verify code</button>
+          <p class="text-center text-xs text-muted mt-4">Didn't get a code? <button class="text-emerald hover:underline">Resend</button></p>
+        </div>
+
+        <!-- ================= FORGOT: NEW PASSWORD ================= -->
+        <div id="view-forgot-reset" class="view">
+          <h2 class="font-display text-xl font-semibold mb-1">Set a new password</h2>
+          <p class="text-sm text-muted mb-6">Choose something you haven't used before.</p>
+          <div class="space-y-4">
+            <div>
+              <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">New password</label>
+              <input id="resetPw" type="password" placeholder="••••••••" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+              <div class="strength-bar mt-2"><div id="resetStrengthFill" class="strength-fill"></div></div>
+            </div>
+            <div>
+              <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Confirm new password</label>
+              <input id="resetPwConfirm" type="password" placeholder="••••••••" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+            </div>
+            <button id="submitResetBtn" class="w-full bg-emerald text-white font-medium text-sm py-3 rounded-md hover:bg-emerald/90 transition-colors">Reset password</button>
+          </div>
+        </div>
+
+        <!-- ================= FORGOT: DONE ================= -->
+        <div id="view-forgot-done" class="view text-center py-6">
+          <span class="w-12 h-12 rounded-full bg-emerald/15 text-emerald flex items-center justify-center mx-auto mb-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>
+          </span>
+          <h2 class="font-display text-xl font-semibold mb-1">Password updated</h2>
+          <p class="text-sm text-muted mb-6">You can now log in with your new password.</p>
+          <button class="switch-to-login w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Back to login</button>
+        </div>
+
+        <!-- ================= REGISTER ================= -->
+        <div id="view-register" class="view">
+          <h2 class="font-display text-xl font-semibold mb-1">Create your account</h2>
+          <p class="text-sm text-muted mb-6">Takes about two minutes — verification can happen after.</p>
+
+          <form id="registerForm" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="col-span-2">
+                <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Full name</label>
+                <input type="text" placeholder="Your full name" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="col-span-2">
+                <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Username</label>
+                <input type="text" placeholder="Choose a username" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold">
+              </div>
+              <div class="col-span-2">
+                <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Email address</label>
+                <input type="email" placeholder="you@example.com" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="col-span-2">
+                <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Phone number</label>
+                <input type="text" placeholder="+880 1XXX XXXXXX" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold">
+              </div>
+              <div>
+                <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Password</label>
+                <input id="regPw" type="password" placeholder="••••••••" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+              </div>
+              <div>
+                <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Confirm password</label>
+                <input id="regPwConfirm" type="password" placeholder="••••••••" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold">
+              </div>
+            </div>
+
+            <div>
+              <div class="strength-bar"><div id="regStrengthFill" class="strength-fill"></div></div>
+              <p id="regStrengthLabel" class="text-[11px] text-muted mt-1">Password strength</p>
+            </div>
+
+            <div>
+              <label class="text-xs text-muted uppercase tracking-wide block mb-1.5">Referral code <span class="normal-case text-muted/70">(optional)</span></label>
+              <input type="text" placeholder="e.g. AGIO-FRIEND24" class="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold">
+            </div>
+
+            <label class="flex items-start gap-2 text-xs text-muted">
+              <input type="checkbox" required class="accent-ink w-4 h-4 mt-0.5">
+              I agree to the <a href="#" class="text-emerald hover:underline">Terms of Service</a> and <a href="#" class="text-emerald hover:underline">Privacy Policy</a>.
+            </label>
+
+            <button type="submit" class="w-full bg-emerald text-white font-medium text-sm py-3 rounded-md hover:bg-emerald/90 transition-colors">Create account</button>
+          </form>
+
+          <p class="text-center text-sm text-muted mt-6">Already have an account? <button class="switch-to-login text-emerald font-medium hover:underline">Log in</button></p>
+        </div>
+
+        <!-- ================= REGISTER: VERIFY EMAIL ================= -->
+        <div id="view-verify-email" class="view text-center py-6">
+          <span class="w-12 h-12 rounded-full bg-gold/15 text-goldDark flex items-center justify-center mx-auto mb-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          </span>
+          <h2 class="font-display text-xl font-semibold mb-1">Check your email</h2>
+          <p class="text-sm text-muted mb-1">We sent a verification link to</p>
+          <p id="verifyEmailAddr" class="text-sm font-mono text-ink mb-6">you@example.com</p>
+          <p class="text-xs text-muted mb-6 max-w-xs mx-auto leading-relaxed">Click the link to activate your account. You can start KYC as soon as you're verified.</p>
+          <button class="switch-to-login w-full border border-ink/20 text-sm font-medium py-3 rounded-md hover:bg-ink hover:text-white transition-colors">Back to login</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  const views = document.querySelectorAll('.view');
+  function showView(name) {
+    views.forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === (name === 'register' ? 'register' : 'login')));
+  }
+  document.querySelectorAll('.auth-tab').forEach(t => t.addEventListener('click', () => showView(t.dataset.tab)));
+  document.querySelectorAll('.switch-to-register').forEach(b => b.addEventListener('click', () => showView('register')));
+  document.querySelectorAll('.switch-to-login').forEach(b => b.addEventListener('click', () => showView('login')));
+  document.querySelectorAll('.back-btn').forEach(b => b.addEventListener('click', () => showView(b.dataset.to)));
+
+  // login method toggle (email/phone)
+  document.querySelectorAll('.method-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.method-toggle').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isEmail = btn.dataset.method === 'email';
+      document.getElementById('loginIdLabel').textContent = isEmail ? 'Email address' : 'Phone number';
+      document.getElementById('loginId').placeholder = isEmail ? 'you@example.com' : '+880 1XXX XXXXXX';
+    });
+  });
+
+  // password visibility toggles
+  document.querySelectorAll('.pw-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.target);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+  });
+
+  // login submit -> simulate 2FA step
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    showView('2fa');
+  });
+  document.getElementById('verify2faBtn').addEventListener('click', () => {
+    alert('In the real app, this would log you in and redirect to the dashboard.');
+  });
+  document.querySelectorAll('#view-2fa .otp-input, #view-forgot-otp .otp-input').forEach((input, idx, all) => {
+    input.addEventListener('input', () => { if (input.value && all[idx + 1]) all[idx + 1].focus(); });
+  });
+
+  // forgot password flow
+  document.getElementById('forgotLink').addEventListener('click', () => showView('forgot-email'));
+  document.querySelectorAll('.reset-method-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.reset-method-toggle').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isEmail = btn.dataset.method === 'email';
+      document.getElementById('resetIdLabel').textContent = isEmail ? 'Email address' : 'Phone number';
+      document.getElementById('resetId').placeholder = isEmail ? 'you@example.com' : '+880 1XXX XXXXXX';
+    });
+  });
+  document.getElementById('sendResetBtn').addEventListener('click', () => {
+    const isEmail = document.querySelector('.reset-method-toggle.active').dataset.method === 'email';
+    document.getElementById('otpSentTo').textContent = `We sent a 6-digit code to your ${isEmail ? 'email' : 'phone'}.`;
+    showView('forgot-otp');
+  });
+  document.getElementById('verifyResetOtpBtn').addEventListener('click', () => showView('forgot-reset'));
+
+  // reset password strength
+  function scoreStrength(pw) {
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    return score;
+  }
+  function bindStrength(inputId, fillId, labelId) {
+    const input = document.getElementById(inputId);
+    const fill = document.getElementById(fillId);
+    const label = labelId ? document.getElementById(labelId) : null;
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const score = scoreStrength(input.value);
+      const pct = [0, 25, 55, 80, 100][score];
+      const colors = ['#E4E8DF', '#B14634', '#C9A227', '#1F7A5C', '#1F7A5C'];
+      fill.style.width = pct + '%';
+      fill.style.backgroundColor = colors[score];
+      if (label) label.textContent = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong'][score];
+    });
+  }
+  bindStrength('regPw', 'regStrengthFill', 'regStrengthLabel');
+  bindStrength('resetPw', 'resetStrengthFill', null);
+
+  document.getElementById('submitResetBtn').addEventListener('click', () => {
+    const pw = document.getElementById('resetPw').value;
+    const cpw = document.getElementById('resetPwConfirm').value;
+    if (!pw || pw !== cpw) { alert('Passwords do not match.'); return; }
+    showView('forgot-done');
+  });
+
+  // register submit -> verify email step
+  document.getElementById('registerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('regPw').value;
+    const cpw = document.getElementById('regPwConfirm').value;
+    if (pw !== cpw) { alert('Passwords do not match.'); return; }
+    const email = e.target.querySelector('input[type="email"]').value || 'you@example.com';
+    document.getElementById('verifyEmailAddr').textContent = email;
+    showView('verify-email');
+  });
+</script>
+
+</body>
+</html>

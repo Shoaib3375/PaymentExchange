@@ -1,0 +1,77 @@
+import { http } from './http'
+import type {
+  RegisterPayload, LoginPayload, ResetPayload,
+  CalcPayload, ExchangeFilters, ExchangeCreatePayload,
+  ProfilePayload, PasswordPayload, TicketPayload,
+} from '../types'
+
+export const AuthApi = {
+  csrf: () => http.get('/sanctum/csrf-cookie', { baseURL: process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api/v1', '') }),
+  register: (p: RegisterPayload) => http.post('/auth/register', p),
+  login: (p: LoginPayload) => http.post('/auth/login', p),
+  logout: () => http.post('/auth/logout'),
+  forgotPassword: (p: { email: string }) => http.post('/auth/forgot-password', p),
+  resetPassword: (p: ResetPayload) => http.post('/auth/reset-password', p),
+}
+
+export const CurrencyApi = {
+  list: () => http.get('/currencies'),
+  feeTiers: () => http.get('/fee-tiers'),
+}
+
+export const PaymentMethodApi = {
+  list: () => http.get('/payment-methods'),
+}
+
+export const ExchangeApi = {
+  calculate: (p: CalcPayload) => http.post('/exchange/calculate', p),
+  list: (params: ExchangeFilters) => http.get('/exchange-requests', { params }),
+  create: (p: ExchangeCreatePayload | FormData) => http.post('/exchange-requests', p),
+  show: (id: string) => http.get(`/exchange-requests/${id}`),
+}
+
+export const GuestExchangeApi = {
+  create: (fd: FormData) => http.post('/guest/exchange', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  show: (ref: string) => http.get(`/guest/exchange/${ref}`),
+  uploadProof: (ref: string, fd: FormData) => http.post(`/guest/exchange/${ref}/proof`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+}
+
+export const WalletApi = {
+  list: () => http.get('/wallets'),
+  show: (currency: string) => http.get(`/wallets/${currency}`),
+}
+
+export const KycApi = {
+  list: () => http.get('/kyc/documents'),
+  upload: (fd: FormData) => http.post('/kyc/documents', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+}
+
+export const SupportTicketApi = {
+  list: () => http.get('/support-tickets'),
+  create: (p: TicketPayload) => http.post('/support-tickets', p),
+  show: (id: string) => http.get(`/support-tickets/${id}`),
+  addMessage: (id: string, p: { body: string }) => http.post(`/support-tickets/${id}/messages`, p),
+}
+
+export const NotificationApi = {
+  list: () => http.get('/notifications'),
+  markAllRead: () => http.post('/notifications/read-all'),
+  markRead: (id: string) => http.post(`/notifications/${id}/read`),
+}
+
+export const ProfileApi = {
+  show: () => http.get('/me'),
+  update: (p: ProfilePayload) => http.patch('/me', p),
+  changePassword: (p: PasswordPayload) => http.post('/me/password', p),
+  sessions: () => http.get('/me/sessions'),
+  revokeSession: (id: string) => http.delete(`/me/sessions/${id}`),
+  enable2fa: () => http.post('/me/2fa/enable'),
+  disable2fa: () => http.post('/me/2fa/disable'),
+}
+
+export const toFormData = (file: File, extra: Record<string, string> = {}): FormData => {
+  const fd = new FormData()
+  fd.append('file', file)
+  Object.entries(extra).forEach(([k, v]) => fd.append(k, v))
+  return fd
+}

@@ -1,0 +1,100 @@
+// ── Auth ──────────────────────────────────────────────────────────────────────
+export interface RegisterPayload {
+  name: string; username: string; email: string; phone: string
+  password: string; password_confirmation: string; referral_code?: string
+}
+export interface LoginPayload { email: string; password: string; remember?: boolean }
+export interface ResetPayload { token: string; email: string; password: string; password_confirmation: string }
+
+// ── User / Profile ────────────────────────────────────────────────────────────
+export interface User {
+  id: number; name: string; username: string; email: string; phone: string
+  avatar?: string; kyc_status: 'Pending' | 'Approved' | 'Rejected' | 'None'
+  tier: number; two_factor_enabled: boolean; created_at: string
+}
+export interface ProfilePayload { name?: string; username?: string; phone?: string }
+export interface PasswordPayload { current_password: string; password: string; password_confirmation: string }
+export interface Session { id: string; ip: string; user_agent: string; last_active: string; is_current: boolean }
+
+// ── Currency ──────────────────────────────────────────────────────────────────
+export interface Currency {
+  code: string; name: string; symbol: string; category: 'fiat' | 'stable' | 'coin'
+  rate: number; reserve: number; min_buy: number; max_buy: number
+  buy_fee: number; sell_fee: number; status: 'Active' | 'Disabled'; color?: string
+}
+export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
+
+// ── Wallet ────────────────────────────────────────────────────────────────────
+export interface Wallet {
+  id: number; currency: string; balance: string; frozen: boolean
+  transactions?: WalletTransaction[]
+}
+export interface WalletTransaction {
+  id: number; type: 'credit' | 'debit'; amount: string; description: string; created_at: string
+}
+
+// ── Exchange ──────────────────────────────────────────────────────────────────
+export interface CalcPayload { from: string; to: string; amount: string }
+export interface CalcResult { rate: number; fee: string; fee_pct: number; you_receive: string }
+export interface ExchangeFilters { status?: string; from?: string; to?: string; page?: number }
+export interface ExchangeCreatePayload {
+  from_currency: string; to_currency: string; amount: string
+  payment_method_id: number; proof?: File
+}
+export interface ExchangeRequest {
+  id: number; reference: string; from_currency: string; to_currency: string
+  amount: string; fee: string; rate: number; you_receive: string
+  status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
+  payment_method: string; created_at: string
+}
+
+// ── Guest Exchange ────────────────────────────────────────────────────────────
+export interface GuestExchangePayload extends FormData {}
+
+// ── Payment Method ────────────────────────────────────────────────────────────
+export interface PaymentMethod {
+  id: number; name: string; currency: string; account: string
+  instructions: string; status: 'Active' | 'Disabled'
+}
+
+// ── KYC ───────────────────────────────────────────────────────────────────────
+export interface KycDocument {
+  id: number; type: string; status: 'Pending' | 'Approved' | 'Rejected'
+  rejection_reason?: string; submitted_at: string
+}
+
+// ── Support ───────────────────────────────────────────────────────────────────
+export interface TicketPayload { subject: string; body: string }
+export interface SupportTicket {
+  id: number; reference: string; subject: string
+  status: 'Open' | 'Closed'; created_at: string
+  messages?: TicketMessage[]
+}
+export interface TicketMessage { id: number; from: 'user' | 'admin'; body: string; created_at: string }
+
+// ── Notification ──────────────────────────────────────────────────────────────
+export interface UserNotification {
+  id: string; type: string; data: { message: string; link?: string }
+  read_at: string | null; created_at: string
+}
+
+// ── Pagination ────────────────────────────────────────────────────────────────
+export interface Paginated<T> {
+  data: T[]; links: { first: string; last: string; prev: string | null; next: string | null }
+  meta: { current_page: number; last_page: number; total: number; per_page: number }
+}
+
+// ── Admin ─────────────────────────────────────────────────────────────────────
+export interface AdminUser extends User {
+  country: string; exchange_count: number; total_balance_usd: number; status: 'Active' | 'Suspended' | 'Banned'
+}
+export interface AdminStats {
+  total_users: number; active_users: number; pending_exchanges: number
+  pending_kyc: number; open_tickets: number; total_volume_usd: number
+}
+export interface AdminWallet extends Wallet { user: Pick<User, 'id' | 'name' | 'email'> }
+export interface Broadcast { id: number; title: string; message: string; created_at: string }
+export interface Setting { key: string; value: string | boolean | number }
+export interface Role { name: string; permissions: string }
+export interface AdminMember { name: string; email: string; role: string }
+export interface ActivityLog { id: number; description: string; causer?: string; created_at: string }

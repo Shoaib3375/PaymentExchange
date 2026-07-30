@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGIO — Transactions</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:      '#12212B',
+          ink2:     '#1B323F',
+          paper:    '#F2F4EF',
+          paper2:   '#E4E8DF',
+          emerald:  '#1F7A5C',
+          brick:    '#B14634',
+          gold:     '#C9A227',
+          goldDark: '#A8871E',
+          muted:    '#5B6B70',
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'sans-serif'],
+          body: ['"IBM Plex Sans"', 'sans-serif'],
+          mono: ['"IBM Plex Mono"', 'monospace'],
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
+  .font-tab { font-variant-numeric: tabular-nums; }
+
+  .ticker-track { display: flex; width: max-content; animation: ticker 32s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+
+  .stamp {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .55rem; font-family: 'IBM Plex Mono', monospace; font-size: .68rem;
+    letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px;
+  }
+
+  ::selection { background: #C9A227; color: #12212B; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #C9A227; outline-offset: 2px; border-radius: 3px;
+  }
+
+  #sidebar { transition: transform .25s ease; }
+  @media (max-width: 1023px) {
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+  }
+
+  .tick { color: #E9ECE4; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 1.75rem; white-space: nowrap; border-right: 1px solid rgba(242,244,239,0.12); }
+  .tick b { margin: 0 .4rem; color: #F2F4EF; }
+
+  .curr-select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B6B70' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .6rem center; }
+
+  tbody tr { transition: background-color .12s ease; }
+  tbody tr:hover { background-color: #FAFAF7; }
+
+  /* details drawer */
+  #drawer { transition: transform .28s ease; }
+  #drawer.open { transform: translateX(0); }
+  #drawerOverlay { transition: opacity .2s ease; }
+
+  .timeline-dot { width: .6rem; height: .6rem; border-radius: 999px; }
+  .timeline-line { width: 1px; background: #E4E8DF; }
+</style>
+</head>
+
+<body class="text-ink antialiased">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="sticky top-0 z-30 bg-white border-b border-paper2">
+    <div class="flex items-center gap-4 px-4 lg:px-8 h-16">
+      <button id="menuBtn" class="lg:hidden p-2 -ml-2 text-ink" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+
+      <a href="#" class="flex items-center gap-2 shrink-0">
+        <span class="w-8 h-8 rounded-sm bg-ink flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight hidden sm:block">AGIO</span>
+      </a>
+
+      <div class="flex-1 max-w-md hidden md:flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search transactions, wallets, references…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+      </div>
+
+      <div class="ml-auto flex items-center gap-1 sm:gap-3">
+        <button class="p-2 rounded-md hover:bg-paper relative" aria-label="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12212B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-brick rounded-full"></span>
+        </button>
+        <div class="w-px h-6 bg-paper2 hidden sm:block"></div>
+        <div class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-md hover:bg-paper cursor-pointer">
+          <div class="w-8 h-8 rounded-full bg-emerald text-white flex items-center justify-center font-display text-sm font-semibold">S</div>
+          <div class="hidden sm:block leading-tight">
+            <p class="text-sm font-medium">Shoaib</p>
+            <p class="text-[11px] text-muted">Verified · Tier 2</p>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="2" class="hidden sm:block"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ RATE TICKER ============ -->
+    <div class="bg-ink overflow-hidden border-t border-ink2">
+      <div class="ticker-track py-1.5">
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+          <span class="tick">USD / AED <b class="text-gold">3.6725</b> <i class="text-gold not-italic">— 0.00%</i></span>
+        </div>
+        <div class="flex items-center">
+          <span class="tick">USD / EUR <b class="text-emerald">0.9241</b> <i class="text-emerald not-italic">▲ 0.12%</i></span>
+          <span class="tick">GBP / USD <b class="text-brick">1.2718</b> <i class="text-brick not-italic">▼ 0.08%</i></span>
+          <span class="tick">USD / JPY <b class="text-emerald">157.42</b> <i class="text-emerald not-italic">▲ 0.31%</i></span>
+          <span class="tick">BTC / USD <b class="text-emerald">64,120</b> <i class="text-emerald not-italic">▲ 1.84%</i></span>
+          <span class="tick">EUR / GBP <b class="text-brick">0.8412</b> <i class="text-brick not-italic">▼ 0.04%</i></span>
+          <span class="tick">USD / AED <b class="text-gold">3.6725</b> <i class="text-gold not-italic">— 0.00%</i></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex">
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 lg:top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink text-paper/80 flex flex-col overflow-y-auto">
+      <nav class="flex-1 py-5 px-3 space-y-0.5 font-body text-sm">
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-2">Main</p>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+          Wallets
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+          Exchange
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-ink2 text-white border-l-2 border-gold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+          Transactions
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Payment Methods
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          KYC
+        </a>
+
+        <p class="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mt-5 mb-2">Account</p>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Support Tickets
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+          Notifications
+          <span class="ml-auto text-[10px] bg-gold text-ink font-mono font-semibold px-1.5 py-0.5 rounded">4</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          Profile
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.5 19.6a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 008.5 4.4a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg>
+          Settings
+        </a>
+      </nav>
+      <div class="p-3 border-t border-ink2">
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log out
+        </a>
+      </div>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 bg-black/40 z-10 hidden lg:hidden"></div>
+
+    <!-- ============ MAIN ============ -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-5 pb-10">
+
+      <!-- page header -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight">Transactions</h1>
+          <p class="text-sm text-muted mt-0.5">248 exchanges logged · every entry is a permanent ledger record.</p>
+        </div>
+        <button class="flex items-center gap-1.5 border border-ink/20 text-ink text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink hover:text-white transition-colors self-start">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          Export CSV
+        </button>
+      </div>
+
+      <!-- filters -->
+      <div class="bg-white border border-paper2 rounded-lg p-4 flex flex-col md:flex-row md:items-center gap-3">
+        <div class="flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold flex-1 min-w-[180px]">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search by transaction ID or reference…" class="bg-transparent outline-none text-sm w-full placeholder:text-muted">
+        </div>
+        <select class="curr-select border border-paper2 rounded-md px-3 pr-8 h-10 text-sm outline-none focus:border-gold">
+          <option>All statuses</option><option>Completed</option><option>Pending</option><option>Rejected</option>
+        </select>
+        <select class="curr-select border border-paper2 rounded-md px-3 pr-8 h-10 text-sm outline-none focus:border-gold">
+          <option>All currencies</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>BTC</option>
+        </select>
+        <select class="curr-select border border-paper2 rounded-md px-3 pr-8 h-10 text-sm outline-none focus:border-gold">
+          <option>All types</option><option>Buy</option><option>Sell</option>
+        </select>
+        <input type="date" class="border border-paper2 rounded-md px-3 h-10 text-sm outline-none focus:border-gold text-muted">
+      </div>
+
+      <!-- table -->
+      <div class="bg-white border border-paper2 rounded-lg overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm min-w-[880px]">
+            <thead>
+              <tr class="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
+                <th class="font-medium px-5 py-3">Transaction ID</th>
+                <th class="font-medium px-5 py-3">Type</th>
+                <th class="font-medium px-5 py-3">From</th>
+                <th class="font-medium px-5 py-3">To</th>
+                <th class="font-medium px-5 py-3">Rate</th>
+                <th class="font-medium px-5 py-3">Fee</th>
+                <th class="font-medium px-5 py-3">Amount</th>
+                <th class="font-medium px-5 py-3">Status</th>
+                <th class="font-medium px-5 py-3">Date</th>
+                <th class="font-medium px-5 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-paper2">
+
+              <tr class="tx-row cursor-pointer" data-id="AGIO-7841-0092" data-type="Buy" data-from="USD" data-to="EUR" data-rate="0.9241" data-fee="7.50 USD" data-amount="500.00 USD" data-status="Completed" data-date="Jul 15, 2026 · 2:04 PM">
+                <td class="px-5 py-3 font-mono text-xs">AGIO-7841-0092</td>
+                <td class="px-5 py-3">
+                  <span class="inline-flex items-center gap-1 text-emerald text-xs font-medium">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Buy
+                  </span>
+                </td>
+                <td class="px-5 py-3 font-mono">USD</td>
+                <td class="px-5 py-3 font-mono">EUR</td>
+                <td class="px-5 py-3 font-mono text-muted">0.9241</td>
+                <td class="px-5 py-3 font-mono text-muted">7.50</td>
+                <td class="px-5 py-3 font-mono font-tab">500.00</td>
+                <td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td>
+                <td class="px-5 py-3 text-muted font-mono text-xs">Jul 15</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="view-btn text-xs font-medium text-ink hover:text-gold underline">View</button>
+                </td>
+              </tr>
+
+              <tr class="tx-row cursor-pointer" data-id="AGIO-7839-0088" data-type="Sell" data-from="GBP" data-to="USD" data-rate="1.2718" data-fee="2.10 GBP" data-amount="340.00 GBP" data-status="Pending" data-date="Jul 15, 2026 · 10:22 AM">
+                <td class="px-5 py-3 font-mono text-xs">AGIO-7839-0088</td>
+                <td class="px-5 py-3">
+                  <span class="inline-flex items-center gap-1 text-brick text-xs font-medium">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Sell
+                  </span>
+                </td>
+                <td class="px-5 py-3 font-mono">GBP</td>
+                <td class="px-5 py-3 font-mono">USD</td>
+                <td class="px-5 py-3 font-mono text-muted">1.2718</td>
+                <td class="px-5 py-3 font-mono text-muted">2.10</td>
+                <td class="px-5 py-3 font-mono font-tab">340.00</td>
+                <td class="px-5 py-3"><span class="stamp text-gold">Pending</span></td>
+                <td class="px-5 py-3 text-muted font-mono text-xs">Jul 15</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="view-btn text-xs font-medium text-ink hover:text-gold underline">View</button>
+                </td>
+              </tr>
+
+              <tr class="tx-row cursor-pointer" data-id="AGIO-7825-0071" data-type="Sell" data-from="BTC" data-to="USD" data-rate="64,120.00" data-fee="0.0006 BTC" data-amount="0.045 BTC" data-status="Completed" data-date="Jul 14, 2026 · 6:48 PM">
+                <td class="px-5 py-3 font-mono text-xs">AGIO-7825-0071</td>
+                <td class="px-5 py-3">
+                  <span class="inline-flex items-center gap-1 text-brick text-xs font-medium">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Sell
+                  </span>
+                </td>
+                <td class="px-5 py-3 font-mono">BTC</td>
+                <td class="px-5 py-3 font-mono">USD</td>
+                <td class="px-5 py-3 font-mono text-muted">64,120.00</td>
+                <td class="px-5 py-3 font-mono text-muted">0.0006</td>
+                <td class="px-5 py-3 font-mono font-tab">0.045</td>
+                <td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td>
+                <td class="px-5 py-3 text-muted font-mono text-xs">Jul 14</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="view-btn text-xs font-medium text-ink hover:text-gold underline">View</button>
+                </td>
+              </tr>
+
+              <tr class="tx-row cursor-pointer" data-id="AGIO-7801-0059" data-type="Buy" data-from="USD" data-to="JPY" data-rate="157.42" data-fee="12.00 USD" data-amount="800.00 USD" data-status="Rejected" data-date="Jul 12, 2026 · 9:15 AM">
+                <td class="px-5 py-3 font-mono text-xs">AGIO-7801-0059</td>
+                <td class="px-5 py-3">
+                  <span class="inline-flex items-center gap-1 text-emerald text-xs font-medium">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Buy
+                  </span>
+                </td>
+                <td class="px-5 py-3 font-mono">USD</td>
+                <td class="px-5 py-3 font-mono">JPY</td>
+                <td class="px-5 py-3 font-mono text-muted">157.42</td>
+                <td class="px-5 py-3 font-mono text-muted">12.00</td>
+                <td class="px-5 py-3 font-mono font-tab">800.00</td>
+                <td class="px-5 py-3"><span class="stamp text-brick">Rejected</span></td>
+                <td class="px-5 py-3 text-muted font-mono text-xs">Jul 12</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="view-btn text-xs font-medium text-ink hover:text-gold underline">View</button>
+                </td>
+              </tr>
+
+              <tr class="tx-row cursor-pointer" data-id="AGIO-7788-0044" data-type="Buy" data-from="EUR" data-to="GBP" data-rate="0.8412" data-fee="4.30 EUR" data-amount="260.00 EUR" data-status="Completed" data-date="Jul 10, 2026 · 3:52 PM">
+                <td class="px-5 py-3 font-mono text-xs">AGIO-7788-0044</td>
+                <td class="px-5 py-3">
+                  <span class="inline-flex items-center gap-1 text-emerald text-xs font-medium">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Buy
+                  </span>
+                </td>
+                <td class="px-5 py-3 font-mono">EUR</td>
+                <td class="px-5 py-3 font-mono">GBP</td>
+                <td class="px-5 py-3 font-mono text-muted">0.8412</td>
+                <td class="px-5 py-3 font-mono text-muted">4.30</td>
+                <td class="px-5 py-3 font-mono font-tab">260.00</td>
+                <td class="px-5 py-3"><span class="stamp text-emerald">Completed</span></td>
+                <td class="px-5 py-3 text-muted font-mono text-xs">Jul 10</td>
+                <td class="px-5 py-3 text-right">
+                  <button class="view-btn text-xs font-medium text-ink hover:text-gold underline">View</button>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+
+        <!-- pagination -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-paper2 text-sm">
+          <p class="text-muted text-xs">Showing 1–5 of 248 transactions</p>
+          <div class="flex items-center gap-1">
+            <button class="w-8 h-8 rounded-md border border-paper2 flex items-center justify-center text-muted hover:bg-paper" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="w-8 h-8 rounded-md bg-ink text-white text-xs font-mono">1</button>
+            <button class="w-8 h-8 rounded-md border border-paper2 text-xs font-mono hover:bg-paper">2</button>
+            <button class="w-8 h-8 rounded-md border border-paper2 text-xs font-mono hover:bg-paper">3</button>
+            <span class="px-1 text-muted">…</span>
+            <button class="w-8 h-8 rounded-md border border-paper2 text-xs font-mono hover:bg-paper">50</button>
+            <button class="w-8 h-8 rounded-md border border-paper2 flex items-center justify-center hover:bg-paper">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ TRANSACTION DETAILS DRAWER ============ -->
+  <div id="drawerOverlay" class="fixed inset-0 bg-black/40 z-40 opacity-0 pointer-events-none"></div>
+  <aside id="drawer" class="fixed top-0 right-0 z-50 h-full w-full sm:w-[420px] bg-white translate-x-full overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b border-paper2 px-5 py-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-muted uppercase tracking-wide">Transaction</p>
+        <p id="dId" class="font-mono font-medium">AGIO-7841-0092</p>
+      </div>
+      <button id="drawerClose" class="w-8 h-8 rounded-md hover:bg-paper flex items-center justify-center" aria-label="Close details">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-6">
+      <div class="flex items-center justify-between">
+        <span id="dTypeBadge" class="inline-flex items-center gap-1 text-emerald text-sm font-medium"></span>
+        <span id="dStatus" class="stamp text-emerald">Completed</span>
+      </div>
+
+      <!-- calculation -->
+      <div class="bg-paper rounded-md p-4 space-y-2 font-mono text-sm">
+        <div class="flex justify-between"><span class="text-muted">Amount</span><span id="dAmount">500.00 USD</span></div>
+        <div class="flex justify-between"><span class="text-muted">Rate</span><span id="dRate">0.9241</span></div>
+        <div class="flex justify-between"><span class="text-muted">Fee</span><span id="dFee" class="text-gold">7.50 USD</span></div>
+        <div class="h-px bg-paper2 my-1"></div>
+        <div class="flex justify-between"><span class="text-muted">Route</span><span id="dRoute">USD → EUR</span></div>
+      </div>
+
+      <!-- payment -->
+      <div>
+        <p class="text-xs text-muted uppercase tracking-wide mb-2">Payment method</p>
+        <div class="flex items-center gap-3 border border-paper2 rounded-md p-3">
+          <span class="w-8 h-8 rounded bg-ink flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>
+          </span>
+          <div class="text-sm">
+            <p class="font-medium">Bank Transfer</p>
+            <p class="text-xs text-muted font-mono">Ref: AGIO-7841</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- payment screenshot -->
+      <div>
+        <p class="text-xs text-muted uppercase tracking-wide mb-2">Payment screenshot</p>
+        <div class="border border-paper2 rounded-md p-6 flex flex-col items-center justify-center text-center gap-2 bg-paper">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+          <p class="text-xs text-muted">payment_proof_0092.png</p>
+        </div>
+      </div>
+
+      <!-- timeline -->
+      <div>
+        <p class="text-xs text-muted uppercase tracking-wide mb-3">Status timeline</p>
+        <div class="space-y-0">
+          <div class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <span class="timeline-dot bg-emerald"></span>
+              <span class="timeline-line flex-1"></span>
+            </div>
+            <div class="pb-5">
+              <p class="text-sm font-medium">Created</p>
+              <p class="text-xs text-muted font-mono">Jul 15, 2026 · 2:04 PM</p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <span class="timeline-dot bg-emerald"></span>
+              <span class="timeline-line flex-1"></span>
+            </div>
+            <div class="pb-5">
+              <p class="text-sm font-medium">Verified</p>
+              <p class="text-xs text-muted font-mono">Jul 15, 2026 · 2:41 PM</p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <span class="timeline-dot bg-emerald"></span>
+            </div>
+            <div>
+              <p class="text-sm font-medium">Completed</p>
+              <p class="text-xs text-muted font-mono">Jul 15, 2026 · 2:43 PM</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- admin notes -->
+      <div>
+        <p class="text-xs text-muted uppercase tracking-wide mb-2">Admin notes</p>
+        <p class="text-sm text-muted bg-paper rounded-md p-3">Funds matched to bank reference automatically. No manual review needed.</p>
+      </div>
+
+      <button class="w-full border border-ink/20 text-ink font-medium text-sm py-3 rounded-md hover:bg-ink hover:text-white transition-colors flex items-center justify-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+        Download Receipt
+      </button>
+    </div>
+  </aside>
+
+<script>
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  function toggleMenu(open) {
+    sidebar.classList.toggle('open', open);
+    overlay.classList.toggle('hidden', !open);
+  }
+  menuBtn.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+  overlay.addEventListener('click', () => toggleMenu(false));
+
+  // details drawer
+  const drawer = document.getElementById('drawer');
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  const statusColor = { Completed: 'text-emerald', Pending: 'text-gold', Rejected: 'text-brick' };
+
+  function openDrawer(row) {
+    const d = row.dataset;
+    document.getElementById('dId').textContent = d.id;
+    document.getElementById('dAmount').textContent = d.amount;
+    document.getElementById('dRate').textContent = d.rate;
+    document.getElementById('dFee').textContent = d.fee;
+    document.getElementById('dRoute').textContent = d.from + ' → ' + d.to;
+
+    const statusEl = document.getElementById('dStatus');
+    statusEl.textContent = d.status;
+    statusEl.className = 'stamp ' + (statusColor[d.status] || 'text-muted');
+
+    const typeEl = document.getElementById('dTypeBadge');
+    const isBuy = d.type === 'Buy';
+    typeEl.className = 'inline-flex items-center gap-1 text-sm font-medium ' + (isBuy ? 'text-emerald' : 'text-brick');
+    typeEl.innerHTML = (isBuy
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>')
+      + d.type + ' · ' + d.date;
+
+    drawer.classList.remove('translate-x-full');
+    drawer.classList.add('open');
+    drawerOverlay.classList.remove('opacity-0', 'pointer-events-none');
+  }
+  function closeDrawer() {
+    drawer.classList.remove('open');
+    drawer.classList.add('translate-x-full');
+    drawerOverlay.classList.add('opacity-0', 'pointer-events-none');
+  }
+
+  document.querySelectorAll('.tx-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.view-btn') || !e.target.closest('.view-btn')) openDrawer(row);
+    });
+  });
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  drawerOverlay.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+</script>
+
+</body>
+</html>
