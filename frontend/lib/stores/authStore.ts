@@ -11,6 +11,6 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isAdmin: false,
-  setUser: (user) => set({ user, isAdmin: false /* set from roles if needed */ }),
+  setUser: (user) => set({ user, isAdmin: !!(user?.is_admin || user?.roles?.some?.((r: { name: string }) => r.name === 'super-admin' || r.name === 'admin')) }),
   clear: () => set({ user: null, isAdmin: false }),
 }))

@@ -18,9 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.maintenance' => \App\Http\Middleware\CheckMaintenanceMode::class,
         ]);
 
-        $middleware->api(prepend: [
-            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
-        ]);
+        //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

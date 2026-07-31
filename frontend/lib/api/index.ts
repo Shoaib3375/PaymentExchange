@@ -6,10 +6,21 @@ import type {
 } from '../types'
 
 export const AuthApi = {
-  csrf: () => http.get('/sanctum/csrf-cookie', { baseURL: process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api/v1', '') }),
-  register: (p: RegisterPayload) => http.post('/auth/register', p),
-  login: (p: LoginPayload) => http.post('/auth/login', p),
-  logout: () => http.post('/auth/logout'),
+  register: async (p: RegisterPayload) => {
+    const res = await http.post('/auth/register', p)
+    if (res.data?.token) localStorage.setItem('auth_token', res.data.token)
+    return res
+  },
+  login: async (p: LoginPayload) => {
+    const res = await http.post('/auth/login', p)
+    if (res.data?.token) localStorage.setItem('auth_token', res.data.token)
+    return res
+  },
+  logout: async () => {
+    const res = await http.post('/auth/logout')
+    localStorage.removeItem('auth_token')
+    return res
+  },
   forgotPassword: (p: { email: string }) => http.post('/auth/forgot-password', p),
   resetPassword: (p: ResetPayload) => http.post('/auth/reset-password', p),
 }

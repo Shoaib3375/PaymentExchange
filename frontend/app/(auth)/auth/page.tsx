@@ -31,6 +31,7 @@ export default function AuthPage() {
   const [regPhone, setRegPhone] = useState('')
   const [regPw, setRegPw] = useState('')
   const [regPwConfirm, setRegPwConfirm] = useState('')
+  const [regCountry, setRegCountry] = useState('')
   const [regReferral, setRegReferral] = useState('')
   const [resetEmail, setResetEmail] = useState('')
   const [newPw, setNewPw] = useState('')
@@ -40,13 +41,13 @@ export default function AuthPage() {
   const pwScore = scoreStrength(regPw)
 
   const login = useMutation({
-    mutationFn: () => AuthApi.login({ email: loginId, password: loginPw }),
+    mutationFn: () => AuthApi.login({ login: loginId, password: loginPw }),
     onSuccess: () => router.push('/dashboard'),
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Login failed'),
   })
 
   const register = useMutation({
-    mutationFn: () => AuthApi.register({ name: regName, username: regUsername, email: regEmail, phone: regPhone, password: regPw, password_confirmation: regPwConfirm, referral_code: regReferral || undefined }),
+    mutationFn: () => AuthApi.register({ name: regName, username: regUsername, email: regEmail, phone: regPhone, password: regPw, password_confirmation: regPwConfirm, country: regCountry, referral_code: regReferral || undefined }),
     onSuccess: () => setView('verify-email'),
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Registration failed'),
   })
@@ -181,6 +182,10 @@ export default function AuthPage() {
                 <div>
                   <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Phone number</label>
                   <input type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="+880 1XXX XXXXXX" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold" />
+                </div>
+                <div>
+                  <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Country</label>
+                  <input type="text" value={regCountry} onChange={(e) => setRegCountry(e.target.value)} placeholder="e.g. Bangladesh" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
