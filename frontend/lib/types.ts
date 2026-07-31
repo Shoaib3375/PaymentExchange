@@ -43,10 +43,11 @@ export interface ExchangeCreatePayload {
   payment_method_id: number; proof?: File
 }
 export interface ExchangeRequest {
-  id: number; reference: string; from_currency: string; to_currency: string
-  amount: string; fee: string; rate: number; you_receive: string
-  status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
-  payment_method: string; created_at: string
+    id: number; reference: string; from_currency: string; to_currency: string
+    amount: string; fee: string; rate: number; you_receive: string
+    status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
+    payment_method: string; created_at: string
+    user?: Pick<User, 'id' | 'name' | 'email'>
 }
 
 // ── Guest Exchange ────────────────────────────────────────────────────────────
@@ -90,8 +91,9 @@ export interface AdminUser extends User {
   country: string; exchange_count: number; total_balance_usd: number; status: 'Active' | 'Suspended' | 'Banned'
 }
 export interface AdminStats {
-  total_users: number; active_users: number; pending_exchanges: number
-  pending_kyc: number; open_tickets: number; total_volume_usd: number
+    total_users: number; active_users: number; pending_exchanges: number
+    pending_kyc: number; open_tickets: number; total_volume_usd: number
+    total_exchanges?: number; active_currencies?: number
 }
 export interface AdminWallet extends Wallet { user: Pick<User, 'id' | 'name' | 'email'> }
 export interface Broadcast { id: number; title: string; message: string; created_at: string }

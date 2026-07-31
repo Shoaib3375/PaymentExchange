@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminExchangeApi } from '@/lib/api/admin'
-import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { ExchangeRequest } from '@/lib/types'
 
@@ -15,7 +14,7 @@ export default function AdminExchangesPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-exchanges', tab],
-    queryFn: () => AdminExchangeApi.list({ status: tab }).then((r) => r.data),
+    queryFn: () => AdminExchangeApi.list({ status: tab }).then((r) => r.data.data ?? r.data),
   })
 
   const approve = useMutation({
@@ -34,7 +33,7 @@ export default function AdminExchangesPage() {
     onError: () => toast.error('Failed to complete'),
   })
 
-  const exchanges: ExchangeRequest[] = data?.data ?? data ?? []
+  const exchanges: ExchangeRequest[] = Array.isArray(data) ? data : []
 
   return (
     <>
@@ -43,17 +42,17 @@ export default function AdminExchangesPage() {
         <p className="text-sm text-muted mt-0.5">Approve, reject, or complete — updates instantly.</p>
       </div>
 
-      <div role="tablist" className="inline-flex bg-white border border-paper2 rounded-md p-1">
+      <div role="tablist" className="inline-flex bg-white border border-paper2 rounded-md p-1 mt-4">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
             aria-selected={tab === t}
-            className={`px-4 py-2 rounded-[5px] text-sm font-medium transition-colors ${tab === t ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}>
+            className="tab-btn px-4 py-2 rounded-[5px] text-sm font-medium transition-colors aria-[selected=true]:bg-ink aria-[selected=true]:text-white text-muted hover:text-ink">
             {t}
           </button>
         ))}
       </div>
 
-      <div className="bg-white border border-paper2 rounded-lg overflow-hidden">
+      <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-4">
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[920px]">
             <thead>
@@ -75,7 +74,7 @@ export default function AdminExchangesPage() {
                 ? <tr><td colSpan={9} className="px-5 py-10 text-center text-sm text-muted">No requests in this status.</td></tr>
                 : exchanges.map((ex) => (
                   <tr key={ex.id} className="hover:bg-paper/50">
-                    <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference}</td>
+                    <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference || ex.id}</td>
                     <td className="px-5 py-3">{ex.user?.name ?? '—'}</td>
                     <td className="px-5 py-3 font-mono">{ex.from_currency}</td>
                     <td className="px-5 py-3 font-mono">{ex.to_currency}</td>

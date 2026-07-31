@@ -20,7 +20,7 @@ export function useProfile() {
   return useQuery({
     queryKey: ['me'],
     queryFn: () => ProfileApi.show().then((r) => {
-      const user = r.data.data ?? r.data
+      const user = r.data?.user ?? r.data?.data ?? r.data
       setUser(user)
       return user
     }),

@@ -27,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter()
   const pathname = usePathname()
   const { isError, isLoading } = useProfile()
-  const { isAdmin } = useAuthStore()
+  const { isAdmin, user } = useAuthStore()
   const logout = useLogout()
 
   useEffect(() => {
@@ -48,91 +48,97 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen bg-paper flex">
-      {/* Sidebar */}
-      <aside className={`fixed lg:sticky top-0 left-0 z-20 w-60 h-screen bg-ink text-paper/80 flex flex-col overflow-y-auto transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-        <div className="p-4 border-b border-ink2 flex items-center gap-2 shrink-0">
-          <span className="w-7 h-7 rounded-sm bg-ink2 flex items-center justify-center">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2">
-              <path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/>
-            </svg>
-          </span>
-          <span className="font-display font-bold text-sm">AGIO Admin</span>
-        </div>
-        <nav className="flex-1 py-4 px-2 text-sm overflow-y-auto">
-          <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-2">Overview</p>
-          {ADMIN_NAV.slice(0, 1).map((n) => {
-            const active = pathname === n.href || pathname.startsWith(n.href + '/')
-            return (
-              <Link key={n.href} href={n.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 transition-colors ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent hover:bg-ink2 hover:text-white'}`}>
-                {n.icon}{n.label}
-              </Link>
-            )
-          })}
-          <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Operations</p>
-          {ADMIN_NAV.slice(1, 8).map((n) => {
-            const active = pathname === n.href || pathname.startsWith(n.href + '/')
-            return (
-              <Link key={n.href} href={n.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 transition-colors ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent hover:bg-ink2 hover:text-white'}`}>
-                {n.icon}{n.label}
-              </Link>
-            )
-          })}
-          <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Insights</p>
-          {ADMIN_NAV.slice(8, 11).map((n) => {
-            const active = pathname === n.href || pathname.startsWith(n.href + '/')
-            return (
-              <Link key={n.href} href={n.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 transition-colors ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent hover:bg-ink2 hover:text-white'}`}>
-                {n.icon}{n.label}
-              </Link>
-            )
-          })}
-          <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">System</p>
-          {ADMIN_NAV.slice(11).map((n) => {
-            const active = pathname === n.href || pathname.startsWith(n.href + '/')
-            return (
-              <Link key={n.href} href={n.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 transition-colors ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent hover:bg-ink2 hover:text-white'}`}>
-                {n.icon}{n.label}
-              </Link>
-            )
-          })}
-        </nav>
-        <div className="p-3 border-t border-ink2 shrink-0">
-          <button onClick={() => logout.mutate()}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors text-sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
-              <path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
-            </svg>
-            Log out
+    <>
+      <header className="sticky top-0 z-30 bg-white border-b border-paper2">
+        <div className="flex items-center gap-4 px-4 lg:px-8 h-16">
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 -ml-2" aria-label="Open menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </button>
-        </div>
-      </aside>
-
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/40 z-10 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-10 bg-white border-b border-paper2 h-14 flex items-center px-4 lg:px-6 gap-4 shrink-0">
-          <button onClick={() => setSidebarOpen((o) => !o)} className="lg:hidden p-1.5 text-ink">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M3 6h18M3 12h18M3 18h18"/>
-            </svg>
-          </button>
-          <span className="font-display font-semibold text-sm hidden lg:block">Admin Panel</span>
-          <div className="ml-auto flex items-center gap-3">
-            <Link href="/dashboard" className="text-xs text-muted hover:text-ink">← User view</Link>
+          <Link href="/admin/dashboard" className="flex items-center gap-2 shrink-0">
+            <span className="w-8 h-8 rounded-sm bg-ink flex items-center justify-center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+            </span>
+            <span className="font-display font-bold text-lg tracking-tight hidden sm:block">AGIO <span className="text-muted font-normal text-sm">Admin</span></span>
+          </Link>
+          <div className="flex-1 max-w-md hidden md:flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" placeholder="Search users, transactions, references…" className="bg-transparent outline-none text-sm w-full placeholder:text-muted" />
           </div>
-        </header>
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            <Link href="/admin/notifications" className="p-2 rounded-md hover:bg-paper relative block" aria-label="Notifications">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12212B" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg>
+              <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-brick text-white text-[9px] font-mono flex items-center justify-center">0</span>
+            </Link>
+            <div className="w-px h-6 bg-paper2 hidden sm:block"></div>
+            <div className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-md hover:bg-paper cursor-pointer">
+              <div className="w-8 h-8 rounded-full bg-gold text-ink flex items-center justify-center font-display text-sm font-semibold">{user?.name?.[0]?.toUpperCase() || 'A'}</div>
+              <div className="hidden sm:block leading-tight"><p className="text-sm font-medium">{user?.name || 'Admin'}</p><p className="text-[11px] text-muted">Super Admin</p></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex">
+        <aside className={`fixed lg:sticky top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink flex flex-col overflow-y-auto transition-transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+          <nav className="flex-1 py-4 px-3 space-y-0.5 text-sm">
+            <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Overview</p>
+            {ADMIN_NAV.slice(0, 1).map((n) => {
+              const active = pathname === n.href || pathname.startsWith(n.href + '/')
+              return (
+                <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent text-paper/80 hover:bg-ink2 hover:text-white transition-colors'}`}>
+                  {n.icon}{n.label}
+                </Link>
+              )
+            })}
+            <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Operations</p>
+            {ADMIN_NAV.slice(1, 8).map((n) => {
+              const active = pathname === n.href || pathname.startsWith(n.href + '/')
+              return (
+                <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent text-paper/80 hover:bg-ink2 hover:text-white transition-colors'}`}>
+                  {n.icon}{n.label}
+                </Link>
+              )
+            })}
+            <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Insights</p>
+            {ADMIN_NAV.slice(8, 11).map((n) => {
+              const active = pathname === n.href || pathname.startsWith(n.href + '/')
+              return (
+                <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent text-paper/80 hover:bg-ink2 hover:text-white transition-colors'}`}>
+                  {n.icon}{n.label}
+                </Link>
+              )
+            })}
+            <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">System</p>
+            {ADMIN_NAV.slice(11).map((n) => {
+              const active = pathname === n.href || pathname.startsWith(n.href + '/')
+              return (
+                <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-md border-l-2 ${active ? 'bg-ink2 text-white border-gold' : 'border-transparent text-paper/80 hover:bg-ink2 hover:text-white transition-colors'}`}>
+                  {n.icon}{n.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <div className="p-3 border-t border-ink2">
+            <button onClick={() => logout.mutate()}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+              Log out
+            </button>
+          </div>
+        </aside>
+
+        {sidebarOpen && (
+          <div className="fixed inset-0 bg-black/40 z-10 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        )}
+
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-14">
           {children}
         </main>
       </div>
-    </div>
+    </>
   )
 }

@@ -42,7 +42,11 @@ export default function AuthPage() {
 
   const login = useMutation({
     mutationFn: () => AuthApi.login({ login: loginId, password: loginPw }),
-    onSuccess: () => router.push('/dashboard'),
+    onSuccess: (res: any) => {
+      const u = res.data?.user;
+      const isAdmin = u?.is_admin || u?.roles?.some?.((r: any) => ['super-admin', 'admin'].includes(r.name));
+      router.push(isAdmin ? '/admin/dashboard' : '/dashboard');
+    },
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Login failed'),
   })
 
