@@ -38,10 +38,10 @@ export default function AdminTransactionsPage() {
         <select value={status} onChange={(e) => setParam('status', e.target.value)}
           className="border border-paper2 rounded-md px-3 h-10 text-sm outline-none focus:border-gold bg-white">
           <option value="">All statuses</option>
-          <option value="Pending">Pending</option>
-          <option value="Approved">Approved</option>
-          <option value="Completed">Completed</option>
-          <option value="Rejected">Rejected</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="completed">Completed</option>
+          <option value="rejected">Rejected</option>
         </select>
       </div>
 
@@ -67,7 +67,7 @@ export default function AdminTransactionsPage() {
                     <tr key={ex.id} className="hover:bg-paper/50">
                       <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference || ex.id}</td>
                       <td className="px-5 py-3">{ex.user?.name ?? '—'}</td>
-                      <td className="px-5 py-3 font-mono">{ex.from_currency} → {ex.to_currency}</td>
+                      <td className="px-5 py-3 font-mono">{(ex.from_currency as any)?.code ?? ex.from_currency} → {(ex.to_currency as any)?.code ?? ex.to_currency}</td>
                       <td className="px-5 py-3 font-mono font-tab">{ex.amount}</td>
                       <td className="px-5 py-3"><StatusStamp status={ex.status} /></td>
                       <td className="px-5 py-3 text-muted font-mono text-xs">
