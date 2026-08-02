@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Services\CacheService;
+use Illuminate\Support\Facades\Cache;
 
 class SettingService
 {
@@ -21,20 +23,18 @@ class SettingService
 
     public static function all(): array
     {
-        $stored = Setting::pluck('value', 'key')->map(fn ($v) => is_array($v) ? ($v['value'] ?? $v['enabled'] ?? $v) : $v)->toArray();
+        return Cache::remember(CacheService::KEY_SETTINGS, CacheService::TTL_SETTINGS, function () {
+            $stored = Setting::pluck('value', 'key')->map(fn ($v) => is_array($v) ? ($v['value'] ?? $v['enabled'] ?? $v) : $v)->toArray();
 
-        return array_merge(self::defaults(), self::flatten($stored));
+            return array_merge(self::defaults(), self::flatten($stored));
+        });
     }
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        $value = Setting::getValue($key);
+        $all = self::all();
 
-        if ($value === null) {
-            return self::defaults()[$key] ?? $default;
-        }
-
-        return is_array($value) ? ($value['value'] ?? $value['enabled'] ?? $value) : $value;
+        return $all[$key] ?? $default;
     }
 
     public static function update(array $settings, ?int $adminId = null): array
@@ -43,7 +43,9 @@ class SettingService
             Setting::setValue($key, ['value' => $value], $adminId);
         }
 
-        return self::all();
+        CacheService::flushSettings();
+
+        return self::all(); // re-populates cache fresh
     }
 
     private static function flatten(array $stored): array

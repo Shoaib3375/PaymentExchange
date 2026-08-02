@@ -7,6 +7,8 @@ use App\Models\Currency;
 use App\Models\ExchangeRequest;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Services\CacheService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -55,9 +57,10 @@ class ExchangeService
         $calc = $this->feeCalculator->calculate($from, $to, $amount, $type);
 
         if (! empty($data['idempotency_key'])) {
-            $existing = ExchangeRequest::where('idempotency_key', $data['idempotency_key'])->first();
+            $redisKey = CacheService::idempotencyKey($data['idempotency_key']);
+            $existing = Cache::get($redisKey);
             if ($existing) {
-                return $existing;
+                return ExchangeRequest::findOrFail($existing);
             }
         }
 
@@ -67,21 +70,31 @@ class ExchangeService
                 $this->ledger->debit($wallet, $amount, 'exchange_debit', 'exchange_request', null, 'Pending exchange hold');
             }
 
-            return ExchangeRequest::create([
-                'reference' => ReferenceGenerator::exchange(),
-                'user_id' => $user->id,
-                'type' => $type,
-                'from_currency_id' => $from->id,
-                'to_currency_id' => $to->id,
-                'amount' => $amount,
-                'rate' => $calc['rate'],
-                'fee' => $calc['fee'],
-                'receive_amount' => $calc['receive_amount'],
+            $exchange = ExchangeRequest::create([
+                'reference'         => ReferenceGenerator::exchange(),
+                'user_id'           => $user->id,
+                'type'              => $type,
+                'from_currency_id'  => $from->id,
+                'to_currency_id'    => $to->id,
+                'amount'            => $amount,
+                'rate'              => $calc['rate'],
+                'fee'               => $calc['fee'],
+                'receive_amount'    => $calc['receive_amount'],
                 'payment_method_id' => $data['payment_method_id'] ?? null,
-                'proof_path' => $data['proof_path'] ?? null,
-                'status' => 'pending',
-                'idempotency_key' => $data['idempotency_key'] ?? null,
+                'proof_path'        => $data['proof_path'] ?? null,
+                'status'            => 'pending',
+                'idempotency_key'   => $data['idempotency_key'] ?? null,
             ]);
+
+            if (! empty($data['idempotency_key'])) {
+                Cache::put(
+                    CacheService::idempotencyKey($data['idempotency_key']),
+                    $exchange->id,
+                    CacheService::TTL_IDEMPOTENCY
+                );
+            }
+
+            return $exchange;
         });
     }
 

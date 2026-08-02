@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CurrencyResource;
 use App\Models\Currency;
+use App\Services\CacheService;
 use App\Services\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,8 @@ class CurrencyController extends Controller
         $currency = Currency::create($data);
         $this->ledger->snapshotRate($currency, (string) $currency->rate_to_base);
 
+        CacheService::flushCurrencies();
+
         return response()->json(['data' => new CurrencyResource($currency)], 201);
     }
 
@@ -56,6 +59,8 @@ class CurrencyController extends Controller
             $this->ledger->snapshotRate($currency, (string) $currency->rate_to_base);
         }
 
+        CacheService::flushCurrencies();
+
         activity()->performedOn($currency)->causedBy($request->user())->log('Currency updated');
 
         return response()->json(['data' => new CurrencyResource($currency->fresh())]);
@@ -64,6 +69,8 @@ class CurrencyController extends Controller
     public function destroy(Currency $currency): JsonResponse
     {
         $currency->update(['status' => 'disabled']);
+
+        CacheService::flushCurrencies();
 
         return response()->json(['message' => 'Currency disabled.']);
     }
