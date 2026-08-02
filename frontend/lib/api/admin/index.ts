@@ -15,8 +15,18 @@ export const AdminUserApi = {
 
 export const AdminCurrencyApi = {
   list: () => http.get('/admin/currencies'),
-  create: (p: unknown) => http.post('/admin/currencies', p),
-  update: (id: string, p: unknown) => http.put(`/admin/currencies/${id}`, p),
+  create: (p: unknown): Promise<any> => {
+    return p instanceof FormData 
+      ? http.post('/admin/currencies', p, { headers: { 'Content-Type': 'multipart/form-data' } })
+      : http.post('/admin/currencies', p);
+  },
+  update: (id: string, p: unknown): Promise<any> => {
+    if (p instanceof FormData) {
+      p.append('_method', 'PUT');
+      return http.post(`/admin/currencies/${id}`, p, { headers: { 'Content-Type': 'multipart/form-data' } });
+    }
+    return http.put(`/admin/currencies/${id}`, p);
+  },
   destroy: (id: string) => http.delete(`/admin/currencies/${id}`),
 }
 

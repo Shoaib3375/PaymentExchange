@@ -38,7 +38,7 @@ export default async function LandingPage() {
   ]
 
   const ticks = currencies.length
-    ? currencies.slice(0, 7).map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate), dir: '▲', pct: '0.00%', color: 'text-emerald' }))
+    ? currencies.slice(0, 7).map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate_to_base), dir: '▲', pct: '0.00%', color: 'text-emerald' }))
     : FALLBACK_TICKS
 
   const TickRow = () => (

@@ -21,7 +21,7 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
   const selected = currencies.find((c) => c.code === value)
 
   const filtered = currencies.filter((c) => {
-    const matchCat = cat === 'all' || c.category === cat
+    const matchCat = cat === 'all' || (cat === 'stable' ? c.type === 'stablecoin' : cat === 'coin' ? c.type === 'crypto' : c.type === 'fiat')
     const matchQ = !q || c.code.toLowerCase().includes(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase())
     return matchCat && matchQ
   })
@@ -42,7 +42,7 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
       >
         <span
           className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white"
-          style={{ background: selected?.color ?? '#1B323F' }}
+          style={{ background: '#1B323F' }}
         >
           {selected?.symbol ?? '?'}
         </span>
@@ -83,7 +83,7 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
                 className="curr-row"
                 onClick={() => { onChange(c.code); setOpen(false); setQ('') }}
               >
-                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{ background: c.color ?? '#1B323F' }}>
+                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{ background: '#1B323F' }}>
                   {c.symbol}
                 </span>
                 <span className="text-sm text-paper flex-1">{c.name}</span>

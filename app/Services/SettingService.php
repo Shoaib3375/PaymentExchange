@@ -9,6 +9,7 @@ class SettingService
     public static function defaults(): array
     {
         return [
+            'base_currency' => 'USD',
             'registrations_open' => true,
             'guest_exchange_enabled' => true,
             'kyc_required_before_exchange' => false,
@@ -20,7 +21,7 @@ class SettingService
 
     public static function all(): array
     {
-        $stored = Setting::pluck('value', 'key')->map(fn ($v) => is_array($v) ? ($v['enabled'] ?? $v) : $v)->toArray();
+        $stored = Setting::pluck('value', 'key')->map(fn ($v) => is_array($v) ? ($v['value'] ?? $v['enabled'] ?? $v) : $v)->toArray();
 
         return array_merge(self::defaults(), self::flatten($stored));
     }
@@ -33,13 +34,13 @@ class SettingService
             return self::defaults()[$key] ?? $default;
         }
 
-        return is_array($value) && array_key_exists('enabled', $value) ? $value['enabled'] : $value;
+        return is_array($value) ? ($value['value'] ?? $value['enabled'] ?? $value) : $value;
     }
 
     public static function update(array $settings, ?int $adminId = null): array
     {
         foreach ($settings as $key => $value) {
-            Setting::setValue($key, ['enabled' => $value], $adminId);
+            Setting::setValue($key, ['value' => $value], $adminId);
         }
 
         return self::all();
@@ -49,7 +50,7 @@ class SettingService
     {
         $out = [];
         foreach ($stored as $key => $value) {
-            $out[$key] = is_array($value) && array_key_exists('enabled', $value) ? $value['enabled'] : $value;
+            $out[$key] = is_array($value) ? ($value['value'] ?? $value['enabled'] ?? $value) : $value;
         }
 
         return $out;

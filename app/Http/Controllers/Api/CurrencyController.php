@@ -25,6 +25,7 @@ class CurrencyController extends Controller
 
         return response()->json([
             'data' => CurrencyResource::collection($query->orderBy('code')->get()),
+            'base_currency' => \App\Services\SettingService::get('base_currency'),
         ]);
     }
 

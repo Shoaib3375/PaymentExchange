@@ -19,9 +19,17 @@ export interface Session { id: string; ip: string; user_agent: string; last_acti
 
 // ── Currency ──────────────────────────────────────────────────────────────────
 export interface Currency {
-  code: string; name: string; symbol: string; category: 'fiat' | 'stable' | 'coin'
-  rate: number; reserve: number; min_buy: number; max_buy: number
-  buy_fee: number; sell_fee: number; status: 'Active' | 'Disabled'; color?: string
+  id: number;
+  code: string; name: string; symbol: string; type: 'fiat' | 'crypto' | 'stablecoin';
+  rate_to_base: number; reserve: number;
+  gateway?: string; available_for_sell: boolean; available_for_buy: boolean;
+  show_rate: boolean; auto_rate_update: boolean;
+  percent_decrease_for_buy: number; percent_increase_for_sell: number;
+  add_automatic_rate: number; decimal_places: number;
+  wallet_id?: string;
+  min_buy: number; max_buy: number; buy_fixed_charge: number; buy_percent_charge: number;
+  min_sell: number; max_sell: number; sell_fixed_charge: number; sell_percent_charge: number;
+  instruction?: string; image_path?: string; status: 'active' | 'disabled';
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
 
