@@ -43,7 +43,7 @@ export interface WalletTransaction {
 }
 
 // ── Exchange ──────────────────────────────────────────────────────────────────
-export interface CalcPayload { from: string; to: string; amount: string }
+export interface CalcPayload { type: 'buy' | 'sell'; from_currency_id: number; to_currency_id: number; amount: string | number; volume_usd?: number }
 export interface CalcResult { rate: number; fee: string; fee_pct: number; you_receive: string }
 export interface ExchangeFilters { status?: string; from?: string; to?: string; page?: number }
 export interface ExchangeCreatePayload {

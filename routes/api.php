@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\FileServeController;
 use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BroadcastController;
 use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
@@ -138,6 +139,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('admins', [RoleController::class, 'storeAdmin']);
 
             Route::get('logs', [ActivityLogController::class, 'index']);
+
+            Route::get('files/{disk}/{path}', [FileServeController::class, 'serve'])
+                ->where('path', '.+');
         });
     });
 });
