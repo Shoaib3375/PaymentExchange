@@ -29,8 +29,9 @@ interface CalcResult {
 }
 
 export default function GuestExchangeWizard({ currencies }: Props) {
-  const allCurrs = (currencies.filter((c) => c.code !== 'BDT' && c.status === 'active')).length
-    ? currencies.filter((c) => c.code !== 'BDT' && c.status === 'active')
+  const safeCurrencies = Array.isArray(currencies) ? currencies : []
+  const allCurrs = safeCurrencies.filter((c) => c.code !== 'BDT' && c.status === 'active').length
+    ? safeCurrencies.filter((c) => c.code !== 'BDT' && c.status === 'active')
     : FALLBACK_CURRENCIES
 
   const [step, setStep] = useState<Step>(1)

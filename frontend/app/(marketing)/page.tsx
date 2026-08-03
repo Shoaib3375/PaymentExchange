@@ -18,7 +18,8 @@ async function getCurrencies(): Promise<Currency[]> {
     const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, { next: { revalidate: 300 } })
     if (!res.ok) throw new Error()
     const json = await res.json()
-    return json.data ?? json
+    const data = json.data ?? json
+    return Array.isArray(data) ? data : []
   } catch {
     return []
   }

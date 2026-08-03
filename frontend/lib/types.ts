@@ -62,9 +62,13 @@ export interface ExchangeRequest {
 export interface GuestExchangePayload extends FormData {}
 
 // ── Payment Method ────────────────────────────────────────────────────────────
+export type PaymentMethodType = 'bank' | 'card_gateway' | 'mobile_wallet' | 'crypto'
 export interface PaymentMethod {
-  id: number; name: string; currency: string; account: string
-  instructions: string; status: 'Active' | 'Disabled'
+  id: number; name: string; type: PaymentMethodType
+  currency_id: number | null
+  currency?: { id: number; code: string; name: string }
+  account_details: Record<string, string>
+  instructions: string; status: 'active' | 'disabled'
 }
 
 // ── KYC ───────────────────────────────────────────────────────────────────────
