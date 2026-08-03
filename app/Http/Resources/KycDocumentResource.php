@@ -16,7 +16,8 @@ class KycDocumentResource extends JsonResource
             'status' => $this->status,
             'rejection_reason' => $this->rejection_reason,
             'reviewed_at' => $this->reviewed_at,
-            'created_at' => $this->created_at,
+            'reviewed_by' => $this->whenLoaded('reviewer', fn () => $this->reviewer?->name),
+            'submitted_at' => $this->created_at,
             'user' => new UserResource($this->whenLoaded('user')),
         ];
     }
