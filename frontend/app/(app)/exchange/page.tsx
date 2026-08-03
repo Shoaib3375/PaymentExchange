@@ -11,16 +11,18 @@ const QUICK_AMOUNTS = ['100', '500', '1000', '5000']
 export default function ExchangePage() {
   const qc = useQueryClient()
 
-  const { data: currencies = [] } = useQuery<Currency[]>({
+  const { data: currenciesRaw } = useQuery<Currency[]>({
     queryKey: ['currencies'],
-    queryFn: () => CurrencyApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => CurrencyApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
-  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+  const { data: paymentMethodsRaw } = useQuery<PaymentMethod[]>({
     queryKey: ['payment-methods'],
-    queryFn: () => PaymentMethodApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => PaymentMethodApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
+  const currencies: Currency[] = Array.isArray(currenciesRaw) ? currenciesRaw : []
+  const paymentMethods: PaymentMethod[] = Array.isArray(paymentMethodsRaw) ? paymentMethodsRaw : []
 
   const [mode, setMode] = useState<'buy' | 'sell'>('buy')
   const [fromCode, setFromCode] = useState<string | null>(null)
@@ -33,13 +35,13 @@ export default function ExchangePage() {
   const [dragging, setDragging] = useState(false)
   const proofRef = useRef<HTMLInputElement>(null)
 
-  const activeCurrencies = (currencies as Currency[]).filter((c) => c.status === 'active')
+  const activeCurrencies = currencies.filter((c) => c.status === 'active')
   const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
   const toCurr = activeCurrencies.find((c) => c.code === toCode)
 
   useEffect(() => {
-    if ((paymentMethods as PaymentMethod[]).length && !methodId) {
-      setMethodId((paymentMethods as PaymentMethod[])[0].id)
+    if (paymentMethods.length && !methodId) {
+      setMethodId(paymentMethods[0].id)
     }
   }, [paymentMethods, methodId])
 
@@ -56,7 +58,7 @@ export default function ExchangePage() {
     enabled: !!fromCurr && !!toCurr && !!debouncedAmount && parseFloat(debouncedAmount) > 0,
   })
 
-  const selectedMethod = (paymentMethods as PaymentMethod[]).find((m) => m.id === methodId)
+  const selectedMethod = paymentMethods.find((m) => m.id === methodId)
 
   const submit = useMutation({
     mutationFn: () => {
@@ -218,11 +220,11 @@ export default function ExchangePage() {
               <h2 className="font-display font-semibold">Choose a payment method</h2>
             </div>
 
-            {(paymentMethods as PaymentMethod[]).length === 0 ? (
+            {paymentMethods.length === 0 ? (
               <p className="text-sm text-muted">No payment methods available.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {(paymentMethods as PaymentMethod[]).map((m) => (
+                {paymentMethods.map((m) => (
                   <button key={m.id} type="button" onClick={() => setMethodId(m.id)}
                     className={`text-left border rounded-md p-3.5 transition-all ${methodId === m.id ? 'border-ink shadow-[0_0_0_1px_#12212B]' : 'border-paper2 hover:border-ink/40'}`}>
                     <div className="flex items-center justify-between mb-2">
@@ -234,7 +236,7 @@ export default function ExchangePage() {
                       </span>
                     </div>
                     <p className="text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted mt-0.5">{m.currency}</p>
+                    <p className="text-xs text-muted mt-0.5">{m.currency?.code ?? m.type}</p>
                   </button>
                 ))}
               </div>
@@ -244,13 +246,15 @@ export default function ExchangePage() {
               <div className="mt-4 bg-paper rounded-md p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="flex-1 text-sm">
                   <p className="text-muted text-xs uppercase tracking-wide mb-1">Send payment to</p>
-                  <p className="font-mono text-xs sm:text-sm">{selectedMethod.account}</p>
+                  {Object.entries(selectedMethod.account_details ?? {}).map(([k, v]) => v ? (
+                    <p key={k} className="font-mono text-xs sm:text-sm">{k.replace(/_/g, ' ')}: {v}</p>
+                  ) : null)}
                   {selectedMethod.instructions && (
                     <p className="text-xs text-muted mt-1">{selectedMethod.instructions}</p>
                   )}
                 </div>
                 <button type="button"
-                  onClick={() => { navigator.clipboard.writeText(selectedMethod.account); toast.success('Copied') }}
+                  onClick={() => { navigator.clipboard.writeText(Object.values(selectedMethod.account_details ?? {}).join(' · ')); toast.success('Copied') }}
                   className="shrink-0 text-xs font-medium border border-ink/20 px-3 py-1.5 rounded-md hover:bg-ink hover:text-white transition-colors">
                   Copy details
                 </button>

@@ -43,7 +43,7 @@ export function useLogout() {
 export function useCurrencies() {
   return useQuery({
     queryKey: ['currencies'],
-    queryFn: () => CurrencyApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => CurrencyApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
 }
@@ -51,7 +51,7 @@ export function useCurrencies() {
 export function useFeeTiers() {
   return useQuery({
     queryKey: ['fee-tiers'],
-    queryFn: () => CurrencyApi.feeTiers().then((r) => r.data.data ?? r.data),
+    queryFn: () => CurrencyApi.feeTiers().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 10 * 60_000,
   })
 }
@@ -60,7 +60,7 @@ export function useFeeTiers() {
 export function usePaymentMethods() {
   return useQuery({
     queryKey: ['payment-methods'],
-    queryFn: () => PaymentMethodApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => PaymentMethodApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
 }

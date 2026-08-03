@@ -19,7 +19,7 @@ async function getCurrencies(): Promise<Currency[]> {
     if (!res.ok) throw new Error()
     const json = await res.json()
     const data = json.data ?? json
-    return Array.isArray(data) ? data : []
+    return Array.isArray(data) ? data : Object.values(data)
   } catch {
     return []
   }
@@ -28,37 +28,17 @@ async function getCurrencies(): Promise<Currency[]> {
 export default async function LandingPage() {
   const currencies = await getCurrencies()
 
-  const FALLBACK_TICKS = [
-    { pair: 'USD / EUR', rate: '0.9241', dir: '▲', pct: '0.12%', color: 'text-emerald' },
-    { pair: 'GBP / USD', rate: '1.2718', dir: '▼', pct: '0.08%', color: 'text-brick' },
-    { pair: 'USD / JPY', rate: '157.42', dir: '▲', pct: '0.31%', color: 'text-emerald' },
-    { pair: 'BTC / USD', rate: '64,120', dir: '▲', pct: '1.84%', color: 'text-emerald' },
-    { pair: 'ETH / USD', rate: '3,412',  dir: '▲', pct: '0.92%', color: 'text-emerald' },
-    { pair: 'EUR / GBP', rate: '0.8412', dir: '▼', pct: '0.04%', color: 'text-brick' },
-    { pair: 'USD / AED', rate: '3.6725', dir: '—', pct: '0.00%', color: 'text-gold' },
-  ]
-
-  const ticks = currencies.length
-    ? currencies.slice(0, 7).map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate_to_base), dir: '▲', pct: '0.00%', color: 'text-emerald' }))
-    : FALLBACK_TICKS
+  const ticks = currencies.map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate_to_base), color: 'text-emerald' }))
 
   const TickRow = () => (
     <div className="flex items-center">
       {ticks.map((t) => (
         <span key={t.pair} className="tick">
-          {t.pair} <b className={t.color}>{t.rate}</b>{' '}
-          <i className={`${t.color} not-italic`}>{t.dir} {t.pct}</i>
+          {t.pair} <b className={t.color}>{t.rate}</b>
         </span>
       ))}
     </div>
   )
-
-  const CURR_CHIPS = [
-    { sym: '$', code: 'USD' }, { sym: '€', code: 'EUR' }, { sym: '£', code: 'GBP' },
-    { sym: '¥', code: 'JPY' }, { sym: '₿', code: 'BTC' }, { sym: 'Ξ', code: 'ETH' },
-    { sym: '₹', code: 'INR' }, { sym: '৳', code: 'BDT' }, { sym: 'AED', code: 'AED' },
-    { sym: 'CHF', code: 'CHF' }, { sym: 'C$', code: 'CAD' },
-  ]
 
   return (
     <div className="text-ink antialiased">
@@ -188,15 +168,12 @@ export default async function LandingPage() {
           <p className="text-sm text-muted">More added quarterly based on demand.</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {CURR_CHIPS.map((c) => (
+          {currencies.map((c) => (
             <div key={c.code} className="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
-              <p className="font-display font-semibold text-lg">{c.sym}</p>
+              <p className="font-display font-semibold text-lg">{c.symbol}</p>
               <p className="text-xs font-mono mt-1">{c.code}</p>
             </div>
           ))}
-          <div className="curr-chip border border-dashed border-paper2 rounded-lg p-4 text-center flex flex-col items-center justify-center text-muted">
-            <p className="text-lg leading-none">+</p><p className="text-[11px] font-mono mt-1">More soon</p>
-          </div>
         </div>
       </section>
 

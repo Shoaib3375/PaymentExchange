@@ -8,17 +8,6 @@ import CurrencyPicker from '@/components/shared/CurrencyPicker'
 
 interface Props { currencies: Currency[] }
 
-const FALLBACK_CURRENCIES: Currency[] = [
-  { id: 1, code: 'USD', name: 'US Dollar', symbol: '$', type: 'fiat', rate_to_base: 1, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 10, max_buy: 50000, buy_fixed_charge: 0, buy_percent_charge: 1.5, min_sell: 10, max_sell: 50000, sell_fixed_charge: 0, sell_percent_charge: 1.2, status: 'active' },
-  { id: 2, code: 'EUR', name: 'Euro', symbol: '€', type: 'fiat', rate_to_base: 0.9241, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 10, max_buy: 40000, buy_fixed_charge: 0, buy_percent_charge: 1.5, min_sell: 10, max_sell: 40000, sell_fixed_charge: 0, sell_percent_charge: 1.2, status: 'active' },
-  { id: 3, code: 'GBP', name: 'British Pound', symbol: '£', type: 'fiat', rate_to_base: 0.7871, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 10, max_buy: 30000, buy_fixed_charge: 0, buy_percent_charge: 1.6, min_sell: 10, max_sell: 30000, sell_fixed_charge: 0, sell_percent_charge: 1.3, status: 'active' },
-  { id: 4, code: 'JPY', name: 'Japanese Yen', symbol: '¥', type: 'fiat', rate_to_base: 157.42, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 1000, max_buy: 4000000, buy_fixed_charge: 0, buy_percent_charge: 1.4, min_sell: 1000, max_sell: 4000000, sell_fixed_charge: 0, sell_percent_charge: 1.1, status: 'active' },
-  { id: 5, code: 'AED', name: 'UAE Dirham', symbol: 'A', type: 'fiat', rate_to_base: 3.6725, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 10, max_buy: 50000, buy_fixed_charge: 0, buy_percent_charge: 1.5, min_sell: 10, max_sell: 50000, sell_fixed_charge: 0, sell_percent_charge: 1.2, status: 'active' },
-  { id: 6, code: 'BTC', name: 'Bitcoin', symbol: '₿', type: 'crypto', rate_to_base: 0.0000156, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 8, min_buy: 10, max_buy: 20000, buy_fixed_charge: 0, buy_percent_charge: 1.8, min_sell: 10, max_sell: 20000, sell_fixed_charge: 0, sell_percent_charge: 1.5, status: 'active' },
-  { id: 7, code: 'ETH', name: 'Ethereum', symbol: 'Ξ', type: 'crypto', rate_to_base: 0.00029, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 8, min_buy: 10, max_buy: 20000, buy_fixed_charge: 0, buy_percent_charge: 1.8, min_sell: 10, max_sell: 20000, sell_fixed_charge: 0, sell_percent_charge: 1.5, status: 'active' },
-  { id: 8, code: 'USDT', name: 'Tether', symbol: 'T', type: 'stablecoin', rate_to_base: 1, reserve: 0, gateway: 'Manual', available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 10, max_buy: 50000, buy_fixed_charge: 0, buy_percent_charge: 1.2, min_sell: 10, max_sell: 50000, sell_fixed_charge: 0, sell_percent_charge: 1.0, status: 'active' },
-]
-
 type Step = 1 | 2 | 3 | 4 | 5 | 'done'
 
 interface CalcResult {
@@ -29,10 +18,7 @@ interface CalcResult {
 }
 
 export default function GuestExchangeWizard({ currencies }: Props) {
-  const safeCurrencies = Array.isArray(currencies) ? currencies : []
-  const allCurrs = safeCurrencies.filter((c) => c.code !== 'BDT' && c.status === 'active').length
-    ? safeCurrencies.filter((c) => c.code !== 'BDT' && c.status === 'active')
-    : FALLBACK_CURRENCIES
+  const allCurrs = (Array.isArray(currencies) ? currencies : []).filter((c) => c.code !== 'BDT' && c.status === 'active')
 
   const [step, setStep] = useState<Step>(1)
   const [give, setGive] = useState<string | null>(null)
