@@ -29,7 +29,6 @@ class User extends Authenticatable
         'avatar_path',
         'status',
         'kyc_status',
-        'is_admin',
         'two_factor_secret',
         'two_factor_enabled_at',
         'referred_by',

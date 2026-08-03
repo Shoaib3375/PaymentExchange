@@ -67,7 +67,7 @@ class SupportTicketController extends Controller
 
         $data = $request->validate([
             'body' => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'max:5120'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,gif,webp', 'max:5120'],
         ]);
 
         $attachmentPath = $request->hasFile('attachment')

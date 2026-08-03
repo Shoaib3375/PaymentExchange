@@ -13,7 +13,7 @@ class ReportController extends Controller
 {
     public function summary(Request $request): JsonResponse
     {
-        $days = $request->integer('days', 30);
+        $days = $request->validate(['days' => ['sometimes', 'integer', 'min:1', 'max:365']])['days'] ?? 30;
 
         $exchangesByStatus = ExchangeRequest::query()
             ->select('status', DB::raw('count(*) as count'))

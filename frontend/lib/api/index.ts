@@ -8,17 +8,14 @@ import type {
 export const AuthApi = {
   register: async (p: RegisterPayload) => {
     const res = await http.post('/auth/register', p)
-    if (res.data?.token) localStorage.setItem('auth_token', res.data.token)
     return res
   },
   login: async (p: LoginPayload) => {
     const res = await http.post('/auth/login', p)
-    if (res.data?.token) localStorage.setItem('auth_token', res.data.token)
     return res
   },
   logout: async () => {
     const res = await http.post('/auth/logout')
-    localStorage.removeItem('auth_token')
     return res
   },
   forgotPassword: (p: { email: string }) => http.post('/auth/forgot-password', p),
@@ -77,7 +74,8 @@ export const ProfileApi = {
   sessions: () => http.get('/me/sessions'),
   revokeSession: (id: string) => http.delete(`/me/sessions/${id}`),
   enable2fa: () => http.post('/me/2fa/enable'),
-  disable2fa: () => http.post('/me/2fa/disable'),
+  confirm2fa: (p: { password: string }) => http.post('/me/2fa/confirm', p),
+  disable2fa: (p: { password: string }) => http.post('/me/2fa/disable', p),
 }
 
 export const toFormData = (file: File, extra: Record<string, string> = {}): FormData => {

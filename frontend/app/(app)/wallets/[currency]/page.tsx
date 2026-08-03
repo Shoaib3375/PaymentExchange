@@ -1,11 +1,13 @@
 'use client'
+import { use } from 'react'
 import Link from 'next/link'
 import { useWallet } from '@/lib/hooks'
 import { Skeleton } from '@/components/shared/Skeleton'
 import type { WalletTransaction } from '@/lib/types'
 
-export default function WalletDetailPage({ params }: { params: { currency: string } }) {
-  const { data: wallet, isLoading } = useWallet(params.currency)
+export default function WalletDetailPage({ params }: { params: Promise<{ currency: string }> }) {
+  const resolvedParams = use(params)
+  const { data: wallet, isLoading } = useWallet(resolvedParams.currency)
 
   return (
     <>
@@ -15,13 +17,13 @@ export default function WalletDetailPage({ params }: { params: { currency: strin
           Wallets
         </Link>
         <span className="text-muted">/</span>
-        <span className="text-xs font-mono">{params.currency}</span>
+        <span className="text-xs font-mono">{resolvedParams.currency}</span>
       </div>
 
       <div className="bg-ink rounded-lg p-6 text-paper">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-paper/60 text-xs tracking-[0.1em] uppercase">{params.currency} Balance</p>
+            <p className="text-paper/60 text-xs tracking-[0.1em] uppercase">{resolvedParams.currency} Balance</p>
             {isLoading ? <Skeleton className="h-10 w-40 mt-2" /> : (
               <p className="font-mono font-tab text-4xl font-medium mt-1">
                 {parseFloat(wallet?.balance ?? '0').toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })}

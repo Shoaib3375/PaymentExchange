@@ -14,7 +14,8 @@ export default function ProfilePage() {
   const changePassword = useChangePassword()
   const { data: sessions } = useSessions()
   const revokeSession = useRevokeSession()
-  const toggle2fa = useToggle2fa(user?.two_factor_enabled ?? false)
+  const [twoFaPassword, setTwoFaPassword] = useState('')
+  const toggle2fa = useToggle2fa(user?.two_factor_enabled ?? false, twoFaPassword)
 
   const [name, setName] = useState(user?.name ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
@@ -117,7 +118,14 @@ export default function ProfilePage() {
             </div>
             <span className={`stamp ${user?.two_factor_enabled ? 'text-emerald' : 'text-muted'}`}>{user?.two_factor_enabled ? 'Enabled' : 'Disabled'}</span>
           </div>
-          <button onClick={() => toggle2fa.mutate()} disabled={toggle2fa.isPending}
+          {user?.two_factor_enabled && (
+            <div className="mb-4">
+              <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Confirm password to disable</label>
+              <input type="password" value={twoFaPassword} onChange={(e) => setTwoFaPassword(e.target.value)}
+                placeholder="••••••••" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
+            </div>
+          )}
+          <button onClick={() => toggle2fa.mutate()} disabled={toggle2fa.isPending || (user?.two_factor_enabled && !twoFaPassword)}
             className={`w-full font-medium text-sm py-3 rounded-md transition-colors disabled:opacity-60 ${user?.two_factor_enabled ? 'bg-brick text-white hover:bg-brick/90' : 'bg-emerald text-white hover:bg-emerald/90'}`}>
             {toggle2fa.isPending ? 'Updating…' : user?.two_factor_enabled ? 'Disable 2FA' : 'Enable 2FA'}
           </button>

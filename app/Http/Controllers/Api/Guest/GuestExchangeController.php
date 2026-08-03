@@ -38,8 +38,8 @@ class GuestExchangeController extends Controller
             'national_id_number' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email'],
             'wants_account' => ['sometimes', 'nullable'],
-            'id_document' => ['required', 'file', 'max:10240'],
-            'payment_proof' => ['nullable', 'file', 'max:10240'],
+            'id_document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
+            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
         ]);
 
         $give = Currency::active()->findOrFail($data['give_currency_id']);
@@ -130,8 +130,8 @@ class GuestExchangeController extends Controller
         ];
 
         if ($result['temp_password']) {
-            $response['temporary_password'] = $result['temp_password'];
             $response['password_reset_deadline'] = $guest->password_reset_deadline;
+            // Temporary password is sent via email only — never returned in the response
         }
 
         return response()->json($response, 201);
@@ -150,7 +150,11 @@ class GuestExchangeController extends Controller
     {
         $guest = GuestExchange::where('reference', $reference)->firstOrFail();
 
-        $request->validate(['payment_proof' => ['required', 'file', 'max:10240']]);
+        if (! in_array($guest->status, ['pending_payment', 'under_review'])) {
+            return response()->json(['message' => 'Exchange is not accepting proof uploads.'], 422);
+        }
+
+        $request->validate(['payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240']]);
 
         $path = $request->file('payment_proof')->store('guest-proofs', 'local');
         $guest->update([

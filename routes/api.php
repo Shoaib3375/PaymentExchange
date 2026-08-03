@@ -59,6 +59,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('sessions', [ProfileController::class, 'sessions']);
                 Route::delete('sessions/{session}', [ProfileController::class, 'revokeSession']);
                 Route::post('2fa/enable', [ProfileController::class, 'enableTwoFactor']);
+                Route::post('2fa/confirm', [ProfileController::class, 'confirmTwoFactor']);
                 Route::post('2fa/disable', [ProfileController::class, 'disableTwoFactor']);
             });
 

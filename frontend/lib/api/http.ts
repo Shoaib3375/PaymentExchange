@@ -1,15 +1,40 @@
 import axios from 'axios'
 
+const TOKEN_KEY = 'auth_token'
+
+export function setToken(token: string) {
+  if (typeof document !== 'undefined') {
+    document.cookie = `${TOKEN_KEY}=${token}; path=/; SameSite=Lax`
+  }
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(TOKEN_KEY, token)
+  }
+}
+
+export function clearToken() {
+  if (typeof document !== 'undefined') {
+    document.cookie = `${TOKEN_KEY}=; path=/; max-age=0`
+  }
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(TOKEN_KEY)
+  }
+}
+
+export function getToken(): string | null {
+  if (typeof localStorage !== 'undefined') {
+    return localStorage.getItem(TOKEN_KEY)
+  }
+  return null
+}
+
 export const http = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
 })
 
 http.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('auth_token')
-    if (token) config.headers['Authorization'] = `Bearer ${token}`
-  }
+  const token = getToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
@@ -17,7 +42,7 @@ http.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err.response?.status === 401 && typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token')
+      clearToken()
       window.location.href = '/auth'
     }
     return Promise.reject(err)

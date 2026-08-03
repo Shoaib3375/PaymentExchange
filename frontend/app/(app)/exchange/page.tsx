@@ -173,7 +173,7 @@ export default function ExchangePage() {
                   </select>
                   <input
                     type="text" readOnly
-                    value={calcLoading ? '…' : calc ? Number(calc.receive_amount).toFixed(toCurr?.decimal_places ?? 2) : ''}
+                    value={calcLoading ? '…' : calc ? Number(calc.you_receive).toFixed(toCurr?.decimal_places ?? 2) : ''}
                     placeholder="0.00"
                     className="w-full px-3 py-2.5 text-sm font-mono outline-none bg-paper/40 text-muted placeholder:text-muted/40"
                   />
@@ -196,7 +196,7 @@ export default function ExchangePage() {
               <div>
                 <p className="text-muted text-[11px] uppercase tracking-wide mb-1">Fee</p>
                 {calc
-                  ? <p className="font-medium">{calc.fee_percent}% <span className="text-muted">({calc.fee} {fromCode})</span></p>
+                  ? <p className="font-medium">{calc.fee_pct}% <span className="text-muted">({calc.fee} {fromCode})</span></p>
                   : <p className="text-muted text-xs">—</p>
                 }
               </div>
@@ -337,7 +337,7 @@ export default function ExchangePage() {
               <div className="flex justify-between text-base">
                 <span className="text-paper/80">You receive</span>
                 <span className="font-semibold text-emerald">
-                  {calc ? `${Number(calc.receive_amount).toFixed(toCurr?.decimal_places ?? 2)} ${toCode}` : '—'}
+                  {calc ? `${Number(calc.you_receive).toFixed(toCurr?.decimal_places ?? 2)} ${toCode}` : '—'}
                 </span>
               </div>
             </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ExchangeRequestResource;
 use App\Models\ExchangeRequest;
+use App\Services\CacheService;
 use App\Services\ExchangeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ class ExchangeRequestController extends Controller
         }
 
         activity()->performedOn($exchangeRequest)->causedBy($request->user())->log('Exchange approved');
+        CacheService::flushDashboard();
 
         return response()->json(['data' => new ExchangeRequestResource($result)]);
     }
@@ -65,6 +67,7 @@ class ExchangeRequestController extends Controller
         }
 
         activity()->performedOn($exchangeRequest)->causedBy($request->user())->log('Exchange rejected');
+        CacheService::flushDashboard();
 
         return response()->json(['data' => new ExchangeRequestResource($result)]);
     }
@@ -78,6 +81,7 @@ class ExchangeRequestController extends Controller
         }
 
         activity()->performedOn($exchangeRequest)->causedBy($request->user())->log('Exchange completed');
+        CacheService::flushDashboard();
 
         return response()->json(['data' => new ExchangeRequestResource($result)]);
     }

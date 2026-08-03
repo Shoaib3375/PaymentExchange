@@ -9,6 +9,7 @@ export default function AdminDashboardPage() {
   const { data: stats, isLoading } = useQuery<AdminStats>({
     queryKey: ['admin-stats'],
     queryFn: () => AdminDashboardApi.stats().then((r) => r.data.data ?? r.data),
+    refetchInterval: 30_000,
   })
 
   // We add 'color' styling specifically like the static mockup: `text-gold`, `text-emerald`, `text-brick`

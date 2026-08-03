@@ -30,23 +30,20 @@ function FilePreview({ url, label }: { url: string | null; label: string }) {
 
   useEffect(() => {
     if (!url) return
+    let localUrl: string | null = null
     setLoading(true)
-    const token = localStorage.getItem('auth_token')
-    fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    fetch(url)
       .then((r) => r.blob())
-      .then((blob) => setObjectUrl(URL.createObjectURL(blob)))
+      .then((blob) => { localUrl = URL.createObjectURL(blob); setObjectUrl(localUrl) })
       .catch(() => setObjectUrl(null))
       .finally(() => setLoading(false))
-    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { if (localUrl) URL.revokeObjectURL(localUrl) }
   }, [url])
 
   if (!url) return <div className="text-sm text-muted">No file uploaded</div>
   if (loading) return <div className="h-10 bg-paper2 rounded animate-pulse w-32" />
   if (!objectUrl) return <div className="text-sm text-brick">Failed to load file</div>
 
-  const isImage = /^image\//i.test('')
-  // detect by trying to render as image; if broken show download link
   return (
     <div className="mt-1 space-y-2">
       <img
@@ -258,17 +255,17 @@ export default function AdminExchangesPage() {
 
   const approve = useMutation({
     mutationFn: (id: string) => AdminExchangeApi.approve(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-exchanges'] }); qc.invalidateQueries({ queryKey: ['admin-exchange-detail'] }); toast.success('Exchange approved') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-exchanges'] }); qc.invalidateQueries({ queryKey: ['admin-exchange-detail'] }); qc.invalidateQueries({ queryKey: ['admin-stats'] }); toast.success('Exchange approved') },
     onError: () => toast.error('Failed to approve'),
   })
   const reject = useMutation({
     mutationFn: (id: string) => AdminExchangeApi.reject(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-exchanges'] }); qc.invalidateQueries({ queryKey: ['admin-exchange-detail'] }); toast.success('Exchange rejected') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-exchanges'] }); qc.invalidateQueries({ queryKey: ['admin-exchange-detail'] }); qc.invalidateQueries({ queryKey: ['admin-stats'] }); toast.success('Exchange rejected') },
     onError: () => toast.error('Failed to reject'),
   })
   const complete = useMutation({
     mutationFn: (id: string) => AdminExchangeApi.complete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-exchanges'] }); qc.invalidateQueries({ queryKey: ['admin-exchange-detail'] }); toast.success('Exchange completed') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-exchanges'] }); qc.invalidateQueries({ queryKey: ['admin-exchange-detail'] }); qc.invalidateQueries({ queryKey: ['admin-stats'] }); toast.success('Exchange completed') },
     onError: () => toast.error('Failed to complete'),
   })
 

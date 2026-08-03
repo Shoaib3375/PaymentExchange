@@ -6,11 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Currency;
 use App\Models\ExchangeRateHistory;
 use App\Models\ExchangeRequest;
-use App\Models\GuestExchange;
 use App\Models\KycDocument;
 use App\Models\SupportTicket;
 use App\Models\User;
-use App\Models\UserNotification;
 use App\Services\CacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,14 +20,14 @@ class DashboardController extends Controller
     {
         $data = Cache::remember(CacheService::KEY_DASHBOARD_STATS, CacheService::TTL_DASHBOARD, function () {
             return [
-                'users_total'               => User::where('is_admin', false)->count(),
-                'users_active'              => User::where('is_admin', false)->where('status', 'active')->count(),
-                'exchanges_pending'         => ExchangeRequest::where('status', 'pending')->count(),
-                'exchanges_completed_today' => ExchangeRequest::where('status', 'completed')->whereDate('completed_at', today())->count(),
-                'kyc_pending'               => KycDocument::where('status', 'pending')->count(),
-                'tickets_open'              => SupportTicket::where('status', 'open')->count(),
-                'guest_exchanges_pending'   => GuestExchange::whereIn('status', ['pending_payment', 'under_review'])->count(),
-                'volume_today'              => (string) ExchangeRequest::whereDate('created_at', today())->sum('amount'),
+                'total_users'          => User::where('is_admin', false)->count(),
+                'active_users'         => User::where('is_admin', false)->where('status', 'active')->count(),
+                'pending_exchanges'    => ExchangeRequest::where('status', 'pending')->count(),
+                'total_exchanges'      => ExchangeRequest::count(),
+                'active_currencies'    => Currency::where('status', 'active')->count(),
+                'pending_kyc'          => KycDocument::where('status', 'pending')->count(),
+                'open_tickets'         => SupportTicket::where('status', 'open')->count(),
+                'total_volume_usd'     => (float) ExchangeRequest::where('status', 'completed')->sum('amount'),
             ];
         });
 

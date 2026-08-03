@@ -11,6 +11,7 @@ import type {
 } from '../types'
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
+import { clearToken } from '../api/http'
 
 export { useDebouncedValue }
 
@@ -33,7 +34,8 @@ export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: AuthApi.logout,
-    onSuccess: () => { clear(); qc.clear(); window.location.href = '/auth' },
+    onSuccess: () => { clear(); clearToken(); qc.clear(); window.location.href = '/auth' },
+    onError: () => { clear(); clearToken(); qc.clear(); window.location.href = '/auth' },
   })
 }
 
@@ -104,7 +106,7 @@ export function useCreateExchange() {
 export function useKycDocuments() {
   return useQuery({
     queryKey: ['kyc'],
-    queryFn: () => KycApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => KycApi.list().then((r) => r.data.documents ?? r.data.data ?? r.data),
   })
 }
 
@@ -208,10 +210,10 @@ export function useRevokeSession() {
   })
 }
 
-export function useToggle2fa(enabled: boolean) {
+export function useToggle2fa(enabled: boolean, password?: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => (enabled ? ProfileApi.disable2fa() : ProfileApi.enable2fa()),
+    mutationFn: () => (enabled ? ProfileApi.disable2fa({ password: password ?? '' }) : ProfileApi.enable2fa()),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['me'] })
       toast.success(enabled ? '2FA disabled' : '2FA enabled')
