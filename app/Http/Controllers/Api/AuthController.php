@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\SettingService;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -29,6 +30,7 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
             'phone' => ['nullable', 'string', 'max:30'],
+            'country' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string'],
             'referral_code' => ['nullable', 'string'],
         ]);
@@ -87,6 +89,41 @@ class AuthController extends Controller
             'user' => new UserResource($user),
             'token' => $token,
         ]);
+    }
+
+    public function sendVerificationEmail(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Email already verified.'], 422);
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['message' => 'Verification email sent.']);
+    }
+
+    public function verifyEmail(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $frontendUrl = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000'));
+
+        $user = User::find($request->query('id'));
+
+        if (! $user || ! hash_equals((string) $request->route('hash'), sha1($user->getEmailForVerification()))) {
+            return redirect($frontendUrl . '/profile?verified=invalid');
+        }
+
+        if (! $request->hasValidSignature()) {
+            return redirect($frontendUrl . '/profile?verified=expired');
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+            event(new Verified($user));
+        }
+
+        return redirect($frontendUrl . '/profile?verified=1');
     }
 
     public function logout(Request $request): JsonResponse

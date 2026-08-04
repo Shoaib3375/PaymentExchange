@@ -73,7 +73,8 @@ export const ProfileApi = {
   changePassword: (p: PasswordPayload) => http.post('/me/password', p),
   sessions: () => http.get('/me/sessions'),
   revokeSession: (id: string) => http.delete(`/me/sessions/${id}`),
-  enable2fa: () => http.post('/me/2fa/enable'),
+  sendVerification: () => http.post('/auth/email/send-verification'),
+  verifyEmail: (hash: string) => http.get(`/auth/email/verify/${hash}`),
   confirm2fa: (p: { password: string }) => http.post('/me/2fa/confirm', p),
   disable2fa: (p: { password: string }) => http.post('/me/2fa/disable', p),
 }

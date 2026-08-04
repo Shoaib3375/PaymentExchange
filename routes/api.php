@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
     Route::middleware('api.maintenance')->group(function () {
         // Public
+        Route::get('auth/email/verify/{hash}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
+
         Route::prefix('auth')->group(function () {
             Route::post('register', [AuthController::class, 'register']);
             Route::post('login', [AuthController::class, 'login']);
@@ -51,6 +53,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         // Authenticated user
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('auth/logout', [AuthController::class, 'logout']);
+            Route::post('auth/email/send-verification', [AuthController::class, 'sendVerificationEmail']);
 
             Route::prefix('me')->group(function () {
                 Route::get('/', [ProfileController::class, 'show']);

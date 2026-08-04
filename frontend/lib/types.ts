@@ -11,7 +11,7 @@ export interface User {
   id: number; name: string; username: string; email: string; phone: string
   avatar?: string; kyc_status: 'Pending' | 'Approved' | 'Rejected' | 'None'
   tier: number; two_factor_enabled: boolean; created_at: string
-  is_admin?: boolean; roles?: { name: string }[]
+  is_admin?: boolean; roles?: { name: string }[]; email_verified_at: string | null
 }
 export interface ProfilePayload { name?: string; username?: string; phone?: string }
 export interface PasswordPayload { current_password: string; password: string; password_confirmation: string }

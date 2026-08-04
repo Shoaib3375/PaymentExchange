@@ -210,6 +210,14 @@ export function useRevokeSession() {
   })
 }
 
+export function useSendVerificationEmail() {
+  return useMutation({
+    mutationFn: ProfileApi.sendVerification,
+    onSuccess: () => toast.success('Verification email sent — check your inbox'),
+    onError: () => toast.error('Failed to send verification email'),
+  })
+}
+
 export function useToggle2fa(enabled: boolean, password?: string) {
   const qc = useQueryClient()
   return useMutation({

@@ -167,11 +167,28 @@ export default async function LandingPage() {
           </div>
           <p className="text-sm text-muted">More added quarterly based on demand.</p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {currencies.map((c) => (
-            <div key={c.code} className="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
-              <p className="font-display font-semibold text-lg">{c.symbol}</p>
-              <p className="text-xs font-mono mt-1">{c.code}</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {currencies.length === 0 ? (
+            <p className="col-span-full text-sm text-muted">No currencies available.</p>
+          ) : currencies.map((c) => (
+            <div key={c.code} className="curr-chip bg-white border border-paper2 rounded-lg p-4 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-full bg-paper2 flex items-center justify-center shrink-0 font-display font-bold text-sm">
+                {c.symbol}
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="font-mono font-semibold text-sm">{c.code}</p>
+                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                    c.type === 'crypto' ? 'bg-gold/10 text-goldDark' :
+                    c.type === 'stablecoin' ? 'bg-emerald/10 text-emerald' :
+                    'bg-ink/8 text-muted'
+                  }`}>{c.type}</span>
+                </div>
+                <p className="text-xs text-muted truncate mt-0.5">{c.name}</p>
+                {c.show_rate && (
+                  <p className="text-[11px] font-mono text-ink/60 mt-0.5">{Number(c.rate_to_base).toFixed(4)}</p>
+                )}
+              </div>
             </div>
           ))}
         </div>
