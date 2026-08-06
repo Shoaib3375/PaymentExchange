@@ -92,6 +92,19 @@ export interface UserNotification {
   read_at: string | null; created_at: string
 }
 
+// ── Subscription Catalog ─────────────────────────────────────────────────────
+export interface SubscriptionPlan {
+  id: number; subscription_service_id: number; label: string; tier: string | null
+  duration_months: number; price_usd: string; is_popular: boolean
+  status: 'active' | 'disabled'; sort_order: number
+}
+export interface SubscriptionService {
+  id: number; name: string; provider: string; category: string
+  badge: string; color: string; image_path: string | null; description: string | null
+  status: 'active' | 'disabled'; sort_order: number; plans_count?: number
+  plans?: SubscriptionPlan[]; active_plans?: SubscriptionPlan[]
+}
+
 // ── Subscription Orders ──────────────────────────────────────────────────────
 export type SubscriptionPaymentMethod = 'bkash' | 'nagad' | 'bank'
 export interface SubscriptionOrderPayload {

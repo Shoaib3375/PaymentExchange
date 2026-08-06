@@ -11,12 +11,16 @@ use App\Http\Controllers\Api\Admin\PaymentMethodController as AdminPaymentMethod
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SettingController;
+use App\Http\Controllers\Api\Admin\SubscriptionOrderController as AdminSubscriptionOrderController;
+use App\Http\Controllers\Api\Admin\SubscriptionServiceController as AdminSubscriptionServiceController;
+use App\Http\Controllers\Api\Admin\SubscriptionPlanController as AdminSubscriptionPlanController;
 use App\Http\Controllers\Api\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
+use App\Http\Controllers\Api\SubscriptionServiceController;
 use App\Http\Controllers\Api\ExchangeCalculateController;
 use App\Http\Controllers\Api\ExchangeRequestController;
 use App\Http\Controllers\Api\Guest\GuestExchangeController;
@@ -44,6 +48,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
         Route::get('payment-methods', [PaymentMethodController::class, 'index']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);
+        Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
 
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
             Route::post('exchange', [GuestExchangeController::class, 'store']);
@@ -150,6 +155,20 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('admins', [RoleController::class, 'storeAdmin']);
 
             Route::get('logs', [ActivityLogController::class, 'index']);
+
+            Route::apiResource('subscription-services', AdminSubscriptionServiceController::class)
+                ->parameters(['subscription-services' => 'subscriptionService']);
+            Route::prefix('subscription-services/{subscriptionService}/plans')->group(function () {
+                Route::post('/', [AdminSubscriptionPlanController::class, 'store']);
+                Route::patch('{plan}', [AdminSubscriptionPlanController::class, 'update']);
+                Route::delete('{plan}', [AdminSubscriptionPlanController::class, 'destroy']);
+            });
+
+            Route::prefix('subscription-orders')->group(function () {
+                Route::get('/', [AdminSubscriptionOrderController::class, 'index']);
+                Route::get('{subscriptionOrder}', [AdminSubscriptionOrderController::class, 'show']);
+                Route::patch('{subscriptionOrder}/status', [AdminSubscriptionOrderController::class, 'updateStatus']);
+            });
 
             Route::get('files/{disk}/{path}', [FileServeController::class, 'serve'])
                 ->where('path', '.+');

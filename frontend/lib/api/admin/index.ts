@@ -93,3 +93,23 @@ export const AdminRoleApi = {
 export const AdminLogApi = {
   list: (params?: Record<string, unknown>) => http.get('/admin/logs', { params }),
 }
+
+export const AdminSubscriptionServiceApi = {
+  list: () => http.get('/admin/subscription-services'),
+  create: (fd: FormData) => http.post('/admin/subscription-services', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  update: (id: string, fd: FormData) => http.post(`/admin/subscription-services/${id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  destroy: (id: string) => http.delete(`/admin/subscription-services/${id}`),
+}
+
+export const AdminSubscriptionPlanApi = {
+  create: (serviceId: string, p: Record<string, unknown>) => http.post(`/admin/subscription-services/${serviceId}/plans`, p),
+  update: (serviceId: string, planId: string, p: Record<string, unknown>) => http.patch(`/admin/subscription-services/${serviceId}/plans/${planId}`, p),
+  destroy: (serviceId: string, planId: string) => http.delete(`/admin/subscription-services/${serviceId}/plans/${planId}`),
+}
+
+export const AdminSubscriptionApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/subscription-orders', { params }),
+  show: (id: string) => http.get(`/admin/subscription-orders/${id}`),
+  updateStatus: (id: string, p: { status: string; admin_notes?: string }) =>
+    http.patch(`/admin/subscription-orders/${id}/status`, p),
+}

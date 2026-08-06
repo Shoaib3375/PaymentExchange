@@ -13,6 +13,8 @@ const ADMIN_NAV = [
   { href: '/admin/transactions', label: 'Transactions', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg> },
   { href: '/admin/wallets', label: 'Wallets', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg> },
   { href: '/admin/payments', label: 'Payment Methods', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> },
+  { href: '/admin/subscriptions', label: 'Subscriptions', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v3"/><path d="M12 14.5l1.5 1.5 3-3"/></svg> },
+  { href: '/admin/subscription-catalog', label: 'Sub. Catalog', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 6h16M4 10h16M4 14h8M4 18h8"/><circle cx="18" cy="16" r="3"/><path d="M18 14v2l1 1"/></svg> },
   { href: '/admin/kyc', label: 'KYC', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg> },
   { href: '/admin/reports', label: 'Reports', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 19V9M10 19V5M16 19v-7M4 19h16"/></svg> },
   { href: '/admin/support', label: 'Support', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> },
@@ -92,7 +94,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Operations</p>
-            {ADMIN_NAV.slice(1, 8).map((n) => {
+            {ADMIN_NAV.slice(1, 10).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}

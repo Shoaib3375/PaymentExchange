@@ -211,6 +211,14 @@ export function useRevokeSession() {
 }
 
 // ── Subscriptions ────────────────────────────────────────────────────────────────
+export function useSubscriptionServices() {
+  return useQuery({
+    queryKey: ['subscription-services'],
+    queryFn: () => SubscriptionApi.services().then((r) => r.data.data ?? r.data),
+    staleTime: 5 * 60_000,
+  })
+}
+
 export function useSubscriptionOrders() {
   return useQuery({
     queryKey: ['subscription-orders'],

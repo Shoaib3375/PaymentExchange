@@ -88,6 +88,7 @@ export const toFormData = (file: File, extra: Record<string, string> = {}): Form
 }
 
 export const SubscriptionApi = {
+  services: () => http.get('/subscription-services'),
   list: () => http.get('/subscription-orders'),
   create: (p: SubscriptionOrderPayload) => {
     const fd = new FormData()
