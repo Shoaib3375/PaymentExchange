@@ -9,6 +9,7 @@ const NAV = [
   { href: '/exchange', label: 'Exchange', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg> },
   { href: '/transactions', label: 'Transactions', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg> },
   { href: '/payment-methods', label: 'Payment Methods', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> },
+  { href: '/subscription-payments', label: 'Subscriptions', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v3"/><path d="M12 14.5l1.5 1.5 3-3"/></svg>, badge: false, isNew: true },
   { href: '/kyc', label: 'KYC', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg> },
 ]
 
@@ -25,7 +26,7 @@ export default function UserSidebar() {
   const logout = useLogout()
   const unread = notifications?.filter((n: { read_at: string | null }) => !n.read_at).length ?? 0
 
-  const NavLink = ({ href, label, icon, badge }: { href: string; label: string; icon: React.ReactNode; badge?: boolean }) => {
+  const NavLink = ({ href, label, icon, badge, isNew }: { href: string; label: string; icon: React.ReactNode; badge?: boolean; isNew?: boolean }) => {
     const active = pathname === href || pathname.startsWith(href + '/')
     return (
       <Link
@@ -36,6 +37,9 @@ export default function UserSidebar() {
         {label}
         {badge && unread > 0 && (
           <span className="ml-auto text-[10px] bg-gold text-ink font-mono font-semibold px-1.5 py-0.5 rounded">{unread}</span>
+        )}
+        {isNew && !badge && (
+          <span className="ml-auto text-[10px] bg-gold text-ink font-mono font-semibold px-1.5 py-0.5 rounded">New</span>
         )}
       </Link>
     )

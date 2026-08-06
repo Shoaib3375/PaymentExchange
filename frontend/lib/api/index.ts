@@ -3,6 +3,7 @@ import type {
   RegisterPayload, LoginPayload, ResetPayload,
   CalcPayload, ExchangeFilters, ExchangeCreatePayload,
   ProfilePayload, PasswordPayload, TicketPayload,
+  SubscriptionOrderPayload,
 } from '../types'
 
 export const AuthApi = {
@@ -84,4 +85,14 @@ export const toFormData = (file: File, extra: Record<string, string> = {}): Form
   fd.append('file', file)
   Object.entries(extra).forEach(([k, v]) => fd.append(k, v))
   return fd
+}
+
+export const SubscriptionApi = {
+  list: () => http.get('/subscription-orders'),
+  create: (p: SubscriptionOrderPayload) => {
+    const fd = new FormData()
+    Object.entries(p).forEach(([k, v]) => { if (v !== undefined) fd.append(k, v instanceof File ? v : String(v)) })
+    return http.post('/subscription-orders', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+  show: (id: number) => http.get(`/subscription-orders/${id}`),
 }

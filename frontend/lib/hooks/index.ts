@@ -3,11 +3,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
-  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi,
+  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi,
 } from '../api'
 import type {
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
-  ProfilePayload, PasswordPayload,
+  ProfilePayload, PasswordPayload, SubscriptionOrderPayload,
 } from '../types'
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
@@ -207,6 +207,27 @@ export function useRevokeSession() {
   return useMutation({
     mutationFn: (id: string) => ProfileApi.revokeSession(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['sessions'] }); toast.success('Session revoked') },
+  })
+}
+
+// ── Subscriptions ────────────────────────────────────────────────────────────────
+export function useSubscriptionOrders() {
+  return useQuery({
+    queryKey: ['subscription-orders'],
+    queryFn: () => SubscriptionApi.list().then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useCreateSubscriptionOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: SubscriptionOrderPayload) => SubscriptionApi.create(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['subscription-orders'] })
+      toast.success('Order submitted — we\'ll activate it within 30 minutes')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Submission failed'),
   })
 }
 

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
+use App\Http\Controllers\Api\SubscriptionOrderController;
 use App\Http\Controllers\Api\ExchangeCalculateController;
 use App\Http\Controllers\Api\ExchangeRequestController;
 use App\Http\Controllers\Api\Guest\GuestExchangeController;
@@ -89,6 +90,12 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('/', [NotificationController::class, 'index']);
                 Route::post('read-all', [NotificationController::class, 'markAllRead']);
                 Route::post('{notification}/read', [NotificationController::class, 'markRead']);
+            });
+
+            Route::prefix('subscription-orders')->group(function () {
+                Route::get('/', [SubscriptionOrderController::class, 'index']);
+                Route::post('/', [SubscriptionOrderController::class, 'store']);
+                Route::get('{subscriptionOrder}', [SubscriptionOrderController::class, 'show']);
             });
         });
 

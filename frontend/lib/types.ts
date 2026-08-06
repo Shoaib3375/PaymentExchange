@@ -92,6 +92,22 @@ export interface UserNotification {
   read_at: string | null; created_at: string
 }
 
+// ── Subscription Orders ──────────────────────────────────────────────────────
+export type SubscriptionPaymentMethod = 'bkash' | 'nagad' | 'bank'
+export interface SubscriptionOrderPayload {
+  service_name: string; service_provider: string; service_category: string
+  plan_label: string; amount_usd: number; amount_bdt: number
+  account_email: string; payment_method: SubscriptionPaymentMethod
+  proof?: File
+}
+export interface SubscriptionOrder {
+  id: number; reference: string; service_name: string; service_provider: string
+  service_category: string; plan_label: string; amount_usd: string; amount_bdt: string
+  account_email: string; payment_method: SubscriptionPaymentMethod
+  status: 'pending' | 'processing' | 'completed' | 'rejected'
+  admin_notes?: string; created_at: string
+}
+
 // ── Pagination ────────────────────────────────────────────────────────────────
 export interface Paginated<T> {
   data: T[]; links: { first: string; last: string; prev: string | null; next: string | null }
