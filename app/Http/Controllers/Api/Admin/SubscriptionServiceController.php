@@ -12,7 +12,7 @@ class SubscriptionServiceController extends Controller
 {
     public function index(): JsonResponse
     {
-        $services = SubscriptionService::withCount('plans')
+        $services = SubscriptionService::with('plans')
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
