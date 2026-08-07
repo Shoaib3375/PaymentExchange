@@ -43,7 +43,7 @@ class SubscriptionOrderController extends Controller
         $order = SubscriptionOrder::create([
             ...$data,
             'user_id'    => $request->user()->id,
-            'reference'  => ReferenceGenerator::generate('SUB'),
+            'reference'  => ReferenceGenerator::subscription(),
             'proof_path' => $proofPath,
         ]);
 

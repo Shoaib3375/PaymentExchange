@@ -13,4 +13,13 @@ class ReferenceGenerator
 
         return $reference;
     }
+
+    public static function subscription(): string
+    {
+        do {
+            $reference = sprintf('SUB-%04d-%04d', random_int(1000, 9999), random_int(1000, 9999));
+        } while (\App\Models\SubscriptionOrder::where('reference', $reference)->exists());
+
+        return $reference;
+    }
 }
