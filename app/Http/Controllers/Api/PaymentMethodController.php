@@ -25,7 +25,7 @@ class PaymentMethodController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    private function buildIndex(?bool $isAdmin, ?string $currencyId): mixed
+    private function buildIndex(?bool $isAdmin, ?string $currencyId): array
     {
         $query = PaymentMethod::with('currency');
         if (! $isAdmin) {
@@ -37,6 +37,21 @@ class PaymentMethodController extends Controller
             });
         }
 
-        return PaymentMethodResource::collection($query->orderBy('name')->get());
+        return $query->orderBy('name')->get()->map(function ($method) {
+            return [
+                'id' => $method->id,
+                'name' => $method->name,
+                'type' => $method->type,
+                'currency_id' => $method->currency_id,
+                'currency' => $method->currency ? [
+                    'id' => $method->currency->id,
+                    'code' => $method->currency->code,
+                    'name' => $method->currency->name,
+                ] : null,
+                'account_details' => $method->account_details,
+                'instructions' => $method->instructions,
+                'status' => $method->status,
+            ];
+        })->toArray();
     }
 }

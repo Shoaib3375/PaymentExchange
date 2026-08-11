@@ -1,9 +1,11 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useProfile, useLogout } from '@/lib/hooks'
 import { useAuthStore } from '@/lib/stores/authStore'
+import { AdminDashboardApi } from '@/lib/api/admin'
+import { debounce } from '@/lib/utils'
 
 const ADMIN_NAV = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
@@ -24,13 +26,75 @@ const ADMIN_NAV = [
   { href: '/admin/logs', label: 'Activity Logs', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg> },
 ]
 
+interface SearchResult {
+  type: 'user' | 'exchange' | 'wallet'
+  id: string
+  title: string
+  subtitle: string
+  badge: string
+  url: string
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [showResults, setShowResults] = useState(false)
+  const searchRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const pathname = usePathname()
   const { isError, isLoading } = useProfile()
   const { isAdmin, user } = useAuthStore()
   const logout = useLogout()
+
+  // Debounced search function
+  const performSearch = useRef(
+    debounce(async (query: string) => {
+      if (!query.trim()) {
+        setSearchResults([])
+        setShowResults(false)
+        return
+      }
+
+      try {
+        setIsSearching(true)
+        const res = await AdminDashboardApi.search(query)
+        setSearchResults(res.data.data || [])
+        setShowResults(true)
+      } catch (error) {
+        console.error('Search error:', error)
+        setSearchResults([])
+      } finally {
+        setIsSearching(false)
+      }
+    }, 300)
+  ).current
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.currentTarget.value
+    setSearchQuery(value)
+    performSearch(value)
+  }
+
+  const handleSearchResultClick = (url: string) => {
+    setSearchQuery('')
+    setSearchResults([])
+    setShowResults(false)
+    router.push(url)
+  }
+
+  // Close search results when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowResults(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   useEffect(() => {
     if (isError) router.replace('/auth')
@@ -62,9 +126,43 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </span>
             <span className="font-display font-bold text-lg tracking-tight hidden sm:block">AGIO <span className="text-muted font-normal text-sm">Admin</span></span>
           </Link>
-          <div className="flex-1 max-w-md hidden md:flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-            <input type="text" placeholder="Search users, transactions, references…" className="bg-transparent outline-none text-sm w-full placeholder:text-muted" />
+          <div ref={searchRef} className="flex-1 max-w-md hidden md:flex flex-col items-start">
+            <div className="w-full flex items-center gap-2 bg-paper rounded-md px-3 h-10 border border-paper2 focus-within:border-gold">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input
+                type="text"
+                placeholder="Search users, transactions, references…"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onFocus={() => searchQuery && setShowResults(true)}
+                className="bg-transparent outline-none text-sm w-full placeholder:text-muted"
+              />
+              {isSearching && (
+                <div className="w-4 h-4 rounded-full border-2 border-paper2 border-t-gold animate-spin" />
+              )}
+            </div>
+            {showResults && searchResults.length > 0 && (
+              <div className="w-full mt-2 bg-white border border-paper2 rounded-md shadow-lg overflow-hidden z-50">
+                {searchResults.map((result) => (
+                  <button
+                    key={`${result.type}-${result.id}`}
+                    onClick={() => handleSearchResultClick(result.url)}
+                    className="w-full px-3 py-2.5 flex items-center justify-between text-left hover:bg-paper transition-colors border-b border-paper2 last:border-0"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-ink truncate">{result.title}</div>
+                      <div className="text-xs text-muted truncate">{result.subtitle}</div>
+                    </div>
+                    <div className="ml-2 text-xs font-mono text-muted shrink-0">{result.badge}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+            {showResults && searchQuery && searchResults.length === 0 && !isSearching && (
+              <div className="w-full mt-2 bg-white border border-paper2 rounded-md shadow-lg p-3 text-center">
+                <p className="text-sm text-muted">No results found</p>
+              </div>
+            )}
           </div>
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             <Link href="/admin/notifications" className="p-2 rounded-md hover:bg-paper relative block" aria-label="Notifications">

@@ -108,6 +108,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
             Route::get('dashboard/stats', [DashboardController::class, 'stats']);
             Route::get('dashboard/rate-history', [DashboardController::class, 'rateHistory']);
+            Route::get('dashboard/search', [DashboardController::class, 'search']);
 
             Route::get('users', [AdminUserController::class, 'index']);
             Route::get('users/{user}', [AdminUserController::class, 'show']);

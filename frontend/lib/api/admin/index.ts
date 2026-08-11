@@ -3,6 +3,7 @@ import { http } from '../http'
 export const AdminDashboardApi = {
   stats: () => http.get('/admin/dashboard/stats'),
   rateHistory: () => http.get('/admin/dashboard/rate-history'),
+  search: (q: string) => http.get('/admin/dashboard/search', { params: { q } }),
 }
 
 export const AdminUserApi = {

@@ -376,7 +376,7 @@ export default function AdminSubscriptionCatalogPage() {
                         <td className="px-5 py-3">
                           <button onClick={() => setPlansService(s)}
                             className="flex items-center gap-1.5 text-sm font-medium text-emerald hover:underline">
-                            {s.plans_count ?? 0} plans
+                            {s.plans?.length ?? 0} plans
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
                           </button>
                         </td>

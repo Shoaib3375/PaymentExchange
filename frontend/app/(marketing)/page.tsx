@@ -16,11 +16,14 @@ export const metadata: Metadata = {
 async function getCurrencies(): Promise<Currency[]> {
   try {
     const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, { next: { revalidate: 300 } })
-    if (!res.ok) throw new Error()
+    if (!res.ok) throw new Error(`API returned ${res.status}`)
     const json = await res.json()
     const data = json.data ?? json
-    return Array.isArray(data) ? data : Object.values(data)
-  } catch {
+    if (Array.isArray(data)) return data as Currency[]
+    if (data && typeof data === 'object') return Object.values(data).filter((v) => v && typeof v === 'object') as Currency[]
+    return []
+  } catch (err) {
+    console.error('Failed to fetch currencies:', err)
     return []
   }
 }

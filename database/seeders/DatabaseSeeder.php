@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Currency;
+use App\Models\PaymentMethod;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\SettingService;
@@ -132,6 +133,60 @@ class DatabaseSeeder extends Seeder
 
         foreach ($currenciesData as $currency) {
             Currency::firstOrCreate(['code' => $currency['code']], $currency);
+        }
+
+        // 3.5 Payment Methods Seeding
+        $paymentMethodsData = [
+            [
+                'name' => 'Bank Transfer',
+                'type' => 'bank',
+                'currency_id' => null,
+                'account_details' => [
+                    'bank_name' => 'ABC Bank',
+                    'account_number' => '1234567890',
+                    'swift_code' => 'ABCDUS33',
+                ],
+                'instructions' => 'Transfer to the account details above. Use your reference as transaction ID.',
+                'status' => 'active',
+            ],
+            [
+                'name' => 'bKash',
+                'type' => 'mobile_wallet',
+                'currency_id' => Currency::where('code', 'BDT')->first()?->id,
+                'account_details' => [
+                    'merchant_number' => '01700000000',
+                ],
+                'instructions' => 'Send money to the merchant number. Reference will be shared after approval.',
+                'status' => 'active',
+            ],
+            [
+                'name' => 'Nagad',
+                'type' => 'mobile_wallet',
+                'currency_id' => Currency::where('code', 'BDT')->first()?->id,
+                'account_details' => [
+                    'merchant_number' => '01800000000',
+                ],
+                'instructions' => 'Send money to the merchant number. Reference will be shared after approval.',
+                'status' => 'active',
+            ],
+            [
+                'name' => 'Credit Card',
+                'type' => 'card_gateway',
+                'currency_id' => Currency::where('code', 'USD')->first()?->id,
+                'account_details' => [
+                    'processor' => 'Stripe',
+                    'public_key' => 'pk_live_demo',
+                ],
+                'instructions' => 'Card details will be collected securely.',
+                'status' => 'active',
+            ],
+        ];
+
+        foreach ($paymentMethodsData as $method) {
+            PaymentMethod::firstOrCreate(
+                ['name' => $method['name']],
+                $method
+            );
         }
 
         // 4. Default Users (Admin & Customer)

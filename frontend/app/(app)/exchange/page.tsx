@@ -1,12 +1,12 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ExchangeApi, PaymentMethodApi, CurrencyApi } from '@/lib/api'
 import { useDebouncedValue } from '@/lib/hooks'
 import type { Currency, PaymentMethod } from '@/lib/types'
 
-const QUICK_AMOUNTS = ['100', '500', '1000', '5000']
+type Step = 1 | 2 | 3 | 'done'
 
 export default function ExchangePage() {
   const qc = useQueryClient()
@@ -21,10 +21,11 @@ export default function ExchangePage() {
     queryFn: () => PaymentMethodApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
+
   const currencies: Currency[] = Array.isArray(currenciesRaw) ? currenciesRaw : []
   const paymentMethods: PaymentMethod[] = Array.isArray(paymentMethodsRaw) ? paymentMethodsRaw : []
 
-  const [mode, setMode] = useState<'buy' | 'sell'>('buy')
+  const [step, setStep] = useState<Step>(1)
   const [fromCode, setFromCode] = useState<string | null>(null)
   const [toCode, setToCode] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
@@ -39,18 +40,17 @@ export default function ExchangePage() {
   const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
   const toCurr = activeCurrencies.find((c) => c.code === toCode)
 
-  useEffect(() => {
-    if (paymentMethods.length && !methodId) {
-      setMethodId(paymentMethods[0].id)
-    }
-  }, [paymentMethods, methodId])
+  // Filter payment methods based on selected currency
+  const availablePaymentMethods = fromCurr 
+    ? paymentMethods.filter((m) => !m.currency_id || m.currency_id === fromCurr.id)
+    : paymentMethods
 
   const debouncedAmount = useDebouncedValue(amount, 600)
 
   const { data: calc, isFetching: calcLoading, error: calcError } = useQuery({
-    queryKey: ['calc', fromCurr?.id, toCurr?.id, debouncedAmount, mode],
+    queryKey: ['calc', fromCurr?.id, toCurr?.id, debouncedAmount],
     queryFn: () => ExchangeApi.calculate({
-      type: mode,
+      type: 'buy',
       from_currency_id: fromCurr!.id,
       to_currency_id: toCurr!.id,
       amount: debouncedAmount,
@@ -58,16 +58,16 @@ export default function ExchangePage() {
     enabled: !!fromCurr && !!toCurr && !!debouncedAmount && parseFloat(debouncedAmount) > 0,
   })
 
-  const selectedMethod = paymentMethods.find((m) => m.id === methodId)
+  const selectedMethod = availablePaymentMethods.find((m) => m.id === methodId)
+  const toDecimals = toCurr?.decimal_places ?? 2
 
   const submit = useMutation({
     mutationFn: () => {
       const fd = new FormData()
-      fd.append('type', mode)
       fd.append('from_currency_id', String(fromCurr!.id))
       fd.append('to_currency_id', String(toCurr!.id))
       fd.append('amount', amount)
-      if (methodId) fd.append('payment_method_id', String(methodId))
+      fd.append('payment_method_id', String(methodId))
       if (proofFile) fd.append('proof', proofFile)
       return ExchangeApi.create(fd)
     },
@@ -75,301 +75,291 @@ export default function ExchangePage() {
       qc.invalidateQueries({ queryKey: ['wallets'] })
       qc.invalidateQueries({ queryKey: ['exchange-requests'] })
       toast.success('Exchange submitted successfully')
-      setAmount('')
-      setProofFile(null)
-      setTxRef('')
-      setRemarks('')
+      setStep('done')
     },
     onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Submission failed'),
   })
 
-  const swap = () => {
-    setFromCode(toCode)
-    setToCode(fromCode)
+  const canProceedStep1 = !!fromCurr && !!toCurr && !!amount && parseFloat(amount) > 0 && !!calc && !calcLoading
+  const canProceedStep2 = !!methodId
+  const canSubmit = !!proofFile && canProceedStep2
+
+  const Dot = ({ n }: { n: number }) => {
+    const cur = step === 'done' ? 4 : (step as number)
+    return (
+      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
+        n < cur ? 'bg-emerald text-ink' : n === cur ? 'bg-gold text-ink' : 'bg-ink2 text-paper/40'
+      }`}>
+        {n}
+      </span>
+    )
   }
 
-  const canSubmit = !!fromCurr && !!toCurr && !!amount && parseFloat(amount) > 0 && !!calc && !calcLoading
+  const Line = ({ n }: { n: number }) => {
+    const cur = step === 'done' ? 4 : (step as number)
+    return <span className={`flex-1 h-px ${n < cur ? 'bg-emerald' : 'bg-ink2'}`} />
+  }
 
   return (
-    <>
-      {/* Page header + buy/sell tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Exchange</h1>
-          <p className="text-sm text-muted mt-0.5">Calculate, choose a payment method, and submit — no wallet is touched until you confirm.</p>
-        </div>
-        <div role="tablist" className="inline-flex bg-white border border-paper2 rounded-md p-1 self-start">
-          <button role="tab" aria-selected={mode === 'buy'} onClick={() => setMode('buy')}
-            className="px-5 py-2 rounded-[5px] text-sm font-medium transition-colors aria-[selected=true]:bg-emerald aria-[selected=true]:text-white text-muted hover:text-ink">
-            Buy
-          </button>
-          <button role="tab" aria-selected={mode === 'sell'} onClick={() => setMode('sell')}
-            className="px-5 py-2 rounded-[5px] text-sm font-medium transition-colors aria-[selected=true]:bg-brick aria-[selected=true]:text-white text-muted hover:text-ink">
-            Sell
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 pb-10">
-
-        {/* ── LEFT: FORM ── */}
-        <div className="xl:col-span-2 space-y-4">
-
-          {/* Step 1: currency + amount */}
-          <div className="bg-white border border-paper2 rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-5">
-              <span className="w-6 h-6 rounded-full bg-ink text-paper flex items-center justify-center font-mono text-[11px]">1</span>
-              <h2 className="font-display font-semibold">Select currency &amp; amount</h2>
+    <div className="min-h-screen bg-paper p-4 sm:p-6">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <p className="text-paper/50 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
+              <p className="text-paper text-sm font-medium mt-0.5">Quick currency conversion with secure payment</p>
             </div>
+            {step !== 'done' && <span className="stamp text-gold shrink-0">Step {step} / 3</span>}
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-end">
-              {/* From */}
-              <div>
-                <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">From</label>
-                <div className="flex border border-paper2 rounded-md overflow-hidden focus-within:border-gold">
-                  <select
-                    value={fromCode ?? ''}
-                    onChange={(e) => setFromCode(e.target.value || null)}
-                    className="bg-paper text-sm font-mono font-medium pl-3 pr-8 py-2.5 border-r border-paper2 outline-none appearance-none"
-                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B6B70' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right .6rem center' }}
-                  >
-                    <option value="">Select</option>
-                    {activeCurrencies.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                  </select>
-                  <input
-                    type="text" inputMode="decimal" value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
-                    disabled={!fromCode}
-                    className="w-full px-3 py-2.5 text-sm font-mono outline-none disabled:bg-paper/40 disabled:text-muted placeholder:text-muted/50"
-                  />
+          {/* Progress dots */}
+          {step !== 'done' && (
+            <div className="flex items-center mb-6 gap-2">
+              {[1, 2, 3].map((n, i) => (
+                <span key={n} className="contents">
+                  <Dot n={n} />
+                  {i < 2 && <Line n={n} />}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* STEP 1: Select currencies & amount */}
+          {step === 1 && (
+            <div>
+              <p className="text-paper text-sm font-medium mb-4">Select currencies & amount</p>
+              <div className="space-y-3">
+                <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
+                  <div>
+                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">From</label>
+                    <select
+                      value={fromCode ?? ''}
+                      onChange={(e) => { setFromCode(e.target.value || null); setAmount('') }}
+                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono font-medium text-paper outline-none focus:ring-1 focus:ring-gold"
+                    >
+                      <option value="">Select currency</option>
+                      {activeCurrencies.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
+                    </select>
+                  </div>
+                  <span className="mb-2.5 text-paper/30">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </span>
+                  <div>
+                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">To</label>
+                    <select
+                      value={toCode ?? ''}
+                      onChange={(e) => setToCode(e.target.value || null)}
+                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono font-medium text-paper outline-none focus:ring-1 focus:ring-gold"
+                    >
+                      <option value="">Select currency</option>
+                      {activeCurrencies.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
+                    </select>
+                  </div>
                 </div>
-                <div className="flex gap-1.5 mt-2">
-                  {QUICK_AMOUNTS.map((q) => (
-                    <button key={q} type="button" onClick={() => setAmount(q)}
-                      className="text-xs font-mono px-2 py-1 rounded border border-paper2 hover:border-ink text-muted hover:text-ink transition-colors">
-                      {Number(q).toLocaleString()}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Amount to send</label>
+                    <input
+                      type="text" inputMode="decimal" value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="0.00"
+                      disabled={!fromCode}
+                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 disabled:opacity-40"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">You'll receive</label>
+                    <input
+                      type="text" readOnly
+                      value={
+                        calcLoading ? '…' : 
+                        calc?.you_receive ? parseFloat(String(calc.you_receive)).toFixed(toDecimals) : 
+                        ''
+                      }
+                      placeholder={!fromCode || !toCode ? '—' : '0.00'}
+                      className="w-full bg-ink2/60 rounded-md px-3 py-2.5 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
+                    />
+                  </div>
+                </div>
+
+                {/* Rate info */}
+                <div className="min-h-[1.25rem] mt-2">
+                  {calcLoading && <p className="text-paper/40 text-[11px] font-mono">Calculating…</p>}
+                  {!calcLoading && calcError && <p className="text-brick text-[11px] font-mono">{(calcError as any)?.response?.data?.message || 'Rate unavailable'}</p>}
+                  {!calcLoading && !calcError && calc && (
+                    <p className="text-paper/40 text-[11px] font-mono">
+                      1 {fromCode} ≈ {Number(calc.rate).toFixed(6)} {toCode} · fee {calc.fee} {fromCode} ({calc.fee_pct}%)
+                    </p>
+                  )}
+                  {!calcLoading && !calcError && !calc && fromCode && toCode && amount && (
+                    <p className="text-paper/40 text-[11px] font-mono">Enter a valid amount</p>
+                  )}
+                  {!calcLoading && !calcError && !calc && (!fromCode || !toCode) && (
+                    <p className="text-paper/40 text-[11px] font-mono">Select both currencies</p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                disabled={!canProceedStep1}
+                onClick={() => setStep(2)}
+                className="w-full mt-6 bg-gold text-ink font-semibold text-sm py-3 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Continue
+              </button>
+            </div>
+          )}
+
+          {/* STEP 2: Payment method */}
+          {step === 2 && (
+            <div>
+              <p className="text-paper text-sm font-medium mb-4">Choose payment method</p>
+              
+              {/* Admin wallet message */}
+              <div className="bg-emerald/10 border border-emerald/30 rounded-md p-4 mb-4">
+                <p className="text-sm text-emerald font-medium flex items-center gap-2 mb-2">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                  Secure Admin Account
+                </p>
+                <p className="text-xs text-emerald/80 leading-relaxed">
+                  Payment received by {fromCurr?.name} administrators: <span className="font-mono font-semibold">{fromCurr?.wallet_id || '—'}</span>
+                </p>
+              </div>
+
+              {availablePaymentMethods.length === 0 ? (
+                <p className="text-sm text-paper/60">No payment methods available for {fromCode}.</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                  {availablePaymentMethods.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMethodId(m.id)}
+                      className={`text-left border rounded-md p-3.5 transition-all ${
+                        methodId === m.id ? 'border-gold bg-gold/10' : 'border-ink2 hover:border-gold/50'
+                      }`}
+                    >
+                      <p className="text-sm font-medium text-paper">{m.name}</p>
+                      <p className="text-xs text-paper/50 mt-1">{m.type}</p>
                     </button>
                   ))}
                 </div>
-              </div>
+              )}
 
-              {/* Swap */}
-              <button type="button" onClick={swap} aria-label="Swap currencies"
-                className="justify-self-center mb-1 w-9 h-9 rounded-full border border-paper2 flex items-center justify-center hover:bg-ink hover:text-white hover:border-ink transition-colors text-muted">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 16V4M7 4L3 8M17 8v12m0 0l4-4"/></svg>
-              </button>
-
-              {/* To */}
-              <div>
-                <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">To</label>
-                <div className="flex border border-paper2 rounded-md overflow-hidden focus-within:border-gold">
-                  <select
-                    value={toCode ?? ''}
-                    onChange={(e) => setToCode(e.target.value || null)}
-                    className="bg-paper text-sm font-mono font-medium pl-3 pr-8 py-2.5 border-r border-paper2 outline-none appearance-none"
-                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B6B70' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right .6rem center' }}
-                  >
-                    <option value="">Select</option>
-                    {activeCurrencies.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                  </select>
-                  <input
-                    type="text" readOnly
-                    value={calcLoading ? '…' : calc ? Number(calc.you_receive).toFixed(toCurr?.decimal_places ?? 2) : ''}
-                    placeholder="0.00"
-                    className="w-full px-3 py-2.5 text-sm font-mono outline-none bg-paper/40 text-muted placeholder:text-muted/40"
-                  />
-                </div>
-                <p className="text-xs text-muted mt-2">You'll receive the calculated amount below.</p>
-              </div>
-            </div>
-
-            {/* Rate / fee / reserve row */}
-            <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-paper2 text-sm font-mono">
-              <div>
-                <p className="text-muted text-[11px] uppercase tracking-wide mb-1">Rate</p>
-                {calcLoading
-                  ? <p className="text-muted text-xs">Calculating…</p>
-                  : calc
-                    ? <p className="font-medium">1 {fromCode} = {Number(calc.rate).toFixed(6)} {toCode}</p>
-                    : <p className="text-muted text-xs">{fromCode && toCode ? 'Enter amount' : 'Select currencies'}</p>
-                }
-              </div>
-              <div>
-                <p className="text-muted text-[11px] uppercase tracking-wide mb-1">Fee</p>
-                {calc
-                  ? <p className="font-medium">{calc.fee_pct}% <span className="text-muted">({calc.fee} {fromCode})</span></p>
-                  : <p className="text-muted text-xs">—</p>
-                }
-              </div>
-              <div>
-                <p className="text-muted text-[11px] uppercase tracking-wide mb-1">Reserve</p>
-                <p className="font-medium text-emerald">Available</p>
-              </div>
-            </div>
-
-            {(calcError as any) && (
-              <p className="mt-3 text-xs text-brick">{(calcError as any)?.response?.data?.message ?? 'Rate unavailable for this pair'}</p>
-            )}
-          </div>
-
-          {/* Step 2: payment method */}
-          <div className="bg-white border border-paper2 rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-5">
-              <span className="w-6 h-6 rounded-full bg-ink text-paper flex items-center justify-center font-mono text-[11px]">2</span>
-              <h2 className="font-display font-semibold">Choose a payment method</h2>
-            </div>
-
-            {paymentMethods.length === 0 ? (
-              <p className="text-sm text-muted">No payment methods available.</p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {paymentMethods.map((m) => (
-                  <button key={m.id} type="button" onClick={() => setMethodId(m.id)}
-                    className={`text-left border rounded-md p-3.5 transition-all ${methodId === m.id ? 'border-ink shadow-[0_0_0_1px_#12212B]' : 'border-paper2 hover:border-ink/40'}`}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className={`w-8 h-8 rounded flex items-center justify-center ${methodId === m.id ? 'bg-ink' : 'bg-paper'}`}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={methodId === m.id ? '#C9A227' : '#12212B'} strokeWidth="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>
-                      </span>
-                      <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${methodId === m.id ? 'border-ink' : 'border-paper2'}`}>
-                        {methodId === m.id && <span className="w-2 h-2 rounded-full bg-ink" />}
-                      </span>
-                    </div>
-                    <p className="text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted mt-0.5">{m.currency?.code ?? m.type}</p>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {selectedMethod && (
-              <div className="mt-4 bg-paper rounded-md p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex-1 text-sm">
-                  <p className="text-muted text-xs uppercase tracking-wide mb-1">Send payment to</p>
+              {selectedMethod && (
+                <div className="bg-ink2 rounded-md p-4 mb-4">
+                  <p className="text-paper/50 text-xs uppercase tracking-wide mb-2">Send to</p>
                   {Object.entries(selectedMethod.account_details ?? {}).map(([k, v]) => v ? (
-                    <p key={k} className="font-mono text-xs sm:text-sm">{k.replace(/_/g, ' ')}: {v}</p>
+                    <p key={k} className="font-mono text-xs text-paper">{k.replace(/_/g, ' ')}: {v}</p>
                   ) : null)}
                   {selectedMethod.instructions && (
-                    <p className="text-xs text-muted mt-1">{selectedMethod.instructions}</p>
+                    <p className="text-xs text-paper/60 mt-2">{selectedMethod.instructions}</p>
                   )}
                 </div>
-                <button type="button"
-                  onClick={() => { navigator.clipboard.writeText(Object.values(selectedMethod.account_details ?? {}).join(' · ')); toast.success('Copied') }}
-                  className="shrink-0 text-xs font-medium border border-ink/20 px-3 py-1.5 rounded-md hover:bg-ink hover:text-white transition-colors">
-                  Copy details
+              )}
+
+              <div className="flex gap-3">
+                <button onClick={() => setStep(1)} className="flex-1 border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">
+                  Back
+                </button>
+                <button
+                  disabled={!canProceedStep2}
+                  onClick={() => setStep(3)}
+                  className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Continue
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Step 3: buy = proof upload / sell = admin notice */}
-          {mode === 'buy' ? (
-            <div className="bg-white border border-paper2 rounded-lg p-5">
-              <div className="flex items-center gap-2 mb-5">
-                <span className="w-6 h-6 rounded-full bg-ink text-paper flex items-center justify-center font-mono text-[11px]">3</span>
-                <h2 className="font-display font-semibold">Upload payment proof</h2>
-              </div>
-
-              <div
-                onDragEnter={(e) => { e.preventDefault(); setDragging(true) }}
-                onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) setProofFile(f) }}
-                onClick={() => proofRef.current?.click()}
-                className={`border-2 border-dashed rounded-md p-8 text-center cursor-pointer transition-colors ${dragging ? 'border-gold bg-gold/5' : 'border-paper2 hover:border-gold/50'}`}
-              >
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" strokeWidth="1.6" className="mx-auto mb-2"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
-                {proofFile
-                  ? <p className="text-sm font-medium text-emerald">{proofFile.name}</p>
-                  : <>
-                      <p className="text-sm font-medium">Drag and drop a screenshot or PDF</p>
-                      <p className="text-xs text-muted mt-1">or <span className="text-emerald underline">browse your files</span> — PNG, JPG, or PDF up to 10MB</p>
+          {/* STEP 3: Upload proof */}
+          {step === 3 && (
+            <div>
+              <p className="text-paper text-sm font-medium mb-4">Upload payment proof</p>
+              <div className="space-y-3">
+                <div
+                  onDragEnter={(e) => { e.preventDefault(); setDragging(true) }}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) setProofFile(f) }}
+                  onClick={() => proofRef.current?.click()}
+                  className={`border-2 border-dashed rounded-md p-6 text-center cursor-pointer transition-colors ${
+                    dragging ? 'border-gold bg-gold/10' : 'border-ink2 hover:border-gold/50'
+                  }`}
+                >
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" strokeWidth="1.6" className="mx-auto mb-2"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+                  {proofFile ? (
+                    <p className="text-sm font-medium text-emerald">{proofFile.name}</p>
+                  ) : (
+                    <>
+                      <p className="text-sm font-medium text-paper">Drag and drop a screenshot or PDF</p>
+                      <p className="text-xs text-paper/50 mt-1">or <span className="text-gold underline">browse your files</span></p>
                     </>
-                }
-                <input ref={proofRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => setProofFile(e.target.files?.[0] ?? null)} />
+                  )}
+                  <input ref={proofRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => setProofFile(e.target.files?.[0] ?? null)} />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Transaction reference</label>
+                    <input
+                      type="text"
+                      value={txRef}
+                      onChange={(e) => setTxRef(e.target.value)}
+                      placeholder="e.g. bank confirmation ID"
+                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Remarks (optional)</label>
+                    <input
+                      type="text"
+                      value={remarks}
+                      onChange={(e) => setRemarks(e.target.value)}
+                      placeholder="Additional notes"
+                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                <div>
-                  <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Transaction reference</label>
-                  <input type="text" value={txRef} onChange={(e) => setTxRef(e.target.value)}
-                    placeholder="e.g. bank confirmation ID"
-                    className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
-                </div>
-                <div>
-                  <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Remarks (optional)</label>
-                  <input type="text" value={remarks} onChange={(e) => setRemarks(e.target.value)}
-                    placeholder="Anything the reviewer should know"
-                    className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
-                </div>
+              <div className="flex gap-3 mt-6">
+                <button onClick={() => setStep(2)} className="flex-1 border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">
+                  Back
+                </button>
+                <button
+                  disabled={!canSubmit || submit.isPending}
+                  onClick={() => submit.mutate()}
+                  className="flex-1 bg-emerald text-white font-semibold text-sm py-2.5 rounded-md hover:bg-emerald/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {submit.isPending && <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>}
+                  {submit.isPending ? 'Submitting…' : 'Submit Exchange'}
+                </button>
               </div>
             </div>
-          ) : (
-            <div className="bg-white border border-paper2 rounded-lg p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-ink text-paper flex items-center justify-center font-mono text-[11px]">3</span>
-                <h2 className="font-display font-semibold">Admin verification</h2>
-              </div>
-              <p className="text-sm text-muted leading-relaxed">
-                Once you submit, we'll send instructions for where to send your{' '}
-                <span className="font-mono text-ink">{toCode ?? '—'}</span>. Your{' '}
-                <span className="font-mono text-ink">{fromCode ?? '—'}</span> wallet is credited after an admin verifies the funds have arrived — usually within a few hours.
-              </p>
+          )}
+
+          {/* DONE */}
+          {step === 'done' && (
+            <div className="text-center py-6">
+              <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald/20 mb-4">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2"><path d="M20 6L9 17l-5-5"/></svg>
+              </span>
+              <p className="text-paper text-lg font-semibold">Exchange submitted!</p>
+              <p className="text-paper/60 text-sm mt-2">Your exchange request has been received. Admin will verify and process your payment shortly.</p>
+              <button
+                onClick={() => { setStep(1); setFromCode(null); setToCode(null); setAmount(''); setMethodId(null); setProofFile(null); setTxRef(''); setRemarks('') }}
+                className="mt-6 bg-gold text-ink font-semibold text-sm px-6 py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors"
+              >
+                New Exchange
+              </button>
             </div>
           )}
         </div>
-
-        {/* ── RIGHT: ORDER SUMMARY (sticky) ── */}
-        <div className="xl:col-span-1">
-          <div className="sticky top-40 bg-ink rounded-lg p-5 text-paper">
-            <p className="text-paper/50 text-xs tracking-[0.1em] uppercase mb-4">Order Summary</p>
-
-            <div className="space-y-3 font-mono text-sm mb-5">
-              <div className="flex justify-between">
-                <span className="text-paper/60">You pay</span>
-                <span className="font-medium">{amount || '0.00'} {fromCode ?? '—'}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-paper/60">Fee</span>
-                <span className="text-gold">{calc ? `${calc.fee} ${fromCode}` : '—'}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-paper/60">Rate</span>
-                <span>{calc ? Number(calc.rate).toFixed(6) : '—'}</span>
-              </div>
-              <div className="h-px bg-ink2 my-1" />
-              <div className="flex justify-between text-base">
-                <span className="text-paper/80">You receive</span>
-                <span className="font-semibold text-emerald">
-                  {calc ? `${Number(calc.you_receive).toFixed(toCurr?.decimal_places ?? 2)} ${toCode}` : '—'}
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-ink2 rounded-md p-3 mb-5">
-              <p className="text-paper/50 text-[11px] uppercase tracking-wide mb-1">Payment method</p>
-              <p className="font-mono text-sm">{selectedMethod?.name ?? '—'}</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => submit.mutate()}
-              disabled={!canSubmit || submit.isPending}
-              className={`w-full font-medium text-sm py-3 rounded-md transition-colors mb-2 disabled:opacity-50 disabled:cursor-not-allowed ${mode === 'buy' ? 'bg-emerald text-white hover:bg-emerald/90' : 'bg-brick text-white hover:bg-brick/90'}`}>
-              {submit.isPending ? 'Submitting…' : mode === 'buy' ? 'Submit Exchange' : 'Submit Sell Request'}
-            </button>
-            <button type="button"
-              onClick={() => { setFromCode(null); setToCode(null); setAmount(''); setProofFile(null); setTxRef(''); setRemarks('') }}
-              className="w-full border border-paper/20 text-paper/80 font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">
-              Reset
-            </button>
-
-            <p className="text-[11px] text-paper/40 mt-4 leading-relaxed">
-              By submitting, you agree to the rate and fee shown above. Rates refresh every 30 seconds and may change if not submitted in time.
-            </p>
-          </div>
-        </div>
       </div>
-    </>
+    </div>
   )
 }

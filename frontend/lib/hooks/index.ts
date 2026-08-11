@@ -250,7 +250,13 @@ export function useSendVerificationEmail() {
 export function useToggle2fa(enabled: boolean, password?: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => (enabled ? ProfileApi.disable2fa({ password: password ?? '' }) : ProfileApi.enable2fa()),
+    mutationFn: async () => {
+      if (enabled) {
+        return ProfileApi.disable2fa({ password: password ?? '' })
+      } else {
+        return ProfileApi.enable2fa()
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['me'] })
       toast.success(enabled ? '2FA disabled' : '2FA enabled')

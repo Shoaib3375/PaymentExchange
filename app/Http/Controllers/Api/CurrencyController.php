@@ -37,8 +37,39 @@ class CurrencyController extends Controller
             $query->where('type', $type);
         }
 
+        $currencies = $query->orderBy('code')->get()->map(function ($currency) {
+            return [
+                'id' => $currency->id,
+                'code' => $currency->code,
+                'name' => $currency->name,
+                'symbol' => $currency->symbol,
+                'type' => $currency->type,
+                'rate_to_base' => $currency->rate_to_base,
+                'gateway' => $currency->gateway,
+                'available_for_sell' => $currency->available_for_sell,
+                'available_for_buy' => $currency->available_for_buy,
+                'show_rate' => $currency->show_rate,
+                'auto_rate_update' => $currency->auto_rate_update,
+                'percent_decrease_for_buy' => $currency->percent_decrease_for_buy,
+                'percent_increase_for_sell' => $currency->percent_increase_for_sell,
+                'add_automatic_rate' => $currency->add_automatic_rate,
+                'decimal_places' => $currency->decimal_places,
+                'min_buy' => $currency->min_buy,
+                'max_buy' => $currency->max_buy,
+                'buy_fixed_charge' => $currency->buy_fixed_charge,
+                'buy_percent_charge' => $currency->buy_percent_charge,
+                'min_sell' => $currency->min_sell,
+                'max_sell' => $currency->max_sell,
+                'sell_fixed_charge' => $currency->sell_fixed_charge,
+                'sell_percent_charge' => $currency->sell_percent_charge,
+                'instruction' => $currency->instruction,
+                'status' => $currency->status,
+                'image_path' => $currency->image_path,
+            ];
+        })->toArray();
+
         return [
-            'data' => CurrencyResource::collection($query->orderBy('code')->get()),
+            'data' => $currencies,
             'base_currency' => SettingService::get('base_currency'),
         ];
     }

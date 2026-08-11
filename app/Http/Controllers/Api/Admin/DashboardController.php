@@ -49,4 +49,80 @@ class DashboardController extends Controller
 
         return response()->json(['data' => $history]);
     }
+
+    public function search(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:1', 'max:100'],
+        ]);
+
+        $query = trim($data['q']);
+        $results = [];
+
+        // Search users
+        $users = User::where('is_admin', false)
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                  ->orWhere('email', 'like', "%{$query}%");
+            })
+            ->limit(5)
+            ->get(['id', 'name', 'email', 'status'])
+            ->map(function ($user) {
+                return [
+                    'type' => 'user',
+                    'id' => $user->id,
+                    'title' => $user->name,
+                    'subtitle' => $user->email,
+                    'badge' => ucfirst($user->status),
+                    'url' => "/admin/users/{$user->id}",
+                ];
+            });
+
+        // Search exchanges by reference or user
+        $exchanges = ExchangeRequest::whereHas('user', function ($q) use ($query) {
+            $q->where('name', 'like', "%{$query}%")
+              ->orWhere('email', 'like', "%{$query}%");
+        })
+            ->orWhere('reference', 'like', "%{$query}%")
+            ->with('user')
+            ->limit(5)
+            ->get(['id', 'reference', 'user_id', 'status', 'amount'])
+            ->map(function ($exchange) {
+                return [
+                    'type' => 'exchange',
+                    'id' => $exchange->id,
+                    'title' => $exchange->reference,
+                    'subtitle' => $exchange->user?->email ?? 'Unknown user',
+                    'badge' => ucfirst($exchange->status),
+                    'url' => "/admin/exchanges/{$exchange->id}",
+                ];
+            });
+
+        // Search transactions (wallets)
+        $wallets = \App\Models\Wallet::whereHas('user', function ($q) use ($query) {
+            $q->where('name', 'like', "%{$query}%")
+              ->orWhere('email', 'like', "%{$query}%");
+        })
+            ->with(['user', 'currency'])
+            ->limit(5)
+            ->get()
+            ->map(function ($wallet) {
+                return [
+                    'type' => 'wallet',
+                    'id' => $wallet->id,
+                    'title' => $wallet->user?->name . ' (' . $wallet->currency?->code . ')',
+                    'subtitle' => $wallet->user?->email ?? 'Unknown user',
+                    'badge' => number_format($wallet->balance, 2),
+                    'url' => "/admin/wallets/{$wallet->id}",
+                ];
+            });
+
+        $results = array_merge(
+            $users->toArray(),
+            $exchanges->toArray(),
+            $wallets->toArray()
+        );
+
+        return response()->json(['data' => $results]);
+    }
 }
