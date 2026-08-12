@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminCurrencyApi } from '@/lib/api/admin'
+import { getStorageUrl } from '@/lib/utils'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { Currency } from '@/lib/types'
@@ -75,7 +76,7 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
                 {imageFile ? (
                     <img src={URL.createObjectURL(imageFile)} alt="Preview" className="object-cover w-full h-full rounded" />
                 ) : form.image_path ? (
-                    <img src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/storage/${form.image_path}`} alt="Currency Image" className="object-cover w-full h-full rounded" />
+                    <img src={getStorageUrl(form.image_path)} alt="Currency Image" className="object-cover w-full h-full rounded" />
                 ) : (
                    <span className="text-muted text-sm px-4">Click to select 400x400px image</span> 
                 )}
@@ -95,6 +96,14 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
                 <input type="text" value={form.code} onChange={e => setForm({...form, code: e.target.value.toUpperCase()})} disabled={!!editId} className="w-full border border-paper2 rounded px-3 py-2 text-sm font-mono outline-none focus:border-gold uppercase disabled:opacity-50 disabled:bg-paper" />
             </div>
             
+            <div>
+                <label className="block text-xs font-semibold mb-1">Currency Type <span className="text-brick">*</span></label>
+                <select value={form.type || 'fiat'} onChange={e => setForm({...form, type: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold bg-white">
+                    <option value="fiat">Fiat</option>
+                    <option value="crypto">Crypto</option>
+                    <option value="stablecoin">Stablecoin</option>
+                </select>
+            </div>
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                <div>
                    <div className="flex justify-between items-center mb-1">
@@ -350,6 +359,7 @@ export default function AdminCurrenciesPage() {
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2 bg-paper/30">
                 <th className="font-medium px-5 py-3">Currency</th>
+                <th className="font-medium px-5 py-3">Type</th>
                 <th className="font-medium px-5 py-3">Conversion Rate</th>
                 <th className="font-medium px-5 py-3">Reserve</th>
                 <th className="font-medium px-5 py-3">Buy / Sell At</th>
@@ -360,21 +370,24 @@ export default function AdminCurrenciesPage() {
             </thead>
             <tbody className="divide-y divide-paper2">
               {isLoading
-                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={7} />)
+                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={8} />)
                 : currencies.length === 0
-                  ? <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">No currencies configured.</td></tr>
+                  ? <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted">No currencies configured.</td></tr>
                   : currencies.map((c) => {
                       const baseHit = parseFloat(String(c.rate_to_base)) || 0;
                       const decBuy = parseFloat(String(c.percent_decrease_for_buy)) || 0;
                       const incSell = parseFloat(String(c.percent_increase_for_sell)) || 0;
                       const cBuy = Math.max(0, baseHit - (baseHit * decBuy / 100));
                       const cSell = baseHit + (baseHit * incSell / 100);
+                      
+                      const typeColor = c.type === 'crypto' ? 'bg-orange-100 text-orange-700' : c.type === 'stablecoin' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700';
+                      const typeLabel = c.type === 'crypto' ? 'Crypto' : c.type === 'stablecoin' ? 'Stablecoin' : 'Fiat';
 
                       return (
                         <tr key={c.code} className="hover:bg-paper/50 transition-colors">
                           <td className="px-5 py-3 font-medium flex items-center gap-3">
                             {c.image_path ? (
-                                <img src={`${process.env.NEXT_PUBLIC_BACKEND_URL || ''}/storage/${c.image_path}`} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" />
+                                <img src={getStorageUrl(c.image_path)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" />
                             ) : (
                                 <span className="w-8 h-8 rounded bg-paper2 flex items-center justify-center font-mono text-[9px] text-muted shrink-0 border border-paper3">{c.code}</span>
                             )}
@@ -382,6 +395,9 @@ export default function AdminCurrenciesPage() {
                                 <span>{c.name}</span>
                                 <span className="text-muted font-normal text-xs">{c.code}</span>
                             </div>
+                          </td>
+                          <td className="px-5 py-3">
+                            <span className={`px-2.5 py-1 rounded text-xs font-medium ${typeColor}`}>{typeLabel}</span>
                           </td>
                           <td className="px-5 py-3 font-mono">1 {c.code} = {Number(c.rate_to_base).toLocaleString()}</td>
                           <td className="px-5 py-3 font-mono">{Number(c.reserve).toLocaleString()}</td>

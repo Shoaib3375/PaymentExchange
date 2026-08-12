@@ -14,3 +14,16 @@ export function debounce<T extends (...args: any[]) => any>(
     timeout = setTimeout(later, wait)
   }
 }
+
+export function getBackendUrl(): string {
+  if (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_BASE_URL) {
+    return process.env.NEXT_PUBLIC_API_BASE_URL.replace('/api/v1', '')
+  }
+  return 'http://localhost:8000'
+}
+
+export function getStorageUrl(path: string): string {
+  if (!path) return ''
+  const baseUrl = getBackendUrl()
+  return `${baseUrl}/storage/${path}`
+}

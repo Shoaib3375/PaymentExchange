@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminSubscriptionServiceApi, AdminSubscriptionPlanApi } from '@/lib/api/admin'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
-import type { SubscriptionService, SubscriptionPlan } from '@/lib/types'
+import { getStorageUrl } from '@/lib/utils'
 
 const CATEGORIES = ['ai', 'streaming', 'music', 'software', 'cloud', 'social']
 const CAT_LABELS: Record<string, string> = { ai: 'AI Tools', streaming: 'Streaming', music: 'Music', software: 'Software', cloud: 'Cloud & Storage', social: 'Social' }
@@ -62,7 +62,7 @@ function ServiceForm({ editService, onBack, onSaved }: {
             {imageFile ? (
               <img src={URL.createObjectURL(imageFile)} alt="preview" className="w-full h-full object-cover" />
             ) : editService?.image_path ? (
-              <img src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/storage/${editService.image_path}`} alt={editService.name} className="w-full h-full object-cover" />
+              <img src={getStorageUrl(editService.image_path)} alt={editService.name} className="w-full h-full object-cover" />
             ) : (
               <div className="text-center p-4">
                 <div className="w-12 h-12 rounded-lg flex items-center justify-center font-display font-bold text-white text-lg mx-auto mb-2" style={{ background: form.color }}>{form.badge || '?'}</div>

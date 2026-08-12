@@ -18,7 +18,7 @@ interface CalcResult {
 }
 
 export default function GuestExchangeWizard({ currencies }: Props) {
-  const allCurrs = (Array.isArray(currencies) ? currencies : []).filter((c) => c.code !== 'BDT' && c.status === 'active')
+  const allCurrs = (Array.isArray(currencies) ? currencies : []).filter((c) => c.status === 'active')
 
   const [step, setStep] = useState<Step>(1)
   const [give, setGive] = useState<string | null>(null)
@@ -171,7 +171,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
               <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">You&apos;ll receive</label>
               <input
                 type="text" readOnly
-                value={calcLoading ? '…' : calc ? Number(calc.receive_amount).toFixed(receiveDecimals) : ''}
+                value={calcLoading ? '…' : calc?.you_receive ? parseFloat(String(calc.you_receive)).toFixed(receiveDecimals) : ''}
                 placeholder={!give || !receive ? '—' : '0.00'}
                 className="w-full bg-ink2/60 rounded-md px-3 py-2.5 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
               />
