@@ -14,6 +14,7 @@ interface CalcResult {
   rate: string
   fee: string
   receive_amount: string
+  you_receive: string
   fee_percent: string
 }
 

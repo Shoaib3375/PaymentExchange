@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import type { Currency } from '@/lib/types'
 import GuestExchangeWizard from './GuestExchangeWizard'
 import LandingNav from './LandingNav'
+import AuthCheck from './AuthCheck'
 
 export const revalidate = 300 // ISR every 5 min
 
@@ -74,7 +76,9 @@ export default async function LandingPage() {
 
           {/* Guest Exchange Wizard — client island */}
           <div className="relative">
-            <GuestExchangeWizard currencies={currencies} />
+            <AuthCheck>
+              <GuestExchangeWizard currencies={currencies} />
+            </AuthCheck>
             <div className="hidden sm:flex absolute -bottom-5 -left-5 bg-white border border-paper2 rounded-lg p-3.5 items-center gap-3 shadow-lg">
               <span className="w-9 h-9 rounded-full bg-gold/10 text-goldDark flex items-center justify-center shrink-0">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>

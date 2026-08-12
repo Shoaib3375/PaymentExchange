@@ -41,9 +41,17 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (r) => r,
   (err) => {
+    // Only redirect to auth on 401 if it's NOT a profile check request and we're not on marketing pages
     if (err.response?.status === 401 && typeof window !== 'undefined') {
-      clearToken()
-      window.location.href = '/auth'
+      const isProfileCheck = err.config?.url?.includes('/me')
+      const currentPath = window.location.pathname
+      const isMarketingPage = currentPath === '/' || currentPath.startsWith('/(marketing)')
+      
+      // Don't redirect on profile check requests (auth check) or on marketing pages
+      if (!isProfileCheck && !isMarketingPage) {
+        clearToken()
+        window.location.href = '/auth'
+      }
     }
     return Promise.reject(err)
   },

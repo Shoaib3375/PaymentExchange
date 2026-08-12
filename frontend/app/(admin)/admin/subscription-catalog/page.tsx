@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { AdminSubscriptionServiceApi, AdminSubscriptionPlanApi } from '@/lib/api/admin'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import { getStorageUrl } from '@/lib/utils'
+import type { SubscriptionService, SubscriptionPlan } from '@/lib/types'
 
 const CATEGORIES = ['ai', 'streaming', 'music', 'software', 'cloud', 'social']
 const CAT_LABELS: Record<string, string> = { ai: 'AI Tools', streaming: 'Streaming', music: 'Music', software: 'Software', cloud: 'Cloud & Storage', social: 'Social' }
