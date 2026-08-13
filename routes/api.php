@@ -45,6 +45,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         });
 
         Route::get('currencies', [CurrencyController::class, 'index']);
+        Route::get('currencies/{currency}/image', [CurrencyController::class, 'getImage']);
         Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
         Route::get('payment-methods', [PaymentMethodController::class, 'index']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);

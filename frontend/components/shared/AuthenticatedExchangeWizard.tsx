@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ExchangeApi, PaymentMethodApi, CurrencyApi } from '@/lib/api'
 import { useDebouncedValue } from '@/lib/hooks'
+import CurrencyPicker from './CurrencyPicker'
 import type { Currency, PaymentMethod } from '@/lib/types'
 
 type Step = 1 | 2 | 3 | 'done'
@@ -135,31 +136,21 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
               <p className="text-paper text-sm font-medium mb-4">Select currencies & amount</p>
               <div className="space-y-3">
                 <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
-                  <div>
-                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">From</label>
-                    <select
-                      value={fromCode ?? ''}
-                      onChange={(e) => { setFromCode(e.target.value || null); setAmount('') }}
-                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono font-medium text-paper outline-none focus:ring-1 focus:ring-gold"
-                    >
-                      <option value="">Select currency</option>
-                      {activeCurrencies.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                    </select>
-                  </div>
+                  <CurrencyPicker
+                    currencies={activeCurrencies}
+                    value={fromCode ?? ''}
+                    onChange={(code) => { setFromCode(code); setAmount('') }}
+                    label="From"
+                  />
                   <span className="mb-2.5 text-paper/30">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                   </span>
-                  <div>
-                    <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">To</label>
-                    <select
-                      value={toCode ?? ''}
-                      onChange={(e) => setToCode(e.target.value || null)}
-                      className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono font-medium text-paper outline-none focus:ring-1 focus:ring-gold"
-                    >
-                      <option value="">Select currency</option>
-                      {activeCurrencies.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                    </select>
-                  </div>
+                  <CurrencyPicker
+                    currencies={activeCurrencies}
+                    value={toCode ?? ''}
+                    onChange={(code) => setToCode(code)}
+                    label="To"
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">

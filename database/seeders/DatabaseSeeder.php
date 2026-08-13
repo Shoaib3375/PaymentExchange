@@ -135,6 +135,12 @@ class DatabaseSeeder extends Seeder
             Currency::firstOrCreate(['code' => $currency['code']], $currency);
         }
 
+        // Update BDT with image if the file exists
+        $bdtImagePath = 'currencies/OSYtMc0zVG7SuXmfm4F3KGcpX3OKPJOLe3LiiNae.png';
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($bdtImagePath)) {
+            Currency::where('code', 'BDT')->update(['image_path' => $bdtImagePath]);
+        }
+
         // 3.5 Payment Methods Seeding
         $paymentMethodsData = [
             [

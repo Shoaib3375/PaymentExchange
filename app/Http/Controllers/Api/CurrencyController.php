@@ -10,7 +10,9 @@ use App\Services\CacheService;
 use App\Services\SettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class CurrencyController extends Controller
 {
@@ -79,5 +81,30 @@ class CurrencyController extends Controller
         $data = Cache::rememberForever(CacheService::KEY_FEE_TIERS, fn () => FeeTier::orderBy('min_volume_usd')->get());
 
         return response()->json(['data' => $data]);
+    }
+
+    public function getImage(Currency $currency): Response
+    {
+        if (!$currency->image_path) {
+            return response('Not Found', 404);
+        }
+
+        // Handle both relative paths (currencies/file.png) and absolute paths
+        $path = $currency->image_path;
+        if (!str_starts_with($path, 'currencies/')) {
+            $path = 'currencies/' . basename($path);
+        }
+
+        if (!Storage::disk('public')->exists($path)) {
+            return response('Not Found', 404);
+        }
+
+        $file = Storage::disk('public')->get($path);
+        $mimeType = Storage::disk('public')->mimeType($path);
+
+        return response($file, 200, [
+            'Content-Type' => $mimeType,
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 }

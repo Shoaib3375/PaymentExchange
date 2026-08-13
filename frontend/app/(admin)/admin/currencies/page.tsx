@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminCurrencyApi } from '@/lib/api/admin'
-import { getStorageUrl } from '@/lib/utils'
+import { getStorageUrl, getCurrencyImageUrl } from '@/lib/utils'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { Currency } from '@/lib/types'
@@ -76,7 +76,7 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
                 {imageFile ? (
                     <img src={URL.createObjectURL(imageFile)} alt="Preview" className="object-cover w-full h-full rounded" />
                 ) : form.image_path ? (
-                    <img src={getStorageUrl(form.image_path)} alt="Currency Image" className="object-cover w-full h-full rounded" />
+                    <img src={getCurrencyImageUrl(form.code || '')} alt="Currency Image" className="object-cover w-full h-full rounded" onError={(e) => { e.currentTarget.src = getStorageUrl(form.image_path); }} />
                 ) : (
                    <span className="text-muted text-sm px-4">Click to select 400x400px image</span> 
                 )}
@@ -387,7 +387,7 @@ export default function AdminCurrenciesPage() {
                         <tr key={c.code} className="hover:bg-paper/50 transition-colors">
                           <td className="px-5 py-3 font-medium flex items-center gap-3">
                             {c.image_path ? (
-                                <img src={getStorageUrl(c.image_path)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" />
+                                <img src={getCurrencyImageUrl(c.code)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" onError={(e) => { e.currentTarget.src = getStorageUrl(c.image_path || ''); }} />
                             ) : (
                                 <span className="w-8 h-8 rounded bg-paper2 flex items-center justify-center font-mono text-[9px] text-muted shrink-0 border border-paper3">{c.code}</span>
                             )}
