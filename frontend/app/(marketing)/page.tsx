@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import type { Currency } from '@/lib/types'
 import GuestExchangeWizard from './GuestExchangeWizard'
 import LandingNav from './LandingNav'
+import AuthCheck from './AuthCheck'
+import CurrencyChip from '@/components/shared/CurrencyChip'
 
 export const revalidate = 300 // ISR every 5 min
 
@@ -16,10 +19,14 @@ export const metadata: Metadata = {
 async function getCurrencies(): Promise<Currency[]> {
   try {
     const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, { next: { revalidate: 300 } })
-    if (!res.ok) throw new Error()
+    if (!res.ok) throw new Error(`API returned ${res.status}`)
     const json = await res.json()
-    return json.data ?? json
-  } catch {
+    const data = json.data ?? json
+    if (Array.isArray(data)) return data as Currency[]
+    if (data && typeof data === 'object') return Object.values(data).filter((v) => v && typeof v === 'object') as Currency[]
+    return []
+  } catch (err) {
+    console.error('Failed to fetch currencies:', err)
     return []
   }
 }
@@ -27,37 +34,17 @@ async function getCurrencies(): Promise<Currency[]> {
 export default async function LandingPage() {
   const currencies = await getCurrencies()
 
-  const FALLBACK_TICKS = [
-    { pair: 'USD / EUR', rate: '0.9241', dir: '▲', pct: '0.12%', color: 'text-emerald' },
-    { pair: 'GBP / USD', rate: '1.2718', dir: '▼', pct: '0.08%', color: 'text-brick' },
-    { pair: 'USD / JPY', rate: '157.42', dir: '▲', pct: '0.31%', color: 'text-emerald' },
-    { pair: 'BTC / USD', rate: '64,120', dir: '▲', pct: '1.84%', color: 'text-emerald' },
-    { pair: 'ETH / USD', rate: '3,412',  dir: '▲', pct: '0.92%', color: 'text-emerald' },
-    { pair: 'EUR / GBP', rate: '0.8412', dir: '▼', pct: '0.04%', color: 'text-brick' },
-    { pair: 'USD / AED', rate: '3.6725', dir: '—', pct: '0.00%', color: 'text-gold' },
-  ]
-
-  const ticks = currencies.length
-    ? currencies.slice(0, 7).map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate), dir: '▲', pct: '0.00%', color: 'text-emerald' }))
-    : FALLBACK_TICKS
+  const ticks = currencies.map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate_to_base), color: 'text-emerald' }))
 
   const TickRow = () => (
     <div className="flex items-center">
       {ticks.map((t) => (
         <span key={t.pair} className="tick">
-          {t.pair} <b className={t.color}>{t.rate}</b>{' '}
-          <i className={`${t.color} not-italic`}>{t.dir} {t.pct}</i>
+          {t.pair} <b className={t.color}>{t.rate}</b>
         </span>
       ))}
     </div>
   )
-
-  const CURR_CHIPS = [
-    { sym: '$', code: 'USD' }, { sym: '€', code: 'EUR' }, { sym: '£', code: 'GBP' },
-    { sym: '¥', code: 'JPY' }, { sym: '₿', code: 'BTC' }, { sym: 'Ξ', code: 'ETH' },
-    { sym: '₹', code: 'INR' }, { sym: '৳', code: 'BDT' }, { sym: 'AED', code: 'AED' },
-    { sym: 'CHF', code: 'CHF' }, { sym: 'C$', code: 'CAD' },
-  ]
 
   return (
     <div className="text-ink antialiased">
@@ -90,7 +77,9 @@ export default async function LandingPage() {
 
           {/* Guest Exchange Wizard — client island */}
           <div className="relative">
-            <GuestExchangeWizard currencies={currencies} />
+            <AuthCheck>
+              <GuestExchangeWizard currencies={currencies} />
+            </AuthCheck>
             <div className="hidden sm:flex absolute -bottom-5 -left-5 bg-white border border-paper2 rounded-lg p-3.5 items-center gap-3 shadow-lg">
               <span className="w-9 h-9 rounded-full bg-gold/10 text-goldDark flex items-center justify-center shrink-0">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -186,16 +175,12 @@ export default async function LandingPage() {
           </div>
           <p className="text-sm text-muted">More added quarterly based on demand.</p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {CURR_CHIPS.map((c) => (
-            <div key={c.code} className="curr-chip bg-white border border-paper2 rounded-lg p-4 text-center">
-              <p className="font-display font-semibold text-lg">{c.sym}</p>
-              <p className="text-xs font-mono mt-1">{c.code}</p>
-            </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {currencies.length === 0 ? (
+            <p className="col-span-full text-sm text-muted">No currencies available.</p>
+          ) : currencies.map((c) => (
+            <CurrencyChip key={c.code} currency={c} />
           ))}
-          <div className="curr-chip border border-dashed border-paper2 rounded-lg p-4 text-center flex flex-col items-center justify-center text-muted">
-            <p className="text-lg leading-none">+</p><p className="text-[11px] font-mono mt-1">More soon</p>
-          </div>
         </div>
       </section>
 

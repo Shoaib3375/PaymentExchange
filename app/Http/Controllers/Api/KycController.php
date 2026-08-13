@@ -25,7 +25,7 @@ class KycController extends Controller
     {
         $data = $request->validate([
             'type' => ['required', 'in:national_id,passport,driving_license,selfie,address_proof'],
-            'document' => ['required', 'file', 'max:10240'],
+            'document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
         ]);
 
         $path = $request->file('document')->store('kyc', 'local');

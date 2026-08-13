@@ -37,9 +37,9 @@ class GuestExchangeController extends Controller
             'full_name' => ['required', 'string', 'max:255'],
             'national_id_number' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email'],
-            'wants_account' => ['boolean'],
-            'id_document' => ['required', 'file', 'max:10240'],
-            'payment_proof' => ['nullable', 'file', 'max:10240'],
+            'wants_account' => ['sometimes', 'nullable'],
+            'id_document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
+            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
         ]);
 
         $give = Currency::active()->findOrFail($data['give_currency_id']);
@@ -61,7 +61,7 @@ class GuestExchangeController extends Controller
             : null;
 
         $reference = ReferenceGenerator::exchange();
-        $wantsAccount = $data['wants_account'] ?? false;
+        $wantsAccount = filter_var($data['wants_account'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $tempPassword = $wantsAccount ? Str::password(12) : null;
 
         $result = DB::transaction(function () use ($data, $give, $receive, $calc, $idDocPath, $proofPath, $reference, $wantsAccount, $tempPassword) {
@@ -123,11 +123,15 @@ class GuestExchangeController extends Controller
         $response = [
             'data' => new GuestExchangeResource($guest),
             'deposit_instructions' => 'Send payment using the reference '.$reference.' in the memo.',
+            'rate' => $calc['rate'],
+            'fee' => $calc['fee'],
+            'receive_amount' => $calc['receive_amount'],
+            'fee_percent' => $calc['fee_percent'],
         ];
 
         if ($result['temp_password']) {
-            $response['temporary_password'] = $result['temp_password'];
             $response['password_reset_deadline'] = $guest->password_reset_deadline;
+            // Temporary password is sent via email only — never returned in the response
         }
 
         return response()->json($response, 201);
@@ -146,7 +150,11 @@ class GuestExchangeController extends Controller
     {
         $guest = GuestExchange::where('reference', $reference)->firstOrFail();
 
-        $request->validate(['payment_proof' => ['required', 'file', 'max:10240']]);
+        if (! in_array($guest->status, ['pending_payment', 'under_review'])) {
+            return response()->json(['message' => 'Exchange is not accepting proof uploads.'], 422);
+        }
+
+        $request->validate(['payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240']]);
 
         $path = $request->file('payment_proof')->store('guest-proofs', 'local');
         $guest->update([

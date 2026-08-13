@@ -3,6 +3,7 @@ import { http } from '../http'
 export const AdminDashboardApi = {
   stats: () => http.get('/admin/dashboard/stats'),
   rateHistory: () => http.get('/admin/dashboard/rate-history'),
+  search: (q: string) => http.get('/admin/dashboard/search', { params: { q } }),
 }
 
 export const AdminUserApi = {
@@ -15,8 +16,18 @@ export const AdminUserApi = {
 
 export const AdminCurrencyApi = {
   list: () => http.get('/admin/currencies'),
-  create: (p: unknown) => http.post('/admin/currencies', p),
-  update: (id: string, p: unknown) => http.put(`/admin/currencies/${id}`, p),
+  create: (p: unknown): Promise<any> => {
+    return p instanceof FormData 
+      ? http.post('/admin/currencies', p, { headers: { 'Content-Type': 'multipart/form-data' } })
+      : http.post('/admin/currencies', p);
+  },
+  update: (id: string, p: unknown): Promise<any> => {
+    if (p instanceof FormData) {
+      p.append('_method', 'PUT');
+      return http.post(`/admin/currencies/${id}`, p, { headers: { 'Content-Type': 'multipart/form-data' } });
+    }
+    return http.put(`/admin/currencies/${id}`, p);
+  },
   destroy: (id: string) => http.delete(`/admin/currencies/${id}`),
 }
 
@@ -82,4 +93,24 @@ export const AdminRoleApi = {
 
 export const AdminLogApi = {
   list: (params?: Record<string, unknown>) => http.get('/admin/logs', { params }),
+}
+
+export const AdminSubscriptionServiceApi = {
+  list: () => http.get('/admin/subscription-services'),
+  create: (fd: FormData) => http.post('/admin/subscription-services', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  update: (id: string, fd: FormData) => http.post(`/admin/subscription-services/${id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  destroy: (id: string) => http.delete(`/admin/subscription-services/${id}`),
+}
+
+export const AdminSubscriptionPlanApi = {
+  create: (serviceId: string, p: Record<string, unknown>) => http.post(`/admin/subscription-services/${serviceId}/plans`, p),
+  update: (serviceId: string, planId: string, p: Record<string, unknown>) => http.patch(`/admin/subscription-services/${serviceId}/plans/${planId}`, p),
+  destroy: (serviceId: string, planId: string) => http.delete(`/admin/subscription-services/${serviceId}/plans/${planId}`),
+}
+
+export const AdminSubscriptionApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/subscription-orders', { params }),
+  show: (id: string) => http.get(`/admin/subscription-orders/${id}`),
+  updateStatus: (id: string, p: { status: string; admin_notes?: string }) =>
+    http.patch(`/admin/subscription-orders/${id}/status`, p),
 }

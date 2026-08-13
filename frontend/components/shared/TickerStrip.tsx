@@ -15,7 +15,7 @@ const FALLBACK = [
 
 export default function TickerStrip({ currencies }: Props) {
   const ticks = currencies?.length
-    ? currencies.map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate), dir: '▲', pct: '0.00%', color: 'text-emerald' }))
+    ? currencies.map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate_to_base), dir: '▲', pct: '0.00%', color: 'text-emerald' }))
     : FALLBACK
 
   const Row = () => (

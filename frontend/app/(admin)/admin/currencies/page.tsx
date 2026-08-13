@@ -1,141 +1,432 @@
 'use client'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminCurrencyApi } from '@/lib/api/admin'
+import { getStorageUrl, getCurrencyImageUrl } from '@/lib/utils'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { Currency } from '@/lib/types'
 
-const EMPTY = { code: '', name: '', symbol: '', category: 'fiat', rate: '', reserve: '', min_buy: '', max_buy: '', buy_fee: '', sell_fee: '', status: 'Active' }
+const EMPTY_CURRENCY = {
+  code: '', name: '', symbol: '', type: 'fiat', rate_to_base: '1.00000000', reserve: '1000.00000000',
+  gateway: 'Manual', available_for_sell: true, available_for_buy: true,
+  show_rate: true, auto_rate_update: false,
+  percent_decrease_for_buy: '0.00', percent_increase_for_sell: '0.00',
+  add_automatic_rate: '0.00', decimal_places: '2', wallet_id: '',
+  min_buy: '10.00', max_buy: '5000.00', buy_fixed_charge: '0.00', buy_percent_charge: '0.00',
+  min_sell: '10.00', max_sell: '5000.00', sell_fixed_charge: '0.00', sell_percent_charge: '0.00',
+  instruction: '', status: 'active', image_path: ''
+}
+
+function ToggleButton({ active, labelOn = 'Yes', labelOff = 'No', onToggle, inactiveColor = 'bg-brick' }: any) {
+  return (
+    <div className="flex border border-paper2 rounded overflow-hidden text-xs font-semibold cursor-pointer select-none" onClick={onToggle}>
+      <div className={`flex-1 flex items-center justify-center p-2.5 transition-colors ${active ? 'bg-emerald text-white' : 'bg-paper text-muted'}`}>
+        {labelOn}
+      </div>
+      <div className={`flex-1 flex items-center justify-center p-2.5 transition-colors ${!active ? `${inactiveColor} text-white` : 'bg-paper text-muted'}`}>
+        {labelOff}
+      </div>
+    </div>
+  )
+}
+
+function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string | null, initialData: any, onBack: () => void, onSaved: () => void }) {
+  const [form, setForm] = useState(initialData)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+
+  const save = useMutation({
+    mutationFn: () => {
+      const fd = new FormData()
+      Object.entries(form).forEach(([k, v]: [string, any]) => {
+        if (v !== null && v !== undefined) fd.append(k, Array.isArray(v) ? JSON.stringify(v) : (typeof v === 'boolean' ? (v ? '1' : '0') : String(v)))
+      })
+      if (imageFile) fd.append('image', imageFile)
+
+      return editId ? AdminCurrencyApi.update(editId, fd) : AdminCurrencyApi.create(fd)
+    },
+    onSuccess: () => { toast.success(editId ? 'Currency updated' : 'Currency created'); onSaved() },
+    onError: (e: any) => {
+        const msg = e.response?.data?.message || 'Save failed';
+        toast.error(msg);
+    }
+  })
+
+  const baseRate = parseFloat(form.rate_to_base) || 0
+  const decBuy = parseFloat(form.percent_decrease_for_buy) || 0
+  const incSell = parseFloat(form.percent_increase_for_sell) || 0
+  const buyAt = Math.max(0, baseRate - (baseRate * decBuy / 100))
+  const sellAt = baseRate + (baseRate * incSell / 100)
+
+  return (
+    <div className="bg-paper min-h-[calc(100vh-80px)] -mx-4 sm:-mx-8 -my-6 p-4 sm:p-8">
+      <div className="flex items-center justify-between mb-6 bg-white p-4 rounded-lg border border-paper2 shadow-sm">
+         <h1 className="font-display text-xl font-semibold tracking-tight">{editId ? 'Edit Currency' : 'Add Currency'}</h1>
+         <button onClick={onBack} className="flex items-center gap-1.5 border border-paper2 bg-white px-3 py-1.5 rounded text-sm hover:bg-paper transition-colors font-medium">
+           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg> Back
+         </button>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        {/* Left Col - Image */}
+        <div className="xl:col-span-1 border border-paper2 bg-white rounded-lg p-5">
+            <label className="block text-xs font-semibold mb-2">Image</label>
+            <div className="border border-dashed border-paper3 bg-paper rounded-lg p-2 text-center relative overflow-hidden aspect-square flex flex-col items-center justify-center">
+                {imageFile ? (
+                    <img src={URL.createObjectURL(imageFile)} alt="Preview" className="object-cover w-full h-full rounded" />
+                ) : form.image_path ? (
+                    <img src={getCurrencyImageUrl(form.code || '')} alt="Currency Image" className="object-cover w-full h-full rounded" onError={(e) => { e.currentTarget.src = getStorageUrl(form.image_path); }} />
+                ) : (
+                   <span className="text-muted text-sm px-4">Click to select 400x400px image</span> 
+                )}
+                <input type="file" onChange={(e) => e.target.files && setImageFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+            </div>
+            <p className="text-[11px] text-muted mt-2">Supported files: .png, .jpg, .jpeg.</p>
+        </div>
+
+        {/* Right Col - Core Fields */}
+        <div className="xl:col-span-3 border border-paper2 bg-white rounded-lg p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label className="block text-xs font-semibold mb-1">Currency Name <span className="text-brick">*</span></label>
+                <input type="text" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold" />
+            </div>
+            <div>
+                <label className="block text-xs font-semibold mb-1">Currency Code <span className="text-brick">*</span></label>
+                <input type="text" value={form.code} onChange={e => setForm({...form, code: e.target.value.toUpperCase()})} disabled={!!editId} className="w-full border border-paper2 rounded px-3 py-2 text-sm font-mono outline-none focus:border-gold uppercase disabled:opacity-50 disabled:bg-paper" />
+            </div>
+            
+            <div>
+                <label className="block text-xs font-semibold mb-1">Currency Type <span className="text-brick">*</span></label>
+                <select value={form.type || 'fiat'} onChange={e => setForm({...form, type: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold bg-white">
+                    <option value="fiat">Fiat</option>
+                    <option value="crypto">Crypto</option>
+                    <option value="stablecoin">Stablecoin</option>
+                </select>
+            </div>
+            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+               <div>
+                   <div className="flex justify-between items-center mb-1">
+                      <label className="block text-xs font-semibold">Conversion Rate <span className="text-brick">*</span></label>
+                      <span className="text-[10px] font-bold text-sky-500">1 {form.code || 'CODE'} to BASE</span>
+                   </div>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-gold">
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-r border-paper2">1 {form.code || 'CODE'} =</span>
+                      <input type="text" value={form.rate_to_base} onChange={e => setForm({...form, rate_to_base: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                   </div>
+               </div>
+               <div>
+                   <label className="block text-xs font-semibold mb-1">Reserve <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-gold">
+                      <input type="text" value={form.reserve} onChange={e => setForm({...form, reserve: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+               </div>
+            </div>
+
+            <div>
+                <label className="block text-xs font-semibold mb-1">Percent Decrease For Buy <span className="text-brick">*</span></label>
+                <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-gold">
+                    <input type="text" value={form.percent_decrease_for_buy} onChange={e => setForm({...form, percent_decrease_for_buy: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                    <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">%</span>
+                </div>
+            </div>
+            <div>
+                <label className="block text-xs font-semibold mb-1">Buy At (Computed)</label>
+                <div className="flex bg-paper border border-paper2 rounded overflow-hidden opacity-80">
+                    <input type="text" value={buyAt.toFixed(4)} disabled className="flex-1 px-3 py-2 text-sm font-mono outline-none bg-transparent" />
+                    <span className="px-3 py-2 bg-paper border-l border-paper2 text-xs font-mono font-medium">BASE</span>
+                </div>
+            </div>
+
+            <div>
+                <label className="block text-xs font-semibold mb-1">Percent Increase For Sell <span className="text-brick">*</span></label>
+                <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-gold">
+                    <input type="text" value={form.percent_increase_for_sell} onChange={e => setForm({...form, percent_increase_for_sell: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                    <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">%</span>
+                </div>
+            </div>
+            <div>
+                <label className="block text-xs font-semibold mb-1">Sell At (Computed)</label>
+                <div className="flex bg-paper border border-paper2 rounded overflow-hidden opacity-80">
+                    <input type="text" value={sellAt.toFixed(4)} disabled className="flex-1 px-3 py-2 text-sm font-mono outline-none bg-transparent" />
+                    <span className="px-3 py-2 bg-paper border-l border-paper2 text-xs font-mono font-medium">BASE</span>
+                </div>
+            </div>
+            
+            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-4 gap-4 mt-2">
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Payment Gateway</label>
+                   <select value={form.gateway || 'Manual'} onChange={e => setForm({...form, gateway: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none bg-white focus:border-gold">
+                       <option value="Manual">Manual</option>
+                       <option value="Automatic">Automatic</option>
+                   </select>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Decimal Points</label>
+                   <input type="number" value={form.decimal_places} onChange={e => setForm({...form, decimal_places: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold" />
+                </div>
+                <div className="md:col-span-2">
+                   <label className="block text-xs font-semibold mb-1">Wallet ID / Gateway Email</label>
+                   <input type="text" value={form.wallet_id} onChange={e => setForm({...form, wallet_id: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold" placeholder="e.g. your_email@example.com" />
+                </div>
+            </div>
+
+            <div className="md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
+               <div>
+                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Avail. for Sell</label>
+                  <ToggleButton active={form.available_for_sell} onToggle={() => setForm({...form, available_for_sell: !form.available_for_sell})} />
+               </div>
+               <div>
+                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Avail. for Buy</label>
+                  <ToggleButton active={form.available_for_buy} onToggle={() => setForm({...form, available_for_buy: !form.available_for_buy})} />
+               </div>
+               <div>
+                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Rate Show</label>
+                  <ToggleButton active={form.show_rate} onToggle={() => setForm({...form, show_rate: !form.show_rate})} />
+               </div>
+               <div>
+                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Auto Rate Upd.</label>
+                  <ToggleButton active={form.auto_rate_update} inactiveColor="bg-brick" onToggle={() => setForm({...form, auto_rate_update: !form.auto_rate_update})} />
+               </div>
+            </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+         {/* Limit & Charge for Sale */}
+         <div className="border border-sky-200 bg-white rounded-lg overflow-hidden shadow-sm">
+             <div className="bg-sky-400 text-white font-semibold text-sm px-4 py-2.5">Limit & Charge for Sale</div>
+             <div className="p-5 grid grid-cols-2 gap-4">
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Minimum Amount <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-sky-400">
+                      <input type="text" value={form.min_sell} onChange={e => setForm({...form, min_sell: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Maximum Amount <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-sky-400">
+                      <input type="text" value={form.max_sell} onChange={e => setForm({...form, max_sell: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Fixed Charge <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-sky-400">
+                      <input type="text" value={form.sell_fixed_charge} onChange={e => setForm({...form, sell_fixed_charge: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Percent Charge <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-sky-400">
+                      <input type="text" value={form.sell_percent_charge} onChange={e => setForm({...form, sell_percent_charge: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">%</span>
+                   </div>
+                </div>
+             </div>
+         </div>
+
+         {/* Limit & Charge to Buy */}
+         <div className="border border-orange-200 bg-white rounded-lg overflow-hidden shadow-sm">
+             <div className="bg-orange-400 text-white font-semibold text-sm px-4 py-2.5">Limit & Charge to Buy</div>
+             <div className="p-5 grid grid-cols-2 gap-4">
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Minimum Amount <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-orange-400">
+                      <input type="text" value={form.min_buy} onChange={e => setForm({...form, min_buy: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Maximum Amount <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-orange-400">
+                      <input type="text" value={form.max_buy} onChange={e => setForm({...form, max_buy: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Fixed Charge <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-orange-400">
+                      <input type="text" value={form.buy_fixed_charge} onChange={e => setForm({...form, buy_fixed_charge: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">{form.code || 'CODE'}</span>
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-xs font-semibold mb-1">Percent Charge <span className="text-brick">*</span></label>
+                   <div className="flex bg-white border border-paper2 rounded overflow-hidden focus-within:border-orange-400">
+                      <input type="text" value={form.buy_percent_charge} onChange={e => setForm({...form, buy_percent_charge: e.target.value})} className="flex-1 px-3 py-2 text-sm font-mono outline-none" />
+                      <span className="px-3 py-2 bg-paper text-sm text-muted font-medium border-l border-paper2">%</span>
+                   </div>
+                </div>
+             </div>
+         </div>
+      </div>
+
+      <div className="mt-6 border border-paper2 bg-white rounded-lg overflow-hidden shadow-sm">
+          <div className="bg-indigo-50 border-b border-paper2 text-indigo-900 font-semibold text-sm px-4 py-2.5 flex items-center gap-2">
+             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg> Instruction 
+          </div>
+          <div className="p-5">
+             <textarea value={form.instruction || ''} onChange={e => setForm({...form, instruction: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold min-h-[150px]" placeholder="Add instructions here..." />
+          </div>
+      </div>
+
+      <div className="mt-6 flex justify-end gap-3 pb-8">
+          <button onClick={onBack} className="bg-white border border-paper2 text-sm font-medium px-6 py-2.5 rounded-md hover:bg-paper transition-colors shadow-sm">Cancel</button>
+          <button onClick={() => save.mutate()} disabled={save.isPending} className="bg-ink text-white text-sm font-medium px-8 py-2.5 rounded-md hover:bg-ink2 transition-colors disabled:opacity-70 shadow-sm flex items-center gap-2">
+             {save.isPending ? (
+                <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+             ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+             )}
+             {save.isPending ? 'Saving...' : 'Save Changes'}
+          </button>
+      </div>
+    </div>
+  )
+}
 
 export default function AdminCurrenciesPage() {
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['admin-currencies'],
-    queryFn: () => AdminCurrencyApi.list().then((r) => r.data),
+    queryFn: () => AdminCurrencyApi.list().then((r) => r.data.data ?? r.data),
   })
 
-  const [form, setForm] = useState<Record<string, string>>(EMPTY)
   const [editId, setEditId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [initialData, setInitialData] = useState<any>(EMPTY_CURRENCY)
 
-  const currencies: Currency[] = data?.data ?? data ?? []
+  const currencies: Currency[] = Array.isArray(data) ? data : []
 
-  const save = useMutation({
-    mutationFn: () => editId ? AdminCurrencyApi.update(editId, form) : AdminCurrencyApi.create(form),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-currencies'] })
-      toast.success(editId ? 'Currency updated' : 'Currency created')
-      setShowForm(false)
-      setEditId(null)
-      setForm(EMPTY)
-    },
-    onError: () => toast.error('Save failed'),
+  const toggleStatus = useMutation({
+    mutationFn: (c: Currency) => AdminCurrencyApi.update(String(c.code), { ...c, status: c.status === 'active' ? 'disabled' : 'active' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Status updated') },
+    onError: () => toast.error('Update failed'),
   })
 
   const destroy = useMutation({
     mutationFn: (id: string) => AdminCurrencyApi.destroy(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency deleted') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency disabled') },
     onError: () => toast.error('Delete failed'),
   })
 
+  const openAdd = () => {
+    setInitialData({...EMPTY_CURRENCY})
+    setEditId(null)
+    setShowForm(true)
+  }
+
   const openEdit = (c: Currency) => {
-    setForm({ code: c.code, name: c.name, symbol: c.symbol, category: c.category, rate: String(c.rate), reserve: String(c.reserve), min_buy: String(c.min_buy), max_buy: String(c.max_buy), buy_fee: String(c.buy_fee), sell_fee: String(c.sell_fee), status: c.status })
+    setInitialData({
+      ...EMPTY_CURRENCY, ...c,
+      rate_to_base: String(c.rate_to_base), reserve: String(c.reserve),
+      min_buy: String(c.min_buy), max_buy: String(c.max_buy),
+      buy_fixed_charge: String(c.buy_fixed_charge), buy_percent_charge: String(c.buy_percent_charge),
+      min_sell: String(c.min_sell), max_sell: String(c.max_sell),
+      sell_fixed_charge: String(c.sell_fixed_charge), sell_percent_charge: String(c.sell_percent_charge),
+      percent_decrease_for_buy: String(c.percent_decrease_for_buy), percent_increase_for_sell: String(c.percent_increase_for_sell),
+      decimal_places: String(c.decimal_places)
+    })
     setEditId(c.code)
     setShowForm(true)
   }
 
-  const F = ({ label, k, type = 'text' }: { label: string; k: string; type?: string }) => (
-    <div>
-      <label className="text-xs text-muted uppercase tracking-wide block mb-1">{label}</label>
-      <input type={type} value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
-        className="w-full border border-paper2 rounded-md px-3 py-2 text-sm outline-none focus:border-gold" />
-    </div>
-  )
+  if (showForm) {
+    return <CurrencyForm editId={editId} initialData={initialData} onBack={() => setShowForm(false)} onSaved={() => { setShowForm(false); qc.invalidateQueries({queryKey: ['admin-currencies']}) }} />
+  }
 
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Currencies</h1>
-          <p className="text-sm text-muted mt-0.5">{currencies.length} configured</p>
+          <p className="text-sm text-muted mt-0.5">Rates, reserves, limits, and fees per currency.</p>
         </div>
-        <button onClick={() => { setForm(EMPTY); setEditId(null); setShowForm((s) => !s) }}
-          className="bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">
-          Add currency
+        <button onClick={openAdd}
+          className="flex items-center gap-1.5 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors self-start">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
+          Add Currency
         </button>
       </div>
 
-      {showForm && (
-        <div className="bg-white border border-paper2 rounded-lg p-6 max-w-2xl">
-          <h3 className="font-display font-semibold mb-4">{editId ? 'Edit currency' : 'New currency'}</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <F label="Code" k="code" /><F label="Name" k="name" />
-            <F label="Symbol" k="symbol" /><div>
-              <label className="text-xs text-muted uppercase tracking-wide block mb-1">Category</label>
-              <select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                className="w-full border border-paper2 rounded-md px-3 py-2 text-sm outline-none focus:border-gold bg-white">
-                {['fiat','stable','coin'].map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
-            <F label="Rate (vs USD)" k="rate" type="number" /><F label="Reserve" k="reserve" type="number" />
-            <F label="Min buy" k="min_buy" type="number" /><F label="Max buy" k="max_buy" type="number" />
-            <F label="Buy fee %" k="buy_fee" type="number" /><F label="Sell fee %" k="sell_fee" type="number" />
-            <div>
-              <label className="text-xs text-muted uppercase tracking-wide block mb-1">Status</label>
-              <select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-                className="w-full border border-paper2 rounded-md px-3 py-2 text-sm outline-none focus:border-gold bg-white">
-                <option value="Active">Active</option><option value="Disabled">Disabled</option>
-              </select>
-            </div>
-          </div>
-          <div className="flex gap-2 mt-4">
-            <button onClick={() => setShowForm(false)} className="flex-1 border border-paper2 text-sm py-2.5 rounded-md hover:bg-paper transition-colors">Cancel</button>
-            <button onClick={() => save.mutate()} disabled={save.isPending}
-              className="flex-1 bg-ink text-white text-sm py-2.5 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60">
-              {save.isPending ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="bg-white border border-paper2 rounded-lg overflow-hidden">
+      <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-4 shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[880px]">
             <thead>
-              <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
-                <th className="font-medium px-5 py-3">Code</th>
-                <th className="font-medium px-5 py-3">Name</th>
-                <th className="font-medium px-5 py-3">Rate</th>
-                <th className="font-medium px-5 py-3">Buy fee</th>
-                <th className="font-medium px-5 py-3">Sell fee</th>
+              <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2 bg-paper/30">
+                <th className="font-medium px-5 py-3">Currency</th>
+                <th className="font-medium px-5 py-3">Type</th>
+                <th className="font-medium px-5 py-3">Conversion Rate</th>
+                <th className="font-medium px-5 py-3">Reserve</th>
+                <th className="font-medium px-5 py-3">Buy / Sell At</th>
+                <th className="font-medium px-5 py-3">Gateway</th>
                 <th className="font-medium px-5 py-3">Status</th>
-                <th className="font-medium px-5 py-3">Actions</th>
+                <th className="font-medium px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper2">
               {isLoading
-                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={7} />)
+                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={8} />)
                 : currencies.length === 0
-                  ? <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">No currencies.</td></tr>
-                  : currencies.map((c) => (
-                    <tr key={c.code} className="hover:bg-paper/50">
-                      <td className="px-5 py-3 font-mono font-semibold">{c.code}</td>
-                      <td className="px-5 py-3">{c.name}</td>
-                      <td className="px-5 py-3 font-mono font-tab">{c.rate}</td>
-                      <td className="px-5 py-3 font-mono">{c.buy_fee}%</td>
-                      <td className="px-5 py-3 font-mono">{c.sell_fee}%</td>
-                      <td className="px-5 py-3"><StatusStamp status={c.status} /></td>
-                      <td className="px-5 py-3">
-                        <div className="flex gap-3">
-                          <button onClick={() => openEdit(c)} className="text-xs font-medium text-gold hover:underline">Edit</button>
-                          <button onClick={() => { if (confirm(`Delete ${c.code}?`)) destroy.mutate(c.code) }}
-                            className="text-xs font-medium text-brick hover:underline">Delete</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                  ? <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted">No currencies configured.</td></tr>
+                  : currencies.map((c) => {
+                      const baseHit = parseFloat(String(c.rate_to_base)) || 0;
+                      const decBuy = parseFloat(String(c.percent_decrease_for_buy)) || 0;
+                      const incSell = parseFloat(String(c.percent_increase_for_sell)) || 0;
+                      const cBuy = Math.max(0, baseHit - (baseHit * decBuy / 100));
+                      const cSell = baseHit + (baseHit * incSell / 100);
+                      
+                      const typeColor = c.type === 'crypto' ? 'bg-orange-100 text-orange-700' : c.type === 'stablecoin' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700';
+                      const typeLabel = c.type === 'crypto' ? 'Crypto' : c.type === 'stablecoin' ? 'Stablecoin' : 'Fiat';
+
+                      return (
+                        <tr key={c.code} className="hover:bg-paper/50 transition-colors">
+                          <td className="px-5 py-3 font-medium flex items-center gap-3">
+                            {c.image_path ? (
+                                <img src={getCurrencyImageUrl(c.code)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" onError={(e) => { e.currentTarget.src = getStorageUrl(c.image_path || ''); }} />
+                            ) : (
+                                <span className="w-8 h-8 rounded bg-paper2 flex items-center justify-center font-mono text-[9px] text-muted shrink-0 border border-paper3">{c.code}</span>
+                            )}
+                            <div className="flex flex-col leading-tight">
+                                <span>{c.name}</span>
+                                <span className="text-muted font-normal text-xs">{c.code}</span>
+                            </div>
+                          </td>
+                          <td className="px-5 py-3">
+                            <span className={`px-2.5 py-1 rounded text-xs font-medium ${typeColor}`}>{typeLabel}</span>
+                          </td>
+                          <td className="px-5 py-3 font-mono">1 {c.code} = {Number(c.rate_to_base).toLocaleString()}</td>
+                          <td className="px-5 py-3 font-mono">{Number(c.reserve).toLocaleString()}</td>
+                          <td className="px-5 py-3 font-mono text-muted text-xs">
+                             <div className="flex items-center justify-between max-w-[120px]">
+                                <span>B:</span> <span className="text-emerald font-medium block">{cBuy.toFixed(4)}</span>
+                             </div>
+                             <div className="flex items-center justify-between max-w-[120px]">
+                                <span>S:</span> <span className="text-brick font-medium block">{cSell.toFixed(4)}</span>
+                             </div>
+                          </td>
+                          <td className="px-5 py-3">
+                             <span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium select-none">{c.gateway || 'Manual'}</span>
+                          </td>
+                          <td className="px-5 py-3">
+                            <StatusStamp status={c.status === 'active' ? 'Active' : 'Disabled'} />
+                          </td>
+                          <td className="px-5 py-3 text-right whitespace-nowrap">
+                            <button onClick={() => openEdit(c)} className="text-xs font-medium text-ink hover:text-gold underline mr-3 transition-colors">Edit</button>
+                            <button onClick={() => toggleStatus.mutate(c)}
+                              className={`text-xs font-medium ${c.status === 'active' ? 'text-brick' : 'text-emerald'} hover:underline mr-3 transition-colors`}>
+                              {c.status === 'active' ? 'Disable' : 'Enable'}
+                            </button>
+                            <button onClick={() => { if (confirm(`Disable ${c.code}?`)) destroy.mutate(c.code) }}
+                              className="text-xs font-medium text-brick hover:underline transition-colors">Remove</button>
+                          </td>
+                        </tr>
+                      )
+                  })
               }
             </tbody>
           </table>

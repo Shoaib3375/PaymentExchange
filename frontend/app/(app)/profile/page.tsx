@@ -1,6 +1,8 @@
 'use client'
-import { useState } from 'react'
-import { useProfile, useUpdateProfile, useChangePassword, useSessions, useRevokeSession, useToggle2fa } from '@/lib/hooks'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { toast } from 'sonner'
+import { useProfile, useUpdateProfile, useChangePassword, useSessions, useRevokeSession, useToggle2fa, useSendVerificationEmail } from '@/lib/hooks'
 import { useAuthStore } from '@/lib/stores/authStore'
 import type { Session } from '@/lib/types'
 
@@ -9,13 +11,16 @@ type Tab = 'profile' | 'password' | 'sessions' | '2fa'
 export default function ProfilePage() {
   const [tab, setTab] = useState<Tab>('profile')
   const user = useAuthStore((s) => s.user)
-  const { isLoading } = useProfile()
+  const { isLoading, refetch } = useProfile()
   const updateProfile = useUpdateProfile()
   const changePassword = useChangePassword()
   const { data: sessions } = useSessions()
   const revokeSession = useRevokeSession()
-  const toggle2fa = useToggle2fa(user?.two_factor_enabled ?? false)
+  const [twoFaPassword, setTwoFaPassword] = useState('')
+  const toggle2fa = useToggle2fa(user?.two_factor_enabled ?? false, twoFaPassword)
 
+  const searchParams = useSearchParams()
+  const sendVerification = useSendVerificationEmail()
   const [name, setName] = useState(user?.name ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [curPw, setCurPw] = useState('')
@@ -29,10 +34,38 @@ export default function ProfilePage() {
     { key: '2fa', label: '2FA' },
   ]
 
+  useEffect(() => {
+    const v = searchParams.get('verified')
+    if (!v) return
+    if (v === '1') {
+      refetch().then(() => toast.success('Email verified successfully!'))
+    } else if (v === 'expired') {
+      toast.error('Verification link has expired. Please request a new one.')
+    } else if (v === 'invalid') {
+      toast.error('Invalid verification link.')
+    }
+    // remove query param from URL without reload
+    window.history.replaceState({}, '', '/profile')
+  }, [])
+
   if (isLoading) return <p className="text-sm text-muted">Loading…</p>
 
   return (
     <>
+      {user && !user.email_verified_at && (
+        <div className="flex items-center justify-between gap-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+          <p className="text-sm text-amber-800">
+            <span className="font-medium">Email not verified.</span> Please verify your email address to unlock all features.
+          </p>
+          <button
+            onClick={() => sendVerification.mutate()}
+            disabled={sendVerification.isPending}
+            className="shrink-0 text-sm font-medium text-amber-900 underline underline-offset-2 hover:no-underline disabled:opacity-60">
+            {sendVerification.isPending ? 'Sending…' : 'Resend verification'}
+          </button>
+        </div>
+      )}
+
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Profile & Settings</h1>
         <p className="text-sm text-muted mt-0.5">Manage your account details and security</p>
@@ -117,7 +150,14 @@ export default function ProfilePage() {
             </div>
             <span className={`stamp ${user?.two_factor_enabled ? 'text-emerald' : 'text-muted'}`}>{user?.two_factor_enabled ? 'Enabled' : 'Disabled'}</span>
           </div>
-          <button onClick={() => toggle2fa.mutate()} disabled={toggle2fa.isPending}
+          {user?.two_factor_enabled && (
+            <div className="mb-4">
+              <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Confirm password to disable</label>
+              <input type="password" value={twoFaPassword} onChange={(e) => setTwoFaPassword(e.target.value)}
+                placeholder="••••••••" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
+            </div>
+          )}
+          <button onClick={() => toggle2fa.mutate()} disabled={toggle2fa.isPending || (user?.two_factor_enabled && !twoFaPassword)}
             className={`w-full font-medium text-sm py-3 rounded-md transition-colors disabled:opacity-60 ${user?.two_factor_enabled ? 'bg-brick text-white hover:bg-brick/90' : 'bg-emerald text-white hover:bg-emerald/90'}`}>
             {toggle2fa.isPending ? 'Updating…' : user?.two_factor_enabled ? 'Disable 2FA' : 'Enable 2FA'}
           </button>

@@ -42,10 +42,10 @@ class ExchangeCalculateController extends Controller
             'from_currency' => $from->code,
             'to_currency' => $to->code,
             'amount' => (string) $data['amount'],
-            'rate' => $result['rate'],
+            'rate' => (float) $result['rate'],
             'fee' => $result['fee'],
-            'receive_amount' => $result['receive_amount'],
-            'fee_percent' => $result['fee_percent'],
+            'fee_pct' => (float) $result['fee_percent'],
+            'you_receive' => $result['receive_amount'],
         ]);
     }
 }

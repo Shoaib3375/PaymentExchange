@@ -17,6 +17,7 @@ class SettingController extends Controller
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([
+            'base_currency' => ['sometimes', 'string', 'max:10'],
             'registrations_open' => ['sometimes', 'boolean'],
             'guest_exchange_enabled' => ['sometimes', 'boolean'],
             'kyc_required_before_exchange' => ['sometimes', 'boolean'],

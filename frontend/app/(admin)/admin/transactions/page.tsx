@@ -6,8 +6,6 @@ import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { ExchangeRequest } from '@/lib/types'
 
-const STATUSES = ['', 'Pending', 'Approved', 'Completed', 'Rejected']
-
 export default function AdminTransactionsPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -32,45 +30,45 @@ export default function AdminTransactionsPage() {
   return (
     <>
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">All Transactions</h1>
-        <p className="text-sm text-muted mt-0.5">{data?.meta?.total ?? exchanges.length} total</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Transactions</h1>
+        <p className="text-sm text-muted mt-0.5">Full ledger across every status — read-only view for auditing. Filter below.</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {STATUSES.map((s) => (
-          <button key={s} onClick={() => setParam('status', s)}
-            className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-colors ${status === s ? 'bg-ink text-white border-ink' : 'border-paper2 text-muted hover:border-ink'}`}>
-            {s || 'All'}
-          </button>
-        ))}
+      <div className="bg-white border border-paper2 rounded-lg p-4 flex flex-col sm:flex-row gap-3 mt-4">
+        <select value={status} onChange={(e) => setParam('status', e.target.value)}
+          className="border border-paper2 rounded-md px-3 h-10 text-sm outline-none focus:border-gold bg-white">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="completed">Completed</option>
+          <option value="rejected">Rejected</option>
+        </select>
       </div>
 
-      <div className="bg-white border border-paper2 rounded-lg overflow-hidden">
+      <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-4">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[820px]">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
-                <th className="font-medium px-5 py-3">Reference</th>
-                <th className="font-medium px-5 py-3">Pair</th>
+                <th className="font-medium px-5 py-3">Transaction ID</th>
+                <th className="font-medium px-5 py-3">User</th>
+                <th className="font-medium px-5 py-3">Route</th>
                 <th className="font-medium px-5 py-3">Amount</th>
-                <th className="font-medium px-5 py-3">Fee</th>
-                <th className="font-medium px-5 py-3">Method</th>
                 <th className="font-medium px-5 py-3">Status</th>
                 <th className="font-medium px-5 py-3">Date</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper2">
               {isLoading
-                ? Array.from({ length: 6 }).map((_, i) => <TableRowSkeleton key={i} cols={7} />)
+                ? Array.from({ length: 6 }).map((_, i) => <TableRowSkeleton key={i} cols={6} />)
                 : exchanges.length === 0
-                  ? <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">No transactions match.</td></tr>
+                  ? <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-muted">No transactions match.</td></tr>
                   : exchanges.map((ex) => (
                     <tr key={ex.id} className="hover:bg-paper/50">
-                      <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference}</td>
-                      <td className="px-5 py-3 font-medium">{ex.from_currency} → {ex.to_currency}</td>
+                      <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference || ex.id}</td>
+                      <td className="px-5 py-3">{ex.user?.name ?? '—'}</td>
+                      <td className="px-5 py-3 font-mono">{(ex.from_currency as any)?.code ?? ex.from_currency} → {(ex.to_currency as any)?.code ?? ex.to_currency}</td>
                       <td className="px-5 py-3 font-mono font-tab">{ex.amount}</td>
-                      <td className="px-5 py-3 font-mono text-muted">{ex.fee}</td>
-                      <td className="px-5 py-3 text-muted">{ex.payment_method}</td>
                       <td className="px-5 py-3"><StatusStamp status={ex.status} /></td>
                       <td className="px-5 py-3 text-muted font-mono text-xs">
                         {new Date(ex.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}

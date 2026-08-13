@@ -12,7 +12,7 @@ class EnsureUserIsAdmin
     {
         $user = $request->user();
 
-        if (! $user || ! $user->is_admin) {
+        if (! $user || (! $user->is_admin && ! $user->hasAnyRole(['admin', 'super-admin']))) {
             return response()->json(['message' => 'Forbidden. Admin access required.'], 403);
         }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaymentMethodResource;
 use App\Models\PaymentMethod;
+use App\Services\CacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,6 +23,8 @@ class PaymentMethodController extends Controller
         $data = $this->validated($request);
         $method = PaymentMethod::create($data);
 
+        CacheService::flushPaymentMethods();
+
         return response()->json(['data' => new PaymentMethodResource($method->load('currency'))], 201);
     }
 
@@ -36,12 +39,16 @@ class PaymentMethodController extends Controller
     {
         $paymentMethod->update($this->validated($request));
 
+        CacheService::flushPaymentMethods();
+
         return response()->json(['data' => new PaymentMethodResource($paymentMethod->fresh()->load('currency'))]);
     }
 
     public function destroy(PaymentMethod $paymentMethod): JsonResponse
     {
         $paymentMethod->update(['status' => 'disabled']);
+
+        CacheService::flushPaymentMethods();
 
         return response()->json(['message' => 'Payment method disabled.']);
     }

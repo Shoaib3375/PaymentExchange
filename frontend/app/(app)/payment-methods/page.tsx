@@ -22,9 +22,9 @@ export default function PaymentMethodsPage() {
                 <StatusStamp status={m.status} />
               </div>
               <p className="text-xs text-muted uppercase tracking-wide mb-1">Currency</p>
-              <p className="text-sm font-mono mb-3">{m.currency}</p>
-              <p className="text-xs text-muted uppercase tracking-wide mb-1">Account</p>
-              <p className="text-sm font-mono mb-3">{m.account}</p>
+              <p className="text-sm font-mono mb-3">{typeof m.currency === 'string' ? m.currency : m.currency?.code}</p>
+              <p className="text-xs text-muted uppercase tracking-wide mb-1">Account Details</p>
+              <p className="text-xs font-mono mb-3 break-all">{Object.entries(m.account_details ?? {}).map(([k, v]) => `${k}: ${v}`).join(', ')}</p>
               <p className="text-xs text-muted leading-relaxed">{m.instructions}</p>
             </div>
           ))

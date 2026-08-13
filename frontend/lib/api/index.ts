@@ -3,22 +3,20 @@ import type {
   RegisterPayload, LoginPayload, ResetPayload,
   CalcPayload, ExchangeFilters, ExchangeCreatePayload,
   ProfilePayload, PasswordPayload, TicketPayload,
+  SubscriptionOrderPayload,
 } from '../types'
 
 export const AuthApi = {
   register: async (p: RegisterPayload) => {
     const res = await http.post('/auth/register', p)
-    if (res.data?.token) localStorage.setItem('auth_token', res.data.token)
     return res
   },
   login: async (p: LoginPayload) => {
     const res = await http.post('/auth/login', p)
-    if (res.data?.token) localStorage.setItem('auth_token', res.data.token)
     return res
   },
   logout: async () => {
     const res = await http.post('/auth/logout')
-    localStorage.removeItem('auth_token')
     return res
   },
   forgotPassword: (p: { email: string }) => http.post('/auth/forgot-password', p),
@@ -76,8 +74,11 @@ export const ProfileApi = {
   changePassword: (p: PasswordPayload) => http.post('/me/password', p),
   sessions: () => http.get('/me/sessions'),
   revokeSession: (id: string) => http.delete(`/me/sessions/${id}`),
-  enable2fa: () => http.post('/me/2fa/enable'),
-  disable2fa: () => http.post('/me/2fa/disable'),
+  sendVerification: () => http.post('/auth/email/send-verification'),
+  verifyEmail: (hash: string) => http.get(`/auth/email/verify/${hash}`),
+  enable2fa: () => http.post('/me/2fa/enable', {}),
+  confirm2fa: (p: { password: string }) => http.post('/me/2fa/confirm', p),
+  disable2fa: (p: { password: string }) => http.post('/me/2fa/disable', p),
 }
 
 export const toFormData = (file: File, extra: Record<string, string> = {}): FormData => {
@@ -85,4 +86,15 @@ export const toFormData = (file: File, extra: Record<string, string> = {}): Form
   fd.append('file', file)
   Object.entries(extra).forEach(([k, v]) => fd.append(k, v))
   return fd
+}
+
+export const SubscriptionApi = {
+  services: () => http.get('/subscription-services'),
+  list: () => http.get('/subscription-orders'),
+  create: (p: SubscriptionOrderPayload) => {
+    const fd = new FormData()
+    Object.entries(p).forEach(([k, v]) => { if (v !== undefined) fd.append(k, v instanceof File ? v : String(v)) })
+    return http.post('/subscription-orders', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+  show: (id: number) => http.get(`/subscription-orders/${id}`),
 }

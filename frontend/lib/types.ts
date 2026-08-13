@@ -11,7 +11,7 @@ export interface User {
   id: number; name: string; username: string; email: string; phone: string
   avatar?: string; kyc_status: 'Pending' | 'Approved' | 'Rejected' | 'None'
   tier: number; two_factor_enabled: boolean; created_at: string
-  is_admin?: boolean; roles?: { name: string }[]
+  is_admin?: boolean; roles?: { name: string }[]; email_verified_at: string | null
 }
 export interface ProfilePayload { name?: string; username?: string; phone?: string }
 export interface PasswordPayload { current_password: string; password: string; password_confirmation: string }
@@ -19,9 +19,17 @@ export interface Session { id: string; ip: string; user_agent: string; last_acti
 
 // ── Currency ──────────────────────────────────────────────────────────────────
 export interface Currency {
-  code: string; name: string; symbol: string; category: 'fiat' | 'stable' | 'coin'
-  rate: number; reserve: number; min_buy: number; max_buy: number
-  buy_fee: number; sell_fee: number; status: 'Active' | 'Disabled'; color?: string
+  id: number;
+  code: string; name: string; symbol: string; type: 'fiat' | 'crypto' | 'stablecoin';
+  rate_to_base: number; reserve: number;
+  gateway?: string; available_for_sell: boolean; available_for_buy: boolean;
+  show_rate: boolean; auto_rate_update: boolean;
+  percent_decrease_for_buy: number; percent_increase_for_sell: number;
+  add_automatic_rate: number; decimal_places: number;
+  wallet_id?: string;
+  min_buy: number; max_buy: number; buy_fixed_charge: number; buy_percent_charge: number;
+  min_sell: number; max_sell: number; sell_fixed_charge: number; sell_percent_charge: number;
+  instruction?: string; image_path?: string; status: 'active' | 'disabled';
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
 
@@ -35,7 +43,7 @@ export interface WalletTransaction {
 }
 
 // ── Exchange ──────────────────────────────────────────────────────────────────
-export interface CalcPayload { from: string; to: string; amount: string }
+export interface CalcPayload { type: 'buy' | 'sell'; from_currency_id: number; to_currency_id: number; amount: string | number; volume_usd?: number }
 export interface CalcResult { rate: number; fee: string; fee_pct: number; you_receive: string }
 export interface ExchangeFilters { status?: string; from?: string; to?: string; page?: number }
 export interface ExchangeCreatePayload {
@@ -43,19 +51,24 @@ export interface ExchangeCreatePayload {
   payment_method_id: number; proof?: File
 }
 export interface ExchangeRequest {
-  id: number; reference: string; from_currency: string; to_currency: string
-  amount: string; fee: string; rate: number; you_receive: string
-  status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
-  payment_method: string; created_at: string
+    id: number; reference: string; from_currency: string; to_currency: string
+    amount: string; fee: string; rate: number; you_receive: string
+    status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
+    payment_method: string; created_at: string
+    user?: Pick<User, 'id' | 'name' | 'email'>
 }
 
 // ── Guest Exchange ────────────────────────────────────────────────────────────
 export interface GuestExchangePayload extends FormData {}
 
 // ── Payment Method ────────────────────────────────────────────────────────────
+export type PaymentMethodType = 'bank' | 'card_gateway' | 'mobile_wallet' | 'crypto'
 export interface PaymentMethod {
-  id: number; name: string; currency: string; account: string
-  instructions: string; status: 'Active' | 'Disabled'
+  id: number; name: string; type: PaymentMethodType
+  currency_id: number | null
+  currency?: { id: number; code: string; name: string }
+  account_details: Record<string, string>
+  instructions: string; status: 'active' | 'disabled'
 }
 
 // ── KYC ───────────────────────────────────────────────────────────────────────
@@ -79,6 +92,35 @@ export interface UserNotification {
   read_at: string | null; created_at: string
 }
 
+// ── Subscription Catalog ─────────────────────────────────────────────────────
+export interface SubscriptionPlan {
+  id: number; subscription_service_id: number; label: string; tier: string | null
+  duration_months: number; price_usd: string; is_popular: boolean
+  status: 'active' | 'disabled'; sort_order: number
+}
+export interface SubscriptionService {
+  id: number; name: string; provider: string; category: string
+  badge: string; color: string; image_path: string | null; description: string | null
+  status: 'active' | 'disabled'; sort_order: number; plans_count?: number
+  plans?: SubscriptionPlan[]; active_plans?: SubscriptionPlan[]
+}
+
+// ── Subscription Orders ──────────────────────────────────────────────────────
+export type SubscriptionPaymentMethod = 'bkash' | 'nagad' | 'bank'
+export interface SubscriptionOrderPayload {
+  service_name: string; service_provider: string; service_category: string
+  plan_label: string; amount_usd: number; amount_bdt: number
+  account_email: string; payment_method: SubscriptionPaymentMethod
+  proof?: File
+}
+export interface SubscriptionOrder {
+  id: number; reference: string; service_name: string; service_provider: string
+  service_category: string; plan_label: string; amount_usd: string; amount_bdt: string
+  account_email: string; payment_method: SubscriptionPaymentMethod
+  status: 'pending' | 'processing' | 'completed' | 'rejected'
+  admin_notes?: string; created_at: string
+}
+
 // ── Pagination ────────────────────────────────────────────────────────────────
 export interface Paginated<T> {
   data: T[]; links: { first: string; last: string; prev: string | null; next: string | null }
@@ -90,8 +132,9 @@ export interface AdminUser extends User {
   country: string; exchange_count: number; total_balance_usd: number; status: 'Active' | 'Suspended' | 'Banned'
 }
 export interface AdminStats {
-  total_users: number; active_users: number; pending_exchanges: number
-  pending_kyc: number; open_tickets: number; total_volume_usd: number
+    total_users: number; active_users: number; pending_exchanges: number
+    pending_kyc: number; open_tickets: number; total_volume_usd: number
+    total_exchanges?: number; active_currencies?: number
 }
 export interface AdminWallet extends Wallet { user: Pick<User, 'id' | 'name' | 'email'> }
 export interface Broadcast { id: number; title: string; message: string; created_at: string }

@@ -3,14 +3,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
-  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi,
+  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi,
 } from '../api'
 import type {
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
-  ProfilePayload, PasswordPayload,
+  ProfilePayload, PasswordPayload, SubscriptionOrderPayload,
 } from '../types'
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
+import { clearToken } from '../api/http'
 
 export { useDebouncedValue }
 
@@ -20,7 +21,7 @@ export function useProfile() {
   return useQuery({
     queryKey: ['me'],
     queryFn: () => ProfileApi.show().then((r) => {
-      const user = r.data.data ?? r.data
+      const user = r.data?.user ?? r.data?.data ?? r.data
       setUser(user)
       return user
     }),
@@ -33,7 +34,8 @@ export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: AuthApi.logout,
-    onSuccess: () => { clear(); qc.clear(); window.location.href = '/auth' },
+    onSuccess: () => { clear(); clearToken(); qc.clear(); window.location.href = '/auth' },
+    onError: () => { clear(); clearToken(); qc.clear(); window.location.href = '/auth' },
   })
 }
 
@@ -41,7 +43,7 @@ export function useLogout() {
 export function useCurrencies() {
   return useQuery({
     queryKey: ['currencies'],
-    queryFn: () => CurrencyApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => CurrencyApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
 }
@@ -49,7 +51,7 @@ export function useCurrencies() {
 export function useFeeTiers() {
   return useQuery({
     queryKey: ['fee-tiers'],
-    queryFn: () => CurrencyApi.feeTiers().then((r) => r.data.data ?? r.data),
+    queryFn: () => CurrencyApi.feeTiers().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 10 * 60_000,
   })
 }
@@ -58,7 +60,7 @@ export function useFeeTiers() {
 export function usePaymentMethods() {
   return useQuery({
     queryKey: ['payment-methods'],
-    queryFn: () => PaymentMethodApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => PaymentMethodApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
 }
@@ -104,7 +106,7 @@ export function useCreateExchange() {
 export function useKycDocuments() {
   return useQuery({
     queryKey: ['kyc'],
-    queryFn: () => KycApi.list().then((r) => r.data.data ?? r.data),
+    queryFn: () => KycApi.list().then((r) => r.data.documents ?? r.data.data ?? r.data),
   })
 }
 
@@ -208,10 +210,53 @@ export function useRevokeSession() {
   })
 }
 
-export function useToggle2fa(enabled: boolean) {
+// ── Subscriptions ────────────────────────────────────────────────────────────────
+export function useSubscriptionServices() {
+  return useQuery({
+    queryKey: ['subscription-services'],
+    queryFn: () => SubscriptionApi.services().then((r) => r.data.data ?? r.data),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useSubscriptionOrders() {
+  return useQuery({
+    queryKey: ['subscription-orders'],
+    queryFn: () => SubscriptionApi.list().then((r) => r.data.data ?? r.data),
+  })
+}
+
+export function useCreateSubscriptionOrder() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => (enabled ? ProfileApi.disable2fa() : ProfileApi.enable2fa()),
+    mutationFn: (p: SubscriptionOrderPayload) => SubscriptionApi.create(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['subscription-orders'] })
+      toast.success('Order submitted — we\'ll activate it within 30 minutes')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Submission failed'),
+  })
+}
+
+export function useSendVerificationEmail() {
+  return useMutation({
+    mutationFn: ProfileApi.sendVerification,
+    onSuccess: () => toast.success('Verification email sent — check your inbox'),
+    onError: () => toast.error('Failed to send verification email'),
+  })
+}
+
+export function useToggle2fa(enabled: boolean, password?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      if (enabled) {
+        return ProfileApi.disable2fa({ password: password ?? '' })
+      } else {
+        return ProfileApi.enable2fa()
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['me'] })
       toast.success(enabled ? '2FA disabled' : '2FA enabled')

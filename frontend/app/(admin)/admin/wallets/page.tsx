@@ -6,15 +6,17 @@ import { AdminWalletApi } from '@/lib/api/admin'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { AdminWallet } from '@/lib/types'
+import { createPortal } from 'react-dom'
 
 export default function AdminWalletsPage() {
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['admin-wallets'],
-    queryFn: () => AdminWalletApi.list().then((r) => r.data),
+    queryFn: () => AdminWalletApi.list().then((r) => r.data.data ?? r.data),
   })
 
   const [adjustId, setAdjustId] = useState<string | null>(null)
+  const [adjustData, setAdjustData] = useState<{name: string, currency: string} | null>(null)
   const [adjAmount, setAdjAmount] = useState('')
   const [adjDir, setAdjDir] = useState<'credit' | 'debit'>('credit')
   const [adjReason, setAdjReason] = useState('')
@@ -34,57 +36,38 @@ export default function AdminWalletsPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-wallets'] })
       toast.success('Balance adjusted')
-      setAdjustId(null)
-      setAdjAmount('')
-      setAdjReason('')
+      closeModal()
     },
     onError: () => toast.error('Adjust failed'),
   })
 
-  const wallets: AdminWallet[] = data?.data ?? data ?? []
+  const wallets: AdminWallet[] = Array.isArray(data) ? data : []
+
+  const closeModal = () => {
+    setAdjustId(null)
+    setAdjustData(null)
+    setAdjAmount('')
+    setAdjReason('')
+    setAdjDir('credit')
+  }
 
   return (
     <>
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Wallets</h1>
-        <p className="text-sm text-muted mt-0.5">{data?.meta?.total ?? wallets.length} total wallets</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Wallet Management</h1>
+        <p className="text-sm text-muted mt-0.5">Freeze or unfreeze a user's wallet to pause their exchanges. Shares status with Users.</p>
       </div>
 
-      {adjustId && (
-        <div className="bg-white border border-paper2 rounded-lg p-5 max-w-sm space-y-3">
-          <h3 className="font-display font-semibold">Adjust balance</h3>
-          <div className="flex gap-2">
-            {(['credit', 'debit'] as const).map((d) => (
-              <button key={d} onClick={() => setAdjDir(d)}
-                className={`flex-1 text-sm py-2 rounded-md border transition-colors ${adjDir === d ? 'bg-ink text-white border-ink' : 'border-paper2 text-muted hover:bg-paper'}`}>
-                {d}
-              </button>
-            ))}
-          </div>
-          <input type="text" inputMode="decimal" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)}
-            placeholder="Amount" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold" />
-          <input type="text" value={adjReason} onChange={(e) => setAdjReason(e.target.value)}
-            placeholder="Reason (required)" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
-          <div className="flex gap-2">
-            <button onClick={() => setAdjustId(null)} className="flex-1 border border-paper2 text-sm py-2 rounded-md hover:bg-paper transition-colors">Cancel</button>
-            <button onClick={() => adjust.mutate(adjustId)} disabled={adjust.isPending || !adjAmount || !adjReason}
-              className="flex-1 bg-ink text-white text-sm py-2 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60">
-              {adjust.isPending ? 'Applying…' : 'Apply'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="bg-white border border-paper2 rounded-lg overflow-hidden">
+      <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-4">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[700px]">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
                 <th className="font-medium px-5 py-3">User</th>
                 <th className="font-medium px-5 py-3">Currency</th>
                 <th className="font-medium px-5 py-3">Balance</th>
                 <th className="font-medium px-5 py-3">Status</th>
-                <th className="font-medium px-5 py-3">Actions</th>
+                <th className="font-medium px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper2">
@@ -100,16 +83,16 @@ export default function AdminWalletsPage() {
                       </td>
                       <td className="px-5 py-3 font-mono font-semibold">{w.currency}</td>
                       <td className="px-5 py-3 font-mono font-tab">{parseFloat(w.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                      <td className="px-5 py-3"><StatusStamp status={w.frozen ? 'Frozen' : 'Active'} /></td>
                       <td className="px-5 py-3">
-                        <div className="flex gap-3">
-                          {w.frozen
-                            ? <button onClick={() => unfreeze.mutate(String(w.id))} className="text-xs font-medium text-emerald hover:underline">Unfreeze</button>
-                            : <button onClick={() => freeze.mutate(String(w.id))} className="text-xs font-medium text-brick hover:underline">Freeze</button>
-                          }
-                          <button onClick={() => { setAdjustId(String(w.id)); setAdjAmount(''); setAdjReason('') }}
-                            className="text-xs font-medium text-gold hover:underline">Adjust</button>
-                        </div>
+                        <StatusStamp status={w.frozen ? 'Frozen' : 'Active'} />
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                        {w.frozen
+                          ? <button onClick={() => unfreeze.mutate(String(w.id))} className="text-xs font-medium text-emerald hover:underline mr-3">Unfreeze</button>
+                          : <button onClick={() => freeze.mutate(String(w.id))} className="text-xs font-medium text-brick hover:underline mr-3">Freeze</button>
+                        }
+                        <button onClick={() => { setAdjustId(String(w.id)); setAdjustData({ name: w.user?.name ?? 'User', currency: w.currency }) }}
+                          className="text-xs font-medium text-gold hover:underline">Adjust</button>
                       </td>
                     </tr>
                   ))
@@ -118,6 +101,42 @@ export default function AdminWalletsPage() {
           </table>
         </div>
       </div>
+
+      {adjustId && createPortal(
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-sm max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-paper2">
+              <h3 className="font-display font-semibold">Adjust balance ({adjustData?.currency})</h3>
+              <button onClick={closeModal} className="w-8 h-8 rounded-md hover:bg-paper flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm">For: <strong>{adjustData?.name}</strong></p>
+              <div className="flex gap-2">
+                {(['credit', 'debit'] as const).map((d) => (
+                  <button key={d} onClick={() => setAdjDir(d)}
+                    className={`flex-1 text-sm py-2 rounded-md border transition-colors ${adjDir === d ? 'bg-ink text-white border-ink' : 'border-paper2 text-muted hover:bg-paper'}`}>
+                    {d.charAt(0).toUpperCase() + d.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <input type="text" inputMode="decimal" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)}
+                placeholder="Amount" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold" />
+              <input type="text" value={adjReason} onChange={(e) => setAdjReason(e.target.value)}
+                placeholder="Reason (required)" className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold" />
+            </div>
+            <div className="px-5 pb-5 flex gap-2">
+              <button onClick={closeModal} className="flex-1 border border-ink/20 text-sm font-medium py-2.5 rounded-md hover:bg-paper transition-colors">Cancel</button>
+              <button onClick={() => adjust.mutate(adjustId)} disabled={adjust.isPending || !adjAmount || !adjReason}
+                className="flex-1 bg-ink text-white text-sm font-medium py-2.5 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60">
+                {adjust.isPending ? 'Applying…' : 'Apply'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { AuthApi } from '@/lib/api'
+import { setToken } from '@/lib/api/http'
 
 type View = 'login' | 'register' | '2fa' | 'forgot-email' | 'forgot-otp' | 'forgot-reset' | 'forgot-done' | 'verify-email'
 
@@ -42,13 +43,23 @@ export default function AuthPage() {
 
   const login = useMutation({
     mutationFn: () => AuthApi.login({ login: loginId, password: loginPw }),
-    onSuccess: () => router.push('/dashboard'),
+    onSuccess: (res: any) => {
+      const token = res.data?.token
+      if (token) setToken(token)
+      const u = res.data?.user
+      const isAdmin = u?.is_admin || u?.roles?.some?.((r: any) => ['super-admin', 'admin'].includes(r.name))
+      router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
+    },
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Login failed'),
   })
 
   const register = useMutation({
     mutationFn: () => AuthApi.register({ name: regName, username: regUsername, email: regEmail, phone: regPhone, password: regPw, password_confirmation: regPwConfirm, country: regCountry, referral_code: regReferral || undefined }),
-    onSuccess: () => setView('verify-email'),
+    onSuccess: (res: any) => {
+      const token = res.data?.token
+      if (token) setToken(token)
+      setView('verify-email')
+    },
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Registration failed'),
   })
 

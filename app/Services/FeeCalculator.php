@@ -24,43 +24,59 @@ class FeeCalculator
             throw new InvalidArgumentException('Amount must be greater than zero.');
         }
 
-        $rate = $this->crossRate($from, $to);
-        $grossReceive = bcmul($amount, $rate, 8);
+        $rate = $this->crossRate($from, $to, $type);
 
-        $feeType = $type === 'buy' ? $from->buy_fee_type : $from->sell_fee_type;
-        $feeValue = $type === 'buy' ? (string) $from->buy_fee_value : (string) $from->sell_fee_value;
+        $percentCharge = $type === 'buy' ? (string) $from->buy_percent_charge : (string) $from->sell_percent_charge;
+        $fixedCharge = $type === 'buy' ? (string) $from->buy_fixed_charge : (string) $from->sell_fixed_charge;
 
         $tierPercent = $this->tierFeePercent($type, $volumeUsd);
         if ($tierPercent !== null) {
-            $feeType = 'percent';
-            $feeValue = $tierPercent;
+            $percentCharge = $tierPercent;
         }
 
-        $fee = $feeType === 'percent'
-            ? bcmul($amount, bcdiv($feeValue, '100', 8), 8)
-            : $this->normalize($feeValue);
+        // Fee is in from-currency; deduct before converting so receive_amount is correct
+        $feePercentAmount = bcmul($amount, bcdiv($percentCharge, '100', 8), 8);
+        $fee = bcadd($feePercentAmount, $fixedCharge, 8);
 
-        $receiveAmount = bcsub($grossReceive, $fee, 8);
+        $netAmount = bcsub($amount, $fee, 8);
 
-        if (bccomp($receiveAmount, '0', 8) <= 0) {
+        if (bccomp($netAmount, '0', 8) <= 0) {
             throw new InvalidArgumentException('Receive amount would be zero or negative after fees.');
         }
 
+        $receiveAmount = bcmul($netAmount, $rate, 8);
+
         return [
             'rate' => $rate,
-            'fee' => $fee,
-            'receive_amount' => $receiveAmount,
-            'fee_percent' => $feeType === 'percent' ? $feeValue : '0',
+            'fee' => $this->normalize($fee),
+            'receive_amount' => $this->normalize($receiveAmount),
+            'fee_percent' => $percentCharge,
         ];
     }
 
-    public function crossRate(Currency $from, Currency $to): string
+    public function crossRate(Currency $from, Currency $to, string $type = 'buy'): string
     {
-        if (bccomp((string) $from->rate_to_base, '0', 8) === 0) {
+        $fromRate = (string) $from->rate_to_base;
+        $toRate = (string) $to->rate_to_base;
+
+        if (bccomp($fromRate, '0', 8) === 0) {
             throw new InvalidArgumentException('Invalid from currency rate.');
         }
 
-        return bcdiv((string) $to->rate_to_base, (string) $from->rate_to_base, 8);
+        if ($type === 'buy') {
+            $fromAdj = bcmul($fromRate, bcdiv((string) $from->percent_decrease_for_buy, '100', 8), 8);
+            $fromRate = bcsub($fromRate, $fromAdj, 8);
+        } else {
+            $fromAdj = bcmul($fromRate, bcdiv((string) $from->percent_increase_for_sell, '100', 8), 8);
+            $fromRate = bcadd($fromRate, $fromAdj, 8);
+        }
+
+        // Avoid division by zero if adjusted rate is 0
+        if (bccomp($fromRate, '0', 8) === 0) {
+            $fromRate = '0.00000001';
+        }
+
+        return bcdiv($toRate, $fromRate, 8);
     }
 
     private function tierFeePercent(string $type, ?float $volumeUsd): ?string
@@ -88,6 +104,9 @@ class FeeCalculator
 
     private function normalize(string $value): string
     {
-        return rtrim(rtrim($value, '0'), '.') ?: '0';
+        if (str_contains($value, '.')) {
+            return rtrim(rtrim($value, '0'), '.') ?: '0';
+        }
+        return $value ?: '0';
     }
 }

@@ -7,12 +7,13 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\SettingService;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -27,9 +28,9 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:50', 'unique:users,username', 'alpha_dash'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::defaults()],
-            'country' => ['required', 'string', 'max:100'],
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
             'phone' => ['nullable', 'string', 'max:30'],
+            'country' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string'],
             'referral_code' => ['nullable', 'string'],
         ]);
@@ -90,6 +91,41 @@ class AuthController extends Controller
         ]);
     }
 
+    public function sendVerificationEmail(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Email already verified.'], 422);
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['message' => 'Verification email sent.']);
+    }
+
+    public function verifyEmail(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $frontendUrl = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000'));
+
+        $user = User::find($request->query('id'));
+
+        if (! $user || ! hash_equals((string) $request->route('hash'), sha1($user->getEmailForVerification()))) {
+            return redirect($frontendUrl . '/profile?verified=invalid');
+        }
+
+        if (! $request->hasValidSignature()) {
+            return redirect($frontendUrl . '/profile?verified=expired');
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+            event(new Verified($user));
+        }
+
+        return redirect($frontendUrl . '/profile?verified=1');
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()?->delete();
@@ -101,6 +137,8 @@ class AuthController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
+        Password::sendResetLink($request->only('email'));
+
         return response()->json(['message' => 'If that email exists, a reset link has been sent.']);
     }
 
@@ -109,10 +147,22 @@ class AuthController extends Controller
         $request->validate([
             'email' => ['required', 'email'],
             'token' => ['required', 'string'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
 
-        return response()->json(['message' => 'Password reset is not configured in this environment.']);
+        $status = Password::reset(
+            $request->only('email', 'token', 'password', 'password_confirmation'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => $password])->save();
+                $user->tokens()->delete();
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['message' => __($status)], 422);
+        }
+
+        return response()->json(['message' => 'Password has been reset. Please log in.']);
     }
 
     private function trackSession(User $user, Request $request): void

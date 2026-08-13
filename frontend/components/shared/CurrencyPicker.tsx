@@ -21,7 +21,7 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
   const selected = currencies.find((c) => c.code === value)
 
   const filtered = currencies.filter((c) => {
-    const matchCat = cat === 'all' || c.category === cat
+    const matchCat = cat === 'all' || (cat === 'stable' ? c.type === 'stablecoin' : cat === 'coin' ? c.type === 'crypto' : c.type === 'fiat')
     const matchQ = !q || c.code.toLowerCase().includes(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase())
     return matchCat && matchQ
   })
@@ -41,10 +41,14 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
         className="w-full flex items-center gap-2 bg-ink2 rounded-md px-3 py-2.5 hover:bg-[#22394A] transition-colors"
       >
         <span
-          className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white"
-          style={{ background: selected?.color ?? '#1B323F' }}
+          className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden flex-shrink-0"
+          style={{ background: selected?.image_path ? 'transparent' : '#1B323F' }}
         >
-          {selected?.symbol ?? '?'}
+          {selected?.image_path ? (
+            <img src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${selected.code}/image`} alt={selected.code} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.textContent = selected.symbol; }} />
+          ) : (
+            selected?.symbol ?? '?'
+          )}
         </span>
         <span className="text-sm font-mono font-medium text-paper">{value}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(242,244,239,0.5)" strokeWidth="2" className="ml-auto"><path d="M6 9l6 6 6-6"/></svg>
@@ -83,8 +87,12 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
                 className="curr-row"
                 onClick={() => { onChange(c.code); setOpen(false); setQ('') }}
               >
-                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{ background: c.color ?? '#1B323F' }}>
-                  {c.symbol}
+                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0 overflow-hidden flex-shrink-0" style={{ background: c.image_path ? 'transparent' : '#1B323F' }}>
+                  {c.image_path ? (
+                    <img src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${c.code}/image`} alt={c.code} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.textContent = c.symbol; }} />
+                  ) : (
+                    c.symbol
+                  )}
                 </span>
                 <span className="text-sm text-paper flex-1">{c.name}</span>
                 <span className="text-xs font-mono text-paper/40">{c.code}</span>

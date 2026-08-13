@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CurrencyResource;
 use App\Models\Currency;
+use App\Services\CacheService;
 use App\Services\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,8 +24,17 @@ class CurrencyController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request);
+
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('currencies', 'public');
+        }
+
+        $data['type'] = $data['type'] ?? 'fiat';
+
         $currency = Currency::create($data);
         $this->ledger->snapshotRate($currency, (string) $currency->rate_to_base);
+
+        CacheService::flushCurrencies();
 
         return response()->json(['data' => new CurrencyResource($currency)], 201);
     }
@@ -37,12 +47,19 @@ class CurrencyController extends Controller
     public function update(Request $request, Currency $currency): JsonResponse
     {
         $data = $this->validated($request, $currency->id);
+
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('currencies', 'public');
+        }
+
         $oldRate = (string) $currency->rate_to_base;
         $currency->update($data);
 
         if (isset($data['rate_to_base']) && (string) $data['rate_to_base'] !== $oldRate) {
             $this->ledger->snapshotRate($currency, (string) $currency->rate_to_base);
         }
+
+        CacheService::flushCurrencies();
 
         activity()->performedOn($currency)->causedBy($request->user())->log('Currency updated');
 
@@ -53,30 +70,40 @@ class CurrencyController extends Controller
     {
         $currency->update(['status' => 'disabled']);
 
+        CacheService::flushCurrencies();
+
         return response()->json(['message' => 'Currency disabled.']);
     }
 
     private function validated(Request $request, ?int $ignoreId = null): array
     {
         return $request->validate([
+            'image' => ['nullable', 'file', 'image', 'max:2048'],
             'code' => ['required', 'string', 'max:10', 'unique:currencies,code,'.($ignoreId ?? 'NULL')],
             'name' => ['required', 'string'],
             'symbol' => ['required', 'string', 'max:10'],
-            'type' => ['required', 'in:fiat,crypto,stablecoin'],
+            'type' => ['nullable', 'in:fiat,crypto,stablecoin'],
             'rate_to_base' => ['required', 'numeric', 'gt:0'],
-            'reserve' => ['nullable', 'numeric', 'gte:0'],
-            'min_reserve' => ['nullable', 'numeric', 'gte:0'],
+            'reserve' => ['required', 'numeric', 'gte:0'],
+            'gateway' => ['nullable', 'string', 'max:50'],
+            'available_for_sell' => ['boolean'],
+            'available_for_buy' => ['boolean'],
+            'show_rate' => ['boolean'],
+            'auto_rate_update' => ['boolean'],
+            'percent_decrease_for_buy' => ['nullable', 'numeric', 'gte:0'],
+            'percent_increase_for_sell' => ['nullable', 'numeric', 'gte:0'],
+            'add_automatic_rate' => ['nullable', 'numeric', 'gte:0'],
+            'decimal_places' => ['nullable', 'integer', 'gte:0', 'lte:8'],
+            'wallet_id' => ['nullable', 'string', 'max:255'],
             'min_buy' => ['required', 'numeric', 'gte:0'],
             'max_buy' => ['required', 'numeric', 'gt:0'],
+            'buy_fixed_charge' => ['required', 'numeric', 'gte:0'],
+            'buy_percent_charge' => ['required', 'numeric', 'gte:0'],
             'min_sell' => ['required', 'numeric', 'gte:0'],
             'max_sell' => ['required', 'numeric', 'gt:0'],
-            'daily_buy_limit' => ['nullable', 'numeric'],
-            'daily_sell_limit' => ['nullable', 'numeric'],
-            'buy_fee_type' => ['required', 'in:percent,fixed'],
-            'buy_fee_value' => ['required', 'numeric', 'gte:0'],
-            'sell_fee_type' => ['required', 'in:percent,fixed'],
-            'sell_fee_value' => ['required', 'numeric', 'gte:0'],
-            'requires_kyc' => ['boolean'],
+            'sell_fixed_charge' => ['required', 'numeric', 'gte:0'],
+            'sell_percent_charge' => ['required', 'numeric', 'gte:0'],
+            'instruction' => ['nullable', 'string'],
             'status' => ['nullable', 'in:active,disabled'],
         ]);
     }

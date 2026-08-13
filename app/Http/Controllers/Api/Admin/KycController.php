@@ -13,7 +13,7 @@ class KycController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = KycDocument::with('user');
+        $query = KycDocument::with('user', 'reviewer');
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);

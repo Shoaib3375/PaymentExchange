@@ -88,21 +88,50 @@ class ProfileController extends Controller
     public function enableTwoFactor(Request $request): JsonResponse
     {
         $user = $request->user();
+
+        // Step 1: store a pending secret without activating yet.
+        // The client must confirm with a valid TOTP code via POST /me/2fa/confirm.
         $secret = bin2hex(random_bytes(16));
 
         $user->update([
             'two_factor_secret' => encrypt($secret),
-            'two_factor_enabled_at' => now(),
+            'two_factor_enabled_at' => null, // not active until confirmed
         ]);
 
         return response()->json([
-            'message' => 'Two-factor authentication enabled.',
+            'message' => 'Scan the secret in your authenticator app, then confirm with POST /me/2fa/confirm.',
             'secret' => $secret,
         ]);
     }
 
+    public function confirmTwoFactor(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user->two_factor_secret) {
+            return response()->json(['message' => '2FA setup not started.'], 422);
+        }
+
+        // Require current password as confirmation before activating
+        $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Incorrect password.'], 403);
+        }
+
+        $user->update(['two_factor_enabled_at' => now()]);
+
+        return response()->json(['message' => 'Two-factor authentication enabled.']);
+    }
+
     public function disableTwoFactor(Request $request): JsonResponse
     {
+        $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($request->password, $request->user()->password)) {
+            return response()->json(['message' => 'Incorrect password.'], 403);
+        }
+
         $request->user()->update([
             'two_factor_secret' => null,
             'two_factor_enabled_at' => null,

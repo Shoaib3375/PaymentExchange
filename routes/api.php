@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\FileServeController;
 use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BroadcastController;
 use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
@@ -10,11 +11,16 @@ use App\Http\Controllers\Api\Admin\PaymentMethodController as AdminPaymentMethod
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SettingController;
+use App\Http\Controllers\Api\Admin\SubscriptionOrderController as AdminSubscriptionOrderController;
+use App\Http\Controllers\Api\Admin\SubscriptionServiceController as AdminSubscriptionServiceController;
+use App\Http\Controllers\Api\Admin\SubscriptionPlanController as AdminSubscriptionPlanController;
 use App\Http\Controllers\Api\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
+use App\Http\Controllers\Api\SubscriptionOrderController;
+use App\Http\Controllers\Api\SubscriptionServiceController;
 use App\Http\Controllers\Api\ExchangeCalculateController;
 use App\Http\Controllers\Api\ExchangeRequestController;
 use App\Http\Controllers\Api\Guest\GuestExchangeController;
@@ -29,6 +35,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
     Route::middleware('api.maintenance')->group(function () {
         // Public
+        Route::get('auth/email/verify/{hash}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
+
         Route::prefix('auth')->group(function () {
             Route::post('register', [AuthController::class, 'register']);
             Route::post('login', [AuthController::class, 'login']);
@@ -37,9 +45,11 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         });
 
         Route::get('currencies', [CurrencyController::class, 'index']);
+        Route::get('currencies/{currency}/image', [CurrencyController::class, 'getImage']);
         Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
         Route::get('payment-methods', [PaymentMethodController::class, 'index']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);
+        Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
 
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
             Route::post('exchange', [GuestExchangeController::class, 'store']);
@@ -50,6 +60,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         // Authenticated user
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('auth/logout', [AuthController::class, 'logout']);
+            Route::post('auth/email/send-verification', [AuthController::class, 'sendVerificationEmail']);
 
             Route::prefix('me')->group(function () {
                 Route::get('/', [ProfileController::class, 'show']);
@@ -58,6 +69,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('sessions', [ProfileController::class, 'sessions']);
                 Route::delete('sessions/{session}', [ProfileController::class, 'revokeSession']);
                 Route::post('2fa/enable', [ProfileController::class, 'enableTwoFactor']);
+                Route::post('2fa/confirm', [ProfileController::class, 'confirmTwoFactor']);
                 Route::post('2fa/disable', [ProfileController::class, 'disableTwoFactor']);
             });
 
@@ -85,12 +97,19 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('read-all', [NotificationController::class, 'markAllRead']);
                 Route::post('{notification}/read', [NotificationController::class, 'markRead']);
             });
+
+            Route::prefix('subscription-orders')->group(function () {
+                Route::get('/', [SubscriptionOrderController::class, 'index']);
+                Route::post('/', [SubscriptionOrderController::class, 'store']);
+                Route::get('{subscriptionOrder}', [SubscriptionOrderController::class, 'show']);
+            });
         });
 
         // Admin
         Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
             Route::get('dashboard/stats', [DashboardController::class, 'stats']);
             Route::get('dashboard/rate-history', [DashboardController::class, 'rateHistory']);
+            Route::get('dashboard/search', [DashboardController::class, 'search']);
 
             Route::get('users', [AdminUserController::class, 'index']);
             Route::get('users/{user}', [AdminUserController::class, 'show']);
@@ -138,6 +157,23 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('admins', [RoleController::class, 'storeAdmin']);
 
             Route::get('logs', [ActivityLogController::class, 'index']);
+
+            Route::apiResource('subscription-services', AdminSubscriptionServiceController::class)
+                ->parameters(['subscription-services' => 'subscriptionService']);
+            Route::prefix('subscription-services/{subscriptionService}/plans')->group(function () {
+                Route::post('/', [AdminSubscriptionPlanController::class, 'store']);
+                Route::patch('{plan}', [AdminSubscriptionPlanController::class, 'update']);
+                Route::delete('{plan}', [AdminSubscriptionPlanController::class, 'destroy']);
+            });
+
+            Route::prefix('subscription-orders')->group(function () {
+                Route::get('/', [AdminSubscriptionOrderController::class, 'index']);
+                Route::get('{subscriptionOrder}', [AdminSubscriptionOrderController::class, 'show']);
+                Route::patch('{subscriptionOrder}/status', [AdminSubscriptionOrderController::class, 'updateStatus']);
+            });
+
+            Route::get('files/{disk}/{path}', [FileServeController::class, 'serve'])
+                ->where('path', '.+');
         });
     });
 });

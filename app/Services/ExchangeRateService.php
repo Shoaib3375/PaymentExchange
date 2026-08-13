@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Currency;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -75,16 +76,18 @@ class ExchangeRateService
      */
     private function fetchFiatRates(): array
     {
-        try {
-            $response = Http::timeout(5)->get('https://open.er-api.com/v6/latest/USD');
-            if ($response->successful()) {
-                return $response->json('rates') ?? [];
+        return Cache::remember('rates.fiat', 60, function () {
+            try {
+                $response = Http::timeout(5)->get('https://open.er-api.com/v6/latest/USD');
+                if ($response->successful()) {
+                    return $response->json('rates') ?? [];
+                }
+            } catch (\Exception $e) {
+                Log::warning('Failed to fetch fiat rates: '.$e->getMessage());
             }
-        } catch (\Exception $e) {
-            Log::warning("Failed to fetch fiat rates from API: " . $e->getMessage());
-        }
 
-        return [];
+            return [];
+        });
     }
 
     /**
@@ -92,19 +95,21 @@ class ExchangeRateService
      */
     private function fetchCryptoPrices(): array
     {
-        try {
-            $response = Http::timeout(5)->get('https://api.coingecko.com/api/v3/simple/price', [
-                'ids' => 'bitcoin,ethereum',
-                'vs_currencies' => 'usd',
-            ]);
-            if ($response->successful()) {
-                return $response->json() ?? [];
+        return Cache::remember('rates.crypto', 60, function () {
+            try {
+                $response = Http::timeout(5)->get('https://api.coingecko.com/api/v3/simple/price', [
+                    'ids' => 'bitcoin,ethereum',
+                    'vs_currencies' => 'usd',
+                ]);
+                if ($response->successful()) {
+                    return $response->json() ?? [];
+                }
+            } catch (\Exception $e) {
+                Log::warning('Failed to fetch crypto prices: '.$e->getMessage());
             }
-        } catch (\Exception $e) {
-            Log::warning("Failed to fetch crypto prices from CoinGecko API: " . $e->getMessage());
-        }
 
-        return [];
+            return [];
+        });
     }
 
     /**

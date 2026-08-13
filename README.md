@@ -1,59 +1,217 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AGIO — Currency Exchange Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A full-stack currency exchange platform built with **Laravel 13** (API) and **Next.js 14** (frontend). Supports fiat and crypto exchanges, multi-currency wallets, KYC verification, guest exchanges, admin management, and real-time rate calculation.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Layer | Technology |
+|---|---|
+| Backend | PHP 8.3, Laravel 13, Laravel Sanctum |
+| Frontend | Next.js 14, React 18, TypeScript |
+| Database | PostgreSQL |
+| Cache / Queue | Database (Redis-ready) |
+| Styling | Tailwind CSS |
+| State | Zustand, TanStack Query v5 |
+| Permissions | Spatie Laravel Permission |
+| Audit | Spatie Laravel Activitylog |
+| Money | brick/money |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Project Structure
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+PaymentExchange/
+├── app/                        # Laravel backend
+│   ├── Http/Controllers/Api/   # REST API controllers
+│   │   └── Admin/              # Admin-only endpoints
+│   ├── Models/                 # Eloquent models
+│   ├── Services/               # Business logic
+│   └── Jobs/                   # Background jobs
+├── database/
+│   ├── migrations/
+│   └── seeders/
+├── routes/
+│   └── api.php                 # All API routes (v1)
+└── frontend/                   # Next.js app
+    ├── app/
+    │   ├── (admin)/            # Admin panel pages
+    │   ├── (app)/              # Authenticated user pages
+    │   ├── (auth)/             # Login / register
+    │   └── (marketing)/        # Landing page
+    ├── components/shared/      # Reusable UI components
+    └── lib/
+        ├── api/                # Axios API clients
+        ├── hooks/              # TanStack Query hooks
+        ├── stores/             # Zustand auth store
+        └── types.ts            # Shared TypeScript types
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Features
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**User**
+- Register / login (email or phone) with Bearer token auth
+- Multi-currency wallets with transaction history
+- Buy / sell exchange requests with payment proof upload
+- Real-time rate and fee calculation
+- KYC document submission
+- Support ticket system with messaging
+- In-app notifications
+- Profile management, password change, session management, 2FA
 
-## Code of Conduct
+**Guest**
+- 5-step exchange wizard without an account
+- Document verification in place of login
+- Optional account creation on submission
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+**Admin**
+- Dashboard with live stats (users, exchanges, KYC, tickets, volume)
+- Exchange request management — approve / reject / complete with file preview
+- User management — suspend / ban / activate
+- Currency management — rates, reserves, fees, limits, images
+- Wallet management — freeze / unfreeze / manual adjustment
+- Payment method management
+- KYC review — approve / reject with reason
+- Support ticket replies and close
+- Broadcast announcements
+- System settings
+- Role and admin management
+- Activity log
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Prerequisites
+
+- PHP 8.3+
+- Composer
+- PostgreSQL
+- Node.js 18+
+- npm
+
+---
+
+## Backend Setup
+
+```bash
+# 1. Install PHP dependencies
+composer install
+
+# 2. Copy and configure environment
+cp .env.example .env
+php artisan key:generate
+
+# 3. Configure your database in .env
+# DB_CONNECTION=pgsql
+# DB_HOST=127.0.0.1
+# DB_PORT=5432
+# DB_DATABASE=paymentexchange
+# DB_USERNAME=your_user
+# DB_PASSWORD=your_password
+
+# 4. Run migrations and seed
+php artisan migrate --seed
+
+# 5. Start the server
+php artisan serve
+```
+
+The API will be available at `http://localhost:8000/api/v1`.
+
+---
+
+## Frontend Setup
+
+```bash
+cd frontend
+
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment
+cp .env.local.example .env.local
+# Set NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
+
+# 3. Start the dev server
+npm run dev
+```
+
+The frontend will be available at `http://localhost:3000`.
+
+---
+
+## Environment Variables
+
+### Backend (`.env`)
+
+| Key | Description |
+|---|---|
+| `APP_URL` | Backend base URL |
+| `DB_*` | PostgreSQL connection |
+| `QUEUE_CONNECTION` | `database` (default) or `redis` |
+| `CACHE_STORE` | `database` (default) or `redis` |
+| `MAIL_*` | Mail driver config |
+
+### Frontend (`frontend/.env.local`)
+
+| Key | Description |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Backend API URL e.g. `http://localhost:8000/api/v1` |
+| `NEXT_PUBLIC_APP_URL` | Frontend URL e.g. `http://localhost:3000` |
+| `NEXT_PUBLIC_BACKEND_URL` | Backend base URL for file/image serving |
+| `API_BASE_URL_INTERNAL` | Server-side fetch URL for ISR (landing page) |
+
+---
+
+## Running the Queue Worker
+
+Background jobs handle exchange rate syncing, KYC processing, and notifications.
+
+```bash
+php artisan queue:listen --tries=1
+```
+
+---
+
+## Default Admin Account
+
+After seeding:
+
+| Field | Value |
+|---|---|
+| Email | `admin@example.com` |
+| Password | `password` |
+
+> Change the password immediately after first login.
+
+---
+
+## API Overview
+
+All endpoints are prefixed with `/api/v1` and rate-limited.
+
+| Group | Base Path | Auth |
+|---|---|---|
+| Auth | `/auth/*` | Public |
+| Currencies / Payment Methods | `/currencies`, `/payment-methods` | Public |
+| Exchange Calculator | `/exchange/calculate` | Public |
+| Guest Exchange | `/guest/exchange/*` | Public |
+| User | `/me`, `/wallets`, `/exchange-requests`, `/kyc`, `/support-tickets`, `/notifications` | Bearer token |
+| Admin | `/admin/*` | Bearer token + admin role |
+
+---
+
+## Running Tests
+
+```bash
+php artisan test
+```
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# PaymentExchange
+MIT
