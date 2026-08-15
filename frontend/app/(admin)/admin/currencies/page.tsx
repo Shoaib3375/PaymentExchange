@@ -97,6 +97,11 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
             </div>
             
             <div>
+                <label className="block text-xs font-semibold mb-1">Currency Symbol <span className="text-brick">*</span></label>
+                <input type="text" value={form.symbol} onChange={e => setForm({...form, symbol: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold" placeholder="e.g. $, €, ₿" />
+            </div>
+            
+            <div>
                 <label className="block text-xs font-semibold mb-1">Currency Type <span className="text-brick">*</span></label>
                 <select value={form.type || 'fiat'} onChange={e => setForm({...form, type: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold bg-white">
                     <option value="fiat">Fiat</option>
@@ -303,7 +308,7 @@ export default function AdminCurrenciesPage() {
   const currencies: Currency[] = Array.isArray(data) ? data : []
 
   const toggleStatus = useMutation({
-    mutationFn: (c: Currency) => AdminCurrencyApi.update(String(c.code), { ...c, status: c.status === 'active' ? 'disabled' : 'active' }),
+    mutationFn: (c: Currency) => AdminCurrencyApi.update(String(c.id), { ...c, status: c.status === 'active' ? 'disabled' : 'active' }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Status updated') },
     onError: () => toast.error('Update failed'),
   })
@@ -331,7 +336,7 @@ export default function AdminCurrenciesPage() {
       percent_decrease_for_buy: String(c.percent_decrease_for_buy), percent_increase_for_sell: String(c.percent_increase_for_sell),
       decimal_places: String(c.decimal_places)
     })
-    setEditId(c.code)
+    setEditId(String(c.id))
     setShowForm(true)
   }
 
@@ -410,7 +415,7 @@ export default function AdminCurrenciesPage() {
                              </div>
                           </td>
                           <td className="px-5 py-3">
-                             <span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium select-none">{c.gateway || 'Manual'}</span>
+                             <span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium select-none">Manual</span>
                           </td>
                           <td className="px-5 py-3">
                             <StatusStamp status={c.status === 'active' ? 'Active' : 'Disabled'} />
@@ -421,7 +426,7 @@ export default function AdminCurrenciesPage() {
                               className={`text-xs font-medium ${c.status === 'active' ? 'text-brick' : 'text-emerald'} hover:underline mr-3 transition-colors`}>
                               {c.status === 'active' ? 'Disable' : 'Enable'}
                             </button>
-                            <button onClick={() => { if (confirm(`Disable ${c.code}?`)) destroy.mutate(c.code) }}
+                            <button onClick={() => { if (confirm(`Disable ${c.code}?`)) destroy.mutate(String(c.id)) }}
                               className="text-xs font-medium text-brick hover:underline transition-colors">Remove</button>
                           </td>
                         </tr>

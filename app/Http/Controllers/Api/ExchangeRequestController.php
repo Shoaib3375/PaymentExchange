@@ -17,7 +17,7 @@ class ExchangeRequestController extends Controller
     public function index(Request $request): JsonResponse
     {
         $requests = ExchangeRequest::where('user_id', $request->user()->id)
-            ->with(['fromCurrency', 'toCurrency', 'paymentMethod'])
+            ->with(['fromCurrency', 'toCurrency'])
             ->orderByDesc('created_at')
             ->paginate($request->integer('per_page', 15));
 
@@ -31,10 +31,17 @@ class ExchangeRequestController extends Controller
             'from_currency_id' => ['required', 'exists:currencies,id'],
             'to_currency_id' => ['required', 'exists:currencies,id', 'different:from_currency_id'],
             'amount' => ['required', 'numeric', 'gt:0'],
-            'payment_method_id' => ['nullable', 'exists:payment_methods,id'],
-            'proof' => ['nullable', 'file', 'max:5120'],
+            'proof' => ['required', 'file', 'mimes:jpeg,jpg,png,pdf,webp', 'max:5120'],
+            'transaction_ref' => ['nullable', 'string', 'max:255'],
+            'transaction_reference' => ['nullable', 'string', 'max:255'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
             'idempotency_key' => ['nullable', 'string', 'max:64'],
         ]);
+        
+        // Handle both transaction_ref and transaction_reference
+        if (isset($data['transaction_ref']) && !isset($data['transaction_reference'])) {
+            $data['transaction_reference'] = $data['transaction_ref'];
+        }
 
         if ($request->hasFile('proof')) {
             $data['proof_path'] = $request->file('proof')->store('exchange-proofs', 'local');
@@ -46,7 +53,7 @@ class ExchangeRequestController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $exchange->load(['fromCurrency', 'toCurrency', 'paymentMethod']);
+        $exchange->load(['fromCurrency', 'toCurrency']);
 
         return response()->json(['data' => new ExchangeRequestResource($exchange)], 201);
     }
@@ -57,7 +64,7 @@ class ExchangeRequestController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        $exchangeRequest->load(['fromCurrency', 'toCurrency', 'paymentMethod']);
+        $exchangeRequest->load(['fromCurrency', 'toCurrency']);
 
         return response()->json(['data' => new ExchangeRequestResource($exchangeRequest)]);
     }

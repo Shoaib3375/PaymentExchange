@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Currency;
-use App\Models\PaymentMethod;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\SettingService;
@@ -54,6 +53,7 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '$',
                 'type' => 'fiat',
                 'rate_to_base' => 1.00000000,
+                'wallet_id' => 'paypal-wallet-id',
                 'reserve' => 50000.00000000,
                 'min_buy' => 10.00000000,
                 'max_buy' => 5000.00000000,
@@ -70,6 +70,7 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '€',
                 'type' => 'fiat',
                 'rate_to_base' => 0.92000000,
+                'wallet_id' => 'euro-wallet-id',
                 'reserve' => 45000.00000000,
                 'min_buy' => 10.00000000,
                 'max_buy' => 5000.00000000,
@@ -86,6 +87,7 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '৳',
                 'type' => 'fiat',
                 'rate_to_base' => 110.00000000,
+                'wallet_id' => 'bdt-wallet-id',
                 'reserve' => 1000000.00000000,
                 'min_buy' => 500.00000000,
                 'max_buy' => 150000.00000000,
@@ -102,7 +104,8 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Bitcoin',
                 'symbol' => '₿',
                 'type' => 'crypto',
-                'rate_to_base' => 0.00001500, // Normalized
+                'rate_to_base' => 0.00001500,
+                'wallet_id' => 'btc-wallet-id',
                 'reserve' => 1.50000000,
                 'min_buy' => 0.00020000,
                 'max_buy' => 0.10000000,
@@ -119,6 +122,7 @@ class DatabaseSeeder extends Seeder
                 'symbol' => 'Ξ',
                 'type' => 'crypto',
                 'rate_to_base' => 0.00030000,
+                'wallet_id' => 'eth-wallet-id',
                 'reserve' => 20.00000000,
                 'min_buy' => 0.00500000,
                 'max_buy' => 2.00000000,
@@ -139,60 +143,6 @@ class DatabaseSeeder extends Seeder
         $bdtImagePath = 'currencies/OSYtMc0zVG7SuXmfm4F3KGcpX3OKPJOLe3LiiNae.png';
         if (\Illuminate\Support\Facades\Storage::disk('public')->exists($bdtImagePath)) {
             Currency::where('code', 'BDT')->update(['image_path' => $bdtImagePath]);
-        }
-
-        // 3.5 Payment Methods Seeding
-        $paymentMethodsData = [
-            [
-                'name' => 'Bank Transfer',
-                'type' => 'bank',
-                'currency_id' => null,
-                'account_details' => [
-                    'bank_name' => 'ABC Bank',
-                    'account_number' => '1234567890',
-                    'swift_code' => 'ABCDUS33',
-                ],
-                'instructions' => 'Transfer to the account details above. Use your reference as transaction ID.',
-                'status' => 'active',
-            ],
-            [
-                'name' => 'bKash',
-                'type' => 'mobile_wallet',
-                'currency_id' => Currency::where('code', 'BDT')->first()?->id,
-                'account_details' => [
-                    'merchant_number' => '01700000000',
-                ],
-                'instructions' => 'Send money to the merchant number. Reference will be shared after approval.',
-                'status' => 'active',
-            ],
-            [
-                'name' => 'Nagad',
-                'type' => 'mobile_wallet',
-                'currency_id' => Currency::where('code', 'BDT')->first()?->id,
-                'account_details' => [
-                    'merchant_number' => '01800000000',
-                ],
-                'instructions' => 'Send money to the merchant number. Reference will be shared after approval.',
-                'status' => 'active',
-            ],
-            [
-                'name' => 'Credit Card',
-                'type' => 'card_gateway',
-                'currency_id' => Currency::where('code', 'USD')->first()?->id,
-                'account_details' => [
-                    'processor' => 'Stripe',
-                    'public_key' => 'pk_live_demo',
-                ],
-                'instructions' => 'Card details will be collected securely.',
-                'status' => 'active',
-            ],
-        ];
-
-        foreach ($paymentMethodsData as $method) {
-            PaymentMethod::firstOrCreate(
-                ['name' => $method['name']],
-                $method
-            );
         }
 
         // 4. Default Users (Admin & Customer)

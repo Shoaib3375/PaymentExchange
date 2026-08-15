@@ -35,7 +35,8 @@ export const PaymentMethodApi = {
 export const ExchangeApi = {
   calculate: (p: CalcPayload) => http.post('/exchange/calculate', p),
   list: (params: ExchangeFilters) => http.get('/exchange-requests', { params }),
-  create: (p: ExchangeCreatePayload | FormData) => http.post('/exchange-requests', p),
+  create: (p: ExchangeCreatePayload | FormData) => 
+    http.post('/exchange-requests', p, p instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined),
   show: (id: string) => http.get(`/exchange-requests/${id}`),
 }
 

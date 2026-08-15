@@ -54,7 +54,7 @@ class ExchangeService
             throw new InvalidArgumentException('KYC required for this currency.');
         }
 
-        $calc = $this->feeCalculator->calculate($from, $to, $amount, $type);
+        $calc = $this->feeCalculator->calculate($from, $to, $amount, $type, null, null);
 
         if (! empty($data['idempotency_key'])) {
             $redisKey = CacheService::idempotencyKey($data['idempotency_key']);
@@ -80,8 +80,9 @@ class ExchangeService
                 'rate'              => $calc['rate'],
                 'fee'               => $calc['fee'],
                 'receive_amount'    => $calc['receive_amount'],
-                'payment_method_id' => $data['payment_method_id'] ?? null,
                 'proof_path'        => $data['proof_path'] ?? null,
+                'transaction_reference' => $data['transaction_reference'] ?? null,
+                'remarks'           => $data['remarks'] ?? null,
                 'status'            => 'pending',
                 'idempotency_key'   => $data['idempotency_key'] ?? null,
             ]);
@@ -113,7 +114,7 @@ class ExchangeService
 
         $this->notifyUser($request, 'exchange_approved', 'Exchange approved', "Your exchange {$request->reference} was approved.");
 
-        return $request->fresh(['fromCurrency', 'toCurrency', 'user', 'paymentMethod']);
+        return $request->fresh(['fromCurrency', 'toCurrency', 'user']);
     }
 
     public function reject(ExchangeRequest $request, User $admin, ?string $notes = null): ExchangeRequest
@@ -144,7 +145,7 @@ class ExchangeService
 
             $this->notifyUser($request, 'exchange_rejected', 'Exchange rejected', "Your exchange {$request->reference} was rejected.");
 
-            return $request->fresh(['fromCurrency', 'toCurrency', 'user', 'paymentMethod']);
+            return $request->fresh(['fromCurrency', 'toCurrency', 'user']);
         });
     }
 
@@ -188,7 +189,7 @@ class ExchangeService
 
             $this->notifyUser($request, 'system', 'Exchange completed', "Your exchange {$request->reference} has been completed.");
 
-            return $request->fresh(['fromCurrency', 'toCurrency', 'user', 'paymentMethod']);
+            return $request->fresh(['fromCurrency', 'toCurrency', 'user']);
         });
     }
 

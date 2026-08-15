@@ -5,56 +5,21 @@ import { toast } from 'sonner'
 import { AdminPaymentMethodApi } from '@/lib/api/admin'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { CardSkeleton } from '@/components/shared/Skeleton'
-import type { PaymentMethod, PaymentMethodType } from '@/lib/types'
+import type { PaymentProvider } from '@/lib/types'
 import { createPortal } from 'react-dom'
-
-const TYPE_OPTIONS: { value: PaymentMethodType; label: string }[] = [
-  { value: 'bank', label: 'Bank Transfer' },
-  { value: 'card_gateway', label: 'Card Gateway' },
-  { value: 'mobile_wallet', label: 'Mobile Wallet' },
-  { value: 'crypto', label: 'Crypto' },
-]
-
-// Fields shown per type — label + key stored in account_details
-const TYPE_FIELDS: Record<PaymentMethodType, { key: string; label: string; placeholder: string }[]> = {
-  bank: [
-    { key: 'bank_name',       label: 'Bank name',        placeholder: 'e.g. HSBC' },
-    { key: 'account_name',    label: 'Account name',     placeholder: 'e.g. AGIO Exchange Ltd' },
-    { key: 'account_number',  label: 'Account number',   placeholder: 'e.g. 1234567890' },
-    { key: 'routing_number',  label: 'Routing / SWIFT',  placeholder: 'e.g. HBUKGB4B' },
-    { key: 'iban',            label: 'IBAN (optional)',   placeholder: 'e.g. GB29 NWBK 6016 1331 9268 19' },
-  ],
-  card_gateway: [
-    { key: 'gateway_name',    label: 'Gateway name',     placeholder: 'e.g. Stripe' },
-    { key: 'public_key',      label: 'Public / API key', placeholder: 'pk_live_...' },
-    { key: 'merchant_id',     label: 'Merchant ID',      placeholder: 'e.g. acct_1234' },
-  ],
-  mobile_wallet: [
-    { key: 'provider',        label: 'Provider',         placeholder: 'e.g. bKash, Nagad' },
-    { key: 'account_number',  label: 'Wallet number',    placeholder: 'e.g. 01700000000' },
-    { key: 'account_name',    label: 'Account name',     placeholder: 'e.g. AGIO Exchange' },
-  ],
-  crypto: [
-    { key: 'network',         label: 'Network',          placeholder: 'e.g. Ethereum (ERC-20)' },
-    { key: 'wallet_address',  label: 'Wallet address',   placeholder: '0x...' },
-    { key: 'memo',            label: 'Memo / tag (optional)', placeholder: 'e.g. 123456' },
-  ],
-}
 
 interface FormState {
   name: string
-  type: PaymentMethodType
-  details: Record<string, string>
+  code: string
+  wallet_id: string
+  rate_to_base: number
   instructions: string
-  status: 'active' | 'disabled'
+  status: boolean
 }
 
-const emptyDetails = (type: PaymentMethodType) =>
-  Object.fromEntries(TYPE_FIELDS[type].map(f => [f.key, '']))
+const EMPTY: FormState = { name: '', code: '', wallet_id: '', rate_to_base: 1, instructions: '', status: true }
 
-const EMPTY: FormState = { name: '', type: 'bank', details: emptyDetails('bank'), instructions: '', status: 'active' }
-
-export default function AdminPaymentsPage() {
+export default function AdminProvidersPage() {
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['admin-payment-methods'],
@@ -65,18 +30,17 @@ export default function AdminPaymentsPage() {
   const [editId, setEditId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
 
-  const methods: PaymentMethod[] = Array.isArray(data) ? data : []
+  const providers: PaymentProvider[] = Array.isArray(data) ? data : []
 
-  const setField = (k: keyof Omit<FormState, 'details'>, v: string) => setForm(f => ({ ...f, [k]: v }))
-  const setDetail = (k: string, v: string) => setForm(f => ({ ...f, details: { ...f.details, [k]: v } }))
-  const changeType = (t: PaymentMethodType) => setForm(f => ({ ...f, type: t, details: emptyDetails(t) }))
+  const setField = (k: keyof FormState, v: string | number | boolean) => setForm(f => ({ ...f, [k]: v }))
 
   const save = useMutation({
     mutationFn: () => {
       const payload = {
         name: form.name,
-        type: form.type,
-        account_details: form.details,
+        code: form.code,
+        wallet_id: form.wallet_id,
+        rate_to_base: form.rate_to_base,
         instructions: form.instructions,
         status: form.status,
       }
@@ -84,144 +48,182 @@ export default function AdminPaymentsPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-payment-methods'] })
-      toast.success(editId ? 'Method updated' : 'Method created')
+      toast.success(editId ? 'Provider updated' : 'Provider created')
       closeModal()
     },
-    onError: () => toast.error('Save failed'),
+    onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Save failed'),
   })
 
   const destroy = useMutation({
     mutationFn: (id: string) => AdminPaymentMethodApi.destroy(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-payment-methods'] }); toast.success('Method deleted') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-payment-methods'] }); toast.success('Provider disabled') },
     onError: () => toast.error('Delete failed'),
   })
 
   const toggleStatus = useMutation({
-    mutationFn: (m: PaymentMethod) => AdminPaymentMethodApi.update(String(m.id), {
-      status: m.status === 'active' ? 'disabled' : 'active',
-    }),
+    mutationFn: (p: PaymentProvider) => AdminPaymentMethodApi.update(String(p.id), { status: !p.status }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-payment-methods'] }); toast.success('Status updated') },
     onError: () => toast.error('Update failed'),
   })
 
-  const openEdit = (m: PaymentMethod) => {
+  const openEdit = (p: PaymentProvider) => {
     setForm({
-      name: m.name,
-      type: m.type,
-      details: { ...emptyDetails(m.type), ...(m.account_details ?? {}) },
-      instructions: m.instructions ?? '',
-      status: m.status,
+      name: p.name,
+      code: p.code,
+      wallet_id: p.wallet_id,
+      rate_to_base: p.rate_to_base,
+      instructions: p.instructions,
+      status: p.status,
     })
-    setEditId(String(m.id))
+    setEditId(String(p.id))
     setShowForm(true)
   }
 
-  const closeModal = () => { setShowForm(false); setEditId(null); setForm(EMPTY) }
+  const closeModal = () => {
+    setShowForm(false)
+    setForm(EMPTY)
+    setEditId(null)
+  }
 
-  const inputCls = 'w-full border border-paper2 rounded-md px-3 py-2.5 text-sm outline-none focus:border-gold'
+  const inputCls = 'w-full bg-ink/20 border border-ink/40 rounded px-3 py-2 text-sm text-paper outline-none focus:border-gold focus:ring-1 focus:ring-gold/20 placeholder:text-paper/30'
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Payment Methods</h1>
-          <p className="text-sm text-muted mt-0.5">Methods available to users during Buy / Sell.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Payment Providers</h1>
+          <p className="text-sm text-muted mt-0.5">Manage payment providers and their conversion rates</p>
         </div>
-        <button onClick={() => { setForm(EMPTY); setEditId(null); setShowForm(true) }}
-          className="flex items-center gap-1.5 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors self-start">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
-          Add Method
+        <button onClick={() => setShowForm(true)} className="bg-gold hover:bg-goldDark text-ink font-semibold text-sm px-4 py-2.5 rounded transition-colors">
+          Add Provider
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-        {isLoading ? Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />) :
-        methods.length === 0 ? <p className="text-sm text-muted">No payment methods configured.</p> :
-        methods.map((m) => (
-          <div key={m.id} className="bg-white border border-paper2 rounded-lg p-5">
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <p className="font-display font-semibold">{m.name}</p>
-                <p className="text-xs text-muted font-mono">{m.type} · {m.currency?.code ?? '—'}</p>
-              </div>
-              <StatusStamp status={m.status} />
-            </div>
-            <dl className="space-y-1 mb-3">
-              {Object.entries(m.account_details ?? {}).map(([k, v]) => v ? (
-                <div key={k} className="flex gap-2 text-xs">
-                  <dt className="text-muted capitalize shrink-0">{k.replace(/_/g, ' ')}:</dt>
-                  <dd className="font-mono text-ink truncate">{v}</dd>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        {isLoading ? Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />) : (
+          providers?.length === 0 ? <p className="text-sm text-muted">No payment providers configured yet.</p> :
+          providers?.map((p: PaymentProvider) => (
+            <div key={p.id} className="bg-white border border-paper2 rounded-lg p-5 hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1">
+                  <h3 className="font-display font-semibold">{p.name}</h3>
+                  <p className="text-xs text-muted font-mono mt-0.5">{p.code}</p>
                 </div>
-              ) : null)}
-            </dl>
-            {m.instructions && <p className="text-xs text-muted mb-4">{m.instructions}</p>}
-            <div className="flex gap-2">
-              <button onClick={() => openEdit(m)} className="flex-1 text-xs font-medium border border-ink/20 py-2 rounded-md hover:bg-paper transition-colors">Edit</button>
-              <button onClick={() => toggleStatus.mutate(m)}
-                className="flex-1 text-xs font-medium border border-ink/20 py-2 rounded-md hover:bg-ink hover:text-white transition-colors">
-                {m.status === 'active' ? 'Disable' : 'Enable'}
-              </button>
-              <button onClick={() => { if (confirm(`Delete ${m.name}?`)) destroy.mutate(String(m.id)) }}
-                className="flex-1 text-xs font-medium border border-brick/30 text-brick py-2 rounded-md hover:bg-brick hover:text-white transition-colors">Delete</button>
+                <StatusStamp status={p.status ? 'active' : 'disabled'} />
+              </div>
+
+              <div className="space-y-2 mb-3 text-sm">
+                <div>
+                  <p className="text-xs text-muted uppercase tracking-wide">Rate to BDT</p>
+                  <p className="font-mono font-semibold">1 USD = {p.rate_to_base} BDT</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted uppercase tracking-wide">Wallet ID</p>
+                  <p className="font-mono text-xs break-all">{p.wallet_id}</p>
+                </div>
+              </div>
+
+              {p.instructions && (
+                <p className="text-xs text-muted mb-3 leading-relaxed">{p.instructions}</p>
+              )}
+
+              <div className="flex gap-2 pt-3 border-t border-paper2">
+                <button
+                  onClick={() => openEdit(p)}
+                  className="flex-1 text-xs font-medium text-gold hover:bg-gold/10 px-3 py-1.5 rounded transition-colors"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => toggleStatus.mutate(p)}
+                  disabled={toggleStatus.isPending}
+                  className="flex-1 text-xs font-medium text-paper/60 hover:bg-ink/10 px-3 py-1.5 rounded transition-colors disabled:opacity-50"
+                >
+                  {p.status ? 'Disable' : 'Enable'}
+                </button>
+                <button
+                  onClick={() => { if (confirm('Disable this provider?')) destroy.mutate(String(p.id)) }}
+                  disabled={destroy.isPending}
+                  className="flex-1 text-xs font-medium text-brick hover:bg-brick/10 px-3 py-1.5 rounded transition-colors disabled:opacity-50"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
 
       {showForm && createPortal(
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-paper2">
-              <h3 className="font-display font-semibold">{editId ? 'Edit Payment Method' : 'Add Payment Method'}</h3>
-              <button onClick={closeModal} className="w-8 h-8 rounded-md hover:bg-paper flex items-center justify-center">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 animate-[fadeIn_0.2s]">
+          <div className="w-full sm:max-w-md bg-white rounded-t-lg sm:rounded-lg p-6 animate-[slideUp_0.3s_ease]">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-lg font-semibold">{editId ? 'Edit Provider' : 'New Provider'}</h2>
+              <button onClick={closeModal} className="text-paper/40 hover:text-paper transition-colors w-6 h-6 flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
               </button>
             </div>
 
-            <div className="p-5 space-y-3">
-              <input type="text" placeholder="Method name" value={form.name}
-                onChange={(e) => setField('name', e.target.value)} className={inputCls} />
-
-              <select value={form.type} onChange={(e) => changeType(e.target.value as PaymentMethodType)}
-                className={`${inputCls} bg-white`}>
-                {TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-
-              {/* Type-specific account detail fields */}
-              <div className="border border-paper2 rounded-md p-3 space-y-3">
-                <p className="text-xs font-medium text-muted uppercase tracking-wide">Account details</p>
-                {TYPE_FIELDS[form.type].map(f => (
-                  <div key={f.key}>
-                    <label className="text-xs text-muted block mb-1">{f.label}</label>
-                    <input type="text" placeholder={f.placeholder} value={form.details[f.key] ?? ''}
-                      onChange={(e) => setDetail(f.key, e.target.value)}
-                      className={`${inputCls} font-mono`} />
-                  </div>
-                ))}
+            <div className="space-y-3 mb-6 max-h-[60vh] overflow-y-auto">
+              <div>
+                <label className="text-xs font-semibold text-paper/60 uppercase tracking-wide">Provider Name</label>
+                <input type="text" value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="e.g. PayPal" className={inputCls} />
               </div>
 
-              <textarea rows={2} placeholder="Instructions for users (optional)" value={form.instructions}
-                onChange={(e) => setField('instructions', e.target.value)}
-                className={`${inputCls} resize-none`} />
+              <div>
+                <label className="text-xs font-semibold text-paper/60 uppercase tracking-wide">Provider Code</label>
+                <input type="text" value={form.code} onChange={(e) => setField('code', e.target.value)} placeholder="e.g. paypal" className={inputCls} disabled={!!editId} />
+              </div>
 
-              <select value={form.status} onChange={(e) => setField('status', e.target.value)}
-                className={`${inputCls} bg-white`}>
-                <option value="active">Active</option>
-                <option value="disabled">Disabled</option>
-              </select>
+              <div>
+                <label className="text-xs font-semibold text-paper/60 uppercase tracking-wide">Wallet ID</label>
+                <input type="text" value={form.wallet_id} onChange={(e) => setField('wallet_id', e.target.value)} placeholder="e.g. paypal-wallet-123" className={inputCls} />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-paper/60 uppercase tracking-wide">Conversion Rate to BDT</label>
+                <input type="number" step="0.01" value={form.rate_to_base} onChange={(e) => setField('rate_to_base', parseFloat(e.target.value))} placeholder="e.g. 98" className={inputCls} />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-paper/60 uppercase tracking-wide">Instructions (optional)</label>
+                <textarea value={form.instructions} onChange={(e) => setField('instructions', e.target.value)} placeholder="Payment instructions for users" className={`${inputCls} resize-none h-20`} />
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <input
+                  type="checkbox"
+                  checked={form.status}
+                  onChange={(e) => setField('status', e.target.checked)}
+                  id="status-check"
+                  className="w-4 h-4 accent-gold cursor-pointer"
+                />
+                <label htmlFor="status-check" className="text-sm text-paper cursor-pointer">Active</label>
+              </div>
             </div>
 
-            <div className="px-5 pb-5 flex gap-2">
-              <button onClick={closeModal} className="flex-1 border border-ink/20 text-sm font-medium py-2.5 rounded-md hover:bg-paper transition-colors">Cancel</button>
-              <button onClick={() => save.mutate()} disabled={save.isPending || !form.name}
-                className="flex-1 bg-ink text-white text-sm font-medium py-2.5 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60">
-                {save.isPending ? 'Saving...' : 'Save Method'}
+            <div className="flex gap-3 pt-4 border-t border-paper2">
+              <button onClick={closeModal} className="flex-1 text-paper/60 font-medium text-sm px-4 py-2.5 rounded border border-paper2 hover:bg-ink/5 transition-colors">
+                Cancel
+              </button>
+              <button
+                onClick={() => save.mutate()}
+                disabled={save.isPending || !form.name || !form.code || !form.wallet_id}
+                className="flex-1 bg-gold text-ink font-semibold text-sm px-4 py-2.5 rounded hover:bg-goldDark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {save.isPending && <span className="animate-spin">⏳</span>}
+                {editId ? 'Update' : 'Create'} Provider
               </button>
             </div>
           </div>
         </div>,
         document.body
       )}
+
+      <style jsx>{`
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+      `}</style>
     </>
   )
 }

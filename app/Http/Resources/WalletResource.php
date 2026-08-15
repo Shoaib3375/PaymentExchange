@@ -11,7 +11,7 @@ class WalletResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'currency' => new CurrencyResource($this->whenLoaded('currency')),
+            'currency' => $this->currency?->code,
             'currency_id' => $this->currency_id,
             'balance' => $this->balance,
             'frozen_balance' => $this->frozen_balance,

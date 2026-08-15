@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\PaymentMethodResource;
-use App\Models\PaymentMethod;
+use App\Models\PaymentProvider;
 use App\Services\CacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,45 +11,47 @@ use Illuminate\Support\Facades\Cache;
 
 class PaymentMethodController extends Controller
 {
+    /**
+     * Get all active payment providers with their conversion rates to BDT
+     * 
+     * @param Request $request
+     * @return JsonResponse
+     */
     public function index(Request $request): JsonResponse
     {
-        $isAdmin   = $request->user()?->is_admin;
-        $cacheKey  = $isAdmin ? null : CacheService::KEY_PAYMENT_METHODS;
-        $currencyId = $request->query('currency_id');
+        $isAdmin = (bool) $request->user()?->is_admin;
+        $cacheKey = $isAdmin ? null : CacheService::KEY_PAYMENT_METHODS;
 
-        $data = $cacheKey && ! $currencyId
-            ? Cache::rememberForever($cacheKey, fn () => $this->buildIndex($isAdmin, null))
-            : $this->buildIndex($isAdmin, $currencyId);
+        $data = $cacheKey
+            ? Cache::rememberForever($cacheKey, fn() => $this->buildIndex($isAdmin))
+            : $this->buildIndex($isAdmin);
 
         return response()->json(['data' => $data]);
     }
 
-    private function buildIndex(?bool $isAdmin, ?string $currencyId): array
+    /**
+     * Build the list of payment providers
+     * 
+     * @param bool $isAdmin
+     * @return array
+     */
+    private function buildIndex(bool $isAdmin): array
     {
-        $query = PaymentMethod::with('currency');
-        if (! $isAdmin) {
-            $query->active();
-        }
-        if ($currencyId) {
-            $query->where(function ($q) use ($currencyId) {
-                $q->whereNull('currency_id')->orWhere('currency_id', $currencyId);
-            });
+        $query = PaymentProvider::query();
+        
+        if (!$isAdmin) {
+            $query->where('status', true);
         }
 
-        return $query->orderBy('name')->get()->map(function ($method) {
+        return $query->orderBy('name')->get()->map(function ($provider) {
             return [
-                'id' => $method->id,
-                'name' => $method->name,
-                'type' => $method->type,
-                'currency_id' => $method->currency_id,
-                'currency' => $method->currency ? [
-                    'id' => $method->currency->id,
-                    'code' => $method->currency->code,
-                    'name' => $method->currency->name,
-                ] : null,
-                'account_details' => $method->account_details,
-                'instructions' => $method->instructions,
-                'status' => $method->status,
+                'id' => $provider->id,
+                'name' => $provider->name,
+                'code' => $provider->code,
+                'wallet_id' => $provider->wallet_id,
+                'rate_to_bdt' => $provider->rate_to_bdt,
+                'instructions' => $provider->instructions,
+                'status' => $provider->status,
             ];
         })->toArray();
     }

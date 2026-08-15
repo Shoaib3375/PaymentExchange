@@ -2,10 +2,10 @@
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ExchangeApi, PaymentMethodApi, CurrencyApi } from '@/lib/api'
+import { ExchangeApi, CurrencyApi } from '@/lib/api'
 import { useDebouncedValue } from '@/lib/hooks'
 import CurrencyPicker from './CurrencyPicker'
-import type { Currency, PaymentMethod } from '@/lib/types'
+import type { Currency } from '@/lib/types'
 
 type Step = 1 | 2 | 3 | 'done'
 
@@ -21,20 +21,13 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     queryFn: () => CurrencyApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
     staleTime: 5 * 60_000,
   })
-  const { data: paymentMethodsRaw } = useQuery<PaymentMethod[]>({
-    queryKey: ['payment-methods'],
-    queryFn: () => PaymentMethodApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
-    staleTime: 5 * 60_000,
-  })
 
   const currencies: Currency[] = Array.isArray(currenciesRaw) ? currenciesRaw : (Array.isArray(currenciesProp) ? currenciesProp : [])
-  const paymentMethods: PaymentMethod[] = Array.isArray(paymentMethodsRaw) ? paymentMethodsRaw : []
 
   const [step, setStep] = useState<Step>(1)
   const [fromCode, setFromCode] = useState<string | null>(null)
   const [toCode, setToCode] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
-  const [methodId, setMethodId] = useState<number | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [txRef, setTxRef] = useState('')
   const [remarks, setRemarks] = useState('')
@@ -44,10 +37,6 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
   const activeCurrencies = currencies.filter((c) => c.status === 'active')
   const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
   const toCurr = activeCurrencies.find((c) => c.code === toCode)
-
-  const availablePaymentMethods = fromCurr 
-    ? paymentMethods.filter((m) => !m.currency_id || m.currency_id === fromCurr.id)
-    : paymentMethods
 
   const debouncedAmount = useDebouncedValue(amount, 600)
 
@@ -62,16 +51,15 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     enabled: !!fromCurr && !!toCurr && !!debouncedAmount && parseFloat(debouncedAmount) > 0,
   })
 
-  const selectedMethod = availablePaymentMethods.find((m) => m.id === methodId)
   const toDecimals = toCurr?.decimal_places ?? 2
 
   const submit = useMutation({
     mutationFn: () => {
       const fd = new FormData()
+      fd.append('type', 'buy')
       fd.append('from_currency_id', String(fromCurr!.id))
       fd.append('to_currency_id', String(toCurr!.id))
       fd.append('amount', amount)
-      fd.append('payment_method_id', String(methodId))
       if (proofFile) fd.append('proof', proofFile)
       if (txRef) fd.append('transaction_ref', txRef)
       if (remarks) fd.append('remarks', remarks)
@@ -87,7 +75,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
   })
 
   const canProceedStep1 = !!fromCurr && !!toCurr && !!amount && parseFloat(amount) > 0 && !!calc && !calcLoading
-  const canProceedStep2 = !!methodId
+  const canProceedStep2 = true
   const canSubmit = !!proofFile && canProceedStep2
 
   const Dot = ({ n }: { n: number }) => {
@@ -207,51 +195,20 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
             </div>
           )}
 
-          {/* STEP 2: Payment method */}
+          {/* STEP 2: Payment wallet info */}
           {step === 2 && (
             <div>
-              <p className="text-paper text-sm font-medium mb-4">Choose payment method</p>
+              <p className="text-paper text-sm font-medium mb-4">Send payment to wallet</p>
               
-              {/* Admin wallet message */}
-              <div className="bg-emerald/10 border border-emerald/30 rounded-md p-4 mb-4">
-                <p className="text-sm text-emerald font-medium flex items-center gap-2 mb-2">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
-                  Secure Admin Account
-                </p>
-                <p className="text-xs text-emerald/80 leading-relaxed">
-                  Payment received by {fromCurr?.name} administrators: <span className="font-mono font-semibold">{fromCurr?.wallet_id || '—'}</span>
-                </p>
-              </div>
-
-              {availablePaymentMethods.length === 0 ? (
-                <p className="text-sm text-paper/60">No payment methods available for {fromCode}.</p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                  {availablePaymentMethods.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMethodId(m.id)}
-                      className={`text-left border rounded-md p-3.5 transition-all ${
-                        methodId === m.id ? 'border-gold bg-gold/10' : 'border-ink2 hover:border-gold/50'
-                      }`}
-                    >
-                      <p className="text-sm font-medium text-paper">{m.name}</p>
-                      <p className="text-xs text-paper/50 mt-1">{m.type}</p>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {selectedMethod && (
-                <div className="bg-ink2 rounded-md p-4 mb-4">
-                  <p className="text-paper/50 text-xs uppercase tracking-wide mb-2">Send to</p>
-                  {Object.entries(selectedMethod.account_details ?? {}).map(([k, v]) => v ? (
-                    <p key={k} className="font-mono text-xs text-paper">{k.replace(/_/g, ' ')}: {v}</p>
-                  ) : null)}
-                  {selectedMethod.instructions && (
-                    <p className="text-xs text-paper/60 mt-2">{selectedMethod.instructions}</p>
-                  )}
+              {fromCurr && (
+                <div className="bg-emerald/10 border border-emerald/30 rounded-md p-4 mb-4">
+                  <p className="text-sm text-emerald font-medium flex items-center gap-2 mb-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                    {fromCurr.name} Wallet
+                  </p>
+                  <div className="bg-ink2 rounded p-2 mb-2">
+                    <p className="font-mono text-xs text-paper break-all">{fromCurr.wallet_id || '—'}</p>
+                  </div>
                 </div>
               )}
 
@@ -260,9 +217,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                   Back
                 </button>
                 <button
-                  disabled={!canProceedStep2}
                   onClick={() => setStep(3)}
-                  className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors"
                 >
                   Continue
                 </button>
@@ -346,7 +302,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
               <p className="text-paper text-lg font-semibold">Exchange submitted!</p>
               <p className="text-paper/60 text-sm mt-2">Your exchange request has been received. Admin will verify and process your payment shortly.</p>
               <button
-                onClick={() => { setStep(1); setFromCode(null); setToCode(null); setAmount(''); setMethodId(null); setProofFile(null); setTxRef(''); setRemarks('') }}
+                onClick={() => { setStep(1); setFromCode(null); setToCode(null); setAmount(''); setProofFile(null); setTxRef(''); setRemarks('') }}
                 className="mt-6 bg-gold text-ink font-semibold text-sm px-6 py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors"
               >
                 New Exchange

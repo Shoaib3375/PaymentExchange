@@ -16,7 +16,8 @@ class FeeCalculator
         Currency $to,
         string $amount,
         string $type,
-        ?float $volumeUsd = null
+        ?float $volumeUsd = null,
+        ?\App\Models\PaymentProvider $provider = null
     ): array {
         $amount = $this->normalize($amount);
 
@@ -24,7 +25,7 @@ class FeeCalculator
             throw new InvalidArgumentException('Amount must be greater than zero.');
         }
 
-        $rate = $this->crossRate($from, $to, $type);
+        $rate = $this->crossRate($from, $to, $type, $provider);
 
         $percentCharge = $type === 'buy' ? (string) $from->buy_percent_charge : (string) $from->sell_percent_charge;
         $fixedCharge = $type === 'buy' ? (string) $from->buy_fixed_charge : (string) $from->sell_fixed_charge;
@@ -54,9 +55,15 @@ class FeeCalculator
         ];
     }
 
-    public function crossRate(Currency $from, Currency $to, string $type = 'buy'): string
+    public function crossRate(Currency $from, Currency $to, string $type = 'buy', ?\App\Models\PaymentProvider $provider = null): string
     {
-        $fromRate = (string) $from->rate_to_base;
+        // Use provider rate if specified, otherwise use default currency rate
+        if ($provider) {
+            $fromRate = (string) $provider->rate_to_base;
+        } else {
+            $fromRate = (string) $from->rate_to_base;
+        }
+
         $toRate = (string) $to->rate_to_base;
 
         if (bccomp($fromRate, '0', 8) === 0) {

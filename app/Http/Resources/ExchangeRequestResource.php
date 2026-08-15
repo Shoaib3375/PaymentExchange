@@ -20,11 +20,12 @@ class ExchangeRequestResource extends JsonResource
             'rate' => $this->rate,
             'fee' => $this->fee,
             'receive_amount' => $this->receive_amount,
-            'payment_method' => $this->when($this->payment_method_id && $this->relationLoaded('paymentMethod'), fn() => new PaymentMethodResource($this->paymentMethod)),
             'proof_path' => $this->proof_path,
             'proof_url' => $this->proof_path
                 ? url('/api/v1/admin/files/local/'.base64_encode($this->proof_path))
                 : null,
+            'transaction_ref' => $this->transaction_reference,
+            'remarks' => $this->remarks,
             'status' => $this->status,
             'admin_notes' => $this->when($request->user()?->is_admin, $this->admin_notes),
             'reviewed_at' => $this->reviewed_at,

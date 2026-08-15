@@ -166,6 +166,15 @@ function ExchangeDrawer({ id, onClose, onApprove, onReject, onComplete }: {
                 </div>
               )}
 
+              {/* Payment details */}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">Payment Details</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <Row label="Transaction Reference" value={ex.transaction_ref || ex.transaction_reference || '—'} />
+                  <Row label="Remarks" value={ex.remarks || '—'} />
+                </div>
+              </div>
+
               {/* Documents */}
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">Documents</p>
