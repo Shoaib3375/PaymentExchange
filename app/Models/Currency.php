@@ -14,6 +14,7 @@ class Currency extends Model
         'percent_decrease_for_buy', 'percent_increase_for_sell', 'add_automatic_rate',
         'decimal_places', 'buy_fixed_charge', 'buy_percent_charge',
         'sell_fixed_charge', 'sell_percent_charge', 'instruction',
+        'conversion_rate', 'buy_at', 'sell_at',
         'status', 'image_path', 'gateway',
     ];
 
@@ -21,6 +22,9 @@ class Currency extends Model
     {
         return [
             'rate_to_base' => 'decimal:8',
+            'conversion_rate' => 'decimal:8',
+            'buy_at' => 'decimal:8',
+            'sell_at' => 'decimal:8',
             'reserve' => 'decimal:8',
             'min_buy' => 'decimal:8',
             'max_buy' => 'decimal:8',
@@ -54,6 +58,76 @@ class Currency extends Model
     public function getRouteKeyName(): string
     {
         return 'id';
+    }
+
+    /**
+     * Calculate buy_at rate: conversion_rate × (1 - percent_decrease_for_buy/100)
+     * This is what we pay user for their currency
+     */
+    public function calculateBuyAt(): string
+    {
+        if (!$this->conversion_rate || bccomp((string)$this->conversion_rate, '0', 8) === 0) {
+            return (string) $this->rate_to_base;
+        }
+
+        $decrease = bcdiv((string)$this->percent_decrease_for_buy, '100', 8);
+        $factor = bcsub('1', $decrease, 8);
+        $buyAt = bcmul((string)$this->conversion_rate, $factor, 8);
+        
+        return $this->normalize($buyAt);
+    }
+
+    /**
+     * Calculate sell_at rate: conversion_rate × (1 + percent_increase_for_sell/100)
+     * This is what we receive when selling currency
+     */
+    public function calculateSellAt(): string
+    {
+        if (!$this->conversion_rate || bccomp((string)$this->conversion_rate, '0', 8) === 0) {
+            return (string) $this->rate_to_base;
+        }
+
+        $increase = bcdiv((string)$this->percent_increase_for_sell, '100', 8);
+        $factor = bcadd('1', $increase, 8);
+        $sellAt = bcmul((string)$this->conversion_rate, $factor, 8);
+        
+        return $this->normalize($sellAt);
+    }
+
+    /**
+     * Get buy_at value - either from database or calculated
+     */
+    public function getBuyAtAttribute()
+    {
+        // If buy_at is stored in database, use it
+        if (isset($this->attributes['buy_at']) && $this->attributes['buy_at']) {
+            return $this->attributes['buy_at'];
+        }
+        
+        // Otherwise calculate it
+        return $this->calculateBuyAt();
+    }
+
+    /**
+     * Get sell_at value - either from database or calculated
+     */
+    public function getSellAtAttribute()
+    {
+        // If sell_at is stored in database, use it
+        if (isset($this->attributes['sell_at']) && $this->attributes['sell_at']) {
+            return $this->attributes['sell_at'];
+        }
+        
+        // Otherwise calculate it
+        return $this->calculateSellAt();
+    }
+
+    private function normalize(string $value): string
+    {
+        if (str_contains($value, '.')) {
+            return rtrim(rtrim($value, '0'), '.') ?: '0';
+        }
+        return $value ?: '0';
     }
 
     /**

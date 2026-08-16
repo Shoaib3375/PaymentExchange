@@ -53,6 +53,11 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '$',
                 'type' => 'fiat',
                 'rate_to_base' => 1.00000000,
+                'conversion_rate' => 1.00000000,  // 1 USD = 1 USD (base currency)
+                'percent_decrease_for_buy' => 2.80,
+                'percent_increase_for_sell' => 2.40,
+                'buy_at' => 0.972,  // 1 × (1 - 2.8%)
+                'sell_at' => 1.024, // 1 × (1 + 2.4%)
                 'wallet_id' => 'paypal-wallet-id',
                 'reserve' => 50000.00000000,
                 'min_buy' => 10.00000000,
@@ -70,6 +75,11 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '€',
                 'type' => 'fiat',
                 'rate_to_base' => 0.92000000,
+                'conversion_rate' => 1.09000000,  // 1 EUR = 1.09 USD
+                'percent_decrease_for_buy' => 2.80,
+                'percent_increase_for_sell' => 2.40,
+                'buy_at' => 1.05872,   // 1.09 × (1 - 2.8%)
+                'sell_at' => 1.11716,  // 1.09 × (1 + 2.4%)
                 'wallet_id' => 'euro-wallet-id',
                 'reserve' => 45000.00000000,
                 'min_buy' => 10.00000000,
@@ -87,6 +97,11 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '৳',
                 'type' => 'fiat',
                 'rate_to_base' => 110.00000000,
+                'conversion_rate' => 112.00000000,  // 1 USD = 112 BDT (from your images)
+                'percent_decrease_for_buy' => 2.80,
+                'percent_increase_for_sell' => 2.40,
+                'buy_at' => 108.864,   // 112 × (1 - 2.8%) ≈ 109.056
+                'sell_at' => 114.688,  // 112 × (1 + 2.4%)
                 'wallet_id' => 'bdt-wallet-id',
                 'reserve' => 1000000.00000000,
                 'min_buy' => 500.00000000,
@@ -94,8 +109,10 @@ class DatabaseSeeder extends Seeder
                 'min_sell' => 500.00000000,
                 'max_sell' => 150000.00000000,
                 'gateway' => 'Manual',
-                'buy_fixed_charge' => 20.00000000,
-                'sell_fixed_charge' => 20.00000000,
+                'buy_fixed_charge' => 0.00000000,
+                'buy_percent_charge' => 1.50,
+                'sell_fixed_charge' => 0.00000000,
+                'sell_percent_charge' => 1.50,
                 'instruction' => 'Requires KYC validate',
                 'status' => 'active',
             ],
@@ -105,6 +122,11 @@ class DatabaseSeeder extends Seeder
                 'symbol' => '₿',
                 'type' => 'crypto',
                 'rate_to_base' => 0.00001500,
+                'conversion_rate' => 65000.00000000,  // 1 BTC = 65000 USD
+                'percent_decrease_for_buy' => 2.80,
+                'percent_increase_for_sell' => 2.40,
+                'buy_at' => 63220.00000000,  // 65000 × (1 - 2.8%)
+                'sell_at' => 66560.00000000,  // 65000 × (1 + 2.4%)
                 'wallet_id' => 'btc-wallet-id',
                 'reserve' => 1.50000000,
                 'min_buy' => 0.00020000,
@@ -113,7 +135,9 @@ class DatabaseSeeder extends Seeder
                 'max_sell' => 0.10000000,
                 'gateway' => 'Manual',
                 'buy_percent_charge' => 0.50,
+                'buy_fixed_charge' => 0.00000000,
                 'sell_percent_charge' => 0.50,
+                'sell_fixed_charge' => 0.00000000,
                 'status' => 'active',
             ],
             [
@@ -122,6 +146,11 @@ class DatabaseSeeder extends Seeder
                 'symbol' => 'Ξ',
                 'type' => 'crypto',
                 'rate_to_base' => 0.00030000,
+                'conversion_rate' => 3500.00000000,  // 1 ETH = 3500 USD
+                'percent_decrease_for_buy' => 2.80,
+                'percent_increase_for_sell' => 2.40,
+                'buy_at' => 3402.00000000,  // 3500 × (1 - 2.8%)
+                'sell_at' => 3584.00000000,  // 3500 × (1 + 2.4%)
                 'wallet_id' => 'eth-wallet-id',
                 'reserve' => 20.00000000,
                 'min_buy' => 0.00500000,
@@ -130,7 +159,9 @@ class DatabaseSeeder extends Seeder
                 'max_sell' => 2.00000000,
                 'gateway' => 'Manual',
                 'buy_percent_charge' => 0.80,
+                'buy_fixed_charge' => 0.00000000,
                 'sell_percent_charge' => 0.80,
+                'sell_fixed_charge' => 0.00000000,
                 'status' => 'active',
             ]
         ];

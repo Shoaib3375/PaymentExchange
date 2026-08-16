@@ -38,8 +38,38 @@ export default function ExchangePage() {
     const [sendCategory, setSendCategory] = useState<CategoryFilter>('all')
     const [receiveCategory, setReceiveCategory] = useState<CategoryFilter>('all')
 
+    // Find selected currencies
     const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
     const toCurr = activeCurrencies.find((c) => c.code === toCode)
+
+    // Pre-load rates only for the selected send currency
+    const { data: sendCurrencyRates } = useQuery({
+        queryKey: ['calc-send-currency', fromCurr?.id],
+        queryFn: () => {
+            if (!fromCurr) return null
+            return Promise.all(
+                activeCurrencies
+                    .filter(c => c.id !== fromCurr.id) // Exclude same currency
+                    .map(toCurr => 
+                        ExchangeApi.calculate({
+                            type: 'buy',
+                            from_currency_id: fromCurr.id,
+                            to_currency_id: toCurr.id,
+                            amount: '1',
+                        }).then(r => ({ to_id: toCurr.id, data: r.data }))
+                        .catch(() => ({ to_id: toCurr.id, data: null }))
+                    )
+            ).then(results => {
+                const map: Record<number, any> = {}
+                results.forEach(r => {
+                    map[r.to_id] = r.data
+                })
+                return map
+            })
+        },
+        enabled: !!fromCurr,
+        staleTime: 5 * 60_000,
+    })
 
     const { data: calc, isFetching: calcLoading } = useQuery({
         queryKey: ['calc', fromCurr?.id, toCurr?.id, amount],
@@ -74,8 +104,19 @@ export default function ExchangePage() {
         })
     }
 
-    const sendCurrencies = filterCurrencies(activeCurrencies, sendSearch, sendCategory)
-    const receiveCurrencies = filterCurrencies(activeCurrencies, receiveSearch, receiveCategory)
+    // Auto-select first currency on load
+    useEffect(() => {
+        if (activeCurrencies.length > 0 && !fromCode) {
+            setFromCode(activeCurrencies[0].code)
+        }
+    }, [activeCurrencies.length, fromCode])
+
+    const sendCurrencies = filterCurrencies(activeCurrencies, sendSearch, sendCategory).filter(
+        (c) => c.code !== toCode
+    )
+    const receiveCurrencies = filterCurrencies(activeCurrencies, receiveSearch, receiveCategory).filter(
+        (c) => c.code !== fromCode
+    )
 
     const validateAndSetFile = (f: File | null) => {
         setFileError(null)
@@ -204,12 +245,54 @@ export default function ExchangePage() {
         )
     }
 
+    const SendCurrencyRow = ({ currency, isSelected, onSelect }: { currency: Currency; isSelected: boolean; onSelect: () => void }) => {
+        return (
+            <button
+                onClick={onSelect}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors text-left ${
+                    isSelected
+                        ? 'bg-gold/20 border border-gold/30'
+                        : 'hover:bg-ink2 border border-transparent'
+                }`}
+            >
+                <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 overflow-hidden"
+                    style={{ background: currency.image_path ? 'transparent' : '#1B323F' }}
+                >
+                    {currency.image_path ? (
+                        <img
+                            src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${currency.id}/image`}
+                            alt={currency.code}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                                e.currentTarget.style.display = 'none'
+                                e.currentTarget.parentElement!.textContent = currency.symbol
+                            }}
+                        />
+                    ) : (
+                        currency.symbol
+                    )}
+                </span>
+                <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-paper">{currency.name}</p>
+                    <p className="text-xs text-paper/50">{currency.code}</p>
+                </div>
+            </button>
+        )
+    }
+
     const ReceiveCurrencyRow = ({ currency, isSelected, onSelect }: { currency: Currency; isSelected: boolean; onSelect: () => void }) => {
         let rate = '—'
         let reserve = '—'
 
-        if (fromCurr && calc) {
-            rate = calc.rate ? `1 ${fromCode} = ${Number(calc.rate).toFixed(6)} ${currency.code}` : '—'
+        // Priority 1: If both currencies selected and amount entered, show calculated rate
+        if (fromCurr && toCurr && calc && toCurr.id === currency.id) {
+            rate = calc.rate ? `1 ${fromCode} → ${Number(calc.rate).toFixed(8)} ${currency.code}` : '—'
+        } 
+        // Priority 2: Use pre-loaded rates from sendCurrencyRates (instant display)
+        else if (fromCurr && sendCurrencyRates && sendCurrencyRates[currency.id]) {
+            const rateData = sendCurrencyRates[currency.id]
+            rate = rateData?.rate ? `1 ${fromCode} → ${Number(rateData.rate).toFixed(8)} ${currency.code}` : '—'
         }
 
         if (currency.reserve) {
@@ -279,7 +362,10 @@ export default function ExchangePage() {
                     <div className="grid md:grid-cols-2 gap-4">
                         {/* LEFT: You Send */}
                         <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
-                            <p className="text-paper text-sm font-medium mb-3">You Send</p>
+                            <div className="flex items-center justify-between mb-3">
+                                <p className="text-paper text-sm font-medium">You Send</p>
+                                <p className="text-paper/40 text-xs">Rate</p>
+                            </div>
                             {/* Send Category Filter */}
                             <div className="mb-3">
                                 <div className="flex gap-1 flex-wrap">
@@ -312,7 +398,7 @@ export default function ExchangePage() {
                                     <p className="text-xs text-paper/50 text-center py-8">No currencies match</p>
                                 ) : (
                                     sendCurrencies.map((curr) => (
-                                        <CurrencyItem
+                                        <SendCurrencyRow
                                             key={curr.code}
                                             currency={curr}
                                             isSelected={fromCode === curr.code}
