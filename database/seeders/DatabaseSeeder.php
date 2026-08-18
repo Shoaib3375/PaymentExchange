@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Currency;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\SubscriptionPaymentMethod;
 use App\Services\SettingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -43,6 +44,41 @@ class DatabaseSeeder extends Seeder
         // 2. Default System Settings
         foreach (SettingService::defaults() as $key => $value) {
             Setting::setValue($key, ['enabled' => $value]);
+        }
+        
+        // Add USD to BDT conversion rate
+        Setting::setValue('usd_to_bdt_rate', ['value' => 121.4]);
+
+        // 2b. Subscription Payment Methods
+        $paymentMethods = [
+            [
+                'method_type' => 'bkash',
+                'method_name' => 'bKash',
+                'account_number' => '01890 000 214',
+                'account_label' => '(Merchant)',
+                'is_active' => true,
+            ],
+            [
+                'method_type' => 'nagad',
+                'method_name' => 'Nagad',
+                'account_number' => '01712 345 678',
+                'account_label' => '(Merchant)',
+                'is_active' => true,
+            ],
+            [
+                'method_type' => 'bank',
+                'method_name' => 'First Ledger Bank',
+                'account_number' => '0021 4487 902',
+                'account_label' => null,
+                'is_active' => true,
+            ],
+        ];
+
+        foreach ($paymentMethods as $method) {
+            SubscriptionPaymentMethod::firstOrCreate(
+                ['method_type' => $method['method_type']],
+                $method
+            );
         }
 
         // 3. Currencies Seeding (Fiat & Crypto)

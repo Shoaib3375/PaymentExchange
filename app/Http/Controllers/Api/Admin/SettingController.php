@@ -24,6 +24,7 @@ class SettingController extends Controller
             'maintenance_mode' => ['sometimes', 'boolean'],
             'email_notifications' => ['sometimes', 'boolean'],
             'api_enabled' => ['sometimes', 'boolean'],
+            'usd_to_bdt_rate' => ['sometimes', 'numeric', 'min:0.01'],
         ]);
 
         $settings = SettingService::update($data, $request->user()->id);

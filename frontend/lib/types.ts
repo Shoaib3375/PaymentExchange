@@ -101,6 +101,11 @@ export interface SubscriptionService {
   status: 'active' | 'disabled'; sort_order: number; plans_count?: number
   plans?: SubscriptionPlan[]; active_plans?: SubscriptionPlan[]
 }
+export interface SubscriptionPaymentMethodData {
+  type: 'bkash' | 'nagad' | 'bank'
+  name: string
+  account: string
+}
 
 // ── Subscription Orders ──────────────────────────────────────────────────────
 export type SubscriptionPaymentMethod = 'bkash' | 'nagad' | 'bank'

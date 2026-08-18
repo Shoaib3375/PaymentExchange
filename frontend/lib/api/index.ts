@@ -91,6 +91,7 @@ export const toFormData = (file: File, extra: Record<string, string> = {}): Form
 
 export const SubscriptionApi = {
   services: () => http.get('/subscription-services'),
+  paymentMethods: () => http.get('/subscription-payment-methods'),
   list: () => http.get('/subscription-orders'),
   create: (p: SubscriptionOrderPayload) => {
     const fd = new FormData()
@@ -98,4 +99,8 @@ export const SubscriptionApi = {
     return http.post('/subscription-orders', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
   show: (id: number) => http.get(`/subscription-orders/${id}`),
+}
+
+export const PublicSettingApi = {
+  get: () => http.get('/public-settings'),
 }

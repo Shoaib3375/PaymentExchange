@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
-  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi,
+  KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi, PublicSettingApi,
 } from '../api'
 import type {
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
@@ -216,6 +216,23 @@ export function useSubscriptionServices() {
     queryKey: ['subscription-services'],
     queryFn: () => SubscriptionApi.services().then((r) => r.data.data ?? r.data),
     staleTime: 5 * 60_000,
+  })
+}
+
+export function useSubscriptionPaymentMethods() {
+  return useQuery({
+    queryKey: ['subscription-payment-methods'],
+    queryFn: () => SubscriptionApi.paymentMethods().then((r) => r.data.data ?? r.data),
+    staleTime: 10 * 60_000,
+  })
+}
+
+export function usePublicSettings() {
+  return useQuery({
+    queryKey: ['public-settings'],
+    queryFn: () => PublicSettingApi.get().then((r) => r.data.data ?? r.data),
+    staleTime: 5 * 60_000, // 5 minute cache instead of 30
+    gcTime: 30 * 60_000, // Keep in memory for 30 min but fetch new data after 5 min
   })
 }
 
