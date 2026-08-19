@@ -94,7 +94,7 @@ export default function AdminSettingsPage() {
                               type="text" 
                               value={settings.base_currency || ''} 
                               onChange={(e) => setSettings({...settings, base_currency: e.target.value.toUpperCase()})}
-                              placeholder="e.g. USD"
+                              placeholder="e.g. BDT"
                               className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold font-mono uppercase"
                               maxLength={10}
                           />

@@ -240,7 +240,7 @@ export default function SubscriptionManagementPage() {
             <div className="bg-paper rounded-lg p-4 mb-4">
               <p className="text-xs text-muted mb-1">Current Rate</p>
               <p className="text-2xl font-mono font-bold">
-                1 USD = <span className="text-gold">৳{(settings?.usd_to_bdt_rate).toFixed(2)}</span>
+                1 USD = <span className="text-gold">৳{(settings?.usd_to_bdt_rate || 0).toFixed(2)}</span>
               </p>
             </div>
             <button

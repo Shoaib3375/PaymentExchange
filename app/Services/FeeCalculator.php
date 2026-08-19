@@ -58,30 +58,26 @@ class FeeCalculator
     public function crossRate(Currency $from, Currency $to, string $type = 'buy', ?\App\Models\PaymentProvider $provider = null): string
     {
         /**
-         * Calculate exchange rate using buy_at and sell_at fields
+         * conversion_rate for each currency = how many units of BASE CURRENCY (BDT) = 1 unit of this currency
          * 
-         * These rates are stored relative to the SITE BASE CURRENCY (BDT)
-         * So we need to convert properly:
+         * Examples:
+         * - USD: 1 USD = 120 BDT (conversion_rate = 120)
+         * - EUR: 1 EUR = 130 BDT (conversion_rate = 130)
+         * - BDT: 1 BDT = 1 BDT (conversion_rate = 1)
          * 
-         * For 'buy' operations (user buying TO currency with FROM currency):
-         * - If FROM is base currency (BDT): rate = 1 / TO.buy_at (reciprocal)
-         * - If TO is base currency (BDT): rate = FROM.buy_at (direct)
-         * - Otherwise: rate = FROM.buy_at / TO.buy_at (cross-rate via base)
+         * To find cross rate FROM → TO:
+         * - Convert 1 unit of FROM to BDT: use from->conversion_rate
+         * - Convert X BDT to TO: X / to->conversion_rate
+         * - Cross rate = from->conversion_rate / to->conversion_rate
          * 
-         * Example: User sends USD, receives BDT (base)
-         * - USD.buy_at = 0.972 USD per base (in BDT context this seems wrong)
-         * - Actually, we should look at conversion_rate instead!
-         * 
-         * Better approach: Use conversion_rate with percent adjustments
-         * - USD conversion_rate: 1.0
-         * - BDT conversion_rate: 112
-         * - Cross rate: 112 / 1.0 = 112 BDT per USD
-         * - Then apply percent adjustments based on type
+         * Example: USD to EUR
+         * - 1 USD = 120 BDT
+         * - 120 BDT = 120 / 130 EUR
+         * - So 1 USD = (120 / 130) EUR = 0.923 EUR
          */
         
         if ($type === 'buy') {
             // User is buying TO currency (sending FROM currency)
-            // Get the cross rate between currencies
             $fromConversion = (string) $from->conversion_rate;
             $toConversion = (string) $to->conversion_rate;
             
@@ -89,9 +85,13 @@ class FeeCalculator
                 throw new InvalidArgumentException('Invalid from currency conversion rate.');
             }
             
-            // Cross rate = toConversion / fromConversion
+            if (bccomp($toConversion, '0', 8) === 0) {
+                throw new InvalidArgumentException('Invalid to currency conversion rate.');
+            }
+            
+            // Cross rate = fromConversion / toConversion
             // This gives us units of TO per 1 unit of FROM
-            $rate = bcdiv($toConversion, $fromConversion, 8);
+            $rate = bcdiv($fromConversion, $toConversion, 8);
             
             // Apply percent_decrease_for_buy to the rate (reduce what user gets)
             $decrease = bcdiv((string)$from->percent_decrease_for_buy, '100', 8);
@@ -103,12 +103,16 @@ class FeeCalculator
             $fromConversion = (string) $from->conversion_rate;
             $toConversion = (string) $to->conversion_rate;
             
+            if (bccomp($fromConversion, '0', 8) === 0) {
+                throw new InvalidArgumentException('Invalid from currency conversion rate.');
+            }
+            
             if (bccomp($toConversion, '0', 8) === 0) {
                 throw new InvalidArgumentException('Invalid to currency conversion rate.');
             }
             
             // Cross rate for receiving
-            $rate = bcdiv($toConversion, $fromConversion, 8);
+            $rate = bcdiv($fromConversion, $toConversion, 8);
             
             // Apply percent_increase_for_sell to the rate (give more when user sells)
             $increase = bcdiv((string)$to->percent_increase_for_sell, '100', 8);

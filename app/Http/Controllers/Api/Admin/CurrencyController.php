@@ -68,11 +68,12 @@ class CurrencyController extends Controller
 
     public function destroy(Currency $currency): JsonResponse
     {
-        $currency->update(['status' => 'disabled']);
+        $code = $currency->code;
+        $currency->delete();
 
         CacheService::flushCurrencies();
 
-        return response()->json(['message' => 'Currency disabled.']);
+        return response()->json(['message' => "Currency {$code} deleted successfully."]);
     }
 
     private function validated(Request $request, ?int $ignoreId = null): array

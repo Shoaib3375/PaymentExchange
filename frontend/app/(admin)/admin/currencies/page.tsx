@@ -9,6 +9,7 @@ import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { Currency } from '@/lib/types'
 
 const EMPTY_CURRENCY = {
+  id: 0,
   code: '', name: '', symbol: '', type: 'fiat', rate_to_base: '1.00000000', reserve: '1000.00000000',
   gateway: 'Manual', available_for_sell: true, available_for_buy: true,
   show_rate: true, auto_rate_update: false,
@@ -314,9 +315,18 @@ export default function AdminCurrenciesPage() {
   })
 
   const destroy = useMutation({
-    mutationFn: (id: string) => AdminCurrencyApi.destroy(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency deleted') },
-    onError: () => toast.error('Delete failed'),
+    mutationFn: async (id: string) => {
+      return await AdminCurrencyApi.destroy(id)
+    },
+    onSuccess: () => { 
+      qc.invalidateQueries({ queryKey: ['admin-currencies'] })
+      toast.success('Currency deleted successfully')
+    },
+    onError: (error: any) => {
+      console.error('Delete error:', error)
+      const message = error?.response?.data?.message || error?.message || 'Failed to delete currency'
+      toast.error(message)
+    },
   })
 
   const openAdd = () => {
@@ -426,7 +436,7 @@ export default function AdminCurrenciesPage() {
                               className={`text-xs font-medium ${c.status === 'active' ? 'text-brick' : 'text-emerald'} hover:underline mr-3 transition-colors`}>
                               {c.status === 'active' ? 'Disable' : 'Enable'}
                             </button>
-                            <button onClick={() => { if (confirm(`Disable ${c.code}?`)) destroy.mutate(String(c.id)) }}
+                            <button onClick={() => { if (confirm(`Delete ${c.code}?`)) destroy.mutate(String(c.id)) }}
                               className="text-xs font-medium text-brick hover:underline transition-colors">Remove</button>
                           </td>
                         </tr>
