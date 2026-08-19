@@ -42,8 +42,14 @@ export default function SubscriptionManagementPage() {
   // Modals
   const [showPaymentMethodModal, setShowPaymentMethodModal] = useState(false)
   const [editPaymentMethodId, setEditPaymentMethodId] = useState<number | null>(null)
-  const [paymentMethodForm, setPaymentMethodForm] = useState({
-    method_type: 'bkash' as const,
+  const [paymentMethodForm, setPaymentMethodForm] = useState<{
+    method_type: 'bkash' | 'nagad' | 'bank'
+    method_name: string
+    account_number: string
+    account_label: string
+    is_active: boolean
+  }>({
+    method_type: 'bkash',
     method_name: '',
     account_number: '',
     account_label: '',
@@ -51,12 +57,12 @@ export default function SubscriptionManagementPage() {
   })
 
   const [conversionRateForm, setConversionRateForm] = useState({
-    usd_to_bdt_rate: settings?.usd_to_bdt_rate || 121.4,
+    usd_to_bdt_rate: settings?.usd_to_bdt_rate,
   })
 
   useEffect(() => {
     setConversionRateForm({
-      usd_to_bdt_rate: settings?.usd_to_bdt_rate || 121.4,
+      usd_to_bdt_rate: settings?.usd_to_bdt_rate,
     })
   }, [settings])
 
@@ -65,7 +71,7 @@ export default function SubscriptionManagementPage() {
     mutationFn: async () => {
       const payload = {
         ...paymentMethodForm,
-        account_label: paymentMethodForm.account_label || null,
+        account_label: paymentMethodForm.account_label || undefined,
       }
       if (editPaymentMethodId) {
         const { method_type, ...updatePayload } = payload
@@ -234,7 +240,7 @@ export default function SubscriptionManagementPage() {
             <div className="bg-paper rounded-lg p-4 mb-4">
               <p className="text-xs text-muted mb-1">Current Rate</p>
               <p className="text-2xl font-mono font-bold">
-                1 USD = <span className="text-gold">৳{(settings?.usd_to_bdt_rate || 121.4).toFixed(2)}</span>
+                1 USD = <span className="text-gold">৳{(settings?.usd_to_bdt_rate).toFixed(2)}</span>
               </p>
             </div>
             <button
@@ -392,7 +398,7 @@ export default function SubscriptionManagementPage() {
               <button
                 onClick={() =>
                   setConversionRateForm({
-                    usd_to_bdt_rate: settings?.usd_to_bdt_rate || 121.4,
+                    usd_to_bdt_rate: settings?.usd_to_bdt_rate,
                   })
                 }
                 className="flex-1 border border-ink/20 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-paper transition-colors"

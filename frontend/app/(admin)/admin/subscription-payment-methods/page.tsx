@@ -24,8 +24,14 @@ export default function SubscriptionPaymentMethodsPage() {
 
   const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<number | null>(null)
-  const [form, setForm] = useState({
-    method_type: 'bkash' as const,
+  const [form, setForm] = useState<{
+    method_type: 'bkash' | 'nagad' | 'bank'
+    method_name: string
+    account_number: string
+    account_label: string
+    is_active: boolean
+  }>({
+    method_type: 'bkash',
     method_name: '',
     account_number: '',
     account_label: '',
@@ -35,7 +41,7 @@ export default function SubscriptionPaymentMethodsPage() {
   const methods = Array.isArray(data) ? data : []
 
   const resetForm = () => {
-    setForm({ method_type: 'bkash', method_name: '', account_number: '', account_label: '', is_active: true })
+    setForm({ method_type: 'bkash', method_name: '', account_number: '', account_label: '', is_active: true } as const)
     setEditId(null)
   }
 
@@ -64,7 +70,7 @@ export default function SubscriptionPaymentMethodsPage() {
     mutationFn: async () => {
       const payload = {
         ...form,
-        account_label: form.account_label || null,
+        account_label: form.account_label || undefined,
       }
       if (editId) {
         const { method_type, ...updatePayload } = payload

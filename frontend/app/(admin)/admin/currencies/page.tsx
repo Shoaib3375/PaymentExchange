@@ -93,7 +93,7 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
             </div>
             <div>
                 <label className="block text-xs font-semibold mb-1">Currency Code <span className="text-brick">*</span></label>
-                <input type="text" value={form.code} onChange={e => setForm({...form, code: e.target.value.toUpperCase()})} disabled={!!editId} className="w-full border border-paper2 rounded px-3 py-2 text-sm font-mono outline-none focus:border-gold uppercase disabled:opacity-50 disabled:bg-paper" />
+                <input type="text" value={form.code} onChange={e => setForm({...form, code: e.target.value.toUpperCase()})} className="w-full border border-paper2 rounded px-3 py-2 text-sm font-mono outline-none focus:border-gold uppercase" />
             </div>
             
             <div>
@@ -315,7 +315,7 @@ export default function AdminCurrenciesPage() {
 
   const destroy = useMutation({
     mutationFn: (id: string) => AdminCurrencyApi.destroy(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency disabled') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency deleted') },
     onError: () => toast.error('Delete failed'),
   })
 

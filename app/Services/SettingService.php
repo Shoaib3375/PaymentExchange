@@ -11,7 +11,7 @@ class SettingService
     public static function defaults(): array
     {
         return [
-            'base_currency' => 'USD',
+            'base_currency' => 'BDT',
             'registrations_open' => true,
             'guest_exchange_enabled' => true,
             'kyc_required_before_exchange' => false,
