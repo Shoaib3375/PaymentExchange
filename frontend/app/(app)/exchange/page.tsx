@@ -278,6 +278,19 @@ export default function ExchangePage() {
                     <p className="text-sm font-medium text-paper">{currency.name}</p>
                     <p className="text-xs text-paper/50">{currency.code}</p>
                 </div>
+                {isSelected && (
+                    <svg 
+                        width="20" 
+                        height="20" 
+                        viewBox="0 0 24 24" 
+                        fill="none" 
+                        stroke="currentColor" 
+                        strokeWidth="2.5" 
+                        className="text-gold shrink-0"
+                    >
+                        <path d="M20 6L9 17l-5-5" />
+                    </svg>
+                )}
             </button>
         )
     }
@@ -310,38 +323,54 @@ export default function ExchangePage() {
                     isSelected ? 'bg-gold/20 border border-gold/30' : 'hover:bg-ink2 border border-transparent'
                 }`}
             >
-                <div className="flex items-center gap-3 mb-1.5">
-                    <span
-                        className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 overflow-hidden"
-                        style={{ background: currency.image_path ? 'transparent' : '#1B323F' }}
-                    >
-                        {currency.image_path ? (
-                            <img
-                                src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${currency.id}/image`}
-                                alt={currency.code}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                    e.currentTarget.style.display = 'none'
-                                    e.currentTarget.parentElement!.textContent = currency.symbol
-                                }}
-                            />
-                        ) : (
-                            currency.symbol
+                <div className="grid grid-cols-[220px_1fr_140px] gap-4 items-center">
+                    {/* Currency Icon & Name */}
+                    <div className="flex items-center gap-3 min-w-0">
+                        <span
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 overflow-hidden"
+                            style={{ background: currency.image_path ? 'transparent' : '#1B323F' }}
+                        >
+                            {currency.image_path ? (
+                                <img
+                                    src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${currency.id}/image`}
+                                    alt={currency.code}
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                        e.currentTarget.style.display = 'none'
+                                        e.currentTarget.parentElement!.textContent = currency.symbol
+                                    }}
+                                />
+                            ) : (
+                                currency.symbol
+                            )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-paper truncate">{currency.name}</p>
+                            <p className="text-xs text-paper/50">{currency.code}</p>
+                        </div>
+                        {isSelected && (
+                            <svg 
+                                width="18" 
+                                height="18" 
+                                viewBox="0 0 24 24" 
+                                fill="none" 
+                                stroke="currentColor" 
+                                strokeWidth="2.5" 
+                                className="text-gold shrink-0"
+                            >
+                                <path d="M20 6L9 17l-5-5" />
+                            </svg>
                         )}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-paper">{currency.name}</p>
-                        <p className="text-xs text-paper/50">{currency.code}</p>
                     </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                        <p className="text-paper/40">Rate</p>
-                        <p className="text-paper/70 font-mono text-[10px]">{rate}</p>
+
+                    {/* Rate */}
+                    <div className="text-left min-w-0">
+                        <p className="text-xs font-mono text-paper/80 truncate">{rate}</p>
                     </div>
-                    <div className="text-right">
-                        <p className="text-paper/40">Reserve</p>
-                        <p className="text-paper/70 font-mono text-[10px]">{reserve} {currency.code}</p>
+
+                    {/* Reserve */}
+                    <div className="text-right whitespace-nowrap">
+                        <p className="text-xs font-mono text-paper/70">{reserve} {currency.code}</p>
                     </div>
                 </div>
             </button>
@@ -359,13 +388,12 @@ export default function ExchangePage() {
                         <p className="text-paper text-lg font-medium mt-1">Quick currency conversion with secure payment</p>
                     </div>
 
-                    {/* Dual panel layout */}
-                    <div className="grid md:grid-cols-2 gap-4">
+                    {/* Dual panel layout - You Receive gets more width */}
+                    <div className="grid md:grid-cols-[380px_1fr] gap-4">
                         {/* LEFT: You Send */}
                         <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
-                            <div className="flex items-center justify-between mb-3">
+                            <div className="mb-3">
                                 <p className="text-paper text-sm font-medium">You Send</p>
-                                <p className="text-paper/40 text-xs">Rate</p>
                             </div>
                             {/* Send Category Filter */}
                             <div className="mb-3">
@@ -394,6 +422,12 @@ export default function ExchangePage() {
                                     className="w-full bg-ink2 rounded-md px-3 py-2 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
                                 />
                             </div>
+                            
+                            {/* Column Header */}
+                            <div className="px-3 pb-2 mb-1 border-b border-paper/10">
+                                <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Currency</p>
+                            </div>
+                            
                             <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-2">
                                 {sendCurrencies.length === 0 ? (
                                     <p className="text-xs text-paper/50 text-center py-8">No currencies match</p>
@@ -417,7 +451,6 @@ export default function ExchangePage() {
                         <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
                             <div className="flex items-center justify-between mb-3">
                                 <p className="text-paper text-sm font-medium">You Receive</p>
-                                <p className="text-paper/40 text-xs">Rate</p>
                             </div>
                             {/* Receive Category Filter */}
                             <div className="mb-3">
@@ -446,6 +479,16 @@ export default function ExchangePage() {
                                     className="w-full bg-ink2 rounded-md px-3 py-2 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
                                 />
                             </div>
+                            
+                            {/* Column Headers */}
+                            {fromCode && (
+                                <div className="grid grid-cols-[220px_1fr_140px] gap-4 px-3 pb-2 mb-1 border-b border-paper/10">
+                                    <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Currency</p>
+                                    <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Rate</p>
+                                    <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold text-right">Reserve</p>
+                                </div>
+                            )}
+                            
                             <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-2">
                                 {receiveCurrencies.length === 0 ? (
                                     <p className="text-xs text-paper/50 text-center py-8">No currencies match</p>
