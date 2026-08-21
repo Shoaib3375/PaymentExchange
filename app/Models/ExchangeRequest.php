@@ -10,7 +10,7 @@ class ExchangeRequest extends Model
     protected $fillable = [
         'reference', 'user_id', 'guest_exchange_id', 'type',
         'from_currency_id', 'to_currency_id', 'amount', 'rate', 'fee', 'receive_amount',
-        'proof_path', 'receiving_wallet', 'status', 'admin_notes', 'transaction_ref', 'remarks',
+        'proof_path', 'receiving_wallet_data', 'status', 'admin_notes', 'transaction_ref', 'transaction_reference', 'remarks',
         'reviewed_by', 'reviewed_at', 'completed_at', 'idempotency_key',
     ];
 
@@ -21,6 +21,7 @@ class ExchangeRequest extends Model
             'rate' => 'decimal:8',
             'fee' => 'decimal:8',
             'receive_amount' => 'decimal:8',
+            'receiving_wallet_data' => 'array',
             'reviewed_at' => 'datetime',
             'completed_at' => 'datetime',
         ];

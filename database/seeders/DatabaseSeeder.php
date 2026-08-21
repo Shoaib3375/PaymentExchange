@@ -108,6 +108,22 @@ class DatabaseSeeder extends Seeder
                 'sell_percent_charge' => 1.50,
                 'instruction' => 'Base currency',
                 'status' => 'active',
+                'wallet_fields' => [
+                    [
+                        'name' => 'account_number',
+                        'label' => 'Account Number',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => 'e.g., 1234567890'
+                    ],
+                    [
+                        'name' => 'branch',
+                        'label' => 'Branch',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => 'e.g., Dhaka Main Branch'
+                    ]
+                ]
             ],
             
             // EUR
@@ -132,6 +148,22 @@ class DatabaseSeeder extends Seeder
                 'buy_percent_charge' => 1.50,
                 'sell_percent_charge' => 1.50,
                 'status' => 'active',
+                'wallet_fields' => [
+                    [
+                        'name' => 'iban',
+                        'label' => 'IBAN',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => 'e.g., DE89370400440532013000'
+                    ],
+                    [
+                        'name' => 'account_holder',
+                        'label' => 'Account Holder Name',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => 'Your full name'
+                    ]
+                ]
             ],
             
             // Wise USD - Rate: 120 BDT
@@ -156,6 +188,15 @@ class DatabaseSeeder extends Seeder
                 'buy_percent_charge' => 1.50,
                 'sell_percent_charge' => 1.50,
                 'status' => 'active',
+                'wallet_fields' => [
+                    [
+                        'name' => 'email',
+                        'label' => 'Wise Email Address',
+                        'type' => 'email',
+                        'required' => true,
+                        'placeholder' => 'your@email.com'
+                    ]
+                ]
             ],
             
             // Volet USD - Rate: 122 BDT
@@ -180,6 +221,29 @@ class DatabaseSeeder extends Seeder
                 'buy_percent_charge' => 1.50,
                 'sell_percent_charge' => 1.50,
                 'status' => 'active',
+                'wallet_fields' => [
+                    [
+                        'name' => 'wallet_address',
+                        'label' => 'Volet USD Wallet Address',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => 'e.g., volet@username'
+                    ],
+                    [
+                        'name' => 'phone',
+                        'label' => 'Phone Number',
+                        'type' => 'tel',
+                        'required' => true,
+                        'placeholder' => '+1234567890'
+                    ],
+                    [
+                        'name' => 'email',
+                        'label' => 'Email',
+                        'type' => 'email',
+                        'required' => true,
+                        'placeholder' => 'your@email.com'
+                    ]
+                ]
             ],
             
             // Tether USDT TRC20 - Rate: 125 BDT
@@ -205,6 +269,15 @@ class DatabaseSeeder extends Seeder
                 'sell_percent_charge' => 1.00,
                 'instruction' => 'TRON network - Low fees, fast confirmation',
                 'status' => 'active',
+                'wallet_fields' => [
+                    [
+                        'name' => 'wallet_address',
+                        'label' => 'TRON Wallet Address',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => 'T...'
+                    ]
+                ]
             ],
             
             // Tether USDT BEP20 - Rate: 126 BDT
@@ -230,11 +303,20 @@ class DatabaseSeeder extends Seeder
                 'sell_percent_charge' => 1.00,
                 'instruction' => 'Binance Smart Chain - Low fees, fast confirmation',
                 'status' => 'active',
+                'wallet_fields' => [
+                    [
+                        'name' => 'wallet_address',
+                        'label' => 'BSC Wallet Address',
+                        'type' => 'text',
+                        'required' => true,
+                        'placeholder' => '0x...'
+                    ]
+                ]
             ],
         ];
 
         foreach ($currenciesData as $currency) {
-            Currency::firstOrCreate(['code' => $currency['code']], $currency);
+            Currency::updateOrCreate(['code' => $currency['code']], $currency);
         }
 
         // Update BDT with image if the file exists

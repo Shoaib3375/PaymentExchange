@@ -13,19 +13,28 @@ export default function ExchangePage() {
 
     // Use CurrencyApi for currency selection
     const { data: currenciesRaw } = useQuery<Currency[]>({
-        queryKey: ['currencies', 'v3'], // Incremented version to bust cache
+        queryKey: ['currencies', 'v4'], // Incremented version to bust cache
         queryFn: () => CurrencyApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
-        staleTime: 5 * 60_000,
+        staleTime: 0, // Don't cache - always fresh
     })
 
     const currencies: Currency[] = Array.isArray(currenciesRaw) ? currenciesRaw : []
-    const activeCurrencies = currencies.filter((c) => c.status === 'active')
+    const activeCurrencies = currencies.filter((c) => c.status === 'active').map(c => ({
+        ...c,
+        wallet_fields: typeof c.wallet_fields === 'string' ? (() => {
+            try {
+                return JSON.parse(c.wallet_fields)
+            } catch (e) {
+                return []
+            }
+        })() : (Array.isArray(c.wallet_fields) ? c.wallet_fields : [])
+    }))
 
     const [step, setStep] = useState<Step>(1)
     const [fromCode, setFromCode] = useState<string | null>(null)
     const [toCode, setToCode] = useState<string | null>(null)
     const [amount, setAmount] = useState('')
-    const [receiveWallet, setReceiveWallet] = useState('')
+    const [receiveWallet, setReceiveWallet] = useState<Record<string, string>>({})
     const [proofFile, setProofFile] = useState<File | null>(null)
     const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null)
     const [txRef, setTxRef] = useState('')
@@ -129,7 +138,7 @@ export default function ExchangePage() {
             fd.append('from_currency_id', String(fromCurr!.id))
             fd.append('to_currency_id', String(toCurr!.id))
             fd.append('amount', amount)
-            fd.append('receiving_wallet', receiveWallet)
+            fd.append('receiving_wallet_data', JSON.stringify(receiveWallet))
             fd.append('proof', proofFile)
             if (txRef) fd.append('transaction_ref', txRef)
             if (remarks) fd.append('remarks', remarks)
@@ -160,13 +169,20 @@ export default function ExchangePage() {
         setFromCode(null)
         setToCode(null)
         setAmount('')
-        setReceiveWallet('')
+        setReceiveWallet({})
         setProofFile(null)
         setTxRef('')
         setRemarks('')
         setFileError(null)
         setSubmittedSummary(null)
     }
+
+    // Reset receiveWallet when moving to step 2
+    useEffect(() => {
+        if (step === 2) {
+            setReceiveWallet({})
+        }
+    }, [step, toCurr?.id])
 
     const proofRef = useRef<HTMLInputElement>(null)
 
@@ -594,26 +610,50 @@ export default function ExchangePage() {
                             </div>
                         </div>
 
-                        {/* Receive Payment Wallet Input */}
+                        {/* Receive Payment Wallet Input - Dynamic Fields */}
                         <div className="mb-6">
                             <p className="text-paper text-sm font-medium mb-3">Your {toCurr?.name} wallet to receive payment</p>
-                            <div className="bg-ink2/60 border border-paper/10 rounded-md p-4">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold">
-                                        <rect x="2" y="5" width="20" height="14" rx="2" />
-                                        <path d="M2 10h20" />
-                                    </svg>
-                                    <p className="text-xs text-paper/50 uppercase tracking-wide font-semibold">{toCurr?.name} Wallet Address</p>
-                                </div>
-                                <input
-                                    type="text"
-                                    value={receiveWallet}
-                                    onChange={(e) => setReceiveWallet(e.target.value)}
-                                    placeholder={`Enter your ${toCurr?.code} wallet address`}
-                                    className="w-full bg-ink rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 placeholder:font-sans"
-                                />
-                                <p className="text-[10px] text-paper/40 mt-2 leading-relaxed">
-                                    ⓘ Enter the wallet address where you want to receive your {toCurr?.code}. Double-check this address carefully.
+                            <div className="bg-ink2/60 border border-paper/10 rounded-md p-4 space-y-4">
+                                {toCurr?.wallet_fields && toCurr.wallet_fields.length > 0 ? (
+                                    toCurr.wallet_fields.map((field: any) => (
+                                        <div key={field.name}>
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold/70">
+                                                    <circle cx="12" cy="12" r="1" />
+                                                </svg>
+                                                <label className="text-xs text-paper/80 uppercase tracking-wide font-semibold">
+                                                    {field.label}
+                                                    {field.required && <span className="text-brick ml-1">*</span>}
+                                                </label>
+                                            </div>
+                                            <input
+                                                type={field.type || 'text'}
+                                                value={receiveWallet[field.name] || ''}
+                                                onChange={(e) =>
+                                                    setReceiveWallet({
+                                                        ...receiveWallet,
+                                                        [field.name]: e.target.value,
+                                                    })
+                                                }
+                                                placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
+                                                required={field.required}
+                                                className="w-full bg-ink rounded-md px-3 py-2 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 placeholder:font-sans"
+                                            />
+                                        </div>
+                                    ))
+                                ) : (
+                                    <input
+                                        type="text"
+                                        value={receiveWallet.wallet || ''}
+                                        onChange={(e) =>
+                                            setReceiveWallet({ wallet: e.target.value })
+                                        }
+                                        placeholder={`Enter your ${toCurr?.code} wallet address`}
+                                        className="w-full bg-ink rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 placeholder:font-sans"
+                                    />
+                                )}
+                                <p className="text-[10px] text-paper/40 leading-relaxed">
+                                    ⓘ Enter the wallet details where you want to receive your {toCurr?.code}. Double-check all information carefully.
                                 </p>
                             </div>
                         </div>
@@ -627,7 +667,13 @@ export default function ExchangePage() {
                             </button>
                             <button
                                 onClick={() => setStep(3)}
-                                disabled={!receiveWallet.trim()}
+                                disabled={
+                                    // If currency has defined wallet_fields, check if all required ones are filled
+                                    toCurr?.wallet_fields && toCurr.wallet_fields.length > 0
+                                        ? toCurr.wallet_fields.some((f: any) => f.required && !receiveWallet[f.name]?.trim())
+                                        // If no wallet_fields defined, just check if generic wallet field is filled
+                                        : !receiveWallet.wallet?.trim()
+                                }
                                 className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                                 Continue

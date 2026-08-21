@@ -49,6 +49,7 @@ class CurrencyController extends Controller
                 'rate_to_base' => $currency->rate_to_base,
                 'reserve' => $currency->reserve,
                 'wallet_id' => $currency->wallet_id,
+                'wallet_fields' => $currency->wallet_fields,
                 'gateway' => $currency->gateway,
                 'available_for_sell' => $currency->available_for_sell,
                 'available_for_buy' => $currency->available_for_buy,

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Currency extends Model
 {
     protected $fillable = [
-        'code', 'name', 'symbol', 'type', 'rate_to_base', 'reserve', 'wallet_id',
+        'code', 'name', 'symbol', 'type', 'rate_to_base', 'reserve', 'wallet_id', 'wallet_fields',
         'min_buy', 'max_buy', 'min_sell', 'max_sell',
         'available_for_sell', 'available_for_buy', 'show_rate', 'auto_rate_update',
         'percent_decrease_for_buy', 'percent_increase_for_sell', 'add_automatic_rate',
@@ -42,6 +42,7 @@ class Currency extends Model
             'buy_percent_charge' => 'decimal:2',
             'sell_fixed_charge' => 'decimal:8',
             'sell_percent_charge' => 'decimal:2',
+            'wallet_fields' => 'array',
         ];
     }
 

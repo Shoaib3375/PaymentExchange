@@ -20,7 +20,7 @@ class ExchangeRequestResource extends JsonResource
             'rate' => $this->rate,
             'fee' => $this->fee,
             'receive_amount' => $this->receive_amount,
-            'receiving_wallet' => $this->receiving_wallet,
+            'receiving_wallet' => $this->receiving_wallet_data,
             'proof_path' => $this->proof_path,
             'proof_url' => $this->proof_path
                 ? url('/api/v1/admin/files/local/'.base64_encode($this->proof_path))

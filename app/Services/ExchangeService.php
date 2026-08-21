@@ -81,7 +81,7 @@ class ExchangeService
                 'fee'               => $calc['fee'],
                 'receive_amount'    => $calc['receive_amount'],
                 'proof_path'        => $data['proof_path'] ?? null,
-                'receiving_wallet'  => $data['receiving_wallet'] ?? null,
+                'receiving_wallet_data' => $data['receiving_wallet_data'] ?? null,
                 'transaction_reference' => $data['transaction_reference'] ?? null,
                 'remarks'           => $data['remarks'] ?? null,
                 'status'            => 'pending',

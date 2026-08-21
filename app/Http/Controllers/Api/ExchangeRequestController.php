@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ExchangeRequestResource;
 use App\Models\ExchangeRequest;
+use App\Models\Currency;
 use App\Services\ExchangeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,18 +27,32 @@ class ExchangeRequestController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        // First, basic validation
+        $basicValidation = $request->validate([
             'type' => ['required', 'in:buy,sell'],
             'from_currency_id' => ['required', 'exists:currencies,id'],
             'to_currency_id' => ['required', 'exists:currencies,id', 'different:from_currency_id'],
             'amount' => ['required', 'numeric', 'gt:0'],
-            'receiving_wallet' => ['required', 'string', 'max:500'],
             'proof' => ['required', 'file', 'mimes:jpeg,jpg,png,pdf,webp', 'max:5120'],
             'transaction_ref' => ['nullable', 'string', 'max:255'],
             'transaction_reference' => ['nullable', 'string', 'max:255'],
             'remarks' => ['nullable', 'string', 'max:1000'],
             'idempotency_key' => ['nullable', 'string', 'max:64'],
         ]);
+        
+        // Get receiving wallet data - might be JSON string from FormData
+        $receivingWalletRaw = $request->input('receiving_wallet_data', '{}');
+        
+        // Parse JSON if string
+        if (is_string($receivingWalletRaw)) {
+            $receivingWalletData = json_decode($receivingWalletRaw, true) ?? [];
+        } else {
+            $receivingWalletData = is_array($receivingWalletRaw) ? $receivingWalletRaw : [];
+        }
+        
+        // Build the final data
+        $data = $basicValidation;
+        $data['receiving_wallet_data'] = $receivingWalletData;
         
         // Handle both transaction_ref and transaction_reference
         if (isset($data['transaction_ref']) && !isset($data['transaction_reference'])) {

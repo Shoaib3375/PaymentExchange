@@ -18,6 +18,13 @@ export interface PasswordPayload { current_password: string; password: string; p
 export interface Session { id: string; ip: string; user_agent: string; last_active: string; is_current: boolean }
 
 // ── Currency ──────────────────────────────────────────────────────────────────
+export interface WalletField {
+  name: string;
+  label: string;
+  type: 'text' | 'email' | 'tel' | 'number';
+  required: boolean;
+  placeholder?: string;
+}
 export interface Currency {
   id: number;
   code: string; name: string; symbol: string; type: 'fiat' | 'crypto' | 'stablecoin';
@@ -29,6 +36,7 @@ export interface Currency {
   min_buy: number; max_buy: number; buy_fixed_charge: number; buy_percent_charge: number;
   min_sell: number; max_sell: number; sell_fixed_charge: number; sell_percent_charge: number;
   instruction?: string; image_path?: string; status: 'active' | 'disabled';
+  wallet_fields?: WalletField[];
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
 

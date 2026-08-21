@@ -313,20 +313,29 @@ function ExchangeDrawer({ id, onClose, onApprove, onReject, onComplete }: {
                   {/* Receiving Wallet - Highlighted */}
                   {ex.receiving_wallet && (
                     <div className="bg-emerald/10 border border-emerald/30 rounded-lg p-4">
-                      <div className="flex items-center gap-2 mb-2">
+                      <div className="flex items-center gap-2 mb-3">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-emerald">
                           <rect x="2" y="5" width="20" height="14" rx="2" />
                           <path d="M2 10h20" />
                         </svg>
                         <span className="text-xs font-semibold uppercase tracking-wide text-emerald">
-                          User's {currCode(ex.to_currency)} Wallet
+                          User's {currCode(ex.to_currency)} Wallet Details
                         </span>
                       </div>
-                      <div className="bg-white/80 rounded-md p-3">
-                        <p className="text-sm font-mono text-ink break-all">{ex.receiving_wallet}</p>
+                      <div className="bg-white/80 rounded-md p-3 space-y-2">
+                        {typeof ex.receiving_wallet === 'object' && ex.receiving_wallet ? (
+                          Object.entries(ex.receiving_wallet).map(([key, value]) => (
+                            <div key={key}>
+                              <span className="text-xs text-muted/70 capitalize font-medium">{key}:</span>
+                              <p className="text-sm font-mono text-ink break-all mt-1">{String(value)}</p>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-sm font-mono text-ink break-all">{ex.receiving_wallet}</p>
+                        )}
                       </div>
                       <p className="text-[10px] text-emerald/80 mt-2">
-                        ⓘ Send {ex.receive_amount} {currCode(ex.to_currency)} to this wallet address
+                        ⓘ Send {ex.receive_amount} {currCode(ex.to_currency)} to this wallet
                       </p>
                     </div>
                   )}

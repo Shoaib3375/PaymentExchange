@@ -78,7 +78,7 @@ class CurrencyController extends Controller
 
     private function validated(Request $request, ?int $ignoreId = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'image' => ['nullable', 'file', 'image', 'max:2048'],
             'code' => ['required', 'string', 'max:10'],
             'name' => ['required', 'string'],
@@ -86,6 +86,7 @@ class CurrencyController extends Controller
             'type' => ['nullable', 'in:fiat,crypto,stablecoin'],
             'rate_to_base' => ['required', 'numeric', 'gt:0'],
             'wallet_id' => ['nullable', 'string', 'max:255'],
+            'wallet_fields' => ['nullable', 'string'], // Accept as string from FormData, will parse below
             'gateway' => ['nullable', 'string', 'max:255'],
             'reserve' => ['required', 'numeric', 'gte:0'],
             'available_for_sell' => ['boolean'],
@@ -107,5 +108,19 @@ class CurrencyController extends Controller
             'instruction' => ['nullable', 'string'],
             'status' => ['nullable', 'in:active,disabled'],
         ]);
+
+        // Parse wallet_fields from JSON string if provided
+        if (!empty($data['wallet_fields'])) {
+            try {
+                $decoded = json_decode($data['wallet_fields'], true);
+                if (is_array($decoded)) {
+                    $data['wallet_fields'] = $decoded;
+                }
+            } catch (\Exception $e) {
+                \Log::warning('Failed to parse wallet_fields JSON', ['value' => $data['wallet_fields']]);
+            }
+        }
+
+        return $data;
     }
 }

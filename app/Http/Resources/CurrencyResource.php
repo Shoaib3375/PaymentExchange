@@ -17,6 +17,7 @@ class CurrencyResource extends JsonResource
             'type' => $this->type,
             'rate_to_base' => $this->rate_to_base,
             'wallet_id' => $this->wallet_id,
+            'wallet_fields' => $this->wallet_fields,
             'reserve' => $this->when($request->user()?->is_admin, fn () => $this->reserve),
             'available_for_sell' => $this->available_for_sell,
             'available_for_buy' => $this->available_for_buy,
