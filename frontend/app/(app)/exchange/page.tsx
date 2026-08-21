@@ -25,6 +25,7 @@ export default function ExchangePage() {
     const [fromCode, setFromCode] = useState<string | null>(null)
     const [toCode, setToCode] = useState<string | null>(null)
     const [amount, setAmount] = useState('')
+    const [receiveWallet, setReceiveWallet] = useState('')
     const [proofFile, setProofFile] = useState<File | null>(null)
     const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null)
     const [txRef, setTxRef] = useState('')
@@ -128,6 +129,7 @@ export default function ExchangePage() {
             fd.append('from_currency_id', String(fromCurr!.id))
             fd.append('to_currency_id', String(toCurr!.id))
             fd.append('amount', amount)
+            fd.append('receiving_wallet', receiveWallet)
             fd.append('proof', proofFile)
             if (txRef) fd.append('transaction_ref', txRef)
             if (remarks) fd.append('remarks', remarks)
@@ -158,6 +160,7 @@ export default function ExchangePage() {
         setFromCode(null)
         setToCode(null)
         setAmount('')
+        setReceiveWallet('')
         setProofFile(null)
         setTxRef('')
         setRemarks('')
@@ -591,6 +594,30 @@ export default function ExchangePage() {
                             </div>
                         </div>
 
+                        {/* Receive Payment Wallet Input */}
+                        <div className="mb-6">
+                            <p className="text-paper text-sm font-medium mb-3">Your {toCurr?.name} wallet to receive payment</p>
+                            <div className="bg-ink2/60 border border-paper/10 rounded-md p-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold">
+                                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                                        <path d="M2 10h20" />
+                                    </svg>
+                                    <p className="text-xs text-paper/50 uppercase tracking-wide font-semibold">{toCurr?.name} Wallet Address</p>
+                                </div>
+                                <input
+                                    type="text"
+                                    value={receiveWallet}
+                                    onChange={(e) => setReceiveWallet(e.target.value)}
+                                    placeholder={`Enter your ${toCurr?.code} wallet address`}
+                                    className="w-full bg-ink rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 placeholder:font-sans"
+                                />
+                                <p className="text-[10px] text-paper/40 mt-2 leading-relaxed">
+                                    ⓘ Enter the wallet address where you want to receive your {toCurr?.code}. Double-check this address carefully.
+                                </p>
+                            </div>
+                        </div>
+
                         <div className="flex gap-3">
                             <button
                                 onClick={() => setStep(1)}
@@ -600,7 +627,8 @@ export default function ExchangePage() {
                             </button>
                             <button
                                 onClick={() => setStep(3)}
-                                className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors"
+                                disabled={!receiveWallet.trim()}
+                                className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                                 Continue
                             </button>

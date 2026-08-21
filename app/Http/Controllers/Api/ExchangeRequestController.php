@@ -31,6 +31,7 @@ class ExchangeRequestController extends Controller
             'from_currency_id' => ['required', 'exists:currencies,id'],
             'to_currency_id' => ['required', 'exists:currencies,id', 'different:from_currency_id'],
             'amount' => ['required', 'numeric', 'gt:0'],
+            'receiving_wallet' => ['required', 'string', 'max:500'],
             'proof' => ['required', 'file', 'mimes:jpeg,jpg,png,pdf,webp', 'max:5120'],
             'transaction_ref' => ['nullable', 'string', 'max:255'],
             'transaction_reference' => ['nullable', 'string', 'max:255'],
@@ -44,7 +45,10 @@ class ExchangeRequestController extends Controller
         }
 
         if ($request->hasFile('proof')) {
-            $data['proof_path'] = $request->file('proof')->store('exchange-proofs', 'local');
+            $file = $request->file('proof');
+            // Store with original extension preserved
+            $filename = $file->getClientOriginalName();
+            $data['proof_path'] = $file->storeAs('exchange-proofs', $filename, 'local');
         }
 
         try {

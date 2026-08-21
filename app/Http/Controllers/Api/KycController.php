@@ -28,7 +28,10 @@ class KycController extends Controller
             'document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
         ]);
 
-        $path = $request->file('document')->store('kyc', 'local');
+        $file = $request->file('document');
+        // Store with original extension preserved
+        $filename = $file->getClientOriginalName();
+        $path = $file->storeAs('kyc', $filename, 'local');
 
         $doc = KycDocument::create([
             'user_id' => $request->user()->id,
