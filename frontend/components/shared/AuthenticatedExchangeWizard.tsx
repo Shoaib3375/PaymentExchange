@@ -3,11 +3,10 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ExchangeApi, CurrencyApi } from '@/lib/api'
-import type { Currency } from '@/lib/types'
+import type { Currency, WalletField } from '@/lib/types'
 
 type Step = 1 | 2 | 3 | 'done'
 type CategoryFilter = 'all' | 'fiat' | 'stable' | 'coin'
-type WalletField = { name: string; label: string; type?: string; placeholder?: string; required?: boolean }
 
 interface Props {
     currencies: Currency[]
@@ -38,11 +37,21 @@ function useDebounced<T>(value: T, delayMs: number): T {
 }
 
 function parseWalletFields(raw: unknown): WalletField[] {
-    if (Array.isArray(raw)) return raw as WalletField[]
+    if (Array.isArray(raw)) {
+        return raw.map(field => ({
+            ...field,
+            type: (field.type && ['text', 'email', 'tel', 'number'].includes(field.type)) ? field.type : 'text'
+        })) as WalletField[]
+    }
     if (typeof raw === 'string') {
         try {
             const parsed = JSON.parse(raw)
-            return Array.isArray(parsed) ? parsed : []
+            if (Array.isArray(parsed)) {
+                return parsed.map(field => ({
+                    ...field,
+                    type: (field.type && ['text', 'email', 'tel', 'number'].includes(field.type)) ? field.type : 'text'
+                })) as WalletField[]
+            }
         } catch {
             return []
         }
@@ -455,7 +464,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                     isSelected ? 'bg-gold/20 border border-gold/30' : 'hover:bg-ink2 border border-transparent'
                 }`}
             >
-                <div className="grid grid-cols-[240px_1fr_160px] gap-4 items-center">
+                <div className="grid grid-cols-[220px_1fr_140px] gap-4 items-center">
                     <div className="flex items-center gap-3 min-w-0">
                         <CurrencyAvatar currency={currency} />
                         <div className="min-w-0 flex-1">
@@ -510,7 +519,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     if (step === 1) {
         return (
             <div className="min-h-screen bg-paper p-4 sm:p-6">
-                <div className="max-w-7xl mx-auto">{/* Centered with max-width */}
+                <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <div className="mb-6">
                         <p className="text-paper/50 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
                         <p className="text-paper text-lg font-medium mt-1">Quick currency conversion with secure payment</p>
@@ -518,7 +527,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
 
                     <StepProgress current={1} />
 
-                    <div className="grid lg:grid-cols-[380px_1fr] gap-6 mb-6">
+                    <div className="grid md:grid-cols-[380px_1fr] gap-6 mb-6">
                         {/* LEFT: You Send */}
                         <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
                             <p className="text-paper text-sm font-medium mb-3">You send</p>
@@ -588,7 +597,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                                 />
                             </div>
                             {fromCode && (
-                                <div className="grid grid-cols-[240px_1fr_160px] gap-4 px-3 pb-2 mb-1 border-b border-paper/10">
+                                <div className="grid grid-cols-[220px_1fr_140px] gap-4 px-3 pb-2 mb-1 border-b border-paper/10">
                                     <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Currency</p>
                                     <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Rate</p>
                                     <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold text-right">Reserve</p>
@@ -682,7 +691,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     if (step === 2) {
         return (
             <div className="min-h-screen bg-paper p-4 sm:p-6">
-                <div className="max-w-7xl mx-auto">{/* Centered with max-width */}
+                <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <StepProgress current={2} />
                     <div className="bg-ink rounded-xl shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)] flex flex-col max-h-[calc(100vh-140px)]">
                         <div className="p-6 overflow-y-auto flex-1">
@@ -794,7 +803,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     if (step === 3) {
         return (
             <div className="min-h-screen bg-paper p-4 sm:p-6">
-                <div className="max-w-7xl mx-auto">{/* Centered with max-width */}
+                <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <StepProgress current={3} />
                     <div className="bg-ink rounded-xl shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)] flex flex-col max-h-[calc(100vh-140px)]">
                         <div className="p-6 overflow-y-auto flex-1">

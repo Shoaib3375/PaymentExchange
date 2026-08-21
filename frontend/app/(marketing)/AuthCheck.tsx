@@ -61,9 +61,7 @@ export default function AuthCheck({ children, onAuthenticated }: AuthCheckProps)
   // Show authenticated exchange if user is logged in
   if (user) {
     return (
-      <div className="pt-14 pb-16 lg:pt-20 lg:pb-24">
-        <AuthenticatedExchangeWizard currencies={currencies} />
-      </div>
+      <AuthenticatedExchangeWizard currencies={currencies} />
     )
   }
 
