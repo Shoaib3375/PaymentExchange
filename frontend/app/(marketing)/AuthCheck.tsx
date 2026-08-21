@@ -7,7 +7,12 @@ import type { Currency } from '@/lib/types'
 import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchangeWizard'
 import { useEffect, useState } from 'react'
 
-export default function AuthCheck({ children }: { children: React.ReactNode }) {
+interface AuthCheckProps {
+  children: React.ReactNode
+  onAuthenticated?: () => React.ReactNode
+}
+
+export default function AuthCheck({ children, onAuthenticated }: AuthCheckProps) {
   const { user, setUser } = useAuthStore()
   const [mounted, setMounted] = useState(false)
   
@@ -55,7 +60,11 @@ export default function AuthCheck({ children }: { children: React.ReactNode }) {
 
   // Show authenticated exchange if user is logged in
   if (user) {
-    return <AuthenticatedExchangeWizard currencies={currencies} />
+    return (
+      <div className="pt-14 pb-16 lg:pt-20 lg:pb-24">
+        <AuthenticatedExchangeWizard currencies={currencies} />
+      </div>
+    )
   }
 
   // Show guest wizard if not authenticated
