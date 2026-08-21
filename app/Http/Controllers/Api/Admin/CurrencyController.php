@@ -68,24 +68,27 @@ class CurrencyController extends Controller
 
     public function destroy(Currency $currency): JsonResponse
     {
-        $currency->update(['status' => 'disabled']);
+        $code = $currency->code;
+        $currency->delete();
 
         CacheService::flushCurrencies();
 
-        return response()->json(['message' => 'Currency disabled.']);
+        return response()->json(['message' => "Currency {$code} deleted successfully."]);
     }
 
     private function validated(Request $request, ?int $ignoreId = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'image' => ['nullable', 'file', 'image', 'max:2048'],
-            'code' => ['required', 'string', 'max:10', 'unique:currencies,code,'.($ignoreId ?? 'NULL')],
+            'code' => ['required', 'string', 'max:10'],
             'name' => ['required', 'string'],
             'symbol' => ['required', 'string', 'max:10'],
             'type' => ['nullable', 'in:fiat,crypto,stablecoin'],
             'rate_to_base' => ['required', 'numeric', 'gt:0'],
+            'wallet_id' => ['nullable', 'string', 'max:255'],
+            'wallet_fields' => ['nullable', 'string'], // Accept as string from FormData, will parse below
+            'gateway' => ['nullable', 'string', 'max:255'],
             'reserve' => ['required', 'numeric', 'gte:0'],
-            'gateway' => ['nullable', 'string', 'max:50'],
             'available_for_sell' => ['boolean'],
             'available_for_buy' => ['boolean'],
             'show_rate' => ['boolean'],
@@ -94,7 +97,6 @@ class CurrencyController extends Controller
             'percent_increase_for_sell' => ['nullable', 'numeric', 'gte:0'],
             'add_automatic_rate' => ['nullable', 'numeric', 'gte:0'],
             'decimal_places' => ['nullable', 'integer', 'gte:0', 'lte:8'],
-            'wallet_id' => ['nullable', 'string', 'max:255'],
             'min_buy' => ['required', 'numeric', 'gte:0'],
             'max_buy' => ['required', 'numeric', 'gt:0'],
             'buy_fixed_charge' => ['required', 'numeric', 'gte:0'],
@@ -106,5 +108,19 @@ class CurrencyController extends Controller
             'instruction' => ['nullable', 'string'],
             'status' => ['nullable', 'in:active,disabled'],
         ]);
+
+        // Parse wallet_fields from JSON string if provided
+        if (!empty($data['wallet_fields'])) {
+            try {
+                $decoded = json_decode($data['wallet_fields'], true);
+                if (is_array($decoded)) {
+                    $data['wallet_fields'] = $decoded;
+                }
+            } catch (\Exception $e) {
+                \Log::warning('Failed to parse wallet_fields JSON', ['value' => $data['wallet_fields']]);
+            }
+        }
+
+        return $data;
     }
 }

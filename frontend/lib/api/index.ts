@@ -35,7 +35,8 @@ export const PaymentMethodApi = {
 export const ExchangeApi = {
   calculate: (p: CalcPayload) => http.post('/exchange/calculate', p),
   list: (params: ExchangeFilters) => http.get('/exchange-requests', { params }),
-  create: (p: ExchangeCreatePayload | FormData) => http.post('/exchange-requests', p),
+  create: (p: ExchangeCreatePayload | FormData) => 
+    http.post('/exchange-requests', p, p instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined),
   show: (id: string) => http.get(`/exchange-requests/${id}`),
 }
 
@@ -90,6 +91,7 @@ export const toFormData = (file: File, extra: Record<string, string> = {}): Form
 
 export const SubscriptionApi = {
   services: () => http.get('/subscription-services'),
+  paymentMethods: () => http.get('/subscription-payment-methods'),
   list: () => http.get('/subscription-orders'),
   create: (p: SubscriptionOrderPayload) => {
     const fd = new FormData()
@@ -97,4 +99,8 @@ export const SubscriptionApi = {
     return http.post('/subscription-orders', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
   show: (id: number) => http.get(`/subscription-orders/${id}`),
+}
+
+export const PublicSettingApi = {
+  get: () => http.get('/public-settings'),
 }

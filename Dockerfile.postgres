@@ -1,0 +1,9 @@
+FROM postgres:16-alpine
+
+# Override pg_hba.conf to use trust authentication for local connections
+RUN echo "local   all             all                                     trust" > /tmp/pg_hba.conf && \
+    echo "host    all             all             127.0.0.1/32            trust" >> /tmp/pg_hba.conf && \
+    echo "host    all             all             ::1/128                 trust" >> /tmp/pg_hba.conf && \
+    echo "host    all             all             0.0.0.0/0               trust" >> /tmp/pg_hba.conf
+
+ENTRYPOINT ["/bin/sh", "-c", "cp /tmp/pg_hba.conf $PGDATA/pg_hba.conf 2>/dev/null || true; docker-entrypoint.sh postgres"]

@@ -55,10 +55,15 @@ class GuestExchangeController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $idDocPath = $request->file('id_document')->store('guest-kyc', 'local');
-        $proofPath = $request->hasFile('payment_proof')
-            ? $request->file('payment_proof')->store('guest-proofs', 'local')
-            : null;
+        // Store files with original names preserved
+        $idDocFile = $request->file('id_document');
+        $idDocPath = $idDocFile->storeAs('guest-kyc', $idDocFile->getClientOriginalName(), 'local');
+        
+        $proofPath = null;
+        if ($request->hasFile('payment_proof')) {
+            $proofFile = $request->file('payment_proof');
+            $proofPath = $proofFile->storeAs('guest-proofs', $proofFile->getClientOriginalName(), 'local');
+        }
 
         $reference = ReferenceGenerator::exchange();
         $wantsAccount = filter_var($data['wants_account'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -156,7 +161,8 @@ class GuestExchangeController extends Controller
 
         $request->validate(['payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240']]);
 
-        $path = $request->file('payment_proof')->store('guest-proofs', 'local');
+        $file = $request->file('payment_proof');
+        $path = $file->storeAs('guest-proofs', $file->getClientOriginalName(), 'local');
         $guest->update([
             'payment_proof_path' => $path,
             'status' => 'under_review',

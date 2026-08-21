@@ -9,6 +9,7 @@ import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { Currency } from '@/lib/types'
 
 const EMPTY_CURRENCY = {
+  id: 0,
   code: '', name: '', symbol: '', type: 'fiat', rate_to_base: '1.00000000', reserve: '1000.00000000',
   gateway: 'Manual', available_for_sell: true, available_for_buy: true,
   show_rate: true, auto_rate_update: false,
@@ -16,7 +17,7 @@ const EMPTY_CURRENCY = {
   add_automatic_rate: '0.00', decimal_places: '2', wallet_id: '',
   min_buy: '10.00', max_buy: '5000.00', buy_fixed_charge: '0.00', buy_percent_charge: '0.00',
   min_sell: '10.00', max_sell: '5000.00', sell_fixed_charge: '0.00', sell_percent_charge: '0.00',
-  instruction: '', status: 'active', image_path: ''
+  instruction: '', status: 'active', image_path: '', wallet_fields: []
 }
 
 function ToggleButton({ active, labelOn = 'Yes', labelOff = 'No', onToggle, inactiveColor = 'bg-brick' }: any) {
@@ -33,7 +34,10 @@ function ToggleButton({ active, labelOn = 'Yes', labelOff = 'No', onToggle, inac
 }
 
 function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string | null, initialData: any, onBack: () => void, onSaved: () => void }) {
-  const [form, setForm] = useState(initialData)
+  const [form, setForm] = useState({
+    ...initialData,
+    wallet_fields: Array.isArray(initialData.wallet_fields) ? initialData.wallet_fields : []
+  })
   const [imageFile, setImageFile] = useState<File | null>(null)
 
   const save = useMutation({
@@ -93,7 +97,12 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
             </div>
             <div>
                 <label className="block text-xs font-semibold mb-1">Currency Code <span className="text-brick">*</span></label>
-                <input type="text" value={form.code} onChange={e => setForm({...form, code: e.target.value.toUpperCase()})} disabled={!!editId} className="w-full border border-paper2 rounded px-3 py-2 text-sm font-mono outline-none focus:border-gold uppercase disabled:opacity-50 disabled:bg-paper" />
+                <input type="text" value={form.code} onChange={e => setForm({...form, code: e.target.value.toUpperCase()})} className="w-full border border-paper2 rounded px-3 py-2 text-sm font-mono outline-none focus:border-gold uppercase" />
+            </div>
+            
+            <div>
+                <label className="block text-xs font-semibold mb-1">Currency Symbol <span className="text-brick">*</span></label>
+                <input type="text" value={form.symbol} onChange={e => setForm({...form, symbol: e.target.value})} className="w-full border border-paper2 rounded px-3 py-2 text-sm outline-none focus:border-gold" placeholder="e.g. $, €, ₿" />
             </div>
             
             <div>
@@ -274,6 +283,90 @@ function CurrencyForm({ editId, initialData, onBack, onSaved }: { editId: string
           </div>
       </div>
 
+      <div className="mt-6 border border-paper2 bg-white rounded-lg overflow-hidden shadow-sm">
+          <div className="bg-emerald-50 border-b border-paper2 text-emerald-900 font-semibold text-sm px-4 py-2.5 flex items-center gap-2">
+             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg> Wallet Input Fields
+          </div>
+          <div className="p-5 space-y-4">
+             {!Array.isArray(form.wallet_fields) || form.wallet_fields.length === 0 ? (
+                <p className="text-sm text-muted mb-4">No wallet fields defined. Add fields to customize wallet input requirements.</p>
+             ) : (
+                form.wallet_fields.map((field: any, idx: number) => (
+                   <div key={idx} className="grid grid-cols-4 gap-2 p-3 bg-paper2/30 rounded border border-paper2/50">
+                      <div className="col-span-2">
+                         <label className="block text-xs text-muted font-semibold mb-1">Label</label>
+                         <input
+                            type="text"
+                            value={field.label}
+                            onChange={(e) => {
+                               const newFields = [...form.wallet_fields]
+                               newFields[idx].label = e.target.value
+                               // Auto-generate name from label if not set
+                               if (!newFields[idx].name) {
+                                  newFields[idx].name = e.target.value.toLowerCase().replace(/\s+/g, '_')
+                               }
+                               setForm({...form, wallet_fields: newFields})
+                            }}
+                            className="w-full border border-paper2 rounded px-2 py-1.5 text-sm outline-none focus:border-gold"
+                            placeholder="e.g., Email Address"
+                         />
+                      </div>
+                      <div>
+                         <label className="block text-xs text-muted font-semibold mb-1">Type</label>
+                         <select
+                            value={field.type || 'text'}
+                            onChange={(e) => {
+                               const newFields = [...form.wallet_fields]
+                               newFields[idx].type = e.target.value
+                               setForm({...form, wallet_fields: newFields})
+                            }}
+                            className="w-full border border-paper2 rounded px-2 py-1.5 text-sm outline-none focus:border-gold bg-white"
+                         >
+                            <option value="text">Text</option>
+                            <option value="email">Email</option>
+                            <option value="tel">Phone</option>
+                            <option value="number">Number</option>
+                         </select>
+                      </div>
+                      <div className="flex flex-col justify-end gap-1">
+                         <label className="flex items-center gap-2 cursor-pointer text-sm">
+                            <input
+                               type="checkbox"
+                               checked={field.required || false}
+                               onChange={(e) => {
+                                  const newFields = [...form.wallet_fields]
+                                  newFields[idx].required = e.target.checked
+                                  setForm({...form, wallet_fields: newFields})
+                               }}
+                               className="w-4 h-4 cursor-pointer"
+                            />
+                            <span className="text-xs text-muted font-semibold">Required</span>
+                         </label>
+                         <button
+                            onClick={() => {
+                               const newFields = form.wallet_fields.filter((_: any, i: number) => i !== idx)
+                               setForm({...form, wallet_fields: newFields})
+                            }}
+                            className="text-xs font-medium text-brick hover:bg-brick/10 px-2 py-1 rounded"
+                         >
+                            Remove
+                         </button>
+                      </div>
+                   </div>
+                ))
+             )}
+             <button
+                onClick={() => {
+                   const newFields = [...(form.wallet_fields || []), {name: '', label: '', type: 'text', required: true, placeholder: ''}]
+                   setForm({...form, wallet_fields: newFields})
+                }}
+                className="w-full text-sm font-medium text-emerald border border-emerald/30 px-4 py-2 rounded hover:bg-emerald/5 transition-colors"
+             >
+                + Add Field
+             </button>
+          </div>
+      </div>
+
       <div className="mt-6 flex justify-end gap-3 pb-8">
           <button onClick={onBack} className="bg-white border border-paper2 text-sm font-medium px-6 py-2.5 rounded-md hover:bg-paper transition-colors shadow-sm">Cancel</button>
           <button onClick={() => save.mutate()} disabled={save.isPending} className="bg-ink text-white text-sm font-medium px-8 py-2.5 rounded-md hover:bg-ink2 transition-colors disabled:opacity-70 shadow-sm flex items-center gap-2">
@@ -303,15 +396,24 @@ export default function AdminCurrenciesPage() {
   const currencies: Currency[] = Array.isArray(data) ? data : []
 
   const toggleStatus = useMutation({
-    mutationFn: (c: Currency) => AdminCurrencyApi.update(String(c.code), { ...c, status: c.status === 'active' ? 'disabled' : 'active' }),
+    mutationFn: (c: Currency) => AdminCurrencyApi.update(String(c.id), { ...c, status: c.status === 'active' ? 'disabled' : 'active' }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Status updated') },
     onError: () => toast.error('Update failed'),
   })
 
   const destroy = useMutation({
-    mutationFn: (id: string) => AdminCurrencyApi.destroy(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency disabled') },
-    onError: () => toast.error('Delete failed'),
+    mutationFn: async (id: string) => {
+      return await AdminCurrencyApi.destroy(id)
+    },
+    onSuccess: () => { 
+      qc.invalidateQueries({ queryKey: ['admin-currencies'] })
+      toast.success('Currency deleted successfully')
+    },
+    onError: (error: any) => {
+      console.error('Delete error:', error)
+      const message = error?.response?.data?.message || error?.message || 'Failed to delete currency'
+      toast.error(message)
+    },
   })
 
   const openAdd = () => {
@@ -321,6 +423,19 @@ export default function AdminCurrenciesPage() {
   }
 
   const openEdit = (c: Currency) => {
+    // Ensure wallet_fields is always an array
+    let walletFields = c.wallet_fields
+    if (typeof walletFields === 'string') {
+      try {
+        walletFields = JSON.parse(walletFields)
+      } catch (e) {
+        walletFields = []
+      }
+    }
+    if (!Array.isArray(walletFields)) {
+      walletFields = []
+    }
+
     setInitialData({
       ...EMPTY_CURRENCY, ...c,
       rate_to_base: String(c.rate_to_base), reserve: String(c.reserve),
@@ -329,9 +444,10 @@ export default function AdminCurrenciesPage() {
       min_sell: String(c.min_sell), max_sell: String(c.max_sell),
       sell_fixed_charge: String(c.sell_fixed_charge), sell_percent_charge: String(c.sell_percent_charge),
       percent_decrease_for_buy: String(c.percent_decrease_for_buy), percent_increase_for_sell: String(c.percent_increase_for_sell),
-      decimal_places: String(c.decimal_places)
+      decimal_places: String(c.decimal_places),
+      wallet_fields: walletFields
     })
-    setEditId(c.code)
+    setEditId(String(c.id))
     setShowForm(true)
   }
 
@@ -410,7 +526,7 @@ export default function AdminCurrenciesPage() {
                              </div>
                           </td>
                           <td className="px-5 py-3">
-                             <span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium select-none">{c.gateway || 'Manual'}</span>
+                             <span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium select-none">Manual</span>
                           </td>
                           <td className="px-5 py-3">
                             <StatusStamp status={c.status === 'active' ? 'Active' : 'Disabled'} />
@@ -421,7 +537,7 @@ export default function AdminCurrenciesPage() {
                               className={`text-xs font-medium ${c.status === 'active' ? 'text-brick' : 'text-emerald'} hover:underline mr-3 transition-colors`}>
                               {c.status === 'active' ? 'Disable' : 'Enable'}
                             </button>
-                            <button onClick={() => { if (confirm(`Disable ${c.code}?`)) destroy.mutate(c.code) }}
+                            <button onClick={() => { if (confirm(`Delete ${c.code}?`)) destroy.mutate(String(c.id)) }}
                               className="text-xs font-medium text-brick hover:underline transition-colors">Remove</button>
                           </td>
                         </tr>

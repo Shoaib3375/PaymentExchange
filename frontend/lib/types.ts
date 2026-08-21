@@ -18,18 +18,25 @@ export interface PasswordPayload { current_password: string; password: string; p
 export interface Session { id: string; ip: string; user_agent: string; last_active: string; is_current: boolean }
 
 // ── Currency ──────────────────────────────────────────────────────────────────
+export interface WalletField {
+  name: string;
+  label: string;
+  type: 'text' | 'email' | 'tel' | 'number';
+  required: boolean;
+  placeholder?: string;
+}
 export interface Currency {
   id: number;
   code: string; name: string; symbol: string; type: 'fiat' | 'crypto' | 'stablecoin';
-  rate_to_base: number; reserve: number;
-  gateway?: string; available_for_sell: boolean; available_for_buy: boolean;
+  rate_to_base: number; reserve: number; wallet_id: string;
+  available_for_sell: boolean; available_for_buy: boolean;
   show_rate: boolean; auto_rate_update: boolean;
   percent_decrease_for_buy: number; percent_increase_for_sell: number;
   add_automatic_rate: number; decimal_places: number;
-  wallet_id?: string;
   min_buy: number; max_buy: number; buy_fixed_charge: number; buy_percent_charge: number;
   min_sell: number; max_sell: number; sell_fixed_charge: number; sell_percent_charge: number;
   instruction?: string; image_path?: string; status: 'active' | 'disabled';
+  wallet_fields?: WalletField[];
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
 
@@ -43,32 +50,30 @@ export interface WalletTransaction {
 }
 
 // ── Exchange ──────────────────────────────────────────────────────────────────
-export interface CalcPayload { type: 'buy' | 'sell'; from_currency_id: number; to_currency_id: number; amount: string | number; volume_usd?: number }
+export interface CalcPayload { type: 'buy' | 'sell'; from_currency_id: number; to_currency_id: number; amount: string | number; provider_code?: string; volume_usd?: number }
 export interface CalcResult { rate: number; fee: string; fee_pct: number; you_receive: string }
 export interface ExchangeFilters { status?: string; from?: string; to?: string; page?: number }
 export interface ExchangeCreatePayload {
   from_currency: string; to_currency: string; amount: string
-  payment_method_id: number; proof?: File
+  provider_code: string; proof?: File
 }
 export interface ExchangeRequest {
     id: number; reference: string; from_currency: string; to_currency: string
     amount: string; fee: string; rate: number; you_receive: string
     status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
-    payment_method: string; created_at: string
+    provider?: { name: string; code: string; wallet_id: string; rate_to_bdt: number }; created_at: string
     user?: Pick<User, 'id' | 'name' | 'email'>
 }
 
 // ── Guest Exchange ────────────────────────────────────────────────────────────
 export interface GuestExchangePayload extends FormData {}
 
-// ── Payment Method ────────────────────────────────────────────────────────────
-export type PaymentMethodType = 'bank' | 'card_gateway' | 'mobile_wallet' | 'crypto'
-export interface PaymentMethod {
-  id: number; name: string; type: PaymentMethodType
-  currency_id: number | null
-  currency?: { id: number; code: string; name: string }
-  account_details: Record<string, string>
-  instructions: string; status: 'active' | 'disabled'
+// ── Payment Provider ─────────────────────────────────────────────────────────
+// Deprecated - wallet_id is now on Currency directly
+export interface PaymentProvider {
+  id: number; name: string; code: string
+  wallet_id: string; rate_to_base: number
+  instructions: string; status: boolean
 }
 
 // ── KYC ───────────────────────────────────────────────────────────────────────
@@ -103,6 +108,11 @@ export interface SubscriptionService {
   badge: string; color: string; image_path: string | null; description: string | null
   status: 'active' | 'disabled'; sort_order: number; plans_count?: number
   plans?: SubscriptionPlan[]; active_plans?: SubscriptionPlan[]
+}
+export interface SubscriptionPaymentMethodData {
+  type: 'bkash' | 'nagad' | 'bank'
+  name: string
+  account: string
 }
 
 // ── Subscription Orders ──────────────────────────────────────────────────────

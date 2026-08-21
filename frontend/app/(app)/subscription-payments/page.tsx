@@ -1,11 +1,9 @@
 'use client'
 import { useState, useRef } from 'react'
-import { useSubscriptionServices, useSubscriptionOrders, useCreateSubscriptionOrder } from '@/lib/hooks'
+import { useSubscriptionServices, useSubscriptionOrders, useSubscriptionPaymentMethods, usePublicSettings, useCreateSubscriptionOrder } from '@/lib/hooks'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { CardSkeleton } from '@/components/shared/Skeleton'
-import type { SubscriptionService, SubscriptionPlan, SubscriptionOrder, SubscriptionPaymentMethod } from '@/lib/types'
-
-const USD_TO_BDT = 121.4
+import type { SubscriptionService, SubscriptionPlan, SubscriptionOrder, SubscriptionPaymentMethod, SubscriptionPaymentMethodData } from '@/lib/types'
 
 const CATS = [
   { key: 'all', label: 'All' },
@@ -17,14 +15,8 @@ const CATS = [
   { key: 'social', label: 'Social' },
 ]
 
-const METHOD_ACCOUNTS: Record<SubscriptionPaymentMethod, string> = {
-  bkash: '01890 000 214 (Merchant)',
-  nagad: '01712 345 678 (Merchant)',
-  bank:  'First Ledger Bank · 0021 4487 902',
-}
-
-function bdt(usd: number) {
-  return Math.round(usd * USD_TO_BDT).toLocaleString()
+function bdt(usd: number, rate: number) {
+  return Math.round(usd * rate).toLocaleString()
 }
 
 function StepDots({ step }: { step: number }) {
@@ -42,8 +34,12 @@ function StepDots({ step }: { step: number }) {
   )
 }
 
-function PayModal({ service, onClose }: { service: SubscriptionService; onClose: () => void }) {
+function PayModal({ service, onClose, usdToBdtRate }: { service: SubscriptionService; onClose: () => void; usdToBdtRate: number }) {
   const plans = service.active_plans ?? service.plans ?? []
+  const { data: paymentMethodsRaw } = useSubscriptionPaymentMethods()
+  const paymentMethods = Array.isArray(paymentMethodsRaw) ? paymentMethodsRaw : []
+  const USD_TO_BDT = usdToBdtRate
+  
   const [step, setStep] = useState(1)
   const [planIdx, setPlanIdx] = useState(0)
   const [email, setEmail] = useState('')
@@ -55,6 +51,7 @@ function PayModal({ service, onClose }: { service: SubscriptionService; onClose:
   const create = useCreateSubscriptionOrder()
 
   const plan: SubscriptionPlan = plans[planIdx]
+  const selectedPaymentMethod = paymentMethods.find((m: SubscriptionPaymentMethodData) => m.type === method)
 
   async function handleSubmit() {
     const res = await create.mutateAsync({
@@ -105,7 +102,7 @@ function PayModal({ service, onClose }: { service: SubscriptionService; onClose:
                         <p className="text-sm font-medium">{p.label}</p>
                         {p.is_popular && <span className="text-[10px] bg-gold text-ink font-mono font-semibold px-1.5 py-0.5 rounded">Popular</span>}
                       </div>
-                      <p className="text-xs text-muted font-mono">≈ ৳{bdt(Number(p.price_usd))}</p>
+                      <p className="text-xs text-muted font-mono">≈ ৳{bdt(Number(p.price_usd), USD_TO_BDT)}</p>
                     </div>
                     <p className="font-mono text-sm font-semibold">${Number(p.price_usd).toFixed(2)}</p>
                   </div>
@@ -138,25 +135,29 @@ function PayModal({ service, onClose }: { service: SubscriptionService; onClose:
             <div>
               <p className="text-sm font-medium mb-3">Pay in BDT via</p>
               <div className="grid grid-cols-3 gap-2 mb-4">
-                {(['bkash', 'nagad', 'bank'] as SubscriptionPaymentMethod[]).map((m) => (
-                  <div key={m} onClick={() => setMethod(m)}
-                    className={`border rounded-md p-3 text-center cursor-pointer transition-all ${method === m ? 'border-ink shadow-[0_0_0_1px_#12212B]' : 'border-paper2 hover:border-ink/40'}`}>
-                    <p className="text-sm font-semibold">{m === 'bkash' ? 'bKash' : m === 'nagad' ? 'Nagad' : 'Bank'}</p>
-                    <p className="text-[11px] text-muted mt-0.5">{m === 'bank' ? 'Transfer' : 'Send Money'}</p>
+                {paymentMethods.map((m: SubscriptionPaymentMethodData) => (
+                  <div key={m.type} onClick={() => setMethod(m.type)}
+                    className={`border rounded-md p-3 text-center cursor-pointer transition-all ${method === m.type ? 'border-ink shadow-[0_0_0_1px_#12212B]' : 'border-paper2 hover:border-ink/40'}`}>
+                    <p className="text-sm font-semibold">{m.name}</p>
+                    <p className="text-[11px] text-muted mt-0.5">{m.type === 'bank' ? 'Transfer' : 'Send Money'}</p>
                   </div>
                 ))}
               </div>
-              <div className="bg-paper rounded-md p-3 flex items-center justify-between mb-3">
-                <div>
-                  <p className="text-[10px] text-muted uppercase tracking-wide">Send to</p>
-                  <p className="text-sm font-mono">{METHOD_ACCOUNTS[method]}</p>
-                </div>
-                <button onClick={() => navigator.clipboard.writeText(METHOD_ACCOUNTS[method])}
-                  className="text-[11px] font-medium border border-paper2 px-2.5 py-1 rounded hover:bg-white transition-colors">Copy</button>
-              </div>
+              {selectedPaymentMethod && (
+                <>
+                  <div className="bg-paper rounded-md p-3 flex items-center justify-between mb-3">
+                    <div>
+                      <p className="text-[10px] text-muted uppercase tracking-wide">Send to</p>
+                      <p className="text-sm font-mono">{selectedPaymentMethod.account}</p>
+                    </div>
+                    <button onClick={() => navigator.clipboard.writeText(selectedPaymentMethod.account)}
+                      className="text-[11px] font-medium border border-paper2 px-2.5 py-1 rounded hover:bg-white transition-colors">Copy</button>
+                  </div>
+                </>
+              )}
               <div className="bg-paper rounded-md p-3 mb-3">
                 <p className="text-[10px] text-muted uppercase tracking-wide">Amount to send</p>
-                <p className="text-sm font-mono font-semibold">৳{bdt(Number(plan.price_usd))} <span className="text-muted font-normal">(${Number(plan.price_usd).toFixed(2)})</span></p>
+                <p className="text-sm font-mono font-semibold">৳{bdt(Number(plan.price_usd), USD_TO_BDT)} <span className="text-muted font-normal">(${Number(plan.price_usd).toFixed(2)})</span></p>
               </div>
               <div onClick={() => proofRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
@@ -206,6 +207,20 @@ export default function SubscriptionsPage() {
 
   const { data: servicesRaw, isLoading: servicesLoading } = useSubscriptionServices()
   const { data: orders, isLoading: ordersLoading } = useSubscriptionOrders()
+  const { data: settingsRaw, isLoading: settingsLoading } = usePublicSettings()
+  
+  // Safely extract the rate, handling various response formats
+  let USD_TO_BDT = 121.4
+  if (settingsRaw) {
+    // If response is an object with usd_to_bdt_rate directly
+    if (typeof settingsRaw === 'object' && 'usd_to_bdt_rate' in settingsRaw) {
+      USD_TO_BDT = Number(settingsRaw.usd_to_bdt_rate) || 121.4
+    }
+    // If settingsRaw is already the rate value
+    else if (typeof settingsRaw === 'number') {
+      USD_TO_BDT = settingsRaw
+    }
+  }
 
   const services: SubscriptionService[] = Array.isArray(servicesRaw) ? servicesRaw : []
 
@@ -279,7 +294,11 @@ export default function SubscriptionsPage() {
                           <>
                             <p className="text-xs text-muted uppercase tracking-wide mb-1">From</p>
                             <p className="font-mono text-xl font-medium">${Number(cheapest.price_usd).toFixed(2)}<span className="text-sm text-muted"> /mo</span></p>
-                            <p className="text-xs text-muted font-mono mb-4">≈ ৳{bdt(Number(cheapest.price_usd))}</p>
+                            {settingsLoading ? (
+                              <div className="h-4 bg-paper2 rounded animate-pulse mb-4 w-24"></div>
+                            ) : (
+                              <p className="text-xs text-muted font-mono mb-4">≈ ৳{bdt(Number(cheapest.price_usd), USD_TO_BDT)}</p>
+                            )}
                           </>
                         ) : (
                           <p className="text-xs text-muted mb-4">No plans available</p>
@@ -334,7 +353,7 @@ export default function SubscriptionsPage() {
         </div>
       )}
 
-      {selected && <PayModal service={selected} onClose={() => setSelected(null)} />}
+      {selected && <PayModal service={selected} usdToBdtRate={USD_TO_BDT} onClose={() => setSelected(null)} />}
     </>
   )
 }

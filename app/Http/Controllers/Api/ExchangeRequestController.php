@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ExchangeRequestResource;
 use App\Models\ExchangeRequest;
+use App\Models\Currency;
 use App\Services\ExchangeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class ExchangeRequestController extends Controller
     public function index(Request $request): JsonResponse
     {
         $requests = ExchangeRequest::where('user_id', $request->user()->id)
-            ->with(['fromCurrency', 'toCurrency', 'paymentMethod'])
+            ->with(['fromCurrency', 'toCurrency'])
             ->orderByDesc('created_at')
             ->paginate($request->integer('per_page', 15));
 
@@ -26,18 +27,43 @@ class ExchangeRequestController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        // First, basic validation
+        $basicValidation = $request->validate([
             'type' => ['required', 'in:buy,sell'],
             'from_currency_id' => ['required', 'exists:currencies,id'],
             'to_currency_id' => ['required', 'exists:currencies,id', 'different:from_currency_id'],
             'amount' => ['required', 'numeric', 'gt:0'],
-            'payment_method_id' => ['nullable', 'exists:payment_methods,id'],
-            'proof' => ['nullable', 'file', 'max:5120'],
+            'proof' => ['required', 'file', 'mimes:jpeg,jpg,png,pdf,webp', 'max:5120'],
+            'transaction_ref' => ['nullable', 'string', 'max:255'],
+            'transaction_reference' => ['nullable', 'string', 'max:255'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
             'idempotency_key' => ['nullable', 'string', 'max:64'],
         ]);
+        
+        // Get receiving wallet data - might be JSON string from FormData
+        $receivingWalletRaw = $request->input('receiving_wallet_data', '{}');
+        
+        // Parse JSON if string
+        if (is_string($receivingWalletRaw)) {
+            $receivingWalletData = json_decode($receivingWalletRaw, true) ?? [];
+        } else {
+            $receivingWalletData = is_array($receivingWalletRaw) ? $receivingWalletRaw : [];
+        }
+        
+        // Build the final data
+        $data = $basicValidation;
+        $data['receiving_wallet_data'] = $receivingWalletData;
+        
+        // Handle both transaction_ref and transaction_reference
+        if (isset($data['transaction_ref']) && !isset($data['transaction_reference'])) {
+            $data['transaction_reference'] = $data['transaction_ref'];
+        }
 
         if ($request->hasFile('proof')) {
-            $data['proof_path'] = $request->file('proof')->store('exchange-proofs', 'local');
+            $file = $request->file('proof');
+            // Store with original extension preserved
+            $filename = $file->getClientOriginalName();
+            $data['proof_path'] = $file->storeAs('exchange-proofs', $filename, 'local');
         }
 
         try {
@@ -46,7 +72,7 @@ class ExchangeRequestController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $exchange->load(['fromCurrency', 'toCurrency', 'paymentMethod']);
+        $exchange->load(['fromCurrency', 'toCurrency']);
 
         return response()->json(['data' => new ExchangeRequestResource($exchange)], 201);
     }
@@ -57,7 +83,7 @@ class ExchangeRequestController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        $exchangeRequest->load(['fromCurrency', 'toCurrency', 'paymentMethod']);
+        $exchangeRequest->load(['fromCurrency', 'toCurrency']);
 
         return response()->json(['data' => new ExchangeRequestResource($exchangeRequest)]);
     }

@@ -52,45 +52,46 @@ export default async function LandingPage() {
 
       {/* HERO */}
       <section className="relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <span className="stamp text-emerald mb-5">Licensed money service business</span>
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] mt-4">
-              Exchange currency at the rate on the board — not the rate they hope you won&apos;t check.
-            </h1>
-            <p className="text-muted text-lg mt-5 max-w-lg leading-relaxed">
-              Buy, sell, and hold 12 fiat and crypto currencies with fees shown before you confirm. Don&apos;t want an account yet? Exchange by document verification instead — no login needed, except for BDT.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 mt-8">
-              <Link href="/auth" className="text-center bg-emerald text-white font-medium px-6 py-3.5 rounded-md hover:bg-emerald/90 transition-colors">Open a free account</Link>
-              <a href="#how" className="text-center border border-ink/20 font-medium px-6 py-3.5 rounded-md hover:bg-ink hover:text-white transition-colors">See how it works</a>
+        <AuthCheck>
+          {/* Guest: Two column layout with left side content */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <span className="stamp text-emerald mb-5">Licensed money service business</span>
+              <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] mt-4">
+                Exchange currency at the rate on the board — not the rate they hope you won&apos;t check.
+              </h1>
+              <p className="text-muted text-lg mt-5 max-w-lg leading-relaxed">
+                Buy, sell, and hold 12 fiat and crypto currencies with fees shown before you confirm. Don&apos;t want an account yet? Exchange by document verification instead — no login needed, except for BDT.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 mt-8">
+                <Link href="/auth" className="text-center bg-emerald text-white font-medium px-6 py-3.5 rounded-md hover:bg-emerald/90 transition-colors">Open a free account</Link>
+                <a href="#how" className="text-center border border-ink/20 font-medium px-6 py-3.5 rounded-md hover:bg-ink hover:text-white transition-colors">See how it works</a>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-8 text-xs text-muted font-mono">
+                {['No account required', '2-minute setup', 'Bank-grade security'].map((t) => (
+                  <span key={t} className="flex items-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2.2"><path d="M20 6L9 17l-5-5"/></svg>
+                    {t}
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-8 text-xs text-muted font-mono">
-              {['No account required', '2-minute setup', 'Bank-grade security'].map((t) => (
-                <span key={t} className="flex items-center gap-1.5">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2.2"><path d="M20 6L9 17l-5-5"/></svg>
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
 
-          {/* Guest Exchange Wizard — client island */}
-          <div className="relative">
-            <AuthCheck>
+            {/* Guest Exchange Wizard — client island */}
+            <div className="relative">
               <GuestExchangeWizard currencies={currencies} />
-            </AuthCheck>
-            <div className="hidden sm:flex absolute -bottom-5 -left-5 bg-white border border-paper2 rounded-lg p-3.5 items-center gap-3 shadow-lg">
-              <span className="w-9 h-9 rounded-full bg-gold/10 text-goldDark flex items-center justify-center shrink-0">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
-              </span>
-              <div>
-                <p className="text-xs font-medium">No login required</p>
-                <p className="text-[11px] text-muted font-mono">Verify by document instead</p>
+              <div className="hidden sm:flex absolute -bottom-5 -left-5 bg-white border border-paper2 rounded-lg p-3.5 items-center gap-3 shadow-lg">
+                <span className="w-9 h-9 rounded-full bg-gold/10 text-goldDark flex items-center justify-center shrink-0">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                </span>
+                <div>
+                  <p className="text-xs font-medium">No login required</p>
+                  <p className="text-[11px] text-muted font-mono">Verify by document instead</p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </AuthCheck>
 
         {/* Rate ticker — baked in at build, hydrated client-side */}
         <div className="bg-ink overflow-hidden border-y border-ink2">

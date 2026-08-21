@@ -16,8 +16,9 @@ class CurrencyResource extends JsonResource
             'symbol' => $this->symbol,
             'type' => $this->type,
             'rate_to_base' => $this->rate_to_base,
+            'wallet_id' => $this->wallet_id,
+            'wallet_fields' => $this->wallet_fields,
             'reserve' => $this->when($request->user()?->is_admin, fn () => $this->reserve),
-            'gateway' => $this->gateway,
             'available_for_sell' => $this->available_for_sell,
             'available_for_buy' => $this->available_for_buy,
             'show_rate' => $this->show_rate,
@@ -26,7 +27,6 @@ class CurrencyResource extends JsonResource
             'percent_increase_for_sell' => $this->percent_increase_for_sell,
             'add_automatic_rate' => $this->add_automatic_rate,
             'decimal_places' => $this->decimal_places,
-            'wallet_id' => $this->when($request->user()?->is_admin, fn () => $this->wallet_id),
             'min_buy' => $this->min_buy,
             'max_buy' => $this->max_buy,
             'buy_fixed_charge' => $this->buy_fixed_charge,
@@ -38,6 +38,7 @@ class CurrencyResource extends JsonResource
             'instruction' => $this->instruction,
             'status' => $this->status,
             'image_path' => $this->image_path,
+            'gateway' => $this->gateway,
         ];
     }
 }

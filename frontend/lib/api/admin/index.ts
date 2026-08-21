@@ -114,3 +114,12 @@ export const AdminSubscriptionApi = {
   updateStatus: (id: string, p: { status: string; admin_notes?: string }) =>
     http.patch(`/admin/subscription-orders/${id}/status`, p),
 }
+
+export const AdminSubscriptionPaymentMethodApi = {
+  list: () => http.get('/admin/subscription-payment-methods'),
+  create: (p: { method_type: string; method_name: string; account_number: string; account_label?: string; is_active?: boolean }) =>
+    http.post('/admin/subscription-payment-methods', p),
+  update: (id: string, p: { method_name?: string; account_number?: string; account_label?: string; is_active?: boolean }) =>
+    http.patch(`/admin/subscription-payment-methods/${id}`, p),
+  destroy: (id: string) => http.delete(`/admin/subscription-payment-methods/${id}`),
+}

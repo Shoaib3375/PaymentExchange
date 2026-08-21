@@ -8,19 +8,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Currency extends Model
 {
     protected $fillable = [
-        'code', 'name', 'symbol', 'type', 'rate_to_base', 'reserve',
+        'code', 'name', 'symbol', 'type', 'rate_to_base', 'reserve', 'wallet_id', 'wallet_fields',
         'min_buy', 'max_buy', 'min_sell', 'max_sell',
-        'gateway', 'available_for_sell', 'available_for_buy', 'show_rate', 'auto_rate_update',
+        'available_for_sell', 'available_for_buy', 'show_rate', 'auto_rate_update',
         'percent_decrease_for_buy', 'percent_increase_for_sell', 'add_automatic_rate',
-        'decimal_places', 'wallet_id', 'buy_fixed_charge', 'buy_percent_charge',
+        'decimal_places', 'buy_fixed_charge', 'buy_percent_charge',
         'sell_fixed_charge', 'sell_percent_charge', 'instruction',
-        'status', 'image_path',
+        'conversion_rate', 'buy_at', 'sell_at',
+        'status', 'image_path', 'gateway',
     ];
 
     protected function casts(): array
     {
         return [
             'rate_to_base' => 'decimal:8',
+            'conversion_rate' => 'decimal:8',
+            'buy_at' => 'decimal:8',
+            'sell_at' => 'decimal:8',
             'reserve' => 'decimal:8',
             'min_buy' => 'decimal:8',
             'max_buy' => 'decimal:8',
@@ -38,6 +42,7 @@ class Currency extends Model
             'buy_percent_charge' => 'decimal:2',
             'sell_fixed_charge' => 'decimal:8',
             'sell_percent_charge' => 'decimal:2',
+            'wallet_fields' => 'array',
         ];
     }
 
@@ -53,6 +58,110 @@ class Currency extends Model
 
     public function getRouteKeyName(): string
     {
-        return 'code';
+        return 'id';
+    }
+
+    /**
+     * Calculate buy_at rate: conversion_rate × (1 - percent_decrease_for_buy/100)
+     * This is what we pay user for their currency
+     */
+    public function calculateBuyAt(): string
+    {
+        if (!$this->conversion_rate || bccomp((string)$this->conversion_rate, '0', 8) === 0) {
+            return (string) $this->rate_to_base;
+        }
+
+        $decrease = bcdiv((string)$this->percent_decrease_for_buy, '100', 8);
+        $factor = bcsub('1', $decrease, 8);
+        $buyAt = bcmul((string)$this->conversion_rate, $factor, 8);
+        
+        return $this->normalize($buyAt);
+    }
+
+    /**
+     * Calculate sell_at rate: conversion_rate × (1 + percent_increase_for_sell/100)
+     * This is what we receive when selling currency
+     */
+    public function calculateSellAt(): string
+    {
+        if (!$this->conversion_rate || bccomp((string)$this->conversion_rate, '0', 8) === 0) {
+            return (string) $this->rate_to_base;
+        }
+
+        $increase = bcdiv((string)$this->percent_increase_for_sell, '100', 8);
+        $factor = bcadd('1', $increase, 8);
+        $sellAt = bcmul((string)$this->conversion_rate, $factor, 8);
+        
+        return $this->normalize($sellAt);
+    }
+
+    /**
+     * Get buy_at value - either from database or calculated
+     */
+    public function getBuyAtAttribute()
+    {
+        // If buy_at is stored in database, use it
+        if (isset($this->attributes['buy_at']) && $this->attributes['buy_at']) {
+            return $this->attributes['buy_at'];
+        }
+        
+        // Otherwise calculate it
+        return $this->calculateBuyAt();
+    }
+
+    /**
+     * Get sell_at value - either from database or calculated
+     */
+    public function getSellAtAttribute()
+    {
+        // If sell_at is stored in database, use it
+        if (isset($this->attributes['sell_at']) && $this->attributes['sell_at']) {
+            return $this->attributes['sell_at'];
+        }
+        
+        // Otherwise calculate it
+        return $this->calculateSellAt();
+    }
+
+    private function normalize(string $value): string
+    {
+        if (str_contains($value, '.')) {
+            return rtrim(rtrim($value, '0'), '.') ?: '0';
+        }
+        return $value ?: '0';
+    }
+
+    /**
+     * Convert amount to BDT using currency rate
+     * 
+     * @param float $amount Amount in this currency
+     * @return float Amount in BDT
+     */
+    public function convertToBdt(float $amount): float
+    {
+        if ($this->code === 'BDT') {
+            return $amount;
+        }
+
+        // Use conversion rate if available, otherwise fallback to rate_to_base
+        $rate = $this->conversion_rate ?? $this->rate_to_base;
+        return $amount * (float) $rate;
+    }
+
+    /**
+     * Convert from BDT to this currency
+     * 
+     * @param float $bdtAmount Amount in BDT
+     * @return float Amount in this currency
+     */
+    public function convertFromBdt(float $bdtAmount): float
+    {
+        if ($this->code === 'BDT') {
+            return $bdtAmount;
+        }
+
+        // Use conversion rate if available, otherwise fallback to rate_to_base
+        $rate = $this->conversion_rate ?? $this->rate_to_base;
+        return $bdtAmount / (float) $rate;
     }
 }

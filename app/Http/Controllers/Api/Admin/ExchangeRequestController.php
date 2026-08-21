@@ -17,7 +17,7 @@ class ExchangeRequestController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = ExchangeRequest::with(['user', 'fromCurrency', 'toCurrency', 'paymentMethod']);
+        $query = ExchangeRequest::with(['user', 'fromCurrency', 'toCurrency']);
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
@@ -35,7 +35,7 @@ class ExchangeRequestController extends Controller
 
     public function show(ExchangeRequest $exchangeRequest): JsonResponse
     {
-        $exchangeRequest->load(['user', 'fromCurrency', 'toCurrency', 'paymentMethod', 'guestExchange']);
+        $exchangeRequest->load(['user', 'fromCurrency', 'toCurrency', 'guestExchange']);
 
         return response()->json(['data' => new ExchangeRequestResource($exchangeRequest)]);
     }

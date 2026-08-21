@@ -35,6 +35,12 @@ export const http = axios.create({
 http.interceptors.request.use((config) => {
   const token = getToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
+  
+  // If sending FormData, let axios set the Content-Type header automatically
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type']
+  }
+  
   return config
 })
 

@@ -27,37 +27,177 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function FilePreview({ url, label }: { url: string | null; label: string }) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [showModal, setShowModal] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!url) return
     let localUrl: string | null = null
     setLoading(true)
-    fetch(url)
-      .then((r) => r.blob())
-      .then((blob) => { localUrl = URL.createObjectURL(blob); setObjectUrl(localUrl) })
-      .catch(() => setObjectUrl(null))
+    setError(null)
+    
+    // Get token from localStorage
+    const token = typeof window !== 'undefined' 
+      ? localStorage.getItem('auth_token')
+      : null
+    
+    const headers: Record<string, string> = {
+      'Accept': '*/*'
+    }
+    
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    
+    fetch(url, {
+      credentials: 'include',
+      headers
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        return r.blob()
+      })
+      .then((blob) => {
+        localUrl = URL.createObjectURL(blob)
+        setObjectUrl(localUrl)
+      })
+      .catch((err) => {
+        console.error('File fetch error:', err)
+        setError(`Failed to load file: ${err.message}`)
+        setObjectUrl(null)
+      })
       .finally(() => setLoading(false))
+    
     return () => { if (localUrl) URL.revokeObjectURL(localUrl) }
   }, [url])
 
+  const handleDownload = () => {
+    if (!url) return
+    
+    // Get token from localStorage
+    const token = typeof window !== 'undefined' 
+      ? localStorage.getItem('auth_token')
+      : null
+    
+    const headers: Record<string, string> = {}
+    
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    
+    fetch(url, { 
+      credentials: 'include',
+      headers
+    })
+      .then((r) => r.blob())
+      .then((blob) => {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = label
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        URL.revokeObjectURL(link.href)
+      })
+      .catch((err) => {
+        console.error('Download error:', err)
+        alert('Failed to download file')
+      })
+  }
+
   if (!url) return <div className="text-sm text-muted">No file uploaded</div>
   if (loading) return <div className="h-10 bg-paper2 rounded animate-pulse w-32" />
-  if (!objectUrl) return <div className="text-sm text-brick">Failed to load file</div>
+  if (error) return <div className="text-sm text-brick">{error}</div>
+  if (!objectUrl) return <div className="text-sm text-brick">File format not supported for preview</div>
 
   return (
-    <div className="mt-1 space-y-2">
-      <img
-        src={objectUrl}
-        alt={label}
-        className="max-h-52 rounded-md border border-paper2 object-contain bg-paper"
-        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; (e.currentTarget.nextSibling as HTMLElement).style.display = 'inline-flex' }}
-      />
-      <a href={objectUrl} download={label} target="_blank" rel="noreferrer"
-        style={{ display: 'none' }}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald border border-emerald/30 px-3 py-1.5 rounded-md hover:bg-emerald/5 transition-colors">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
-        Download {label}
-      </a>
+    <div className="mt-1 space-y-3">
+      {/* Action Buttons */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setShowModal(true)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald border border-emerald/30 px-3 py-1.5 rounded-md hover:bg-emerald/5 transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          View
+        </button>
+        <button
+          onClick={handleDownload}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink border border-paper2 px-3 py-1.5 rounded-md hover:bg-paper2 transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download
+        </button>
+      </div>
+
+      {/* Preview Modal */}
+      {showModal && (
+        <>
+          <div className="fixed inset-0 bg-ink/60 z-40 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-4 border-b border-paper2 sticky top-0 bg-white">
+                <h2 className="text-sm font-semibold text-ink">{label}</h2>
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="p-1 rounded-md hover:bg-paper2 transition-colors"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Body - Image Preview */}
+              <div className="p-4 flex items-center justify-center bg-paper2 min-h-[300px]">
+                <img
+                  src={objectUrl}
+                  alt={label}
+                  className="max-w-full max-h-[60vh] object-contain rounded-md"
+                  onError={(e) => {
+                    console.error('Image display error')
+                    e.currentTarget.style.display = 'none'
+                    if (e.currentTarget.parentElement) {
+                      const fallback = document.createElement('div')
+                      fallback.className = 'text-center text-muted'
+                      fallback.textContent = 'Unable to display image'
+                      e.currentTarget.parentElement.appendChild(fallback)
+                    }
+                  }}
+                />
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex gap-2 p-4 border-t border-paper2 bg-white sticky bottom-0">
+                <button
+                  onClick={handleDownload}
+                  className="flex-1 bg-emerald text-white text-sm font-medium py-2 rounded-md hover:bg-emerald/90 transition-colors flex items-center justify-center gap-2"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  Download File
+                </button>
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 border border-paper2 text-muted text-sm font-medium py-2 rounded-md hover:bg-paper2 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -165,6 +305,48 @@ function ExchangeDrawer({ id, onClose, onApprove, onReject, onComplete }: {
                   </div>
                 </div>
               )}
+
+              {/* Payment details */}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">Payment Details</p>
+                <div className="space-y-3">
+                  {/* Receiving Wallet - Highlighted */}
+                  {ex.receiving_wallet && (
+                    <div className="bg-emerald/10 border border-emerald/30 rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-3">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-emerald">
+                          <rect x="2" y="5" width="20" height="14" rx="2" />
+                          <path d="M2 10h20" />
+                        </svg>
+                        <span className="text-xs font-semibold uppercase tracking-wide text-emerald">
+                          User's {currCode(ex.to_currency)} Wallet Details
+                        </span>
+                      </div>
+                      <div className="bg-white/80 rounded-md p-3 space-y-2">
+                        {typeof ex.receiving_wallet === 'object' && ex.receiving_wallet ? (
+                          Object.entries(ex.receiving_wallet).map(([key, value]) => (
+                            <div key={key}>
+                              <span className="text-xs text-muted/70 capitalize font-medium">{key}:</span>
+                              <p className="text-sm font-mono text-ink break-all mt-1">{String(value)}</p>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-sm font-mono text-ink break-all">{ex.receiving_wallet}</p>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-emerald/80 mt-2">
+                        ⓘ Send {ex.receive_amount} {currCode(ex.to_currency)} to this wallet
+                      </p>
+                    </div>
+                  )}
+                  
+                  {/* Other details */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <Row label="Transaction Reference" value={ex.transaction_ref || ex.transaction_reference || '—'} />
+                    <Row label="Remarks" value={ex.remarks || '—'} />
+                  </div>
+                </div>
+              </div>
 
               {/* Documents */}
               <div>

@@ -1,0 +1,57 @@
+version: '3.8'
+
+# Production override for docker-compose.yml
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  app:
+    restart: always
+    environment:
+      APP_DEBUG: "false"
+      APP_ENV: production
+      LOG_CHANNEL: syslog
+    # Increase resource limits for production
+    mem_limit: 2g
+    cpus: 2
+    deploy:
+      replicas: 1
+
+  db:
+    restart: always
+    mem_limit: 2g
+    cpus: 2
+    environment:
+      POSTGRES_INITDB_ARGS: "-c max_connections=200 -c shared_buffers=256MB"
+
+  redis:
+    restart: always
+    mem_limit: 512m
+    cpus: 1
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password}
+
+  # Remove frontend from production (serve built Next.js from app)
+  # Uncomment if using separate frontend server
+  # frontend:
+  #   restart: always
+  #   mem_limit: 512m
+  #   cpus: 1
+
+  # Optional: Remove mailpit in production
+  mailpit:
+    profiles:
+      - dev
+
+volumes:
+  db_data:
+    driver: local
+    driver_opts:
+      type: "nfs"  # Use NFS for production if available
+      o: "addr=storage.example.com,vers=4,soft,timeo=180,bg,tcp,rw"
+  redis_data:
+    driver: local
+  app_storage:
+    driver: local
+
+networks:
+  payment-exchange:
+    driver: bridge

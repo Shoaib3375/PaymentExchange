@@ -56,27 +56,69 @@ class FeeCalculator
 
     public function crossRate(Currency $from, Currency $to, string $type = 'buy'): string
     {
-        $fromRate = (string) $from->rate_to_base;
-        $toRate = (string) $to->rate_to_base;
-
-        if (bccomp($fromRate, '0', 8) === 0) {
-            throw new InvalidArgumentException('Invalid from currency rate.');
+        /**
+         * conversion_rate for each currency = how many USD = 1 unit of this currency
+         * 
+         * Examples:
+         * - USD: 1 USD = 1 USD (conversion_rate = 1.00)
+         * - EUR: 1 EUR = 1.09 USD (conversion_rate = 1.09)
+         * - BDT: 1 BDT = 0.00893 USD (conversion_rate = 0.00893)
+         * - BTC: 1 BTC = 65000 USD (conversion_rate = 65000)
+         * 
+         * To find cross rate FROM → TO:
+         * - Convert 1 unit of FROM to USD: use from->conversion_rate
+         * - Convert X USD to TO: X / to->conversion_rate
+         * - Cross rate = from->conversion_rate / to->conversion_rate
+         * 
+         * Example: BTC to BDT
+         * - 1 BTC = 65000 USD
+         * - 65000 USD = 65000 / 0.00893 BDT
+         * - So 1 BTC = (65000 / 0.00893) BDT = 7,282,350 BDT
+         */
+        
+        // Get conversion rates, using rate_to_base as fallback if conversion_rate is null
+        $fromConversion = $from->conversion_rate ?? $from->rate_to_base;
+        $toConversion = $to->conversion_rate ?? $to->rate_to_base;
+        
+        $fromConversionStr = (string) $fromConversion;
+        $toConversionStr = (string) $toConversion;
+        
+        if ($fromConversion === null || bccomp($fromConversionStr, '0', 8) === 0) {
+            throw new InvalidArgumentException(
+                "Currency '{$from->code}' (ID: {$from->id}) has an invalid conversion rate. " .
+                "Please contact support or select a different currency."
+            );
         }
-
+        
+        if ($toConversion === null || bccomp($toConversionStr, '0', 8) === 0) {
+            throw new InvalidArgumentException(
+                "Currency '{$to->code}' (ID: {$to->id}) has an invalid conversion rate. " .
+                "Please contact support or select a different currency."
+            );
+        }
+        
         if ($type === 'buy') {
-            $fromAdj = bcmul($fromRate, bcdiv((string) $from->percent_decrease_for_buy, '100', 8), 8);
-            $fromRate = bcsub($fromRate, $fromAdj, 8);
+            // User is buying TO currency (sending FROM currency)
+            // Cross rate = fromConversion / toConversion
+            // This gives us units of TO per 1 unit of FROM
+            $rate = bcdiv($fromConversionStr, $toConversionStr, 8);
+            
+            // Apply percent_decrease_for_buy to the rate (reduce what user gets)
+            $decrease = bcdiv((string)$from->percent_decrease_for_buy, '100', 8);
+            $adjustedRate = bcmul($rate, bcsub('1', $decrease, 8), 8);
+            
+            return $adjustedRate;
         } else {
-            $fromAdj = bcmul($fromRate, bcdiv((string) $from->percent_increase_for_sell, '100', 8), 8);
-            $fromRate = bcadd($fromRate, $fromAdj, 8);
+            // User is selling FROM currency (receiving TO currency)
+            // Cross rate for receiving
+            $rate = bcdiv($fromConversionStr, $toConversionStr, 8);
+            
+            // Apply percent_increase_for_sell to the rate (give more when user sells)
+            $increase = bcdiv((string)$to->percent_increase_for_sell, '100', 8);
+            $adjustedRate = bcmul($rate, bcadd('1', $increase, 8), 8);
+            
+            return $adjustedRate;
         }
-
-        // Avoid division by zero if adjusted rate is 0
-        if (bccomp($fromRate, '0', 8) === 0) {
-            $fromRate = '0.00000001';
-        }
-
-        return bcdiv($toRate, $fromRate, 8);
     }
 
     private function tierFeePercent(string $type, ?float $volumeUsd): ?string
@@ -104,9 +146,18 @@ class FeeCalculator
 
     private function normalize(string $value): string
     {
-        if (str_contains($value, '.')) {
-            return rtrim(rtrim($value, '0'), '.') ?: '0';
+        // Pad to 8 decimal places for consistency
+        if (!str_contains($value, '.')) {
+            return $value . '.00000000';
         }
-        return $value ?: '0';
+        
+        $parts = explode('.', $value);
+        $decimals = strlen($parts[1] ?? '');
+        
+        if ($decimals < 8) {
+            return $value . str_repeat('0', 8 - $decimals);
+        }
+        
+        return $value;
     }
 }

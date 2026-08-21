@@ -1,18 +1,18 @@
 <?php
 
-use App\Http\Controllers\Api\Admin\FileServeController;
 use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BroadcastController;
 use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ExchangeRequestController as AdminExchangeRequestController;
+use App\Http\Controllers\Api\Admin\FileServeController;
 use App\Http\Controllers\Api\Admin\KycController as AdminKycController;
-use App\Http\Controllers\Api\Admin\PaymentMethodController as AdminPaymentMethodController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\Admin\SubscriptionOrderController as AdminSubscriptionOrderController;
 use App\Http\Controllers\Api\Admin\SubscriptionServiceController as AdminSubscriptionServiceController;
+use App\Http\Controllers\Api\Admin\SubscriptionPaymentMethodController as AdminSubscriptionPaymentMethodController;
 use App\Http\Controllers\Api\Admin\SubscriptionPlanController as AdminSubscriptionPlanController;
 use App\Http\Controllers\Api\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
@@ -20,13 +20,13 @@ use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
+use App\Http\Controllers\Api\SubscriptionPaymentMethodController;
 use App\Http\Controllers\Api\SubscriptionServiceController;
 use App\Http\Controllers\Api\ExchangeCalculateController;
 use App\Http\Controllers\Api\ExchangeRequestController;
 use App\Http\Controllers\Api\Guest\GuestExchangeController;
 use App\Http\Controllers\Api\KycController;
 use App\Http\Controllers\Api\NotificationController;
-use App\Http\Controllers\Api\PaymentMethodController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\WalletController;
@@ -47,7 +47,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('currencies', [CurrencyController::class, 'index']);
         Route::get('currencies/{currency}/image', [CurrencyController::class, 'getImage']);
         Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
-        Route::get('payment-methods', [PaymentMethodController::class, 'index']);
+        Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
+        Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);
         Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
 
@@ -132,7 +133,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('wallets/{wallet}/adjust', [AdminWalletController::class, 'adjust']);
             Route::get('users/{user}/wallets', [AdminWalletController::class, 'userWallets']);
 
-            Route::apiResource('payment-methods', AdminPaymentMethodController::class);
+            Route::apiResource('subscription-payment-methods', AdminSubscriptionPaymentMethodController::class)
+                ->parameters(['subscription-payment-methods' => 'subscriptionPaymentMethod']);
 
             Route::get('kyc', [AdminKycController::class, 'index']);
             Route::post('kyc/{kycDocument}/approve', [AdminKycController::class, 'approve']);

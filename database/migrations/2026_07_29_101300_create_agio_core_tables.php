@@ -10,11 +10,12 @@ return new class extends Migration
     {
         Schema::create('currencies', function (Blueprint $table) {
             $table->id();
-            $table->string('code', 10)->unique();
+            $table->string('code', 10);
             $table->string('name');
             $table->string('symbol');
             $table->enum('type', ['fiat', 'crypto', 'stablecoin']);
             $table->decimal('rate_to_base', 24, 8);
+            $table->string('wallet_id')->nullable();
             $table->decimal('reserve', 24, 8)->default(0);
             $table->decimal('min_reserve', 24, 8)->default(0);
             $table->decimal('min_buy', 24, 8);
