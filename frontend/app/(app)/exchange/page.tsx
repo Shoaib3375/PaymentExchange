@@ -43,35 +43,18 @@ export default function ExchangePage() {
     const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
     const toCurr = activeCurrencies.find((c) => c.code === toCode)
 
-    // Pre-load rates only for the selected send currency
-    const { data: sendCurrencyRates } = useQuery({
-        queryKey: ['calc-send-currency', fromCurr?.id],
-        queryFn: () => {
-            if (!fromCurr) return null
-            return Promise.all(
-                activeCurrencies
-                    .filter(c => c.id !== fromCurr.id) // Exclude same currency
-                    .map(toCurr => 
-                        ExchangeApi.calculate({
-                            type: 'buy',
-                            from_currency_id: fromCurr.id,
-                            to_currency_id: toCurr.id,
-                            amount: '1',
-                        }).then(r => ({ to_id: toCurr.id, data: r.data }))
-                        .catch(() => ({ to_id: toCurr.id, data: null }))
-                    )
-            ).then(results => {
-                const map: Record<number, any> = {}
-                results.forEach(r => {
-                    map[r.to_id] = r.data
-                })
-                return map
-            })
-        },
-        enabled: !!fromCurr,
-        staleTime: 5 * 60_000,
-    })
+    // Calculate rates locally using rate_to_base (no API calls needed for display)
+    const calculateLocalRate = (from: Currency, to: Currency): number => {
+        // Convert: from -> base -> to
+        // Example: USD -> BDT -> EUR
+        // 1 USD = 120 BDT, 1 EUR = 130 BDT
+        // Rate = 120 / 130 = 0.923 EUR per USD
+        const fromRate = parseFloat(String(from.rate_to_base))
+        const toRate = parseFloat(String(to.rate_to_base))
+        return fromRate / toRate
+    }
 
+    // Only call API when user enters amount for final calculation with fees
     const { data: calc, isFetching: calcLoading } = useQuery({
         queryKey: ['calc', fromCurr?.id, toCurr?.id, amount],
         queryFn: () => {
@@ -299,14 +282,10 @@ export default function ExchangePage() {
         let rate = '—'
         let reserve = '—'
 
-        // Priority 1: If both currencies selected and amount entered, show calculated rate
-        if (fromCurr && toCurr && calc && toCurr.id === currency.id) {
-            rate = calc.rate ? `1 ${fromCurr.code} → ${Number(calc.rate).toFixed(8)} ${currency.code}` : '—'
-        } 
-        // Priority 2: Use pre-loaded rates from sendCurrencyRates (instant display)
-        else if (fromCurr && sendCurrencyRates && sendCurrencyRates[currency.id]) {
-            const rateData = sendCurrencyRates[currency.id]
-            rate = rateData?.rate ? `1 ${fromCurr.code} → ${Number(rateData.rate).toFixed(8)} ${currency.code}` : '—'
+        // Calculate rate locally using rate_to_base (instant, no API call)
+        if (fromCurr && currency.id !== fromCurr.id) {
+            const localRate = calculateLocalRate(fromCurr, currency)
+            rate = `1 ${fromCurr.code} → ${localRate.toFixed(8)} ${currency.code}`
         }
 
         if (currency.reserve) {
