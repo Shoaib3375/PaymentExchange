@@ -11,8 +11,9 @@ type CategoryFilter = 'all' | 'fiat' | 'stable' | 'coin'
 export default function ExchangePage() {
     const qc = useQueryClient()
 
+    // Use CurrencyApi for currency selection
     const { data: currenciesRaw } = useQuery<Currency[]>({
-        queryKey: ['currencies'],
+        queryKey: ['currencies', 'v3'], // Incremented version to bust cache
         queryFn: () => CurrencyApi.list().then((r) => { const d = r.data.data ?? r.data; return Array.isArray(d) ? d : [] }),
         staleTime: 5 * 60_000,
     })
@@ -154,8 +155,8 @@ export default function ExchangePage() {
             qc.invalidateQueries({ queryKey: ['exchange-requests'] })
             toast.success('Exchange submitted')
             setSubmittedSummary({
-                from: `${amount} ${fromCode}`,
-                to: `${receiveAmount ?? ''} ${toCode}`,
+                from: `${amount} ${fromCurr?.code}`,
+                to: `${receiveAmount ?? ''} ${toCurr?.code}`,
                 amount, receive: receiveAmount ?? '',
             })
             setStep('done')
@@ -287,12 +288,12 @@ export default function ExchangePage() {
 
         // Priority 1: If both currencies selected and amount entered, show calculated rate
         if (fromCurr && toCurr && calc && toCurr.id === currency.id) {
-            rate = calc.rate ? `1 ${fromCode} → ${Number(calc.rate).toFixed(8)} ${currency.code}` : '—'
+            rate = calc.rate ? `1 ${fromCurr.code} → ${Number(calc.rate).toFixed(8)} ${currency.code}` : '—'
         } 
         // Priority 2: Use pre-loaded rates from sendCurrencyRates (instant display)
         else if (fromCurr && sendCurrencyRates && sendCurrencyRates[currency.id]) {
             const rateData = sendCurrencyRates[currency.id]
-            rate = rateData?.rate ? `1 ${fromCode} → ${Number(rateData.rate).toFixed(8)} ${currency.code}` : '—'
+            rate = rateData?.rate ? `1 ${fromCurr.code} → ${Number(rateData.rate).toFixed(8)} ${currency.code}` : '—'
         }
 
         if (currency.reserve) {
@@ -495,7 +496,7 @@ export default function ExchangePage() {
 
                             {calc && (
                                 <p className="text-paper/40 text-[11px] font-mono mb-6">
-                                    Rate: 1 {fromCode} ≈ {Number(calc.rate).toFixed(6)} {toCode} · Fee: {calc.fee} {fromCode} ({calc.fee_pct}%)
+                                    Rate: 1 {fromCurr?.code} ≈ {Number(calc.rate).toFixed(6)} {toCurr?.code} · Fee: {calc.fee} {fromCurr?.code} ({calc.fee_pct}%)
                                 </p>
                             )}
 
@@ -531,11 +532,11 @@ export default function ExchangePage() {
                         <div className="bg-ink2/60 rounded-md p-4 mb-6">
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-baseline gap-2 font-mono text-sm">
-                                    <span className="text-paper">{amount} {fromCode}</span>
+                                    <span className="text-paper">{amount} {fromCurr?.code}</span>
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-paper/30">
                                         <path d="M5 12h14M13 6l6 6-6 6" />
                                     </svg>
-                                    <span className="text-gold">{receiveAmount} {toCode}</span>
+                                    <span className="text-gold">{receiveAmount} {toCurr?.code}</span>
                                 </div>
                                 <button
                                     type="button"
@@ -547,7 +548,7 @@ export default function ExchangePage() {
                             </div>
                             {calc && (
                                 <p className="text-paper/40 text-[11px] font-mono">
-                                    Rate: 1 {fromCode} ≈ {Number(calc.rate).toFixed(6)} {toCode} · Fee: {calc.fee} {fromCode}
+                                    Rate: 1 {fromCurr?.code} ≈ {Number(calc.rate).toFixed(6)} {toCurr?.code} · Fee: {calc.fee} {fromCurr?.code}
                                 </p>
                             )}
                         </div>
@@ -610,11 +611,11 @@ export default function ExchangePage() {
                         >
                             <div className="flex items-center justify-between">
                                 <div className="flex items-baseline gap-2 font-mono text-sm">
-                                    <span className="text-paper">{amount} {fromCode}</span>
+                                    <span className="text-paper">{amount} {fromCurr?.code}</span>
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-paper/30">
                                         <path d="M5 12h14M13 6l6 6-6 6" />
                                     </svg>
-                                    <span className="text-gold">{receiveAmount} {toCode}</span>
+                                    <span className="text-gold">{receiveAmount} {toCurr?.code}</span>
                                 </div>
                                 <span className="text-[11px] text-paper/40 group-hover:text-gold uppercase tracking-wide transition-colors">
                                     Edit
@@ -622,7 +623,7 @@ export default function ExchangePage() {
                             </div>
                             {calc && (
                                 <p className="text-paper/40 text-[11px] font-mono mt-1">
-                                    Rate: 1 {fromCode} ≈ {Number(calc.rate).toFixed(6)} {toCode} · Fee: {calc.fee} {fromCode}
+                                    Rate: 1 {fromCurr?.code} ≈ {Number(calc.rate).toFixed(6)} {toCurr?.code} · Fee: {calc.fee} {fromCurr?.code}
                                 </p>
                             )}
                         </button>

@@ -131,50 +131,36 @@ class Currency extends Model
     }
 
     /**
-     * Get conversion amount for a specific provider
+     * Convert amount to BDT using currency rate
      * 
-     * @param string $providerCode The payment provider code (e.g., 'paypal', 'volet')
      * @param float $amount Amount in this currency
      * @return float Amount in BDT
      */
-    public function convertToBdt(float $amount, ?string $providerCode = null): float
+    public function convertToBdt(float $amount): float
     {
         if ($this->code === 'BDT') {
             return $amount;
         }
 
-        if ($providerCode) {
-            $provider = PaymentProvider::where('code', $providerCode)->first();
-            if ($provider) {
-                return $amount * (float) $provider->rate_to_base;
-            }
-        }
-
-        // Fallback to default currency rate if provider not specified
-        return $amount * (float) $this->rate_to_base;
+        // Use conversion rate if available, otherwise fallback to rate_to_base
+        $rate = $this->conversion_rate ?? $this->rate_to_base;
+        return $amount * (float) $rate;
     }
 
     /**
      * Convert from BDT to this currency
      * 
      * @param float $bdtAmount Amount in BDT
-     * @param string $providerCode The payment provider code
      * @return float Amount in this currency
      */
-    public function convertFromBdt(float $bdtAmount, ?string $providerCode = null): float
+    public function convertFromBdt(float $bdtAmount): float
     {
         if ($this->code === 'BDT') {
             return $bdtAmount;
         }
 
-        if ($providerCode) {
-            $provider = PaymentProvider::where('code', $providerCode)->first();
-            if ($provider) {
-                return $bdtAmount / (float) $provider->rate_to_base;
-            }
-        }
-
-        // Fallback to default currency rate
-        return $bdtAmount / (float) $this->rate_to_base;
+        // Use conversion rate if available, otherwise fallback to rate_to_base
+        $rate = $this->conversion_rate ?? $this->rate_to_base;
+        return $bdtAmount / (float) $rate;
     }
 }

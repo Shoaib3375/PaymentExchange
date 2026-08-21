@@ -81,63 +81,20 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 3. Currencies Seeding (Fiat & Crypto)
+        // 3. Currencies Seeding - Different payment methods with different rates
         $currenciesData = [
-            [
-                'code' => 'USD',
-                'name' => 'US Dollar',
-                'symbol' => '$',
-                'type' => 'fiat',
-                'rate_to_base' => 1.00000000,
-                'conversion_rate' => 1.00000000,  // 1 USD = 1 USD (base currency)
-                'percent_decrease_for_buy' => 2.80,
-                'percent_increase_for_sell' => 2.40,
-                'buy_at' => 0.972,  // 1 × (1 - 2.8%)
-                'sell_at' => 1.024, // 1 × (1 + 2.4%)
-                'wallet_id' => 'paypal-wallet-id',
-                'reserve' => 50000.00000000,
-                'min_buy' => 10.00000000,
-                'max_buy' => 5000.00000000,
-                'min_sell' => 10.00000000,
-                'max_sell' => 5000.00000000,
-                'gateway' => 'Manual',
-                'buy_percent_charge' => 1.50,
-                'sell_percent_charge' => 1.50,
-                'status' => 'active',
-            ],
-            [
-                'code' => 'EUR',
-                'name' => 'Euro',
-                'symbol' => '€',
-                'type' => 'fiat',
-                'rate_to_base' => 0.92000000,
-                'conversion_rate' => 1.09000000,  // 1 EUR = 1.09 USD
-                'percent_decrease_for_buy' => 2.80,
-                'percent_increase_for_sell' => 2.40,
-                'buy_at' => 1.05872,   // 1.09 × (1 - 2.8%)
-                'sell_at' => 1.11716,  // 1.09 × (1 + 2.4%)
-                'wallet_id' => 'euro-wallet-id',
-                'reserve' => 45000.00000000,
-                'min_buy' => 10.00000000,
-                'max_buy' => 5000.00000000,
-                'min_sell' => 10.00000000,
-                'max_sell' => 5000.00000000,
-                'gateway' => 'Manual',
-                'buy_percent_charge' => 1.50,
-                'sell_percent_charge' => 1.50,
-                'status' => 'active',
-            ],
+            // BDT - Base currency
             [
                 'code' => 'BDT',
                 'name' => 'Bangladeshi Taka',
                 'symbol' => '৳',
                 'type' => 'fiat',
-                'rate_to_base' => 110.00000000,
-                'conversion_rate' => 112.00000000,  // 1 USD = 112 BDT (from your images)
-                'percent_decrease_for_buy' => 2.80,
-                'percent_increase_for_sell' => 2.40,
-                'buy_at' => 108.864,   // 112 × (1 - 2.8%) ≈ 109.056
-                'sell_at' => 114.688,  // 112 × (1 + 2.4%)
+                'rate_to_base' => 1.00000000,
+                'conversion_rate' => 1.00000000,
+                'percent_decrease_for_buy' => 0.00,
+                'percent_increase_for_sell' => 0.00,
+                'buy_at' => 1.00000000,
+                'sell_at' => 1.00000000,
                 'wallet_id' => 'bdt-wallet-id',
                 'reserve' => 1000000.00000000,
                 'min_buy' => 500.00000000,
@@ -149,57 +106,131 @@ class DatabaseSeeder extends Seeder
                 'buy_percent_charge' => 1.50,
                 'sell_fixed_charge' => 0.00000000,
                 'sell_percent_charge' => 1.50,
-                'instruction' => 'Requires KYC validate',
+                'instruction' => 'Base currency',
                 'status' => 'active',
             ],
+            
+            // EUR
             [
-                'code' => 'BTC',
-                'name' => 'Bitcoin',
-                'symbol' => '₿',
-                'type' => 'crypto',
-                'rate_to_base' => 0.00001500,
-                'conversion_rate' => 65000.00000000,  // 1 BTC = 65000 USD
-                'percent_decrease_for_buy' => 2.80,
-                'percent_increase_for_sell' => 2.40,
-                'buy_at' => 63220.00000000,  // 65000 × (1 - 2.8%)
-                'sell_at' => 66560.00000000,  // 65000 × (1 + 2.4%)
-                'wallet_id' => 'btc-wallet-id',
-                'reserve' => 1.50000000,
-                'min_buy' => 0.00020000,
-                'max_buy' => 0.10000000,
-                'min_sell' => 0.00020000,
-                'max_sell' => 0.10000000,
+                'code' => 'EUR',
+                'name' => 'Euro',
+                'symbol' => '€',
+                'type' => 'fiat',
+                'rate_to_base' => 130.00000000, // 1 EUR = 130 BDT
+                'conversion_rate' => 130.00000000,
+                'percent_decrease_for_buy' => 1.00,
+                'percent_increase_for_sell' => 2.90,
+                'buy_at' => 128.70000000,
+                'sell_at' => 133.77000000,
+                'wallet_id' => 'euro-wallet-id',
+                'reserve' => 45000.00000000,
+                'min_buy' => 10.00000000,
+                'max_buy' => 5000.00000000,
+                'min_sell' => 10.00000000,
+                'max_sell' => 5000.00000000,
                 'gateway' => 'Manual',
-                'buy_percent_charge' => 0.50,
-                'buy_fixed_charge' => 0.00000000,
-                'sell_percent_charge' => 0.50,
-                'sell_fixed_charge' => 0.00000000,
+                'buy_percent_charge' => 1.50,
+                'sell_percent_charge' => 1.50,
                 'status' => 'active',
             ],
+            
+            // Wise USD - Rate: 120 BDT
             [
-                'code' => 'ETH',
-                'name' => 'Ethereum',
-                'symbol' => 'Ξ',
-                'type' => 'crypto',
-                'rate_to_base' => 0.00030000,
-                'conversion_rate' => 3500.00000000,  // 1 ETH = 3500 USD
-                'percent_decrease_for_buy' => 2.80,
-                'percent_increase_for_sell' => 2.40,
-                'buy_at' => 3402.00000000,  // 3500 × (1 - 2.8%)
-                'sell_at' => 3584.00000000,  // 3500 × (1 + 2.4%)
-                'wallet_id' => 'eth-wallet-id',
-                'reserve' => 20.00000000,
-                'min_buy' => 0.00500000,
-                'max_buy' => 2.00000000,
-                'min_sell' => 0.00500000,
-                'max_sell' => 2.00000000,
-                'gateway' => 'Manual',
-                'buy_percent_charge' => 0.80,
-                'buy_fixed_charge' => 0.00000000,
-                'sell_percent_charge' => 0.80,
-                'sell_fixed_charge' => 0.00000000,
+                'code' => 'USD-WISE',
+                'name' => 'Wise USD',
+                'symbol' => '$',
+                'type' => 'fiat',
+                'rate_to_base' => 120.00000000, // 1 USD = 120 BDT
+                'conversion_rate' => 120.00000000,
+                'percent_decrease_for_buy' => 1.00,
+                'percent_increase_for_sell' => 2.50,
+                'buy_at' => 118.80000000,
+                'sell_at' => 123.00000000,
+                'wallet_id' => 'wise-usd-wallet@example.com',
+                'reserve' => 50000.00000000,
+                'min_buy' => 10.00000000,
+                'max_buy' => 5000.00000000,
+                'min_sell' => 10.00000000,
+                'max_sell' => 5000.00000000,
+                'gateway' => 'Wise',
+                'buy_percent_charge' => 1.50,
+                'sell_percent_charge' => 1.50,
                 'status' => 'active',
-            ]
+            ],
+            
+            // Volet USD - Rate: 122 BDT
+            [
+                'code' => 'USD-VOLET',
+                'name' => 'Volet USD',
+                'symbol' => '$',
+                'type' => 'fiat',
+                'rate_to_base' => 122.00000000, // 1 USD = 122 BDT
+                'conversion_rate' => 122.00000000,
+                'percent_decrease_for_buy' => 1.00,
+                'percent_increase_for_sell' => 2.50,
+                'buy_at' => 120.78000000,
+                'sell_at' => 125.05000000,
+                'wallet_id' => 'volet-usd-wallet@example.com',
+                'reserve' => 50000.00000000,
+                'min_buy' => 10.00000000,
+                'max_buy' => 5000.00000000,
+                'min_sell' => 10.00000000,
+                'max_sell' => 5000.00000000,
+                'gateway' => 'Volet',
+                'buy_percent_charge' => 1.50,
+                'sell_percent_charge' => 1.50,
+                'status' => 'active',
+            ],
+            
+            // Tether USDT TRC20 - Rate: 125 BDT
+            [
+                'code' => 'USDT-TRC20',
+                'name' => 'Tether USDT (TRC20)',
+                'symbol' => '₮',
+                'type' => 'stablecoin',
+                'rate_to_base' => 125.00000000, // 1 USDT = 125 BDT
+                'conversion_rate' => 125.00000000,
+                'percent_decrease_for_buy' => 1.00,
+                'percent_increase_for_sell' => 2.50,
+                'buy_at' => 123.75000000,
+                'sell_at' => 128.13000000,
+                'wallet_id' => 'TRC20:TYourWalletAddressHere123456',
+                'reserve' => 100000.00000000,
+                'min_buy' => 10.00000000,
+                'max_buy' => 10000.00000000,
+                'min_sell' => 10.00000000,
+                'max_sell' => 10000.00000000,
+                'gateway' => 'Crypto (TRC20)',
+                'buy_percent_charge' => 1.00,
+                'sell_percent_charge' => 1.00,
+                'instruction' => 'TRON network - Low fees, fast confirmation',
+                'status' => 'active',
+            ],
+            
+            // Tether USDT BEP20 - Rate: 126 BDT
+            [
+                'code' => 'USDT-BEP20',
+                'name' => 'Tether USDT (BEP20)',
+                'symbol' => '₮',
+                'type' => 'stablecoin',
+                'rate_to_base' => 126.00000000, // 1 USDT = 126 BDT
+                'conversion_rate' => 126.00000000,
+                'percent_decrease_for_buy' => 1.00,
+                'percent_increase_for_sell' => 2.50,
+                'buy_at' => 124.74000000,
+                'sell_at' => 129.15000000,
+                'wallet_id' => 'BEP20:0xYourBinanceSmartChainWallet',
+                'reserve' => 100000.00000000,
+                'min_buy' => 10.00000000,
+                'max_buy' => 10000.00000000,
+                'min_sell' => 10.00000000,
+                'max_sell' => 10000.00000000,
+                'gateway' => 'Crypto (BEP20)',
+                'buy_percent_charge' => 1.00,
+                'sell_percent_charge' => 1.00,
+                'instruction' => 'Binance Smart Chain - Low fees, fast confirmation',
+                'status' => 'active',
+            ],
         ];
 
         foreach ($currenciesData as $currency) {

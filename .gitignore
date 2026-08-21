@@ -25,3 +25,15 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Docker
+.docker/volumes/
+docker-compose.override.yml
+docker-sync.yml
+.env.docker.local
+backup*.sql
+
+# Database
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

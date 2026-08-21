@@ -1,0 +1,29 @@
+.git
+.gitignore
+README.md
+.editorconfig
+/node_modules
+/vendor
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
+*.log
+.next
+.idea
+.vscode
+.cache
+.phpunit.result.cache
+storage/logs
+bootstrap/cache
+
+# Large directories that slow build
+frontend/node_modules
+frontend/.next
+frontend/build
+frontend/dist
+
+# Documentation
+DOCKER*.md
+README_DOCKER.md
+*.txt

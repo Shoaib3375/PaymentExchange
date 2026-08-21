@@ -16,8 +16,7 @@ class FeeCalculator
         Currency $to,
         string $amount,
         string $type,
-        ?float $volumeUsd = null,
-        ?\App\Models\PaymentProvider $provider = null
+        ?float $volumeUsd = null
     ): array {
         $amount = $this->normalize($amount);
 
@@ -25,7 +24,7 @@ class FeeCalculator
             throw new InvalidArgumentException('Amount must be greater than zero.');
         }
 
-        $rate = $this->crossRate($from, $to, $type, $provider);
+        $rate = $this->crossRate($from, $to, $type);
 
         $percentCharge = $type === 'buy' ? (string) $from->buy_percent_charge : (string) $from->sell_percent_charge;
         $fixedCharge = $type === 'buy' ? (string) $from->buy_fixed_charge : (string) $from->sell_fixed_charge;
@@ -55,43 +54,54 @@ class FeeCalculator
         ];
     }
 
-    public function crossRate(Currency $from, Currency $to, string $type = 'buy', ?\App\Models\PaymentProvider $provider = null): string
+    public function crossRate(Currency $from, Currency $to, string $type = 'buy'): string
     {
         /**
-         * conversion_rate for each currency = how many units of BASE CURRENCY (BDT) = 1 unit of this currency
+         * conversion_rate for each currency = how many USD = 1 unit of this currency
          * 
          * Examples:
-         * - USD: 1 USD = 120 BDT (conversion_rate = 120)
-         * - EUR: 1 EUR = 130 BDT (conversion_rate = 130)
-         * - BDT: 1 BDT = 1 BDT (conversion_rate = 1)
+         * - USD: 1 USD = 1 USD (conversion_rate = 1.00)
+         * - EUR: 1 EUR = 1.09 USD (conversion_rate = 1.09)
+         * - BDT: 1 BDT = 0.00893 USD (conversion_rate = 0.00893)
+         * - BTC: 1 BTC = 65000 USD (conversion_rate = 65000)
          * 
          * To find cross rate FROM → TO:
-         * - Convert 1 unit of FROM to BDT: use from->conversion_rate
-         * - Convert X BDT to TO: X / to->conversion_rate
+         * - Convert 1 unit of FROM to USD: use from->conversion_rate
+         * - Convert X USD to TO: X / to->conversion_rate
          * - Cross rate = from->conversion_rate / to->conversion_rate
          * 
-         * Example: USD to EUR
-         * - 1 USD = 120 BDT
-         * - 120 BDT = 120 / 130 EUR
-         * - So 1 USD = (120 / 130) EUR = 0.923 EUR
+         * Example: BTC to BDT
+         * - 1 BTC = 65000 USD
+         * - 65000 USD = 65000 / 0.00893 BDT
+         * - So 1 BTC = (65000 / 0.00893) BDT = 7,282,350 BDT
          */
+        
+        // Get conversion rates, using rate_to_base as fallback if conversion_rate is null
+        $fromConversion = $from->conversion_rate ?? $from->rate_to_base;
+        $toConversion = $to->conversion_rate ?? $to->rate_to_base;
+        
+        $fromConversionStr = (string) $fromConversion;
+        $toConversionStr = (string) $toConversion;
+        
+        if ($fromConversion === null || bccomp($fromConversionStr, '0', 8) === 0) {
+            throw new InvalidArgumentException(
+                "Currency '{$from->code}' (ID: {$from->id}) has an invalid conversion rate. " .
+                "Please contact support or select a different currency."
+            );
+        }
+        
+        if ($toConversion === null || bccomp($toConversionStr, '0', 8) === 0) {
+            throw new InvalidArgumentException(
+                "Currency '{$to->code}' (ID: {$to->id}) has an invalid conversion rate. " .
+                "Please contact support or select a different currency."
+            );
+        }
         
         if ($type === 'buy') {
             // User is buying TO currency (sending FROM currency)
-            $fromConversion = (string) $from->conversion_rate;
-            $toConversion = (string) $to->conversion_rate;
-            
-            if (bccomp($fromConversion, '0', 8) === 0) {
-                throw new InvalidArgumentException('Invalid from currency conversion rate.');
-            }
-            
-            if (bccomp($toConversion, '0', 8) === 0) {
-                throw new InvalidArgumentException('Invalid to currency conversion rate.');
-            }
-            
             // Cross rate = fromConversion / toConversion
             // This gives us units of TO per 1 unit of FROM
-            $rate = bcdiv($fromConversion, $toConversion, 8);
+            $rate = bcdiv($fromConversionStr, $toConversionStr, 8);
             
             // Apply percent_decrease_for_buy to the rate (reduce what user gets)
             $decrease = bcdiv((string)$from->percent_decrease_for_buy, '100', 8);
@@ -100,19 +110,8 @@ class FeeCalculator
             return $adjustedRate;
         } else {
             // User is selling FROM currency (receiving TO currency)
-            $fromConversion = (string) $from->conversion_rate;
-            $toConversion = (string) $to->conversion_rate;
-            
-            if (bccomp($fromConversion, '0', 8) === 0) {
-                throw new InvalidArgumentException('Invalid from currency conversion rate.');
-            }
-            
-            if (bccomp($toConversion, '0', 8) === 0) {
-                throw new InvalidArgumentException('Invalid to currency conversion rate.');
-            }
-            
             // Cross rate for receiving
-            $rate = bcdiv($fromConversion, $toConversion, 8);
+            $rate = bcdiv($fromConversionStr, $toConversionStr, 8);
             
             // Apply percent_increase_for_sell to the rate (give more when user sells)
             $increase = bcdiv((string)$to->percent_increase_for_sell, '100', 8);
