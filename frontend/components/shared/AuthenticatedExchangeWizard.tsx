@@ -138,7 +138,7 @@ function StepProgress({ current }: { current: 1 | 2 | 3 }) {
               </span>
                             <span
                                 className={`text-xs font-medium hidden sm:inline ${
-                                    state === 'upcoming' ? 'text-paper/30' : 'text-paper/80'
+                                    state === 'upcoming' ? 'text-ink/50' : 'text-ink/80'
                                 }`}
                             >
                 {s.label}
@@ -521,8 +521,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
             <div className="min-h-screen bg-paper p-4 sm:p-6">
                 <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <div className="mb-6">
-                        <p className="text-paper/50 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
-                        <p className="text-paper text-lg font-medium mt-1">Quick currency conversion with secure payment</p>
+                        <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
+                        <p className="text-ink text-lg font-medium mt-1">Quick currency conversion with secure payment</p>
                     </div>
 
                     <StepProgress current={1} />
@@ -697,8 +697,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                         <div className="p-6 overflow-y-auto flex-1">
                             <div className="flex items-center justify-between mb-5">
                                 <div>
-                                    <p className="text-paper/50 text-xs tracking-[0.1em] uppercase">Exchange order</p>
-                                    <p className="text-paper text-sm font-medium mt-0.5">Review and send payment</p>
+                                    <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Exchange order</p>
+                                    <p className="text-ink text-sm font-medium mt-0.5">Review and send payment</p>
                                 </div>
                                 <span className="text-gold text-xs font-mono">Step 2 / 3</span>
                             </div>
@@ -809,8 +809,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                         <div className="p-6 overflow-y-auto flex-1">
                             <div className="flex items-center justify-between mb-5">
                                 <div>
-                                    <p className="text-paper/50 text-xs tracking-[0.1em] uppercase">Exchange proof</p>
-                                    <p className="text-paper text-sm font-medium mt-0.5">Upload your payment proof</p>
+                                    <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Exchange proof</p>
+                                    <p className="text-ink text-sm font-medium mt-0.5">Upload your payment proof</p>
                                 </div>
                                 <span className="text-gold text-xs font-mono">Step 3 / 3</span>
                             </div>
