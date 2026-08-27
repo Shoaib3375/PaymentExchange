@@ -51,6 +51,21 @@ class Currency extends Model
         return $this->hasMany(Wallet::class);
     }
 
+    public function walletAddresses(): HasMany
+    {
+        return $this->hasMany(WalletAddress::class);
+    }
+
+    public function depositRequests(): HasMany
+    {
+        return $this->hasMany(DepositRequest::class);
+    }
+
+    public function withdrawRequests(): HasMany
+    {
+        return $this->hasMany(WithdrawRequest::class);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', 'active');

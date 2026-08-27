@@ -97,6 +97,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(SubscriptionOrder::class);
     }
 
+    public function depositRequests(): HasMany
+    {
+        return $this->hasMany(DepositRequest::class);
+    }
+
+    public function withdrawRequests(): HasMany
+    {
+        return $this->hasMany(WithdrawRequest::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

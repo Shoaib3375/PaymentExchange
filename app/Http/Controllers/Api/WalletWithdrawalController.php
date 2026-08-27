@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Currency;
+use App\Models\Wallet;
+use App\Models\WithdrawRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class WalletWithdrawalController extends Controller
+{
+    /**
+     * Get currencies available for withdrawal
+     */
+    public function getCurrencies(): JsonResponse
+    {
+        $user = auth()->user();
+        
+        $currencies = Currency::where('available_for_sell', true)
+            ->where('status', 'active')
+            ->with(['wallets' => function ($query) use ($user) {
+                $query->where('user_id', $user->id)->select('id', 'currency_id', 'balance', 'status');
+            }])
+            ->select(['id', 'code', 'name', 'symbol', 'type', 'min_sell', 'max_sell', 
+                      'sell_fixed_charge', 'sell_percent_charge', 'image_path'])
+            ->get()
+            ->filter(function ($currency) {
+                // Only show currencies where user has a wallet with balance > 0
+                return $currency->wallets->isNotEmpty() && 
+                       $currency->wallets->first()->balance > 0 &&
+                       $currency->wallets->first()->status === 'active';
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'currencies' => $currencies->map(function ($currency) {
+                $wallet = $currency->wallets->first();
+                return [
+                    'id' => $currency->id,
+                    'code' => $currency->code,
+                    'name' => $currency->name,
+                    'symbol' => $currency->symbol,
+                    'type' => $currency->type,
+                    'min_sell' => $currency->min_sell,
+                    'max_sell' => $currency->max_sell,
+                    'sell_fixed_charge' => $currency->sell_fixed_charge,
+                    'sell_percent_charge' => $currency->sell_percent_charge,
+                    'available_balance' => $wallet->balance,
+                    'image_path' => $currency->image_path,
+                ];
+            })
+        ]);
+    }
+
+    /**
+     * Calculate withdrawal fee for amount
+     */
+    public function calculateFee(Request $request): JsonResponse
+    {
+        $request->validate([
+            'currency_id' => 'required|exists:currencies,id',
+            'amount' => 'required|numeric|min:0.00000001'
+        ]);
+
+        $currency = Currency::findOrFail($request->currency_id);
+        
+        if (!$currency->available_for_sell || $currency->status !== 'active') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Currency not available for withdrawal'
+            ], 422);
+        }
+
+        $amount = $request->amount;
+
+        // Calculate fixed fee
+        $fixedFee = $currency->sell_fixed_charge ?? 0;
+        
+        // Calculate percentage fee
+        $percentFee = 0;
+        if ($currency->sell_percent_charge > 0) {
+            $percentFee = bcmul($amount, bcdiv($currency->sell_percent_charge, '100', 8), 8);
+        }
+
+        $totalFee = bcadd($fixedFee, $percentFee, 8);
+        $netAmount = bcsub($amount, $totalFee, 8);
+
+        // Check if net amount is positive
+        if (bccomp($netAmount, '0', 8) <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Amount too small. Fee would exceed withdrawal amount.'
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'calculation' => [
+                'amount' => $amount,
+                'fixed_fee' => $fixedFee,
+                'percent_fee' => $percentFee,
+                'total_fee' => $totalFee,
+                'net_amount' => $netAmount,
+                'currency' => $currency->code
+            ]
+        ]);
+    }
+
+    /**
+     * Submit withdrawal request
+     */
+    public function submitWithdrawal(Request $request): JsonResponse
+    {
+        $request->validate([
+            'currency_id' => 'required|exists:currencies,id',
+            'amount' => 'required|numeric|min:0.00000001',
+            'withdrawal_address' => 'required|string|max:255',
+            'withdrawal_details' => 'nullable|array',
+            'withdrawal_details.account_name' => 'nullable|string|max:255',
+            'withdrawal_details.bank_name' => 'nullable|string|max:255',
+            'withdrawal_details.account_number' => 'nullable|string|max:255',
+            'withdrawal_details.routing_number' => 'nullable|string|max:255',
+            'note' => 'nullable|string|max:500'
+        ]);
+
+        $user = $request->user();
+        $currency = Currency::findOrFail($request->currency_id);
+        
+        if (!$currency->available_for_sell || $currency->status !== 'active') {
+            throw ValidationException::withMessages([
+                'currency_id' => 'Currency not available for withdrawal'
+            ]);
+        }
+
+        // Get user's wallet for this currency
+        $wallet = Wallet::where('user_id', $user->id)
+            ->where('currency_id', $currency->id)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        $amount = $request->amount;
+
+        // Validate amount limits
+        if ($amount < $currency->min_sell) {
+            throw ValidationException::withMessages([
+                'amount' => "Minimum withdrawal amount is {$currency->min_sell} {$currency->code}"
+            ]);
+        }
+
+        if ($amount > $currency->max_sell) {
+            throw ValidationException::withMessages([
+                'amount' => "Maximum withdrawal amount is {$currency->max_sell} {$currency->code}"
+            ]);
+        }
+
+        // Check if user has sufficient balance
+        if (bccomp($amount, $wallet->balance, 8) > 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'Insufficient balance'
+            ]);
+        }
+
+        // Calculate fees
+        $fixedFee = $currency->sell_fixed_charge ?? 0;
+        $percentFee = 0;
+        if ($currency->sell_percent_charge > 0) {
+            $percentFee = bcmul($amount, bcdiv($currency->sell_percent_charge, '100', 8), 8);
+        }
+        
+        $totalFee = bcadd($fixedFee, $percentFee, 8);
+        $netAmount = bcsub($amount, $totalFee, 8);
+
+        if (bccomp($netAmount, '0', 8) <= 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'Amount too small. Fee would exceed withdrawal amount.'
+            ]);
+        }
+
+        $withdrawRequest = WithdrawRequest::create([
+            'reference' => WithdrawRequest::generateReference(),
+            'user_id' => $user->id,
+            'currency_id' => $currency->id,
+            'amount' => $amount,
+            'fee_amount' => $totalFee,
+            'net_amount' => $netAmount,
+            'withdrawal_address' => $request->withdrawal_address,
+            'withdrawal_details' => $request->withdrawal_details,
+            'note' => $request->note,
+            'status' => 'pending'
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Withdrawal request submitted successfully',
+            'withdraw_request' => [
+                'reference' => $withdrawRequest->reference,
+                'currency' => $currency->code,
+                'amount' => $withdrawRequest->amount,
+                'fee_amount' => $withdrawRequest->fee_amount,
+                'net_amount' => $withdrawRequest->net_amount,
+                'status' => $withdrawRequest->status,
+                'created_at' => $withdrawRequest->created_at
+            ]
+        ], 201);
+    }
+
+    /**
+     * Get user's withdrawal history
+     */
+    public function getWithdrawalHistory(Request $request): JsonResponse
+    {
+        $withdrawals = $request->user()
+            ->withdrawRequests()
+            ->with(['currency:id,code,name,symbol', 'approvedBy:id,name', 'processedBy:id,name'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+
+        return response()->json([
+            'success' => true,
+            'withdrawals' => $withdrawals
+        ]);
+    }
+
+    /**
+     * Get specific withdrawal request details
+     */
+    public function getWithdrawalDetails(WithdrawRequest $withdrawRequest): JsonResponse
+    {
+        if ($withdrawRequest->user_id !== auth()->id()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
+        $withdrawRequest->load([
+            'currency:id,code,name,symbol',
+            'approvedBy:id,name',
+            'processedBy:id,name'
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'withdrawal' => $withdrawRequest
+        ]);
+    }
+}
