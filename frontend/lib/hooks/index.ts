@@ -4,10 +4,12 @@ import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
   KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi, PublicSettingApi,
+  FundingApi, WithdrawalApi,
 } from '../api'
 import type {
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
   ProfilePayload, PasswordPayload, SubscriptionOrderPayload,
+  WithdrawPayload,
 } from '../types'
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
@@ -279,5 +281,72 @@ export function useToggle2fa(enabled: boolean, password?: string) {
       toast.success(enabled ? '2FA disabled' : '2FA enabled')
     },
     onError: () => toast.error('Failed to update 2FA'),
+  })
+}
+
+// ── Funding (Deposit) ─────────────────────────────────────────────────────────
+export function useFundingCurrencies() {
+  return useQuery({
+    queryKey: ['funding-currencies'],
+    queryFn: () => FundingApi.currencies().then((r) => r.data.currencies ?? r.data.data ?? r.data),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useWalletAddresses(currencyId: number | null) {
+  return useQuery({
+    queryKey: ['wallet-addresses', currencyId],
+    queryFn: () => FundingApi.walletAddresses(currencyId!).then((r) => r.data),
+    enabled: !!currencyId,
+  })
+}
+
+export function useDepositHistory() {
+  return useQuery({
+    queryKey: ['deposit-history'],
+    queryFn: () => FundingApi.history().then((r) => r.data.deposits ?? r.data.data ?? r.data),
+  })
+}
+
+export function useSubmitDeposit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (fd: FormData) => FundingApi.submitDeposit(fd),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['deposit-history'] })
+      qc.invalidateQueries({ queryKey: ['wallets'] })
+      toast.success('Deposit request submitted — admin will confirm shortly')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Submission failed'),
+  })
+}
+
+// ── Withdrawal ────────────────────────────────────────────────────────────────
+export function useWithdrawalCurrencies() {
+  return useQuery({
+    queryKey: ['withdrawal-currencies'],
+    queryFn: () => WithdrawalApi.currencies().then((r) => r.data.currencies ?? r.data.data ?? r.data),
+  })
+}
+
+export function useWithdrawalHistory() {
+  return useQuery({
+    queryKey: ['withdrawal-history'],
+    queryFn: () => WithdrawalApi.history().then((r) => r.data.withdrawals ?? r.data.data ?? r.data),
+  })
+}
+
+export function useSubmitWithdrawal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: WithdrawPayload) => WithdrawalApi.submit(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['withdrawal-history'] })
+      qc.invalidateQueries({ queryKey: ['wallets'] })
+      toast.success('Withdrawal request submitted — pending admin approval')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Submission failed'),
   })
 }

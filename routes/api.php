@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BroadcastController;
 use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\DepositRequestController as AdminDepositRequestController;
 use App\Http\Controllers\Api\Admin\ExchangeRequestController as AdminExchangeRequestController;
 use App\Http\Controllers\Api\Admin\FileServeController;
 use App\Http\Controllers\Api\Admin\KycController as AdminKycController;
@@ -16,7 +17,9 @@ use App\Http\Controllers\Api\Admin\SubscriptionPaymentMethodController as AdminS
 use App\Http\Controllers\Api\Admin\SubscriptionPlanController as AdminSubscriptionPlanController;
 use App\Http\Controllers\Api\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\Admin\WalletAddressController as AdminWalletAddressController;
 use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
+use App\Http\Controllers\Api\Admin\WithdrawRequestController as AdminWithdrawRequestController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
@@ -30,6 +33,8 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\WalletController;
+use App\Http\Controllers\Api\WalletFundingController;
+use App\Http\Controllers\Api\WalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
@@ -104,6 +109,24 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('/', [SubscriptionOrderController::class, 'store']);
                 Route::get('{subscriptionOrder}', [SubscriptionOrderController::class, 'show']);
             });
+
+            // ── Wallet Funding (Deposit) ──────────────────────────────────────────────
+            Route::prefix('funding')->group(function () {
+                Route::get('currencies', [WalletFundingController::class, 'getCurrencies']);
+                Route::get('currencies/{currency}/addresses', [WalletFundingController::class, 'getWalletAddresses']);
+                Route::post('deposit', [WalletFundingController::class, 'submitDeposit']);
+                Route::get('deposits', [WalletFundingController::class, 'getDepositHistory']);
+                Route::get('deposits/{depositRequest}', [WalletFundingController::class, 'getDepositDetails']);
+            });
+
+            // ── Wallet Withdrawal ─────────────────────────────────────────────────────
+            Route::prefix('withdrawal')->group(function () {
+                Route::get('currencies', [WalletWithdrawalController::class, 'getCurrencies']);
+                Route::post('calculate-fee', [WalletWithdrawalController::class, 'calculateFee']);
+                Route::post('withdraw', [WalletWithdrawalController::class, 'submitWithdrawal']);
+                Route::get('withdrawals', [WalletWithdrawalController::class, 'getWithdrawalHistory']);
+                Route::get('withdrawals/{withdrawRequest}', [WalletWithdrawalController::class, 'getWithdrawalDetails']);
+            });
         });
 
         // Admin
@@ -176,6 +199,38 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             Route::get('files/{disk}/{path}', [FileServeController::class, 'serve'])
                 ->where('path', '.+');
+
+            // ── Admin: Wallet Addresses (deposit addresses per currency) ──────────────
+            Route::prefix('wallet-addresses')->group(function () {
+                Route::get('/', [AdminWalletAddressController::class, 'index']);
+                Route::post('/', [AdminWalletAddressController::class, 'store']);
+                Route::get('{walletAddress}', [AdminWalletAddressController::class, 'show']);
+                Route::patch('{walletAddress}', [AdminWalletAddressController::class, 'update']);
+                Route::post('{walletAddress}/toggle-active', [AdminWalletAddressController::class, 'toggleActive']);
+                Route::delete('{walletAddress}', [AdminWalletAddressController::class, 'destroy']);
+            });
+
+            // ── Admin: Deposit Requests ───────────────────────────────────────────────
+            Route::prefix('deposit-requests')->group(function () {
+                Route::get('/', [AdminDepositRequestController::class, 'index']);
+                Route::get('statistics', [AdminDepositRequestController::class, 'statistics']);
+                Route::get('{depositRequest}', [AdminDepositRequestController::class, 'show']);
+                Route::post('{depositRequest}/confirm', [AdminDepositRequestController::class, 'confirm']);
+                Route::post('{depositRequest}/reject', [AdminDepositRequestController::class, 'reject']);
+                Route::post('bulk-action', [AdminDepositRequestController::class, 'bulkAction']);
+            });
+
+            // ── Admin: Withdraw Requests ──────────────────────────────────────────────
+            Route::prefix('withdraw-requests')->group(function () {
+                Route::get('/', [AdminWithdrawRequestController::class, 'index']);
+                Route::get('statistics', [AdminWithdrawRequestController::class, 'statistics']);
+                Route::get('{withdrawRequest}', [AdminWithdrawRequestController::class, 'show']);
+                Route::post('{withdrawRequest}/approve', [AdminWithdrawRequestController::class, 'approve']);
+                Route::post('{withdrawRequest}/mark-processing', [AdminWithdrawRequestController::class, 'markProcessing']);
+                Route::post('{withdrawRequest}/complete', [AdminWithdrawRequestController::class, 'complete']);
+                Route::post('{withdrawRequest}/reject', [AdminWithdrawRequestController::class, 'reject']);
+                Route::post('bulk-action', [AdminWithdrawRequestController::class, 'bulkAction']);
+            });
         });
     });
 });
