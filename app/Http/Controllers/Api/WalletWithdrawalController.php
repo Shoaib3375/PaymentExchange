@@ -18,41 +18,45 @@ class WalletWithdrawalController extends Controller
     public function getCurrencies(): JsonResponse
     {
         $user = auth()->user();
-        
+
+        // Load all wallets for this user in one query
+        $userWallets = Wallet::where('user_id', $user->id)
+            ->get()
+            ->keyBy('currency_id');
+
         $currencies = Currency::where('available_for_sell', true)
             ->where('status', 'active')
-            ->with(['wallets' => function ($query) use ($user) {
-                $query->where('user_id', $user->id)->select('id', 'currency_id', 'balance', 'status');
-            }])
-            ->select(['id', 'code', 'name', 'symbol', 'type', 'min_sell', 'max_sell', 
-                      'sell_fixed_charge', 'sell_percent_charge', 'image_path'])
+            ->select([
+                'id', 'code', 'name', 'symbol', 'type',
+                'min_sell', 'max_sell',
+                'sell_fixed_charge', 'sell_percent_charge',
+                'image_path', 'instruction',
+            ])
             ->get()
-            ->filter(function ($currency) {
-                // Only show currencies where user has a wallet with balance > 0
-                return $currency->wallets->isNotEmpty() && 
-                       $currency->wallets->first()->balance > 0 &&
-                       $currency->wallets->first()->status === 'active';
-            })
-            ->values();
+            ->map(function ($currency) use ($userWallets) {
+                $wallet = $userWallets->get($currency->id);
+
+                return [
+                    'id'                  => $currency->id,
+                    'code'                => $currency->code,
+                    'name'                => $currency->name,
+                    'symbol'              => $currency->symbol,
+                    'type'                => $currency->type,
+                    'min_sell'            => $currency->min_sell,
+                    'max_sell'            => $currency->max_sell,
+                    'sell_fixed_charge'   => $currency->sell_fixed_charge,
+                    'sell_percent_charge' => $currency->sell_percent_charge,
+                    'available_balance'   => $wallet ? $wallet->balance : '0.00000000',
+                    'wallet_frozen'       => $wallet ? ($wallet->status === 'frozen') : false,
+                    'has_wallet'          => (bool) $wallet,
+                    'image_path'          => $currency->image_path,
+                    'instruction'         => $currency->instruction,
+                ];
+            });
 
         return response()->json([
-            'success' => true,
-            'currencies' => $currencies->map(function ($currency) {
-                $wallet = $currency->wallets->first();
-                return [
-                    'id' => $currency->id,
-                    'code' => $currency->code,
-                    'name' => $currency->name,
-                    'symbol' => $currency->symbol,
-                    'type' => $currency->type,
-                    'min_sell' => $currency->min_sell,
-                    'max_sell' => $currency->max_sell,
-                    'sell_fixed_charge' => $currency->sell_fixed_charge,
-                    'sell_percent_charge' => $currency->sell_percent_charge,
-                    'available_balance' => $wallet->balance,
-                    'image_path' => $currency->image_path,
-                ];
-            })
+            'success'    => true,
+            'currencies' => $currencies,
         ]);
     }
 

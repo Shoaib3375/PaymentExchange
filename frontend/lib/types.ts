@@ -152,3 +152,81 @@ export interface Setting { key: string; value: string | boolean | number }
 export interface Role { name: string; permissions: string }
 export interface AdminMember { name: string; email: string; role: string }
 export interface ActivityLog { id: number; description: string; causer?: string; created_at: string }
+
+// ── Wallet Addresses ──────────────────────────────────────────────────────────
+export interface WalletAddress {
+  id: number
+  currency_id: number
+  address: string
+  label?: string
+  extra_fields?: Record<string, string>
+  qr_code?: string
+  is_active: boolean
+  currency?: Pick<Currency, 'id' | 'code' | 'name' | 'symbol' | 'type'>
+}
+
+// ── Deposit Requests ──────────────────────────────────────────────────────────
+export interface DepositRequest {
+  id: number
+  reference: string
+  amount: string
+  status: 'pending' | 'confirmed' | 'rejected'
+  transaction_hash?: string
+  proof_document?: string
+  note?: string
+  admin_notes?: string
+  confirmed_at?: string
+  created_at: string
+  currency?: Pick<Currency, 'id' | 'code' | 'name' | 'symbol'>
+  wallet_address?: Pick<WalletAddress, 'id' | 'address' | 'label' | 'extra_fields' | 'qr_code'>
+  user?: Pick<User, 'id' | 'name' | 'email'>
+  confirmed_by?: { id: number; name: string }
+}
+
+// ── Withdraw Requests ─────────────────────────────────────────────────────────
+export interface WithdrawRequest {
+  id: number
+  reference: string
+  amount: string
+  fee_amount: string
+  net_amount: string
+  withdrawal_address: string
+  withdrawal_details?: Record<string, string>
+  status: 'pending' | 'approved' | 'rejected' | 'processing' | 'completed'
+  transaction_hash?: string
+  note?: string
+  admin_notes?: string
+  approved_at?: string
+  processed_at?: string
+  created_at: string
+  currency?: Pick<Currency, 'id' | 'code' | 'name' | 'symbol'>
+  user?: Pick<User, 'id' | 'name' | 'email'>
+  approved_by?: { id: number; name: string }
+  processed_by?: { id: number; name: string }
+}
+
+// ── Deposit/Withdraw payloads ─────────────────────────────────────────────────
+export interface DepositPayload {
+  currency_id: number
+  wallet_address_id: number
+  amount: string
+  transaction_hash?: string
+  note?: string
+}
+
+export interface WithdrawPayload {
+  currency_id: number
+  amount: string
+  withdrawal_address: string
+  withdrawal_details?: Record<string, string>
+  note?: string
+}
+
+export interface FeeCalculation {
+  amount: string
+  fixed_fee: string
+  percent_fee: string
+  total_fee: string
+  net_amount: string
+  currency: string
+}

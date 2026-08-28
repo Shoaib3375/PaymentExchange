@@ -104,3 +104,19 @@ export const SubscriptionApi = {
 export const PublicSettingApi = {
   get: () => http.get('/public-settings'),
 }
+
+export const FundingApi = {
+  currencies: () => http.get('/funding/currencies'),
+  walletAddresses: (currencyId: number) => http.get(`/funding/currencies/${currencyId}/addresses`),
+  submitDeposit: (fd: FormData) => http.post('/funding/deposit', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  history: () => http.get('/funding/deposits'),
+  show: (id: number) => http.get(`/funding/deposits/${id}`),
+}
+
+export const WithdrawalApi = {
+  currencies: () => http.get('/withdrawal/currencies'),
+  calculateFee: (p: { currency_id: number; amount: string }) => http.post('/withdrawal/calculate-fee', p),
+  submit: (p: object) => http.post('/withdrawal/withdraw', p),
+  history: () => http.get('/withdrawal/withdrawals'),
+  show: (id: number) => http.get(`/withdrawal/withdrawals/${id}`),
+}

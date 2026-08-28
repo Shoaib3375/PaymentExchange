@@ -123,3 +123,36 @@ export const AdminSubscriptionPaymentMethodApi = {
     http.patch(`/admin/subscription-payment-methods/${id}`, p),
   destroy: (id: string) => http.delete(`/admin/subscription-payment-methods/${id}`),
 }
+
+export const AdminWalletAddressApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/wallet-addresses', { params }),
+  show: (id: number) => http.get(`/admin/wallet-addresses/${id}`),
+  create: (p: unknown) => http.post('/admin/wallet-addresses', p),
+  update: (id: number, p: unknown) => http.patch(`/admin/wallet-addresses/${id}`, p),
+  toggleActive: (id: number) => http.post(`/admin/wallet-addresses/${id}/toggle-active`),
+  destroy: (id: number) => http.delete(`/admin/wallet-addresses/${id}`),
+}
+
+export const AdminDepositApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/deposit-requests', { params }),
+  show: (id: number) => http.get(`/admin/deposit-requests/${id}`),
+  statistics: () => http.get('/admin/deposit-requests/statistics'),
+  confirm: (id: number, p?: { admin_notes?: string }) => http.post(`/admin/deposit-requests/${id}/confirm`, p ?? {}),
+  reject: (id: number, p: { admin_notes: string }) => http.post(`/admin/deposit-requests/${id}/reject`, p),
+  bulkAction: (p: { action: 'confirm' | 'reject'; deposit_ids: number[]; admin_notes?: string }) =>
+    http.post('/admin/deposit-requests/bulk-action', p),
+}
+
+export const AdminWithdrawApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/withdraw-requests', { params }),
+  show: (id: number) => http.get(`/admin/withdraw-requests/${id}`),
+  statistics: () => http.get('/admin/withdraw-requests/statistics'),
+  approve: (id: number, p?: { admin_notes?: string }) => http.post(`/admin/withdraw-requests/${id}/approve`, p ?? {}),
+  markProcessing: (id: number, p?: { transaction_hash?: string; admin_notes?: string }) =>
+    http.post(`/admin/withdraw-requests/${id}/mark-processing`, p ?? {}),
+  complete: (id: number, p: { transaction_hash: string; admin_notes?: string }) =>
+    http.post(`/admin/withdraw-requests/${id}/complete`, p),
+  reject: (id: number, p: { admin_notes: string }) => http.post(`/admin/withdraw-requests/${id}/reject`, p),
+  bulkAction: (p: { action: 'approve' | 'reject'; withdrawal_ids: number[]; admin_notes?: string }) =>
+    http.post('/admin/withdraw-requests/bulk-action', p),
+}
