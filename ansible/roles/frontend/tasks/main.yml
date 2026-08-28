@@ -1,0 +1,45 @@
+---
+- name: Deploy frontend .env.local
+  template:
+    src: env.local.j2
+    dest: "{{ app_path }}/frontend/.env.local"
+    owner: "{{ deploy_user }}"
+    group: "{{ web_user }}"
+    mode: "0640"
+
+- name: Install npm dependencies
+  shell: npm install
+  args:
+    chdir: "{{ app_path }}/frontend"
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Build Next.js frontend
+  shell: npm run build
+  args:
+    chdir: "{{ app_path }}/frontend"
+  become: yes
+  become_user: "{{ deploy_user }}"
+  environment:
+    NODE_ENV: production
+
+- name: Copy static assets to standalone output
+  shell: |
+    cp -r {{ app_path }}/frontend/.next/static \
+          {{ app_path }}/frontend/.next/standalone/.next/static
+  args:
+    chdir: "{{ app_path }}/frontend"
+
+- name: Copy public folder to standalone (if exists)
+  shell: |
+    if [ -d "{{ app_path }}/frontend/public" ]; then
+      cp -r {{ app_path }}/frontend/public \
+            {{ app_path }}/frontend/.next/standalone/public
+    fi
+
+- name: Set ownership on frontend build
+  file:
+    path: "{{ app_path }}/frontend/.next"
+    owner: "{{ web_user }}"
+    group: "{{ web_user }}"
+    recurse: yes

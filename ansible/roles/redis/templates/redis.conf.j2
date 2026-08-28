@@ -1,0 +1,9 @@
+bind 127.0.0.1
+port {{ redis_port }}
+requirepass {{ redis_password }}
+maxmemory {{ redis_max_memory }}
+maxmemory-policy allkeys-lru
+appendonly yes
+appendfilename "appendonly.aof"
+loglevel notice
+logfile /var/log/redis/redis-server.log

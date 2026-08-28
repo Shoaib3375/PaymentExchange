@@ -1,0 +1,4 @@
+---
+- name: reload supervisor
+  shell: supervisorctl reread && supervisorctl update
+  changed_when: false

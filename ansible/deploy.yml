@@ -1,0 +1,113 @@
+---
+# ============================================================
+# PaymentExchange — Code Update Only (no server setup)
+# Run this after initial setup when you push new code
+# Usage: ansible-playbook -i inventory.ini deploy.yml
+# ============================================================
+
+- name: Deploy latest code
+  hosts: paymentexchange
+  become: yes
+
+  tasks:
+    # --- Backend ---
+    - name: Pull latest code
+      git:
+        repo: "{{ app_repo }}"
+        dest: "{{ app_path }}"
+        version: "{{ app_branch }}"
+        force: yes
+      become: yes
+      become_user: "{{ deploy_user }}"
+
+    - name: Install Composer dependencies
+      composer:
+        command: install
+        working_dir: "{{ app_path }}"
+        no_dev: yes
+        optimize_autoloader: yes
+      become: yes
+      become_user: "{{ deploy_user }}"
+
+    - name: Run database migrations
+      shell: php artisan migrate --force
+      args:
+        chdir: "{{ app_path }}"
+      become: yes
+      become_user: "{{ deploy_user }}"
+
+    - name: Clear and re-cache
+      shell: |
+        php artisan config:cache
+        php artisan route:cache
+        php artisan view:cache
+        php artisan event:cache
+      args:
+        chdir: "{{ app_path }}"
+      become: yes
+      become_user: "{{ deploy_user }}"
+
+    - name: Fix storage permissions
+      file:
+        path: "{{ item }}"
+        owner: "{{ web_user }}"
+        group: "{{ web_user }}"
+        mode: "0775"
+        recurse: yes
+      loop:
+        - "{{ app_path }}/storage"
+        - "{{ app_path }}/bootstrap/cache"
+
+    - name: Restart queue worker
+      shell: supervisorctl restart paymentexchange-queue
+      changed_when: false
+
+    # --- Frontend ---
+    - name: Deploy updated frontend .env.local
+      template:
+        src: roles/frontend/templates/env.local.j2
+        dest: "{{ app_path }}/frontend/.env.local"
+        owner: "{{ deploy_user }}"
+        group: "{{ web_user }}"
+        mode: "0640"
+
+    - name: Install npm dependencies
+      shell: npm install
+      args:
+        chdir: "{{ app_path }}/frontend"
+      become: yes
+      become_user: "{{ deploy_user }}"
+
+    - name: Build Next.js frontend
+      shell: npm run build
+      args:
+        chdir: "{{ app_path }}/frontend"
+      become: yes
+      become_user: "{{ deploy_user }}"
+      environment:
+        NODE_ENV: production
+
+    - name: Copy static assets to standalone
+      shell: |
+        cp -r {{ app_path }}/frontend/.next/static \
+              {{ app_path }}/frontend/.next/standalone/.next/static
+        if [ -d "{{ app_path }}/frontend/public" ]; then
+          cp -r {{ app_path }}/frontend/public \
+                {{ app_path }}/frontend/.next/standalone/public
+        fi
+
+    - name: Set ownership on frontend build
+      file:
+        path: "{{ app_path }}/frontend/.next"
+        owner: "{{ web_user }}"
+        group: "{{ web_user }}"
+        recurse: yes
+
+    - name: Restart frontend process
+      shell: supervisorctl restart paymentexchange-frontend
+      changed_when: false
+
+    - name: Reload Nginx
+      systemd:
+        name: nginx
+        state: reloaded

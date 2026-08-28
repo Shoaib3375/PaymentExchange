@@ -1,0 +1,11 @@
+[program:paymentexchange-queue]
+command=php {{ app_path }}/artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user={{ web_user }}
+numprocs=1
+redirect_stderr=true
+stdout_logfile={{ app_path }}/storage/logs/queue-worker.log
+stopwaitsecs=3600

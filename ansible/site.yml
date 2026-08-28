@@ -1,0 +1,20 @@
+---
+# ============================================================
+# PaymentExchange — Full Server Setup & Deployment
+# Usage: ansible-playbook -i inventory.ini site.yml
+# ============================================================
+
+- name: Full server setup and deployment
+  hosts: paymentexchange
+  become: yes
+
+  roles:
+    - common       # System packages, UFW firewall, directories
+    - php          # PHP 8.4, extensions, Composer, FPM config
+    - postgresql   # PostgreSQL 16, database, user
+    - redis        # Redis with password and memory limits
+    - nodejs       # Node.js 22
+    - nginx        # Nginx with Laravel + Next.js routing
+    - app          # Clone repo, .env, composer install, migrate, seed, cache
+    - frontend     # npm install, build, copy standalone assets
+    - supervisor   # Queue worker, scheduler, Next.js process

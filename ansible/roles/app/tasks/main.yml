@@ -1,0 +1,90 @@
+---
+- name: Clone or update repository
+  git:
+    repo: "{{ app_repo }}"
+    dest: "{{ app_path }}"
+    version: "{{ app_branch }}"
+    force: yes
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Set directory ownership
+  file:
+    path: "{{ app_path }}"
+    owner: "{{ deploy_user }}"
+    group: "{{ web_user }}"
+    recurse: yes
+
+- name: Set base permissions on files
+  shell: |
+    find {{ app_path }} -type f -exec chmod 644 {} \;
+    find {{ app_path }} -type d -exec chmod 755 {} \;
+
+- name: Set writable permissions on storage and cache
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ web_user }}"
+    group: "{{ web_user }}"
+    mode: "0775"
+    recurse: yes
+  loop:
+    - "{{ app_path }}/storage"
+    - "{{ app_path }}/bootstrap/cache"
+
+- name: Deploy .env file
+  template:
+    src: env.j2
+    dest: "{{ app_path }}/.env"
+    owner: "{{ deploy_user }}"
+    group: "{{ web_user }}"
+    mode: "0640"
+
+- name: Install Composer dependencies
+  composer:
+    command: install
+    working_dir: "{{ app_path }}"
+    no_dev: yes
+    optimize_autoloader: yes
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Generate application key (only if not set)
+  shell: grep -q '^APP_KEY=base64:' {{ app_path }}/.env || php artisan key:generate
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Run database migrations
+  shell: php artisan migrate --force
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Run database seeders
+  shell: php artisan db:seed --force
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Create storage symlink
+  shell: php artisan storage:link
+  args:
+    chdir: "{{ app_path }}"
+    creates: "{{ app_path }}/public/storage"
+  become: yes
+  become_user: "{{ deploy_user }}"
+
+- name: Cache config, routes, views, events
+  shell: |
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+    php artisan event:cache
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
