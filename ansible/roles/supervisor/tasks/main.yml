@@ -1,0 +1,47 @@
+---
+- name: Install Supervisor
+  apt:
+    name: supervisor
+    state: present
+
+- name: Deploy queue worker config
+  template:
+    src: paymentexchange-queue.conf.j2
+    dest: /etc/supervisor/conf.d/paymentexchange-queue.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload supervisor
+
+- name: Deploy scheduler config
+  template:
+    src: paymentexchange-scheduler.conf.j2
+    dest: /etc/supervisor/conf.d/paymentexchange-scheduler.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload supervisor
+
+- name: Deploy frontend config
+  template:
+    src: paymentexchange-frontend.conf.j2
+    dest: /etc/supervisor/conf.d/paymentexchange-frontend.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload supervisor
+
+- name: Enable and start Supervisor
+  systemd:
+    name: supervisor
+    enabled: yes
+    state: started
+
+- name: Reload supervisor to pick up new configs
+  shell: supervisorctl reread && supervisorctl update
+  changed_when: false
+
+- name: Ensure all programs are running
+  shell: supervisorctl start all
+  ignore_errors: yes
+  changed_when: false

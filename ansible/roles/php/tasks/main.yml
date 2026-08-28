@@ -1,0 +1,48 @@
+---
+- name: Add Ondrej PHP PPA
+  apt_repository:
+    repo: ppa:ondrej/php
+    state: present
+    update_cache: yes
+
+- name: Install PHP {{ php_version }} and extensions
+  apt:
+    name:
+      - php{{ php_version }}
+      - php{{ php_version }}-fpm
+      - php{{ php_version }}-cli
+      - php{{ php_version }}-pgsql
+      - php{{ php_version }}-redis
+      - php{{ php_version }}-xml
+      - php{{ php_version }}-mbstring
+      - php{{ php_version }}-curl
+      - php{{ php_version }}-zip
+      - php{{ php_version }}-bcmath
+      - php{{ php_version }}-intl
+      - php{{ php_version }}-tokenizer
+      - php{{ php_version }}-gd
+      - php{{ php_version }}-fileinfo
+    state: present
+
+- name: Install Composer
+  shell: |
+    curl -sS https://getcomposer.org/installer | php
+    mv composer.phar /usr/local/bin/composer
+    chmod +x /usr/local/bin/composer
+  args:
+    creates: /usr/local/bin/composer
+
+- name: Configure PHP-FPM pool for low memory
+  template:
+    src: www.conf.j2
+    dest: /etc/php/{{ php_version }}/fpm/pool.d/www.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart php-fpm
+
+- name: Enable and start PHP-FPM
+  systemd:
+    name: php{{ php_version }}-fpm
+    enabled: yes
+    state: started

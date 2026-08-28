@@ -1,0 +1,7 @@
+[program:paymentexchange-scheduler]
+command=php {{ app_path }}/artisan schedule:work
+autostart=true
+autorestart=true
+user={{ web_user }}
+redirect_stderr=true
+stdout_logfile={{ app_path }}/storage/logs/scheduler.log

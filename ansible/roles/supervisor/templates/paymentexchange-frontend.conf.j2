@@ -1,0 +1,9 @@
+[program:paymentexchange-frontend]
+command=node {{ app_path }}/frontend/.next/standalone/server.js
+directory={{ app_path }}/frontend/.next/standalone
+autostart=true
+autorestart=true
+user={{ web_user }}
+environment=PORT=3000,NODE_ENV=production,HOSTNAME=127.0.0.1
+redirect_stderr=true
+stdout_logfile={{ app_path }}/storage/logs/frontend.log
