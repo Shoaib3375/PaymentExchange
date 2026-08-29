@@ -44,7 +44,7 @@ jobs:
           app_debug: "false"
           app_url: "http://${{ secrets.EC2_HOST }}"
           app_path: /var/www/paymentexchange
-          app_repo: "${{ secrets.APP_REPO }}"
+          app_repo: "https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git"
           app_branch: main
 
           db_name: paymentexchange
@@ -74,6 +74,13 @@ jobs:
           deploy_user: ubuntu
           web_user: www-data
           EOF
+
+      - name: Configure Git credentials on EC2
+        run: |
+          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
+            "git config --global credential.helper store && \
+             echo 'https://oauth2:${{ secrets.GH_TOKEN }}@github.com' > ~/.git-credentials && \
+             chmod 600 ~/.git-credentials"
 
       - name: Run Ansible deploy playbook
         run: |
