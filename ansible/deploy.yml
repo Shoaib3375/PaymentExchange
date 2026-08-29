@@ -88,6 +88,15 @@
       become: yes
       become_user: "{{ deploy_user }}"
 
+    - name: Reclaim frontend build ownership before npm build
+      file:
+        path: "{{ app_path }}/frontend/.next"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        recurse: yes
+        state: directory
+      ignore_errors: yes  # directory may not exist on first deploy
+
     - name: Build Next.js frontend
       shell: npm run build
       args:
