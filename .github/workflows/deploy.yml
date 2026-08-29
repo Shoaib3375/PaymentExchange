@@ -44,7 +44,7 @@ jobs:
           app_debug: "false"
           app_url: "http://${{ secrets.EC2_HOST }}"
           app_path: /var/www/paymentexchange
-          app_repo: "${{ secrets.APP_REPO }}"
+          app_repo: "https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git"
           app_branch: main
 
           db_name: paymentexchange
@@ -75,21 +75,12 @@ jobs:
           web_user: www-data
           EOF
 
-      - name: Setup GitHub deploy key on EC2
+      - name: Configure Git credentials on EC2
         run: |
-          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDSSH'
-            mkdir -p ~/.ssh
-            echo "$GH_DEPLOY_KEY" > ~/.ssh/paymentexchange_deploy
-            chmod 600 ~/.ssh/paymentexchange_deploy
-            grep -q "paymentexchange_deploy" ~/.ssh/config 2>/dev/null || cat >> ~/.ssh/config << 'EOF'
-          Host github.com
-            IdentityFile ~/.ssh/paymentexchange_deploy
-            StrictHostKeyChecking no
-          EOF
-            ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
-          ENDSSH
-        env:
-          GH_DEPLOY_KEY: ${{ secrets.GH_DEPLOY_KEY }}
+          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
+            "git config --global credential.helper store && \
+             echo 'https://oauth2:${{ secrets.GH_TOKEN }}@github.com' > ~/.git-credentials && \
+             chmod 600 ~/.git-credentials"
 
       - name: Run Ansible deploy playbook
         run: |
