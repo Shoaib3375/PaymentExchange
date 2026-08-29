@@ -11,6 +11,16 @@
 
   tasks:
     # --- Backend ---
+    - name: Reclaim storage and cache ownership before git pull
+      file:
+        path: "{{ item }}"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        recurse: yes
+      loop:
+        - "{{ app_path }}/storage"
+        - "{{ app_path }}/bootstrap/cache"
+
     - name: Pull latest code
       git:
         repo: "{{ app_repo }}"
