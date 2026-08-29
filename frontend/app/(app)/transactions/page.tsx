@@ -4,6 +4,7 @@ import { useExchangeRequests } from '@/lib/hooks'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { ExchangeRequest } from '@/lib/types'
+import { currencyCode } from '@/lib/types'
 
 const STATUSES = ['', 'Pending', 'Approved', 'Completed', 'Rejected']
 
@@ -61,7 +62,7 @@ export default function TransactionsPage() {
               ) : data?.data?.map((ex: ExchangeRequest) => (
                 <tr key={ex.id} className="hover:bg-paper/50">
                   <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference}</td>
-                  <td className="px-5 py-3 font-medium">{ex.from_currency} → {ex.to_currency}</td>
+                  <td className="px-5 py-3 font-medium">{currencyCode(ex.from_currency)} → {currencyCode(ex.to_currency)}</td>
                   <td className="px-5 py-3 font-mono font-tab">{ex.amount}</td>
                   <td className="px-5 py-3 font-mono text-muted">{ex.fee}</td>
                   <td className="px-5 py-3"><StatusStamp status={ex.status} /></td>

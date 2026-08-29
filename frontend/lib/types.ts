@@ -40,6 +40,12 @@ export interface Currency {
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
 
+/** Safely extract a currency code from either a plain string or a Currency object */
+export function currencyCode(c: string | Currency | undefined | null): string {
+  if (!c) return '—'
+  return typeof c === 'string' ? c : c.code
+}
+
 // ── Wallet ────────────────────────────────────────────────────────────────────
 export interface Wallet {
   id: number; currency: string; balance: string; frozen: boolean
@@ -58,7 +64,7 @@ export interface ExchangeCreatePayload {
   provider_code: string; proof?: File
 }
 export interface ExchangeRequest {
-    id: number; reference: string; from_currency: string; to_currency: string
+    id: number; reference: string; from_currency: string | Currency; to_currency: string | Currency
     amount: string; fee: string; rate: number; you_receive: string
     status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
     provider?: { name: string; code: string; wallet_id: string; rate_to_bdt: number }; created_at: string
