@@ -5,6 +5,7 @@ import { useAuthStore } from '@/lib/stores/authStore'
 import { CardSkeleton, TableRowSkeleton } from '@/components/shared/Skeleton'
 import StatusStamp from '@/components/shared/StatusStamp'
 import type { ExchangeRequest, UserNotification, Wallet } from '@/lib/types'
+import { currencyCode } from '@/lib/types'
 
 function BalanceDigits({ value }: { value: string }) {
   return (
@@ -117,7 +118,7 @@ export default function DashboardPage() {
                   <tr><td colSpan={4} className="px-5 py-8 text-center text-sm text-muted">No transactions yet.</td></tr>
                 ) : recent.map((ex: ExchangeRequest) => (
                   <tr key={ex.id}>
-                    <td className="px-5 py-3 font-medium">{ex.from_currency} → {ex.to_currency}</td>
+                    <td className="px-5 py-3 font-medium">{currencyCode(ex.from_currency)} → {currencyCode(ex.to_currency)}</td>
                     <td className="px-5 py-3 font-mono font-tab">{ex.amount}</td>
                     <td className="px-5 py-3"><StatusStamp status={ex.status} /></td>
                     <td className="px-5 py-3 text-muted font-mono text-xs">{new Date(ex.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
