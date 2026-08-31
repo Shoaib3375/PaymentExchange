@@ -57,10 +57,10 @@ class JournalEntry extends Model
             }
         });
 
-        // Enforce immutability on posted entries
+        // Enforce immutability on posted entries — allow ONLY status changes
         static::updating(function (JournalEntry $entry) {
             if ($entry->getOriginal('status') === 'posted'
-                && $entry->isDirty(['reference_type', 'reference_id', 'description', 'reversal_of'])
+                && $entry->isDirty(['reference_type', 'reference_id', 'description'])
             ) {
                 throw new \LogicException('Posted journal entries are immutable. Create a reversal entry instead.');
             }

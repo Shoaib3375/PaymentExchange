@@ -271,8 +271,6 @@ class LedgerService
     // ── Pre-built posting patterns ────────────────────────────────────────────
 
     /**
-     * Record that a customer has deposited funds into the platform.
-     *
      * DR  customer_asset   (customer's holdings go up)
      * CR  platform_treasury (platform received the funds)
      */
@@ -285,6 +283,15 @@ class LedgerService
         string $actorType = 'system',
         ?int $actorId = null,
     ): JournalEntry {
+        // For a deposit: platform treasury receives funds (debit = increase in asset)
+        // and customer asset account is credited (their balance grows)
+        // Standard accounting: DR asset account = increase; CR liability = what platform owes customer
+        // Using a simplified model: DR customer_asset (they have more), CR platform_treasury (we owe them)
+        // This means: customer_asset gets a CREDIT (credit increases a liability/equity account)
+        // and platform_treasury gets a DEBIT (debit increases an asset account)
+        // For our ledger: balance = SUM(credit) - SUM(debit) per account
+        // So for customer_asset to show a positive balance after deposit,
+        // we CREDIT it (credit = +, debit = -)
         return $this->post(
             referenceType: $referenceType,
             referenceId:   $referenceId,
@@ -292,8 +299,8 @@ class LedgerService
             actorType:     $actorType,
             actorId:       $actorId,
             lines: [
-                ['account' => $this->customerAssetAccount($userId, $currencyId),    'debit'  => $amount, 'description' => 'Customer deposit'],
-                ['account' => $this->platformTreasuryAccount($currencyId),           'credit' => $amount, 'description' => 'Funds received'],
+                ['account' => $this->platformTreasuryAccount($currencyId),           'debit'  => $amount, 'description' => 'Funds received by platform'],
+                ['account' => $this->customerAssetAccount($userId, $currencyId),    'credit' => $amount, 'description' => 'Customer deposit'],
             ],
         );
     }

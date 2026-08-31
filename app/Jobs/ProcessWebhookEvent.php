@@ -63,7 +63,7 @@ class ProcessWebhookEvent implements ShouldQueue
         $event->markProcessing();
 
         try {
-            $this->dispatch($event, $orderService, $router);
+            $this->processEvent($event, $orderService, $router);
         } catch (Throwable $e) {
             $event->markFailed($e->getMessage());
             Log::error("ProcessWebhookEvent: event #{$event->id} failed: {$e->getMessage()}", [
@@ -76,7 +76,7 @@ class ProcessWebhookEvent implements ShouldQueue
 
     // ── Event dispatch ────────────────────────────────────────────────────────
 
-    private function dispatch(
+    private function processEvent(
         WebhookEvent $event,
         OrderService $orderService,
         LiquidityRouter $router,

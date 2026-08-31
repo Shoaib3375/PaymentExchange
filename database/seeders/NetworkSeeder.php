@@ -81,7 +81,6 @@ class NetworkSeeder extends Seeder
                 'percent_decrease_for_buy' => 0.00,
                 'percent_increase_for_sell'=> 0.00,
                 'reserve'                  => '0.00000000',
-                'min_reserve'              => '0.00000000',
                 'min_buy'                  => '10.00000000',
                 'max_buy'                  => '5000.00000000',
                 'min_sell'                 => '10.00000000',
@@ -92,7 +91,7 @@ class NetworkSeeder extends Seeder
                 'sell_percent_charge'      => 0.00,
                 'available_for_buy'        => true,
                 'available_for_sell'       => true,
-                'auto_rate_update'         => false, // stablecoin — rate is always ~1 USD
+                'auto_rate_update'         => false,
                 'decimal_places'           => 6,
                 'status'                   => 'active',
             ]
@@ -109,7 +108,6 @@ class NetworkSeeder extends Seeder
                 'percent_decrease_for_buy' => 0.00,
                 'percent_increase_for_sell'=> 0.00,
                 'reserve'                  => '0.00000000',
-                'min_reserve'              => '0.00000000',
                 'min_buy'                  => '10.00000000',
                 'max_buy'                  => '5000.00000000',
                 'min_sell'                 => '10.00000000',

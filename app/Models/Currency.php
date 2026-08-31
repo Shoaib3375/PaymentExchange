@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Currency extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'code', 'name', 'symbol', 'type', 'rate_to_base', 'reserve', 'wallet_id', 'wallet_fields',
         'min_buy', 'max_buy', 'min_sell', 'max_sell',

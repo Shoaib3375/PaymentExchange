@@ -6,7 +6,6 @@ use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\Quote;
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -48,16 +47,11 @@ class OrderService
      */
     public function createFromQuote(User $user, Quote $quote, array $data): Order
     {
-        // ── Idempotency check ────────────────────────────────────────────────
+        // ── Idempotency check — DB-based (reliable across processes) ────────
         if (! empty($data['idempotency_key'])) {
-            $cacheKey = CacheService::idempotencyKey('order.' . $data['idempotency_key']);
-            $existingId = Cache::get($cacheKey);
-
-            if ($existingId) {
-                $existing = Order::find($existingId);
-                if ($existing) {
-                    return $existing;
-                }
+            $existing = Order::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                return $existing;
             }
         }
 

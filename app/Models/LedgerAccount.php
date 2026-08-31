@@ -29,6 +29,11 @@ class LedgerAccount extends Model
         'customer_liability',
         'provider_payable',
         'refund_liability',
+        'platform_treasury',  // can be debited (incoming funds) before any credits
+        'fee_revenue',        // accumulates credits over time
+        'provider_expense',   // accumulates debits over time
+        'network_expense',    // accumulates debits over time
+        'provider_receivable',// funds sent out before settlement returns
     ];
 
     protected $fillable = [
