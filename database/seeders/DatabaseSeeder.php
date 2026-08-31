@@ -8,7 +8,8 @@ use App\Models\User;
 use App\Models\SubscriptionPaymentMethod;
 use App\Services\SettingService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Database\Seeders\LiquidityProviderSeeder;
+use Database\Seeders\NetworkSeeder;use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 
@@ -325,7 +326,13 @@ class DatabaseSeeder extends Seeder
             Currency::where('code', 'BDT')->update(['image_path' => $bdtImagePath]);
         }
 
-        // 4. Default Users (Admin & Customer)
+        // 4. Networks and asset-network combinations (Phase 1: USDT/USDC on TRC-20/ERC-20)
+        $this->call(NetworkSeeder::class);
+
+        // 5. Sandbox liquidity provider (development only)
+        $this->call(LiquidityProviderSeeder::class);
+
+        // 6. Default Users (Admin & Customer)
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],
             [

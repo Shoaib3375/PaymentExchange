@@ -4,14 +4,30 @@ namespace App\Services;
 
 use App\Models\Currency;
 use App\Models\ExchangeRateHistory;
+use App\Models\JournalEntry;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
+/**
+ * WalletLedgerService
+ *
+ * Manages per-user wallet balances (existing behaviour, unchanged).
+ * When a LedgerService is injected it also emits a balanced journal entry
+ * for every credit/debit so the double-entry ledger stays in sync.
+ *
+ * Backward compatibility: callers that do not inject LedgerService continue
+ * to work exactly as before — the double-entry path is additive only.
+ */
 class WalletLedgerService
 {
+    public function __construct(
+        private readonly ?LedgerService $ledger = null,
+    ) {}
+
     public function getOrCreateWallet(User $user, Currency $currency): Wallet
     {
         return Wallet::firstOrCreate(
@@ -42,29 +58,40 @@ class WalletLedgerService
 
             $locked->update(['balance' => $newBalance]);
 
-            return WalletTransaction::create([
-                'wallet_id' => $locked->id,
-                'type' => $data['type'],
-                'amount' => $amount,
-                'balance_after' => $newBalance,
+            $tx = WalletTransaction::create([
+                'wallet_id'      => $locked->id,
+                'type'           => $data['type'],
+                'amount'         => $amount,
+                'balance_after'  => $newBalance,
                 'reference_type' => $data['reference_type'] ?? null,
-                'reference_id' => $data['reference_id'] ?? null,
-                'note' => $data['note'] ?? null,
-                'created_by' => $data['created_by'] ?? null,
-                'created_at' => now(),
+                'reference_id'   => $data['reference_id'] ?? null,
+                'note'           => $data['note'] ?? null,
+                'created_by'     => $data['created_by'] ?? null,
+                'created_at'     => now(),
             ]);
+
+            // ── Double-entry bridge ──────────────────────────────────────────
+            // Emit a balanced journal entry when LedgerService is available.
+            // Failures here are logged but do NOT roll back the wallet operation
+            // (the wallet balance is the source of truth for existing flows;
+            //  the ledger is additive and will be reconciled daily).
+            if ($this->ledger !== null) {
+                $this->emitJournalEntry($locked, $data, $amount, $tx);
+            }
+
+            return $tx;
         });
     }
 
     public function credit(Wallet $wallet, string $amount, string $type, ?string $refType = null, ?int $refId = null, ?string $note = null, ?int $createdBy = null): WalletTransaction
     {
         return $this->record($wallet, [
-            'type' => $type,
-            'amount' => $amount,
+            'type'           => $type,
+            'amount'         => $amount,
             'reference_type' => $refType,
-            'reference_id' => $refId,
-            'note' => $note,
-            'created_by' => $createdBy,
+            'reference_id'   => $refId,
+            'note'           => $note,
+            'created_by'     => $createdBy,
         ]);
     }
 
@@ -73,37 +100,35 @@ class WalletLedgerService
         $negative = bcsub('0', $this->normalize($amount), 8);
 
         return $this->record($wallet, [
-            'type' => $type,
-            'amount' => $negative,
+            'type'           => $type,
+            'amount'         => $negative,
             'reference_type' => $refType,
-            'reference_id' => $refId,
-            'note' => $note,
-            'created_by' => $createdBy,
+            'reference_id'   => $refId,
+            'note'           => $note,
+            'created_by'     => $createdBy,
         ]);
     }
 
     public function adjust(Wallet $wallet, string $amount, int $adminId, ?string $note = null): WalletTransaction
     {
         return $this->record($wallet, [
-            'type' => 'adjustment',
-            'amount' => $amount,
+            'type'           => 'adjustment',
+            'amount'         => $amount,
             'reference_type' => 'admin_adjustment',
-            'note' => $note,
-            'created_by' => $adminId,
+            'note'           => $note,
+            'created_by'     => $adminId,
         ]);
     }
 
     public function freeze(Wallet $wallet): Wallet
     {
         $wallet->update(['status' => 'frozen']);
-
         return $wallet->fresh();
     }
 
     public function unfreeze(Wallet $wallet): Wallet
     {
         $wallet->update(['status' => 'active']);
-
         return $wallet->fresh();
     }
 
@@ -111,9 +136,72 @@ class WalletLedgerService
     {
         ExchangeRateHistory::create([
             'currency_id' => $currency->id,
-            'rate' => $rate,
+            'rate'        => $rate,
             'recorded_at' => now(),
         ]);
+    }
+
+    // ── Double-entry bridge (private) ─────────────────────────────────────────
+
+    /**
+     * Emit a balanced journal entry mirroring the wallet transaction.
+     *
+     * Mapping logic:
+     *   positive amount (credit to wallet) → DR customer_asset, CR platform_treasury
+     *   negative amount (debit from wallet) → DR platform_treasury, CR customer_asset
+     *
+     * Exchange-specific types (exchange_debit / exchange_credit) use fee_revenue
+     * and provider_receivable accounts which are handled via LedgerService's
+     * recordOrderSellLeg / recordOrderBuyLeg in the order flow.
+     */
+    private function emitJournalEntry(
+        Wallet $wallet,
+        array $data,
+        string $amount,
+        WalletTransaction $tx,
+    ): void {
+        try {
+            $currencyId = $wallet->currency_id;
+            $userId     = $wallet->user_id;
+            $absAmount  = ltrim($amount, '-');
+            $refType    = $data['reference_type'] ?? 'wallet_transaction';
+            $refId      = $data['reference_id'] ?? $tx->id;
+
+            $isCredit = bccomp($amount, '0', 8) > 0;
+
+            $customerAccount  = $this->ledger->customerAssetAccount($userId, $currencyId);
+            $treasuryAccount  = $this->ledger->platformTreasuryAccount($currencyId);
+            $suspenseAccount  = $this->ledger->suspenseAccount($currencyId);
+
+            // For exchange operations, route to suspense (the order flow handles
+            // the proper fee/provider accounts separately via LedgerService).
+            $platformAccount = in_array($data['type'], ['exchange_debit', 'exchange_credit'], true)
+                ? $suspenseAccount
+                : $treasuryAccount;
+
+            $lines = $isCredit
+                ? [
+                    ['account' => $customerAccount, 'debit'  => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                    ['account' => $platformAccount,  'credit' => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                ]
+                : [
+                    ['account' => $platformAccount,  'debit'  => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                    ['account' => $customerAccount,  'credit' => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                ];
+
+            $this->ledger->post(
+                referenceType: $refType,
+                referenceId:   $refId,
+                description:   ucfirst(str_replace('_', ' ', $data['type'])) . " — wallet {$wallet->id}",
+                actorType:     $data['created_by'] ? 'admin' : 'system',
+                actorId:       $data['created_by'] ?? null,
+                lines:         $lines,
+            );
+        } catch (\Throwable $e) {
+            // Log but do not interrupt the wallet operation.
+            // The reconciliation job (Step 7) will detect and flag the gap.
+            Log::error("WalletLedgerService: failed to emit journal entry for wallet {$wallet->id}: {$e->getMessage()}");
+        }
     }
 
     private function normalize(string $value): string

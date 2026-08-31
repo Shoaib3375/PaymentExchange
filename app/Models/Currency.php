@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Currency extends Model
@@ -49,6 +50,28 @@ class Currency extends Model
     public function wallets(): HasMany
     {
         return $this->hasMany(Wallet::class);
+    }
+
+    public function networks(): BelongsToMany
+    {
+        return $this->belongsToMany(Network::class, 'asset_networks')
+            ->withPivot([
+                'contract_address',
+                'decimals',
+                'min_deposit',
+                'max_deposit',
+                'min_withdrawal',
+                'max_withdrawal',
+                'withdrawal_fee',
+                'deposit_enabled',
+                'withdrawal_enabled',
+            ])
+            ->withTimestamps();
+    }
+
+    public function assetNetworks(): HasMany
+    {
+        return $this->hasMany(AssetNetwork::class);
     }
 
     public function walletAddresses(): HasMany
