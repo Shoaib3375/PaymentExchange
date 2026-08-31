@@ -43,6 +43,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | ChangeNOW provider
+    |--------------------------------------------------------------------------
+    | https://changenow.io/api
+    |
+    | Security: API key must come from a secrets manager in production.
+    | Never commit a real API key to source control.
+    |
+    | fixed_rate: true  → use fixed-rate flow (rateId-based, price guaranteed)
+    |             false → standard flow (estimated amount, no guarantee)
+    |
+    | quote_ttl_seconds: validity window for the quoted rate.
+    */
+    'changenow' => [
+        'enabled'           => env('CHANGENOW_ENABLED', false),
+        'api_key'           => env('CHANGENOW_API_KEY', ''),         // never log
+        'webhook_secret'    => env('CHANGENOW_WEBHOOK_SECRET', ''),  // for webhook verification
+        'fixed_rate'        => env('CHANGENOW_FIXED_RATE', false),
+        'quote_ttl_seconds' => (int) env('CHANGENOW_QUOTE_TTL', 30),
+        'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
+        'max_unsettled'     => env('CHANGENOW_MAX_UNSETTLED_EXPOSURE', '1000'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Circuit breaker
     |--------------------------------------------------------------------------
     | Controls the shared circuit-breaker logic in LiquidityRouter.

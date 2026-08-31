@@ -22,12 +22,12 @@ class LiquidityProviderSeeder extends Seeder
             [
                 'legal_name'             => 'Sandbox Provider (Development Only)',
                 'jurisdiction'           => null,
-                'status'                 => 'production', // treated as production for dev flow
+                'status'                 => 'production',
                 'risk_rating'            => 'low',
                 'contract_reference'     => 'DEV-SANDBOX',
                 'max_unsettled_exposure' => '9999999.00',
                 'max_daily_volume'       => '9999999.00',
-                'active'                 => false, // enable via PROVIDER_SANDBOX_ENABLED=true
+                'active'                 => false,
                 'notes'                  => 'Development sandbox. Never enable in production.',
             ]
         );
@@ -38,6 +38,34 @@ class LiquidityProviderSeeder extends Seeder
                 'credentials_ref' => 'sandbox-no-credentials',
                 'status'          => 'active',
                 'notes'           => 'No real credentials required for sandbox.',
+            ]
+        );
+
+        // ── ChangeNOW ────────────────────────────────────────────────────────
+        // Status: 'candidate' until legal + contract review is complete.
+        // Set to 'approved' then 'production' after onboarding.
+        $changenow = LiquidityProvider::updateOrCreate(
+            ['identifier' => 'changenow'],
+            [
+                'legal_name'             => 'ChangeNOW',
+                'jurisdiction'           => 'International',
+                'status'                 => 'candidate',   // not approved for production yet
+                'risk_rating'            => 'medium',
+                'contract_reference'     => null,          // set after contract review
+                'max_unsettled_exposure' => '1000.00',
+                'max_daily_volume'       => '5000.00',
+                'active'                 => false,         // enable after onboarding
+                'notes'                  => 'Instant exchange aggregator. See https://changenow.io/api. ' .
+                                            'Complete legal onboarding before setting status=production.',
+            ]
+        );
+
+        ProviderAccount::updateOrCreate(
+            ['provider_id' => $changenow->id, 'environment' => 'sandbox'],
+            [
+                'credentials_ref' => 'changenow-sandbox-api-key',
+                'status'          => 'active',
+                'notes'           => 'Set CHANGENOW_API_KEY in .env. Use sandbox/test key first.',
             ]
         );
     }
