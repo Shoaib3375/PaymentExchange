@@ -71,6 +71,93 @@ export interface ExchangeRequest {
     user?: Pick<User, 'id' | 'name' | 'email'>
 }
 
+// ── Quote / Order (new provider-backed flow) ──────────────────────────────────
+export interface Network {
+  id: number
+  name: string
+  identifier: string
+  chain_id: string | null
+  required_confirmations: number
+  deposit_enabled: boolean
+  withdrawal_enabled: boolean
+  active: boolean
+}
+
+export interface QuoteRequest {
+  sell_asset: string
+  buy_asset: string
+  sell_amount: string
+  sell_network?: string
+  buy_network?: string
+}
+
+export interface Quote {
+  quote_id: string
+  sell_asset: string
+  buy_asset: string
+  sell_network: string | null
+  buy_network: string | null
+  sell_amount: string
+  receive_amount: string
+  fee: string
+  fee_percent: string
+  rate: string
+  network_cost: string
+  status: 'pending' | 'accepted' | 'expired' | 'cancelled'
+  expires_at: string
+  seconds_until_expiry: number
+  accepted_at: string | null
+}
+
+export interface OrderCreatePayload {
+  quote_id: string
+  destination_address: string
+  destination_memo?: string
+  idempotency_key?: string
+}
+
+export interface DepositInstructions {
+  address: string
+  asset: string
+  network: string
+  amount: string
+  memo?: string | null
+}
+
+export interface OrderEvent {
+  from_status: string | null
+  to_status: string
+  actor_type: string
+  reason: string | null
+  occurred_at: string
+}
+
+export interface Order {
+  order_id: string
+  sell_asset: string
+  buy_asset: string
+  sell_network: string | null
+  buy_network: string | null
+  sell_amount: string
+  buy_amount: string
+  fee_amount: string
+  rate: string
+  deposit_instructions: DepositInstructions | null
+  deposit_txid: string | null
+  deposit_confirmations: number
+  deposit_detected_at: string | null
+  deposit_confirmed_at: string | null
+  settlement_txid: string | null
+  provider_executed_at: string | null
+  completed_at: string | null
+  status: 'awaiting_deposit' | 'deposit_detected' | 'deposit_confirmed' | 'risk_review' |
+          'provider_execution_pending' | 'provider_executed' | 'settlement_pending' |
+          'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded'
+  quote_id: string | null
+  events: OrderEvent[]
+  created_at: string
+}
+
 // ── Guest Exchange ────────────────────────────────────────────────────────────
 export interface GuestExchangePayload extends FormData {}
 

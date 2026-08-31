@@ -350,3 +350,122 @@ export function useSubmitWithdrawal() {
       toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Submission failed'),
   })
 }
+
+// ── Quote & Order (new provider-backed flow) ──────────────────────────────────
+import { NetworkApi, QuoteApi, OrderApi } from '../api'
+import type { QuoteRequest, OrderCreatePayload } from '../types'
+
+export function useNetworks(params?: { deposit_enabled?: boolean }) {
+  return useQuery({
+    queryKey: ['networks', params],
+    queryFn: () => NetworkApi.list(params).then((r) => r.data.data ?? r.data),
+    staleTime: 10 * 60_000,
+  })
+}
+
+export function useNetworksForPair(sellAsset: string | null, buyAsset: string | null) {
+  return useQuery({
+    queryKey: ['networks-pair', sellAsset, buyAsset],
+    queryFn: () => NetworkApi.forPair(sellAsset!, buyAsset!).then((r) => r.data),
+    enabled: !!sellAsset && !!buyAsset,
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useRequestQuote() {
+  return useMutation({
+    mutationFn: (p: QuoteRequest) => QuoteApi.request(p).then((r) => r.data),
+    onError: (e: unknown) =>
+      toast.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Could not get a quote'
+      ),
+  })
+}
+
+export function useQuote(quoteId: string | null) {
+  return useQuery({
+    queryKey: ['quote', quoteId],
+    queryFn: () => QuoteApi.get(quoteId!).then((r) => r.data),
+    enabled: !!quoteId,
+    refetchInterval: (data: unknown) => {
+      const q = data as { status?: string; seconds_until_expiry?: number } | null
+      if (!q || q.status !== 'pending') return false
+      // Refresh every 5 s so the countdown stays accurate
+      return 5_000
+    },
+  })
+}
+
+export function useAcceptQuote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (quoteId: string) => QuoteApi.accept(quoteId).then((r) => r.data),
+    onSuccess: (_, quoteId) => {
+      qc.invalidateQueries({ queryKey: ['quote', quoteId] })
+    },
+    onError: (e: unknown) => {
+      const code = (e as { response?: { data?: { code?: string; message?: string } } })?.response?.data
+      if (code?.code === 'QUOTE_EXPIRED') {
+        toast.error('This quote has expired. Please request a new one.')
+      } else {
+        toast.error(code?.message ?? 'Could not accept the quote')
+      }
+    },
+  })
+}
+
+export function useCreateOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: OrderCreatePayload) => OrderApi.create(p).then((r) => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+    },
+    onError: (e: unknown) =>
+      toast.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Could not create the order'
+      ),
+  })
+}
+
+export function useOrder(orderId: string | null) {
+  return useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => OrderApi.get(orderId!).then((r) => r.data),
+    enabled: !!orderId,
+    refetchInterval: (data: unknown) => {
+      const o = data as { status?: string } | null
+      if (!o) return false
+      // Poll active orders every 10 s
+      const terminal = ['completed', 'failed', 'refunded', 'cancelled']
+      return terminal.includes(o.status ?? '') ? false : 10_000
+    },
+  })
+}
+
+export function useOrders() {
+  return useQuery({
+    queryKey: ['orders'],
+    queryFn: () => OrderApi.list().then((r) => {
+      const d = r.data.data ?? r.data
+      return Array.isArray(d) ? d : []
+    }),
+  })
+}
+
+export function useCancelOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason?: string }) =>
+      OrderApi.cancel(orderId, reason).then((r) => r.data),
+    onSuccess: (_, { orderId }) => {
+      qc.invalidateQueries({ queryKey: ['order', orderId] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      toast.success('Order cancelled')
+    },
+    onError: (e: unknown) =>
+      toast.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Could not cancel the order'
+      ),
+  })
+}
