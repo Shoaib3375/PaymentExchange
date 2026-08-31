@@ -1,0 +1,38 @@
+{
+  "project": "digital-asset-exchange-agentic-development",
+  "version": "1.0",
+  "documents": [
+    "README.md",
+    "01_business_model.md",
+    "02_product_requirements.md",
+    "03_exchange_flows.md",
+    "04_system_architecture.md",
+    "05_domain_model.md",
+    "06_ledger.md",
+    "07_quote_engine.md",
+    "08_liquidity_provider.md",
+    "09_risk_compliance.md",
+    "10_security.md",
+    "11_api_contracts.md",
+    "12_database.md",
+    "13_admin_operations.md",
+    "14_reconciliation.md",
+    "15_testing_acceptance.md",
+    "16_deployment.md",
+    "17_roadmap.md",
+    "18_agent_instructions.md",
+    "19_agent_workflow.md",
+    "20_config_matrix.md"
+  ],
+  "initial_assets": [
+    "USDT",
+    "USDC"
+  ],
+  "initial_pairs": [
+    "USDT/USDC",
+    "USDC/USDT"
+  ],
+  "capital_usd": 5000,
+  "model": "external-liquidity-provider",
+  "production_gate": "legal_compliance_provider_security_reconciliation"
+}
