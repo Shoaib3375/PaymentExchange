@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BroadcastController;
+use App\Http\Controllers\Api\Admin\ComplianceController as AdminComplianceController;
 use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DepositRequestController as AdminDepositRequestController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\Admin\LiquidityProviderController as AdminLiquidity
 use App\Http\Controllers\Api\Admin\NetworkController as AdminNetworkController;
 use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\Admin\QuoteController as AdminQuoteController;
+use App\Http\Controllers\Api\Admin\ReconciliationController as AdminReconciliationController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\WebhookEventController as AdminWebhookEventController;
 use App\Http\Controllers\Api\Admin\RoleController;
@@ -108,13 +110,13 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             // ── Quotes ────────────────────────────────────────────────────────────
             Route::get('quotes', [QuoteController::class, 'index']);
-            Route::post('quotes', [QuoteController::class, 'store']);
+            Route::post('quotes', [QuoteController::class, 'store'])->middleware('jurisdiction');
             Route::get('quotes/{quote}', [QuoteController::class, 'show']);
-            Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept']);
+            Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept'])->middleware('jurisdiction');
 
             // ── Orders ────────────────────────────────────────────────────────────
             Route::get('orders', [OrderController::class, 'index']);
-            Route::post('orders', [OrderController::class, 'store']);
+            Route::post('orders', [OrderController::class, 'store'])->middleware('jurisdiction');
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
 
@@ -208,6 +210,29 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('webhook-events', [AdminWebhookEventController::class, 'index']);
             Route::get('webhook-events/{webhookEvent}', [AdminWebhookEventController::class, 'show']);
             Route::post('webhook-events/{webhookEvent}/retry', [AdminWebhookEventController::class, 'retry']);
+
+            // ── Admin: Reconciliation ─────────────────────────────────────────────
+            Route::prefix('reconciliation')->group(function () {
+                Route::get('runs', [AdminReconciliationController::class, 'indexRuns']);
+                Route::post('runs', [AdminReconciliationController::class, 'triggerRun']);
+                Route::get('runs/{reconciliationRun}', [AdminReconciliationController::class, 'showRun']);
+                Route::get('items', [AdminReconciliationController::class, 'indexItems']);
+                Route::get('items/{reconciliationItem}', [AdminReconciliationController::class, 'showItem']);
+                Route::post('items/{reconciliationItem}/resolve', [AdminReconciliationController::class, 'resolveItem']);
+                Route::get('treasury', [AdminReconciliationController::class, 'treasury']);
+            });
+
+            // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
+            Route::prefix('compliance')->group(function () {
+                Route::get('jurisdiction-rules', [AdminComplianceController::class, 'indexRules']);
+                Route::post('jurisdiction-rules', [AdminComplianceController::class, 'storeRule']);
+                Route::patch('jurisdiction-rules/{jurisdictionRule}', [AdminComplianceController::class, 'updateRule']);
+                Route::get('risk-cases', [AdminComplianceController::class, 'indexCases']);
+                Route::get('risk-cases/{riskCase}', [AdminComplianceController::class, 'showCase']);
+                Route::patch('risk-cases/{riskCase}', [AdminComplianceController::class, 'updateCase']);
+                Route::get('screening-results', [AdminComplianceController::class, 'indexScreening']);
+                Route::post('screen-user/{user}', [AdminComplianceController::class, 'screenUser']);
+            });
 
             // ── Admin: Orders ─────────────────────────────────────────────────────
             Route::get('orders', [AdminOrderController::class, 'index']);

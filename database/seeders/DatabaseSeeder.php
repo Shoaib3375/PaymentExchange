@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\SubscriptionPaymentMethod;
 use App\Services\SettingService;
 use Illuminate\Database\Seeder;
+use Database\Seeders\JurisdictionSeeder;
 use Database\Seeders\LiquidityProviderSeeder;
 use Database\Seeders\NetworkSeeder;use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -332,7 +333,10 @@ class DatabaseSeeder extends Seeder
         // 5. Sandbox liquidity provider (development only)
         $this->call(LiquidityProviderSeeder::class);
 
-        // 6. Default Users (Admin & Customer)
+        // 6. Default jurisdiction rules (placeholder — review before production)
+        $this->call(JurisdictionSeeder::class);
+
+        // 7. Default Users (Admin & Customer)
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],
             [
