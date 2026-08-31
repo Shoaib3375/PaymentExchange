@@ -137,8 +137,10 @@ class ChangeNowProviderTest extends TestCase
 
         Http::assertSent(function ($request) {
             $url = $request->url();
-            return str_contains($url, 'fromCurrency=usdttrc20')
-                && str_contains($url, 'toCurrency=usdctrc20');
+            return str_contains($url, 'fromCurrency=usdt')
+                && str_contains($url, 'toCurrency=usdc')
+                && str_contains($url, 'fromNetwork=trx')
+                && str_contains($url, 'toNetwork=trx');
         });
     }
 
@@ -159,22 +161,29 @@ class ChangeNowProviderTest extends TestCase
         ]);
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), 'fromCurrency=usdterc20')
-                && str_contains($request->url(), 'toCurrency=usdcerc20');
+            return str_contains($request->url(), 'fromCurrency=usdt')
+                && str_contains($request->url(), 'toCurrency=usdc')
+                && str_contains($request->url(), 'fromNetwork=eth')
+                && str_contains($request->url(), 'toNetwork=eth');
         });
     }
 
     public function test_get_quote_throws_fatal_for_unknown_ticker(): void
     {
+        // ChangeNOW returns 400 for unsupported pairs/currencies
+        Http::fake([
+            'api.changenow.io/v2/exchange/estimated-amount*' => Http::response([
+                'error'   => 'not_valid_params',
+                'message' => 'Currency xyz is not supported',
+            ], 400),
+        ]);
+
         $this->expectException(ProviderFatalException::class);
-        $this->expectExceptionMessage('No ChangeNOW ticker mapping');
 
         $this->provider->getQuote([
-            'sell_asset'   => 'XYZ',
-            'buy_asset'    => 'USDC',
-            'sell_amount'  => '100',
-            'sell_network' => 'UNKNOWN',
-            'buy_network'  => 'ERC20',
+            'sell_asset'  => 'XYZ',
+            'buy_asset'   => 'USDC',
+            'sell_amount' => '100',
         ]);
     }
 
@@ -288,9 +297,10 @@ class ChangeNowProviderTest extends TestCase
 
         Http::assertSent(function ($request) use ($order) {
             $body = $request->data();
-            return $body['fromCurrency'] === 'usdttrc20'
-                && $body['toCurrency']   === 'usdctrc20'
+            return $body['fromCurrency'] === 'usdt'
+                && $body['toCurrency']   === 'usdc'
                 && $body['fromAmount']   === (string) $order->sell_amount
+                && $body['fromNetwork']  === 'trx'
                 && $body['address']      === $order->destination_address;
         });
     }

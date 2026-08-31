@@ -43,18 +43,20 @@ class ChangeNowProvider implements LiquidityProviderInterface
     private const FLOW_STANDARD= 'standard';
 
     /**
-     * Maps our internal asset+network identifiers to ChangeNOW ticker strings.
-     * Expand as more assets/networks are supported.
+     * Maps our internal network identifiers to ChangeNOW network codes.
+     * The ChangeNOW API uses ticker=usdt + fromNetwork=trx separately.
      *
-     * Format: 'ASSET_NETWORK' => 'changenow_ticker'
+     * Source: GET /v2/exchange/currencies?active=true&flow=standard
      */
-    private const ASSET_NETWORK_MAP = [
-        'USDT_TRC20' => 'usdttrc20',
-        'USDT_ERC20' => 'usdterc20',
-        'USDT_BEP20' => 'usdtbsc',
-        'USDC_TRC20' => 'usdctrc20',
-        'USDC_ERC20' => 'usdcerc20',
-        'USDC_BEP20' => 'usdcbsc',
+    private const NETWORK_MAP = [
+        'TRC20'    => 'trx',
+        'ERC20'    => 'eth',
+        'BEP20'    => 'bsc',
+        'SOL'      => 'sol',
+        'MATIC'    => 'matic',
+        'ARBITRUM' => 'arbitrum',
+        'OP'       => 'op',
+        'AVAXC'    => 'avaxc',
     ];
 
     public function __construct()
@@ -85,26 +87,30 @@ class ChangeNowProvider implements LiquidityProviderInterface
      */
     public function getQuote(array $request): array
     {
-        $fromTicker = $this->resolveTicker($request['sell_asset'], $request['sell_network'] ?? '');
-        $toTicker   = $this->resolveTicker($request['buy_asset'],  $request['buy_network']  ?? '');
+        $fromTicker  = strtolower($request['sell_asset']);
+        $toTicker    = strtolower($request['buy_asset']);
+        $fromNetwork = $this->resolveNetwork($request['sell_network'] ?? '');
+        $toNetwork   = $this->resolveNetwork($request['buy_network']  ?? '');
 
-        $response = $this->get('/exchange/estimated-amount', [
+        $query = [
             'fromCurrency' => $fromTicker,
             'toCurrency'   => $toTicker,
             'fromAmount'   => $request['sell_amount'],
             'flow'         => $this->flow(),
             'type'         => 'direct',
-        ]);
+        ];
 
-        $data = $response->json();
+        // Only add network params when a specific network is requested
+        if ($fromNetwork) $query['fromNetwork'] = $fromNetwork;
+        if ($toNetwork)   $query['toNetwork']   = $toNetwork;
 
-        // ChangeNOW returns estimated_amount (buy amount) and rate_id for fixed flow
-        $buyAmount   = (string) ($data['toAmount']      ?? $data['estimatedAmount'] ?? '0');
-        $providerFee = (string) ($data['transactionSpeedForecast'] ?? '0');
-        $rateId      = $data['rateId'] ?? null;
+        $response = $this->get('/exchange/estimated-amount', $query);
+        $data     = $response->json();
 
-        // Synthetic quote ID: rateId when available (fixed-rate), else hash of request
-        $providerQuoteId = $rateId ?? hash('sha256', json_encode($request) . time());
+        $buyAmount = (string) ($data['toAmount'] ?? $data['estimatedAmount'] ?? '0');
+        $rateId    = $data['rateId'] ?? null;
+
+        $providerQuoteId = $rateId ?? hash('sha256', json_encode($query) . time());
 
         $ttl = (int) config('providers.changenow.quote_ttl_seconds', 30);
 
@@ -112,7 +118,7 @@ class ChangeNowProvider implements LiquidityProviderInterface
             'provider_quote_id' => $providerQuoteId,
             'sell_amount'       => (string) $request['sell_amount'],
             'buy_amount'        => $buyAmount,
-            'provider_fee'      => '0.00000000', // ChangeNOW fee is embedded in spread
+            'provider_fee'      => '0.00000000',
             'network_cost'      => '0.00000000',
             'rate'              => $this->safeRate($request['sell_amount'], $buyAmount),
             'expires_at'        => now()->addSeconds($ttl),
@@ -172,17 +178,20 @@ class ChangeNowProvider implements LiquidityProviderInterface
             );
         }
 
-        $fromTicker = $this->resolveTicker($sellCurrency->code, $sellNetwork?->identifier ?? '');
-        $toTicker   = $this->resolveTicker($buyCurrency->code,  $buyNetwork?->identifier  ?? '');
-
         $body = [
-            'fromCurrency' => $fromTicker,
-            'toCurrency'   => $toTicker,
+            'fromCurrency' => strtolower($sellCurrency->code),
+            'toCurrency'   => strtolower($buyCurrency->code),
             'fromAmount'   => (string) $order->sell_amount,
             'address'      => $order->destination_address,
             'flow'         => $this->flow(),
             'type'         => 'direct',
         ];
+
+        // Add network params when available
+        $fromNetwork = $this->resolveNetwork($sellNetwork?->identifier ?? '');
+        $toNetwork   = $this->resolveNetwork($buyNetwork?->identifier  ?? '');
+        if ($fromNetwork) $body['fromNetwork'] = $fromNetwork;
+        if ($toNetwork)   $body['toNetwork']   = $toNetwork;
 
         // Attach rateId if the quote was fixed-rate
         if ($order->quote?->provider_quote_id && $this->isFixedRate()) {
@@ -429,30 +438,13 @@ class ChangeNowProvider implements LiquidityProviderInterface
     }
 
     /**
-     * Resolve an internal asset+network combination to a ChangeNOW ticker.
-     *
-     * @throws ProviderFatalException when the combination is not mapped
+     * Resolve our internal network identifier to a ChangeNOW network code.
+     * Returns null when no mapping found (API will use the default network for the asset).
      */
-    private function resolveTicker(string $assetCode, string $networkIdentifier): string
+    private function resolveNetwork(string $identifier): ?string
     {
-        $key = strtoupper($assetCode) . '_' . strtoupper($networkIdentifier);
-
-        if (isset(self::ASSET_NETWORK_MAP[$key])) {
-            return self::ASSET_NETWORK_MAP[$key];
-        }
-
-        // Fallback: try asset-only (for assets that exist on one network only)
-        $fallbackKey = strtoupper($assetCode) . '_';
-        foreach (self::ASSET_NETWORK_MAP as $mapKey => $ticker) {
-            if (str_starts_with($mapKey, strtoupper($assetCode) . '_')) {
-                return $ticker;
-            }
-        }
-
-        throw new ProviderFatalException(
-            "No ChangeNOW ticker mapping for asset '{$assetCode}' on network '{$networkIdentifier}'.",
-            self::IDENTIFIER,
-        );
+        if (empty($identifier)) return null;
+        return self::NETWORK_MAP[strtoupper($identifier)] ?? null;
     }
 
     /**
