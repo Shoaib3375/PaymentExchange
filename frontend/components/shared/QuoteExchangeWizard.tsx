@@ -417,7 +417,7 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       {step !== 'done' && <StepDots step={step} />}
 
       {/* ── Step: select ──────────────────────────────────────────────── */}
