@@ -156,3 +156,79 @@ export const AdminWithdrawApi = {
   bulkAction: (p: { action: 'approve' | 'reject'; withdrawal_ids: number[]; admin_notes?: string }) =>
     http.post('/admin/withdraw-requests/bulk-action', p),
 }
+
+// ── Exchange Platform — Networks ──────────────────────────────────────────────
+export const AdminNetworkApi = {
+  list: () => http.get('/admin/networks'),
+  show: (id: number) => http.get(`/admin/networks/${id}`),
+  create: (p: Record<string, unknown>) => http.post('/admin/networks', p),
+  update: (id: number, p: Record<string, unknown>) => http.patch(`/admin/networks/${id}`, p),
+  destroy: (id: number) => http.delete(`/admin/networks/${id}`),
+  assetNetworks: (params?: Record<string, unknown>) => http.get('/admin/asset-networks', { params }),
+  createAssetNetwork: (p: Record<string, unknown>) => http.post('/admin/asset-networks', p),
+  updateAssetNetwork: (id: number, p: Record<string, unknown>) => http.patch(`/admin/asset-networks/${id}`, p),
+}
+
+// ── Exchange Platform — Quotes ────────────────────────────────────────────────
+export const AdminQuoteApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/quotes', { params }),
+  show: (uuid: string) => http.get(`/admin/quotes/${uuid}`),
+  cancel: (uuid: string) => http.post(`/admin/quotes/${uuid}/cancel`),
+}
+
+// ── Exchange Platform — Orders ────────────────────────────────────────────────
+export const AdminOrderApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/orders', { params }),
+  show: (uuid: string) => http.get(`/admin/orders/${uuid}`),
+  clearRisk:    (uuid: string, reason?: string) => http.post(`/admin/orders/${uuid}/clear-risk`,    { reason }),
+  refund:       (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/refund`, p),
+  markRefunded: (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/mark-refunded`, p),
+  fail:         (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/fail`, p),
+  cancel:       (uuid: string, p: { reason: string }) => http.post(`/admin/orders/${uuid}/cancel`, p),
+}
+
+// ── Exchange Platform — Liquidity Providers ───────────────────────────────────
+export const AdminProviderApi = {
+  list: () => http.get('/admin/liquidity-providers'),
+  show: (id: number) => http.get(`/admin/liquidity-providers/${id}`),
+  create: (p: Record<string, unknown>) => http.post('/admin/liquidity-providers', p),
+  update: (id: number, p: Record<string, unknown>) => http.patch(`/admin/liquidity-providers/${id}`, p),
+  activate:     (id: number) => http.post(`/admin/liquidity-providers/${id}/activate`),
+  deactivate:   (id: number) => http.post(`/admin/liquidity-providers/${id}/deactivate`),
+  resetCircuit: (id: number) => http.post(`/admin/liquidity-providers/${id}/reset-circuit`),
+  addAccount: (id: number, p: Record<string, unknown>) => http.post(`/admin/liquidity-providers/${id}/accounts`, p),
+  updateAccount: (providerId: number, accountId: number, p: Record<string, unknown>) =>
+    http.patch(`/admin/liquidity-providers/${providerId}/accounts/${accountId}`, p),
+}
+
+// ── Exchange Platform — Webhook Events ────────────────────────────────────────
+export const AdminWebhookApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/webhook-events', { params }),
+  show: (id: number) => http.get(`/admin/webhook-events/${id}`),
+  retry: (id: number) => http.post(`/admin/webhook-events/${id}/retry`),
+}
+
+// ── Exchange Platform — Reconciliation ────────────────────────────────────────
+export const AdminReconciliationApi = {
+  runs: (params?: Record<string, unknown>) => http.get('/admin/reconciliation/runs', { params }),
+  showRun: (id: number) => http.get(`/admin/reconciliation/runs/${id}`),
+  triggerRun: (p: { date: string; scope?: string; async?: boolean }) =>
+    http.post('/admin/reconciliation/runs', p),
+  items: (params?: Record<string, unknown>) => http.get('/admin/reconciliation/items', { params }),
+  showItem: (id: number) => http.get(`/admin/reconciliation/items/${id}`),
+  resolveItem: (id: number, resolution_notes: string) =>
+    http.post(`/admin/reconciliation/items/${id}/resolve`, { resolution_notes }),
+  treasury: () => http.get('/admin/reconciliation/treasury'),
+}
+
+// ── Exchange Platform — Compliance ────────────────────────────────────────────
+export const AdminComplianceApi = {
+  jurisdictionRules: (params?: Record<string, unknown>) => http.get('/admin/compliance/jurisdiction-rules', { params }),
+  createRule: (p: Record<string, unknown>) => http.post('/admin/compliance/jurisdiction-rules', p),
+  updateRule: (id: number, p: Record<string, unknown>) => http.patch(`/admin/compliance/jurisdiction-rules/${id}`, p),
+  riskCases: (params?: Record<string, unknown>) => http.get('/admin/compliance/risk-cases', { params }),
+  showCase: (id: number) => http.get(`/admin/compliance/risk-cases/${id}`),
+  updateCase: (id: number, p: Record<string, unknown>) => http.patch(`/admin/compliance/risk-cases/${id}`, p),
+  screeningResults: (params?: Record<string, unknown>) => http.get('/admin/compliance/screening-results', { params }),
+  screenUser: (userId: number) => http.post(`/admin/compliance/screen-user/${userId}`),
+}

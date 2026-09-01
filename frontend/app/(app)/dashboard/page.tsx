@@ -1,10 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { useWallets, useExchangeRequests, useNotifications } from '@/lib/hooks'
+import { useWallets, useExchangeRequests, useNotifications, useOrders } from '@/lib/hooks'
 import { useAuthStore } from '@/lib/stores/authStore'
 import { CardSkeleton, TableRowSkeleton } from '@/components/shared/Skeleton'
 import StatusStamp from '@/components/shared/StatusStamp'
-import type { ExchangeRequest, UserNotification, Wallet } from '@/lib/types'
+import type { ExchangeRequest, UserNotification, Wallet, Order } from '@/lib/types'
 import { currencyCode } from '@/lib/types'
 
 function BalanceDigits({ value }: { value: string }) {
@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const { data: wallets, isLoading: walletsLoading } = useWallets()
   const { data: exchanges } = useExchangeRequests()
   const { data: notifications } = useNotifications()
+  const { data: orders } = useOrders()
 
   const totalUsd = wallets?.reduce((sum: number, w: Wallet) => sum + parseFloat(w.balance || '0'), 0) ?? 0
   const balanceStr = totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -29,6 +30,11 @@ export default function DashboardPage() {
   const completed = exchanges?.data?.filter((e: ExchangeRequest) => e.status === 'Completed').length ?? 0
   const recent = exchanges?.data?.slice(0, 4) ?? []
   const latestNotifs = notifications?.slice(0, 4) ?? []
+
+  // New order stats
+  const activeOrders = (orders as Order[] | undefined)?.filter(o => !['completed','failed','refunded','cancelled'].includes(o.status)) ?? []
+  const completedOrders = (orders as Order[] | undefined)?.filter(o => o.status === 'completed') ?? []
+  const awaitingDeposit = activeOrders.filter(o => o.status === 'awaiting_deposit')
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
@@ -95,6 +101,54 @@ export default function DashboardPage() {
           </>
         )}
       </div>
+
+      {/* Exchange Platform Stats */}
+      {(orders as Order[] | undefined) && (orders as Order[]).length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display font-semibold text-ink">Exchange Orders</h2>
+            <Link href="/orders" className="text-xs font-medium text-emerald hover:underline">View all orders</Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-yellow-50 border border-yellow-100 rounded-lg p-4">
+              <p className="text-yellow-700 text-xs uppercase tracking-wider mb-1">Active Orders</p>
+              <p className="text-2xl font-bold font-mono text-yellow-800">{activeOrders.length}</p>
+              <p className="text-xs text-yellow-600 mt-1">{awaitingDeposit.length} awaiting deposit</p>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-4">
+              <p className="text-emerald-700 text-xs uppercase tracking-wider mb-1">Completed Orders</p>
+              <p className="text-2xl font-bold font-mono text-emerald-800">{completedOrders.length}</p>
+              <p className="text-xs text-emerald-600 mt-1">All time</p>
+            </div>
+            <div className="bg-white border border-paper2 rounded-lg p-4 flex flex-col justify-between">
+              <p className="text-muted text-xs uppercase tracking-wider mb-1">New Exchange</p>
+              <Link href="/exchange" className="mt-2 w-full py-2 bg-gold text-ink text-sm font-semibold rounded-lg text-center hover:opacity-90 transition-opacity block">
+                Start Exchange →
+              </Link>
+            </div>
+          </div>
+
+          {/* Awaiting deposit reminders */}
+          {awaitingDeposit.length > 0 && (
+            <div className="space-y-2">
+              {awaitingDeposit.slice(0,2).map((o: Order) => (
+                <Link key={o.order_id} href="/orders" className="flex items-center gap-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3 hover:border-yellow-300 transition-colors">
+                  <div className="w-2 h-2 rounded-full bg-yellow-500 shrink-0 animate-pulse" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-yellow-800">
+                      Awaiting deposit: <span className="font-mono">{o.sell_amount} {o.sell_asset}</span> → <span className="font-mono text-emerald-700">{o.buy_amount} {o.buy_asset}</span>
+                    </p>
+                    {o.deposit_instructions && (
+                      <p className="text-xs text-yellow-600 truncate mt-0.5">Send to: {o.deposit_instructions.address.slice(0,20)}…</p>
+                    )}
+                  </div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-yellow-600 shrink-0"><path d="M9 18l6-6-6-6"/></svg>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Recent activity */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 pb-8">

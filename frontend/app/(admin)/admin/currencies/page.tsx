@@ -393,7 +393,67 @@ export default function AdminCurrenciesPage() {
   const [showForm, setShowForm] = useState(false)
   const [initialData, setInitialData] = useState<any>(EMPTY_CURRENCY)
 
+  // ── Filter / search / sort / pagination ────────────────────────────────────
+  const [search, setSearch]             = useState('')
+  const [typeFilter, setTypeFilter]     = useState<'all' | 'fiat' | 'crypto' | 'stablecoin'>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all')
+  const [gatewayFilter, setGatewayFilter] = useState('')
+  const [sortKey, setSortKey]           = useState<'code' | 'rate_to_base' | 'reserve' | 'buy_at' | 'sell_at' | 'status' | 'type'>('code')
+  const [sortDir, setSortDir]           = useState<'asc' | 'desc'>('asc')
+  const [page, setPage]                 = useState(1)
+  const PAGE_SIZE = 20
+
   const currencies: Currency[] = Array.isArray(data) ? data : []
+
+  const processed = useMemo(() => {
+    let list = currencies
+
+    const q = search.trim().toLowerCase()
+    if (q) list = list.filter(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.symbol ?? '').toLowerCase().includes(q))
+    if (typeFilter !== 'all')  list = list.filter(c => c.type === typeFilter)
+    if (statusFilter !== 'all') list = list.filter(c => c.status === statusFilter)
+    if (gatewayFilter) list = list.filter(c => (c as any).gateway === gatewayFilter)
+
+    list = [...list].sort((a, b) => {
+      const bA = parseFloat(String(a.rate_to_base)) || 0
+      const bB = parseFloat(String(b.rate_to_base)) || 0
+      const dA = parseFloat(String(a.percent_decrease_for_buy)) || 0
+      const dB = parseFloat(String(b.percent_decrease_for_buy)) || 0
+      const iA = parseFloat(String(a.percent_increase_for_sell)) || 0
+      const iB = parseFloat(String(b.percent_increase_for_sell)) || 0
+      let av: number | string = 0, bv: number | string = 0
+      switch (sortKey) {
+        case 'code':         av = a.code;                         bv = b.code;                     break
+        case 'type':         av = a.type;                         bv = b.type;                     break
+        case 'rate_to_base': av = bA;                             bv = bB;                         break
+        case 'reserve':      av = parseFloat(String(a.reserve)) || 0; bv = parseFloat(String(b.reserve)) || 0; break
+        case 'buy_at':       av = Math.max(0, bA - bA * dA / 100); bv = Math.max(0, bB - bB * dB / 100); break
+        case 'sell_at':      av = bA + bA * iA / 100;            bv = bB + bB * iB / 100;         break
+        case 'status':       av = a.status;                       bv = b.status;                   break
+      }
+      if (typeof av === 'string' && typeof bv === 'string')
+        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
+      return sortDir === 'asc' ? (av as number) - (bv as number) : (bv as number) - (av as number)
+    })
+    return list
+  }, [currencies, search, typeFilter, statusFilter, gatewayFilter, sortKey, sortDir])
+
+  const totalPages = Math.max(1, Math.ceil(processed.length / PAGE_SIZE))
+  const paginated  = processed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const setF = (fn: () => void) => { fn(); setPage(1) }
+
+  const handleSort = (k: typeof sortKey) => {
+    if (k === sortKey) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(k); setSortDir('asc') }
+    setPage(1)
+  }
+
+  const SortIcon = ({ k }: { k: typeof sortKey }) => (
+    <span className="ml-0.5 inline-flex flex-col text-[8px] leading-[10px] align-middle opacity-40">
+      <span className={sortKey === k && sortDir === 'asc'  ? '!opacity-100 text-gold' : ''}>▲</span>
+      <span className={sortKey === k && sortDir === 'desc' ? '!opacity-100 text-gold' : ''}>▼</span>
+    </span>
+  )
 
   const toggleStatus = useMutation({
     mutationFn: (c: Currency) => AdminCurrencyApi.update(String(c.id), { ...c, status: c.status === 'active' ? 'disabled' : 'active' }),
@@ -402,151 +462,195 @@ export default function AdminCurrenciesPage() {
   })
 
   const destroy = useMutation({
-    mutationFn: async (id: string) => {
-      return await AdminCurrencyApi.destroy(id)
-    },
-    onSuccess: () => { 
-      qc.invalidateQueries({ queryKey: ['admin-currencies'] })
-      toast.success('Currency deleted successfully')
-    },
-    onError: (error: any) => {
-      console.error('Delete error:', error)
-      const message = error?.response?.data?.message || error?.message || 'Failed to delete currency'
-      toast.error(message)
-    },
+    mutationFn: (id: string) => AdminCurrencyApi.destroy(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-currencies'] }); toast.success('Currency deleted') },
+    onError: (error: any) => toast.error(error?.response?.data?.message || 'Failed to delete'),
   })
 
-  const openAdd = () => {
-    setInitialData({...EMPTY_CURRENCY})
-    setEditId(null)
-    setShowForm(true)
-  }
+  const openAdd = () => { setInitialData({ ...EMPTY_CURRENCY }); setEditId(null); setShowForm(true) }
 
   const openEdit = (c: Currency) => {
-    // Ensure wallet_fields is always an array
-    let walletFields = c.wallet_fields
-    if (typeof walletFields === 'string') {
-      try {
-        walletFields = JSON.parse(walletFields)
-      } catch (e) {
-        walletFields = []
-      }
-    }
-    if (!Array.isArray(walletFields)) {
-      walletFields = []
-    }
-
-    setInitialData({
-      ...EMPTY_CURRENCY, ...c,
-      rate_to_base: String(c.rate_to_base), reserve: String(c.reserve),
-      min_buy: String(c.min_buy), max_buy: String(c.max_buy),
-      buy_fixed_charge: String(c.buy_fixed_charge), buy_percent_charge: String(c.buy_percent_charge),
-      min_sell: String(c.min_sell), max_sell: String(c.max_sell),
-      sell_fixed_charge: String(c.sell_fixed_charge), sell_percent_charge: String(c.sell_percent_charge),
-      percent_decrease_for_buy: String(c.percent_decrease_for_buy), percent_increase_for_sell: String(c.percent_increase_for_sell),
-      decimal_places: String(c.decimal_places),
-      wallet_fields: walletFields
-    })
+    let wf = c.wallet_fields
+    if (typeof wf === 'string') { try { wf = JSON.parse(wf) } catch { wf = [] } }
+    if (!Array.isArray(wf)) wf = []
+    setInitialData({ ...EMPTY_CURRENCY, ...c, rate_to_base: String(c.rate_to_base), reserve: String(c.reserve), min_buy: String(c.min_buy), max_buy: String(c.max_buy), buy_fixed_charge: String(c.buy_fixed_charge), buy_percent_charge: String(c.buy_percent_charge), min_sell: String(c.min_sell), max_sell: String(c.max_sell), sell_fixed_charge: String(c.sell_fixed_charge), sell_percent_charge: String(c.sell_percent_charge), percent_decrease_for_buy: String(c.percent_decrease_for_buy), percent_increase_for_sell: String(c.percent_increase_for_sell), decimal_places: String(c.decimal_places), wallet_fields: wf })
     setEditId(String(c.id))
     setShowForm(true)
   }
 
   if (showForm) {
-    return <CurrencyForm editId={editId} initialData={initialData} onBack={() => setShowForm(false)} onSaved={() => { setShowForm(false); qc.invalidateQueries({queryKey: ['admin-currencies']}) }} />
+    return <CurrencyForm editId={editId} initialData={initialData} onBack={() => setShowForm(false)} onSaved={() => { setShowForm(false); qc.invalidateQueries({ queryKey: ['admin-currencies'] }) }} />
   }
 
   return (
     <>
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Currencies</h1>
-          <p className="text-sm text-muted mt-0.5">Rates, reserves, limits, and fees per currency.</p>
+          <p className="text-sm text-muted mt-0.5">
+            Rates, reserves, limits, and fees per currency.
+            {processed.length !== currencies.length && <span className="ml-2 text-gold font-medium">{processed.length} of {currencies.length} shown</span>}
+          </p>
         </div>
-        <button onClick={openAdd}
-          className="flex items-center gap-1.5 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors self-start">
+        <button onClick={openAdd} className="flex items-center gap-1.5 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors self-start">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
           Add Currency
         </button>
       </div>
 
+      {/* Search + Filters */}
+      <div className="bg-white border border-paper2 rounded-lg p-4 mt-4 flex flex-wrap gap-3 items-end shadow-sm">
+        {/* Search */}
+        <div className="flex-1 min-w-[180px]">
+          <label className="text-xs font-semibold text-muted mb-1 block">Search</label>
+          <div className="flex items-center gap-2 border border-paper2 rounded-md px-3 h-9 focus-within:border-gold">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B6B70" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" placeholder="Code, name, symbol…" value={search} onChange={e => setF(() => setSearch(e.target.value))} className="bg-transparent outline-none text-sm w-full placeholder:text-muted" />
+            {search && <button onClick={() => setF(() => setSearch(''))} className="text-muted hover:text-ink text-lg leading-none">×</button>}
+          </div>
+        </div>
+
+        {/* Type */}
+        <div>
+          <label className="text-xs font-semibold text-muted mb-1 block">Type</label>
+          <select value={typeFilter} onChange={e => setF(() => setTypeFilter(e.target.value as typeof typeFilter))} className="border border-paper2 rounded-md px-3 h-9 text-sm bg-white focus:border-gold outline-none">
+            <option value="all">All types</option>
+            <option value="fiat">Fiat</option>
+            <option value="crypto">Crypto</option>
+            <option value="stablecoin">Stablecoin</option>
+          </select>
+        </div>
+
+        {/* Status */}
+        <div>
+          <label className="text-xs font-semibold text-muted mb-1 block">Status</label>
+          <select value={statusFilter} onChange={e => setF(() => setStatusFilter(e.target.value as typeof statusFilter))} className="border border-paper2 rounded-md px-3 h-9 text-sm bg-white focus:border-gold outline-none">
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </div>
+
+        {/* Gateway */}
+        <div>
+          <label className="text-xs font-semibold text-muted mb-1 block">Gateway</label>
+          <select value={gatewayFilter} onChange={e => setF(() => setGatewayFilter(e.target.value))} className="border border-paper2 rounded-md px-3 h-9 text-sm bg-white focus:border-gold outline-none">
+            <option value="">All gateways</option>
+            {Array.from(new Set(currencies.map(c => (c as any).gateway).filter(Boolean))).sort().map(gw => (
+              <option key={gw} value={gw}>{gw}</option>
+            ))}
+          </select>
+        </div>
+
+        {(search || typeFilter !== 'all' || statusFilter !== 'all' || gatewayFilter) && (
+          <button onClick={() => { setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setGatewayFilter(''); setPage(1) }} className="h-9 px-3 text-sm text-brick border border-brick/20 rounded-md hover:bg-brick/5">
+            Clear filters
+          </button>
+        )}
+
+        <div className="ml-auto text-xs text-muted self-end pb-0.5">{processed.length} result{processed.length !== 1 ? 's' : ''}</div>
+      </div>
+
+      {/* Table */}
       <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-4 shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[880px]">
+          <table className="w-full text-sm min-w-[920px]">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2 bg-paper/30">
-                <th className="font-medium px-5 py-3">Currency</th>
-                <th className="font-medium px-5 py-3">Type</th>
-                <th className="font-medium px-5 py-3">Conversion Rate</th>
-                <th className="font-medium px-5 py-3">Reserve</th>
-                <th className="font-medium px-5 py-3">Buy / Sell At</th>
+                <th className="font-medium px-5 py-3 cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => handleSort('code')}>Currency <SortIcon k="code" /></th>
+                <th className="font-medium px-5 py-3 cursor-pointer hover:text-ink select-none" onClick={() => handleSort('type')}>Type <SortIcon k="type" /></th>
+                <th className="font-medium px-5 py-3 cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => handleSort('rate_to_base')}>Conversion Rate <SortIcon k="rate_to_base" /></th>
+                <th className="font-medium px-5 py-3 cursor-pointer hover:text-ink select-none" onClick={() => handleSort('reserve')}>Reserve <SortIcon k="reserve" /></th>
+                <th className="font-medium px-5 py-3 cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => handleSort('buy_at')}>Buy / Sell At <SortIcon k="buy_at" /></th>
                 <th className="font-medium px-5 py-3">Gateway</th>
-                <th className="font-medium px-5 py-3">Status</th>
+                <th className="font-medium px-5 py-3 cursor-pointer hover:text-ink select-none" onClick={() => handleSort('status')}>Status <SortIcon k="status" /></th>
                 <th className="font-medium px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper2">
               {isLoading
-                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={8} />)
-                : currencies.length === 0
-                  ? <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted">No currencies configured.</td></tr>
-                  : currencies.map((c) => {
-                      const baseHit = parseFloat(String(c.rate_to_base)) || 0;
-                      const decBuy = parseFloat(String(c.percent_decrease_for_buy)) || 0;
-                      const incSell = parseFloat(String(c.percent_increase_for_sell)) || 0;
-                      const cBuy = Math.max(0, baseHit - (baseHit * decBuy / 100));
-                      const cSell = baseHit + (baseHit * incSell / 100);
-                      
-                      const typeColor = c.type === 'crypto' ? 'bg-orange-100 text-orange-700' : c.type === 'stablecoin' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700';
-                      const typeLabel = c.type === 'crypto' ? 'Crypto' : c.type === 'stablecoin' ? 'Stablecoin' : 'Fiat';
+                ? Array.from({ length: 8 }).map((_, i) => <TableRowSkeleton key={i} cols={8} />)
+                : paginated.length === 0
+                  ? (
+                    <tr>
+                      <td colSpan={8} className="px-5 py-12 text-center text-sm text-muted">
+                        {(search || typeFilter !== 'all' || statusFilter !== 'all' || gatewayFilter) ? 'No currencies match your filters.' : 'No currencies configured.'}
+                      </td>
+                    </tr>
+                  )
+                  : paginated.map((c) => {
+                      const base  = parseFloat(String(c.rate_to_base)) || 0
+                      const dec   = parseFloat(String(c.percent_decrease_for_buy)) || 0
+                      const inc   = parseFloat(String(c.percent_increase_for_sell)) || 0
+                      const cBuy  = Math.max(0, base - base * dec / 100)
+                      const cSell = base + base * inc / 100
+                      const tc    = c.type === 'crypto' ? 'bg-orange-100 text-orange-700' : c.type === 'stablecoin' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
+                      const tl    = c.type === 'crypto' ? 'Crypto' : c.type === 'stablecoin' ? 'Stablecoin' : 'Fiat'
 
                       return (
-                        <tr key={c.code} className="hover:bg-paper/50 transition-colors">
-                          <td className="px-5 py-3 font-medium flex items-center gap-3">
-                            {c.image_path ? (
-                                <img src={getCurrencyImageUrl(c.code)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" onError={(e) => { e.currentTarget.src = getStorageUrl(c.image_path || ''); }} />
-                            ) : (
-                                <span className="w-8 h-8 rounded bg-paper2 flex items-center justify-center font-mono text-[9px] text-muted shrink-0 border border-paper3">{c.code}</span>
-                            )}
-                            <div className="flex flex-col leading-tight">
-                                <span>{c.name}</span>
-                                <span className="text-muted font-normal text-xs">{c.code}</span>
+                        <tr key={c.id} className="hover:bg-paper/50 transition-colors">
+                          <td className="px-5 py-3">
+                            <div className="flex items-center gap-3">
+                              {c.image_path
+                                ? <img src={getCurrencyImageUrl(c.code)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" onError={e => { e.currentTarget.src = getStorageUrl(c.image_path || '') }} />
+                                : <span className="w-8 h-8 rounded bg-paper2 flex items-center justify-center font-mono text-[9px] text-muted shrink-0 border border-paper3">{c.code}</span>
+                              }
+                              <div className="flex flex-col leading-tight">
+                                <span className="font-semibold">{c.name}</span>
+                                <span className="text-muted font-normal text-xs font-mono">{c.code}</span>
+                              </div>
                             </div>
                           </td>
-                          <td className="px-5 py-3">
-                            <span className={`px-2.5 py-1 rounded text-xs font-medium ${typeColor}`}>{typeLabel}</span>
+                          <td className="px-5 py-3"><span className={`px-2.5 py-1 rounded text-xs font-medium ${tc}`}>{tl}</span></td>
+                          <td className="px-5 py-3 font-mono text-sm">1 {c.code} = <span className="font-semibold">{Number(c.rate_to_base).toLocaleString(undefined, { maximumFractionDigits: 8 })}</span></td>
+                          <td className="px-5 py-3 font-mono text-sm">{Number(c.reserve).toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                          <td className="px-5 py-3 font-mono text-xs">
+                            <div className="flex items-center gap-1.5 mb-0.5"><span className="text-muted w-4">B:</span><span className="text-emerald font-semibold">{cBuy.toFixed(4)}</span></div>
+                            <div className="flex items-center gap-1.5"><span className="text-muted w-4">S:</span><span className="text-brick font-semibold">{cSell.toFixed(4)}</span></div>
                           </td>
-                          <td className="px-5 py-3 font-mono">1 {c.code} = {Number(c.rate_to_base).toLocaleString()}</td>
-                          <td className="px-5 py-3 font-mono">{Number(c.reserve).toLocaleString()}</td>
-                          <td className="px-5 py-3 font-mono text-muted text-xs">
-                             <div className="flex items-center justify-between max-w-[120px]">
-                                <span>B:</span> <span className="text-emerald font-medium block">{cBuy.toFixed(4)}</span>
-                             </div>
-                             <div className="flex items-center justify-between max-w-[120px]">
-                                <span>S:</span> <span className="text-brick font-medium block">{cSell.toFixed(4)}</span>
-                             </div>
-                          </td>
-                          <td className="px-5 py-3">
-                             <span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium select-none">Manual</span>
-                          </td>
-                          <td className="px-5 py-3">
-                            <StatusStamp status={c.status === 'active' ? 'Active' : 'Disabled'} />
-                          </td>
+                          <td className="px-5 py-3"><span className="bg-paper border border-paper2 px-2 py-0.5 rounded text-xs text-muted font-medium">{(c as any).gateway || 'Manual'}</span></td>
+                          <td className="px-5 py-3"><StatusStamp status={c.status === 'active' ? 'Active' : 'Disabled'} /></td>
                           <td className="px-5 py-3 text-right whitespace-nowrap">
-                            <button onClick={() => openEdit(c)} className="text-xs font-medium text-ink hover:text-gold underline mr-3 transition-colors">Edit</button>
-                            <button onClick={() => toggleStatus.mutate(c)}
-                              className={`text-xs font-medium ${c.status === 'active' ? 'text-brick' : 'text-emerald'} hover:underline mr-3 transition-colors`}>
+                            <button onClick={() => openEdit(c)} className="text-xs font-medium text-ink hover:text-gold underline mr-3">Edit</button>
+                            <button onClick={() => toggleStatus.mutate(c)} className={`text-xs font-medium ${c.status === 'active' ? 'text-brick' : 'text-emerald'} hover:underline mr-3`}>
                               {c.status === 'active' ? 'Disable' : 'Enable'}
                             </button>
-                            <button onClick={() => { if (confirm(`Delete ${c.code}?`)) destroy.mutate(String(c.id)) }}
-                              className="text-xs font-medium text-brick hover:underline transition-colors">Remove</button>
+                            <button onClick={() => { if (confirm(`Delete ${c.code}?`)) destroy.mutate(String(c.id)) }} className="text-xs font-medium text-brick hover:underline">Remove</button>
                           </td>
                         </tr>
                       )
-                  })
+                    })
               }
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {!isLoading && totalPages > 1 && (
+          <div className="flex items-center justify-between px-5 py-3 border-t border-paper2 bg-paper/20">
+            <p className="text-xs text-muted">
+              Showing {((page - 1) * PAGE_SIZE) + 1}–{Math.min(page * PAGE_SIZE, processed.length)} of {processed.length}
+            </p>
+            <div className="flex items-center gap-1">
+              <button onClick={() => setPage(1)} disabled={page === 1} className="px-2 py-1 text-xs rounded border border-paper2 hover:bg-paper disabled:opacity-40">«</button>
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="px-2.5 py-1 text-xs rounded border border-paper2 hover:bg-paper disabled:opacity-40">‹</button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter(p => p === 1 || p === totalPages || Math.abs(p - page) <= 2)
+                .reduce<(number | '…')[]>((acc, p, i, arr) => {
+                  if (i > 0 && p - (arr[i - 1] as number) > 1) acc.push('…')
+                  acc.push(p); return acc
+                }, [])
+                .map((p, i) =>
+                  p === '…'
+                    ? <span key={`e${i}`} className="px-1.5 py-1 text-xs text-muted">…</span>
+                    : <button key={p} onClick={() => setPage(p as number)} className={`px-2.5 py-1 text-xs rounded border transition-colors ${page === p ? 'bg-ink text-white border-ink' : 'border-paper2 hover:bg-paper'}`}>{p}</button>
+                )}
+              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="px-2.5 py-1 text-xs rounded border border-paper2 hover:bg-paper disabled:opacity-40">›</button>
+              <button onClick={() => setPage(totalPages)} disabled={page === totalPages} className="px-2 py-1 text-xs rounded border border-paper2 hover:bg-paper disabled:opacity-40">»</button>
+            </div>
+          </div>
+        )}
       </div>
     </>
   )

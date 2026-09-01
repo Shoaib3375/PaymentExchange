@@ -20,5 +20,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/dashboard/:path*', '/exchange/:path*', '/wallets/:path*', '/kyc/:path*', '/profile/:path*', '/support/:path*', '/notifications/:path*', '/transactions/:path*', '/settings/:path*'],
+  matcher: ['/admin/:path*', '/dashboard/:path*', '/exchange/:path*', '/orders/:path*', '/wallets/:path*', '/kyc/:path*', '/profile/:path*', '/support/:path*', '/notifications/:path*', '/transactions/:path*', '/settings/:path*'],
 }
