@@ -150,7 +150,7 @@ class JurisdictionService
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
-    private function findRule(string $country, string $product, string $asset): ?JurisdictionRule
+    private function findRule(string $country, string $product, string $asset): mixed
     {
         return $this->allRules()
             ->first(fn ($r) =>
@@ -160,11 +160,37 @@ class JurisdictionService
             );
     }
 
-    private function allRules()
+    /**
+     * Load all active rules.
+     *
+     * We deliberately do NOT cache Eloquent Collection objects — they
+     * cannot be safely serialized by the database/array cache drivers.
+     * Instead we cache a plain PHP array and re-hydrate on each hit.
+     */
+    private function allRules(): \Illuminate\Support\Collection
     {
-        return Cache::remember('jurisdiction_rules_all', self::CACHE_TTL, function () {
-            return JurisdictionRule::where('active', true)->get();
+        $rows = Cache::remember('jurisdiction_rules_all', self::CACHE_TTL, function () {
+            return JurisdictionRule::where('active', true)
+                ->get()
+                ->map(fn ($r) => [
+                    'country_code'          => $r->country_code,
+                    'customer_type'         => $r->customer_type,
+                    'product'               => $r->product,
+                    'asset_code'            => $r->asset_code,
+                    'allowed'               => (bool) $r->allowed,
+                    'kyc_level_required'    => (int)  $r->kyc_level_required,
+                    'daily_limit'           => $r->daily_limit    ? (string) $r->daily_limit    : null,
+                    'monthly_limit'         => $r->monthly_limit  ? (string) $r->monthly_limit  : null,
+                    'per_transaction_limit' => $r->per_transaction_limit ? (string) $r->per_transaction_limit : null,
+                    'manual_review_required'=> (bool) $r->manual_review_required,
+                    'reason'                => $r->reason,
+                ])
+                ->all(); // store as plain PHP array, not Eloquent Collection
         });
+
+        // Re-wrap the plain array as a Collection for fluent filtering
+        return collect(is_array($rows) ? $rows : [])
+            ->map(fn ($r) => (object) $r);
     }
 
     private function deny(string $reason): array
