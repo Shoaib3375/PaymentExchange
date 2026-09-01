@@ -293,6 +293,9 @@ function Row({ label, value, mono = false }: { label: string; value: string; mon
 // ── Main wizard ───────────────────────────────────────────────────────────────
 
 export default function QuoteExchangeWizard({ currencies }: Props) {
+  // currencies prop contains only live currencies (filtered by page),
+  // but guard against any stale cached data mixing in classic ones.
+  const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
   // ── State ───────────────────────────────────────────────────────────────────
   const [step, setStep] = useState<WizardStep>('select')
   const [sellCode, setSellCode] = useState<string | null>(null)
@@ -305,8 +308,8 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
   const [destination, setDestination] = useState('')
   const [destinationMemo, setDestinationMemo] = useState('')
 
-  const sellCurr = currencies.find((c) => c.code === sellCode)
-  const buyCurr = currencies.find((c) => c.code === buyCode)
+  const sellCurr = liveCurrencies.find((c) => c.code === sellCode)
+  const buyCurr  = liveCurrencies.find((c) => c.code === buyCode)
 
   // ── Network options ─────────────────────────────────────────────────────────
   const { data: pairNetworks } = useNetworksForPair(sellCode, buyCode)
@@ -423,13 +426,19 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
       {/* ── Step: select ──────────────────────────────────────────────── */}
       {step === 'select' && (
         <div className="space-y-4">
-          <h2 className="text-sm font-semibold text-paper/70">Select assets</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-paper/70">Select assets</h2>
+            <span className="inline-flex items-center gap-1 bg-gold/10 border border-gold/20 text-gold px-2 py-0.5 rounded-full text-[10px] font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+              System: live
+            </span>
+          </div>
 
           {/* Currency pickers */}
           <div className="flex gap-3">
             <CurrencyPanel
               title="You send"
-              currencies={currencies}
+              currencies={liveCurrencies}
               selected={sellCode}
               onSelect={setSellCode}
               excluded={buyCode}
@@ -452,7 +461,7 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
 
             <CurrencyPanel
               title="You receive"
-              currencies={currencies}
+              currencies={liveCurrencies}
               selected={buyCode}
               onSelect={setBuyCode}
               excluded={sellCode}
@@ -702,7 +711,10 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
           ) : (
             <div className="bg-ink2 rounded-xl p-4 flex items-center gap-3 text-paper/50">
               <div className="w-4 h-4 border-2 border-paper/20 border-t-gold rounded-full animate-spin shrink-0" />
-              <p className="text-sm">Generating deposit address…</p>
+              <div>
+                <p className="text-sm text-paper/70">Generating your deposit address…</p>
+                <p className="text-xs text-paper/30 mt-0.5">Connecting to liquidity provider — usually under 10 seconds</p>
+              </div>
             </div>
           )}
 

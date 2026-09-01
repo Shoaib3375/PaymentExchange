@@ -11,8 +11,8 @@ import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchan
 type Tab = 'exchange' | 'classic' | 'orders'
 
 const TABS: { id: Tab; label: string; badge?: string }[] = [
-  { id: 'exchange', label: 'Exchange',    badge: 'Live' },
-  { id: 'classic',  label: 'Classic',    },
+  { id: 'exchange', label: 'Live Exchange',   badge: 'ChangeNOW' },
+  { id: 'classic',  label: 'Classic Exchange', badge: 'Manual'   },
   { id: 'orders',   label: 'My Orders'  },
 ]
 
@@ -144,6 +144,10 @@ export default function ExchangePage() {
           : Array.isArray(c.wallet_fields) ? c.wallet_fields : [],
     }))
 
+  // Split by source — each wizard receives only its own currencies
+  const classicCurrencies = currencies.filter(c => c.source === 'classic' || !c.source)
+  const liveCurrencies    = currencies.filter(c => c.source === 'live')
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       {/* Page header */}
@@ -187,7 +191,8 @@ export default function ExchangePage() {
               ))}
             </div>
           ) : (
-            <QuoteExchangeWizard currencies={currencies} />
+            // Live Exchange — ChangeNOW currencies only (source='live')
+            <QuoteExchangeWizard currencies={liveCurrencies} />
           )
         )}
 
@@ -199,7 +204,8 @@ export default function ExchangePage() {
               ))}
             </div>
           ) : (
-            <AuthenticatedExchangeWizard currencies={currencies} />
+            // Classic Exchange — your manually-configured currencies (source='classic')
+            <AuthenticatedExchangeWizard currencies={classicCurrencies} />
           )
         )}
 

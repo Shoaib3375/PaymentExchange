@@ -100,6 +100,7 @@ class SyncChangeNowCurrencies implements ShouldQueue
                 'name'                      => substr($name, 0, 191),
                 'symbol'                    => substr($c['symbol'] ?? $ticker[0] ?? '?', 0, 10),
                 'type'                      => $type,
+                'source'                    => 'live',   // ← ChangeNOW-sourced
                 'status'                    => 'active',
                 'rate_to_base'              => $conversionRate,
                 'conversion_rate'           => $conversionRate,
@@ -116,7 +117,7 @@ class SyncChangeNowCurrencies implements ShouldQueue
                 'percent_increase_for_sell' => 0.0,
                 'available_for_buy'         => true,
                 'available_for_sell'        => true,
-                'auto_rate_update'          => ($type !== 'stablecoin'),
+                'auto_rate_update'          => false, // admin enables per-currency; syncing all 1000+ is too slow
                 'decimal_places'            => ($type === 'stablecoin') ? 6 : 8,
                 'instruction'               => "Sourced from ChangeNOW" . ($network ? " ({$network})" : ''),
             ]);

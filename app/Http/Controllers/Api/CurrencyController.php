@@ -69,6 +69,7 @@ class CurrencyController extends Controller
                 'sell_percent_charge' => $currency->sell_percent_charge,
                 'instruction' => $currency->instruction,
                 'status' => $currency->status,
+                'source' => $currency->source ?? 'classic',
                 'image_path' => $currency->image_path,
             ];
         })->toArray();

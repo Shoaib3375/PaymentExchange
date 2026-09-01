@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Jobs\ExecuteProviderOrder;
+use App\Jobs\ProvisionDepositAddress;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\Quote;
@@ -103,6 +105,9 @@ class OrderService
             // Record the creation event
             $this->recordEvent($order, null, 'awaiting_deposit', 'system', null, 'Order created from accepted quote.');
 
+            // Immediately provision a deposit address from the provider (async)
+            ProvisionDepositAddress::dispatch($order->id);
+
             return $order;
         });
     }
@@ -175,7 +180,7 @@ class OrderService
         string $actorType = 'system',
         ?int $actorId = null,
     ): Order {
-        return $this->transition(
+        $updated = $this->transition(
             order: $order,
             newStatus: 'deposit_confirmed',
             actorType: $actorType,
@@ -187,6 +192,11 @@ class OrderService
                 'deposit_confirmed_at'  => now(),
             ],
         );
+
+        // Auto-execute via provider now that funds are confirmed on-chain
+        ExecuteProviderOrder::dispatch($updated->id);
+
+        return $updated;
     }
 
     /**

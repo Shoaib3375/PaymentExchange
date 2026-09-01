@@ -28,6 +28,7 @@ export interface WalletField {
 export interface Currency {
   id: number;
   code: string; name: string; symbol: string; type: 'fiat' | 'crypto' | 'stablecoin';
+  source?: 'classic' | 'live';
   rate_to_base: number; reserve: number; wallet_id: string;
   available_for_sell: boolean; available_for_buy: boolean;
   show_rate: boolean; auto_rate_update: boolean;

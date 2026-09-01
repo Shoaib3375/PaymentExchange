@@ -40,7 +40,7 @@ class OrderResource extends JsonResource
                     'asset'      => $this->sellCurrency?->code,
                     'network'    => $this->sellNetwork?->identifier,
                     'amount'     => $this->sell_amount,
-                    'memo'       => null, // populated in Step 4 by provider adapter
+                    'memo'       => $this->destination_memo,
                 ]
             ),
 

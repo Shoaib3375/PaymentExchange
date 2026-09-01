@@ -72,7 +72,8 @@ function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () => void 
       </div>
 
       {/* Deposit instructions */}
-      {order.deposit_instructions && order.status === 'awaiting_deposit' && (
+      {order.status === 'awaiting_deposit' && (
+        order.deposit_instructions ? (
         <div className="border border-yellow-200 bg-yellow-50 rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-2 text-yellow-800">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
@@ -95,6 +96,15 @@ function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () => void 
             <span>Network: <strong>{order.deposit_instructions.network}</strong></span>
           </div>
         </div>
+        ) : (
+        <div className="border border-paper2 bg-paper rounded-xl p-4 flex items-center gap-3">
+          <div className="w-4 h-4 border-2 border-paper2 border-t-gold rounded-full animate-spin shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-ink">Generating your deposit address…</p>
+            <p className="text-xs text-muted mt-0.5">Usually ready in under 10 seconds — this page refreshes automatically</p>
+          </div>
+        </div>
+        )
       )}
 
       {/* Details grid */}

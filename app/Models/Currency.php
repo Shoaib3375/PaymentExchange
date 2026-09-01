@@ -11,7 +11,7 @@ class Currency extends Model
 {
     use HasFactory;
     protected $fillable = [
-        'code', 'name', 'symbol', 'type', 'rate_to_base', 'reserve', 'wallet_id', 'wallet_fields',
+        'code', 'name', 'symbol', 'type', 'source', 'rate_to_base', 'reserve', 'wallet_id', 'wallet_fields',
         'min_buy', 'max_buy', 'min_sell', 'max_sell',
         'available_for_sell', 'available_for_buy', 'show_rate', 'auto_rate_update',
         'percent_decrease_for_buy', 'percent_increase_for_sell', 'add_automatic_rate',
@@ -94,6 +94,16 @@ class Currency extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    public function scopeClassic($query)
+    {
+        return $query->where('source', 'classic');
+    }
+
+    public function scopeLive($query)
+    {
+        return $query->where('source', 'live');
     }
 
     public function getRouteKeyName(): string
