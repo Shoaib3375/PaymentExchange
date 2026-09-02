@@ -79,7 +79,7 @@ function StepDots({ step }: { step: WizardStep }) {
   )
 }
 
-function CountdownBadge({ seconds }: { seconds: number }) {
+function CountdownBadge({ seconds, totalSeconds }: { seconds: number; totalSeconds: number }) {
   const [remaining, setRemaining] = useState(seconds)
   useEffect(() => { setRemaining(seconds) }, [seconds])
   useEffect(() => {
@@ -87,7 +87,8 @@ function CountdownBadge({ seconds }: { seconds: number }) {
     const t = setInterval(() => setRemaining(r => Math.max(0, r - 1)), 1000)
     return () => clearInterval(t)
   }, [remaining])
-  const pct = Math.max(0, (remaining / 30) * 100)
+  const divisor = totalSeconds > 0 ? totalSeconds : 30
+  const pct = Math.max(0, (remaining / divisor) * 100)
   return (
     <div className="flex items-center gap-2 text-xs">
       <div className="w-20 h-1.5 bg-ink2 rounded-full overflow-hidden">
@@ -122,6 +123,46 @@ function Row({ label, value, mono = false }: { label: string; value: string; mon
     <div className="flex items-center justify-between py-2 border-b border-paper/5 last:border-0">
       <span className="text-xs text-paper/50">{label}</span>
       <span className={`text-sm text-paper ${mono ? 'font-mono' : ''}`}>{value}</span>
+    </div>
+  )
+}
+
+// ── Block Explorer Link ───────────────────────────────────────────────────────
+function explorerUrl(txid: string, network?: string | null): string | null {
+  if (!txid) return null
+  const n = (network ?? '').toUpperCase()
+  if (n.includes('TRC') || n === 'TRX')  return `https://tronscan.org/#/transaction/${txid}`
+  if (n.includes('BEP') || n === 'BSC')  return `https://bscscan.com/tx/${txid}`
+  if (n.includes('SOL'))                 return `https://solscan.io/tx/${txid}`
+  if (n.includes('MATIC') || n === 'POLYGON') return `https://polygonscan.com/tx/${txid}`
+  if (n.includes('ARB') || n === 'ARBITRUM')  return `https://arbiscan.io/tx/${txid}`
+  if (n.includes('OP') || n === 'OPTIMISM')   return `https://optimistic.etherscan.io/tx/${txid}`
+  if (n === 'BTC')                        return `https://mempool.space/tx/${txid}`
+  if (n === 'XRP')                        return `https://xrpscan.com/tx/${txid}`
+  if (n === 'LTC')                        return `https://litecoinspace.org/tx/${txid}`
+  // Default to Etherscan for ERC20 / ETH / unknown
+  return `https://etherscan.io/tx/${txid}`
+}
+
+function TxLink({ txid, network, label }: { txid: string; network?: string | null; label: string }) {
+  const url = explorerUrl(txid, network)
+  return (
+    <div className="flex items-center justify-between py-2 border-b border-paper/5 last:border-0">
+      <span className="text-xs text-paper/50">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <span className="font-mono text-xs text-paper">{txid.slice(0, 14)}…</span>
+        {url && (
+          <a href={url} target="_blank" rel="noopener noreferrer"
+            className="text-gold/70 hover:text-gold transition-colors shrink-0" title="View on block explorer">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
+            </svg>
+          </a>
+        )}
+        <CopyButton value={txid} label={label} />
+      </div>
     </div>
   )
 }
@@ -374,7 +415,7 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               <h2 className="font-semibold text-paper">Live quote</h2>
               <ProviderBadge identifier={quote.selected_provider_identifier} />
             </div>
-            <CountdownBadge seconds={quote.seconds_until_expiry} />
+            <CountdownBadge seconds={quote.seconds_until_expiry} totalSeconds={quote.seconds_until_expiry} />
           </div>
 
           {/* Quote card */}
@@ -513,8 +554,8 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
             <Row label="Order ID" value={order.order_id.slice(0, 8) + '…'} mono />
             <Row label="You send" value={`${order.sell_amount} ${order.sell_asset}`} mono />
             <Row label="You receive" value={`${order.buy_amount} ${order.buy_asset}`} mono />
-            {order.deposit_txid && <Row label="Deposit TX" value={order.deposit_txid.slice(0, 16) + '…'} mono />}
-            {order.settlement_txid && <Row label="Settlement TX" value={order.settlement_txid.slice(0, 16) + '…'} mono />}
+            {order.deposit_txid && <TxLink txid={order.deposit_txid} network={order.sell_network} label="Deposit TX" />}
+            {order.settlement_txid && <TxLink txid={order.settlement_txid} network={order.buy_network} label="Settlement TX" />}
           </div>
 
           {order.status === 'awaiting_deposit' && (
@@ -542,7 +583,32 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               </div>
               <h2 className="text-xl font-bold text-paper">Exchange complete!</h2>
               <p className="text-paper/50"><span className="font-mono font-bold text-paper">{order.buy_amount} {order.buy_asset}</span> sent to your wallet.</p>
-              {order.settlement_txid && <div className="bg-ink2 rounded-xl p-4 text-left"><CopyBox label="Settlement TX" value={order.settlement_txid} /></div>}
+              {order.settlement_txid && (
+                <div className="bg-ink2 rounded-xl p-4 text-left space-y-3">
+                  <CopyBox label="Settlement TX" value={order.settlement_txid} />
+                  {explorerUrl(order.settlement_txid, order.buy_network) && (
+                    <a href={explorerUrl(order.settlement_txid, order.buy_network)!}
+                      target="_blank" rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 text-xs text-gold hover:underline">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+                        <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                      </svg>
+                      View on block explorer
+                    </a>
+                  )}
+                </div>
+              )}
+              <div className="flex gap-3">
+                <a href={`/orders/${order.order_id}`}
+                  className="flex-1 py-3 rounded-xl bg-ink2 text-paper/70 text-sm font-medium hover:text-paper transition-colors text-center">
+                  View order →
+                </a>
+                <button type="button" onClick={reset}
+                  className="flex-1 py-3 rounded-xl bg-gold text-ink font-bold text-sm hover:opacity-90 transition-opacity">
+                  New exchange
+                </button>
+              </div>
             </>
           ) : order.status === 'cancelled' ? (
             <>
@@ -551,6 +617,9 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               </div>
               <h2 className="text-xl font-bold text-paper/70">Order cancelled</h2>
               <p className="text-paper/40">No funds were moved.</p>
+              <button type="button" onClick={reset} className="mt-2 px-8 py-3 rounded-xl bg-gold text-ink font-bold text-base hover:opacity-90 transition-opacity">
+                New exchange
+              </button>
             </>
           ) : (
             <>
@@ -559,11 +628,18 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               </div>
               <h2 className="text-xl font-bold text-paper">Something went wrong</h2>
               <p className="text-paper/40 text-sm">Contact support with order ID: <span className="font-mono">{order.order_id.slice(0, 8)}</span></p>
+              <div className="flex gap-3">
+                <a href={`/orders/${order.order_id}`}
+                  className="flex-1 py-3 rounded-xl bg-ink2 text-paper/70 text-sm font-medium hover:text-paper transition-colors text-center">
+                  View order →
+                </a>
+                <button type="button" onClick={reset}
+                  className="flex-1 py-3 rounded-xl bg-gold text-ink font-bold text-sm hover:opacity-90 transition-opacity">
+                  New exchange
+                </button>
+              </div>
             </>
           )}
-          <button type="button" onClick={reset} className="mt-2 px-8 py-3 rounded-xl bg-gold text-ink font-bold text-base hover:opacity-90 transition-opacity">
-            New exchange
-          </button>
         </div>
       )}
     </div>
