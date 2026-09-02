@@ -128,6 +128,8 @@ export const NetworkApi = {
     http.get(`/currencies/${currencyId}/networks`),
   forPair: (sellAsset: string, buyAsset: string) =>
     http.get(`/pairs/${sellAsset}/${buyAsset}/networks`),
+  minAmount: (sellAsset: string, buyAsset: string, sellNetwork?: string, buyNetwork?: string) =>
+    http.get('/exchange/min-amount', { params: { sell_asset: sellAsset, buy_asset: buyAsset, sell_network: sellNetwork, buy_network: buyNetwork } }),
 }
 
 export const QuoteApi = {

@@ -251,7 +251,22 @@ class QuoteService
 
     private function validateAmount(Currency $currency, ?Network $network, string $amount): void
     {
-        // Currency-level limits
+        $source = $currency->source ?? 'classic';
+
+        if ($source === 'live') {
+            // Live currencies: fetch real minimum from ChangeNOW API
+            // DB min_sell is unreliable (was seeded as generic 10.0)
+            $liveMin = $this->fetchChangeNowMinAmount($currency, $network);
+            if ($liveMin !== null && bccomp($amount, $liveMin, 8) < 0) {
+                throw new InvalidArgumentException(
+                    "Amount {$amount} is below the minimum of {$liveMin} {$currency->code} for this pair. Please increase your amount."
+                );
+            }
+            // No DB max check for live — ChangeNOW has no enforced maximum on most pairs
+            return;
+        }
+
+        // Classic currencies: use DB limits set by admin
         if (bccomp($amount, (string) $currency->min_sell, 8) < 0) {
             throw new InvalidArgumentException(
                 "Amount is below the minimum of {$currency->min_sell} {$currency->code}."
@@ -284,6 +299,59 @@ class QuoteService
                 }
             }
         }
+    }
+
+    /**
+     * Fetch the minimum exchange amount from ChangeNOW for a live currency pair.
+     * Returns null if the API call fails (allow the quote to proceed; ChangeNOW
+     * will return its own error on the estimated-amount call).
+     */
+    private function fetchChangeNowMinAmount(Currency $currency, ?Network $network): ?string
+    {
+        $apiKey = config('providers.changenow.api_key', '');
+        if (empty($apiKey)) return null;
+
+        $netMap = ['ERC20'=>'eth','TRC20'=>'trx','BEP20'=>'bsc','SOL'=>'sol','MATIC'=>'matic','ARB'=>'arbitrum','OP'=>'op'];
+
+        [$ticker, $networkSuffix] = $this->parseLiveCode($currency->code);
+        $cnNetwork = $network ? ($netMap[strtoupper($network->identifier)] ?? null)
+                               : ($netMap[strtoupper($networkSuffix)]     ?? null);
+
+        try {
+            $params = [
+                'fromCurrency' => strtolower($ticker),
+                'toCurrency'   => 'usdt',
+                'toNetwork'    => 'trx',
+                'flow'         => 'standard',
+            ];
+            if ($cnNetwork) $params['fromNetwork'] = $cnNetwork;
+
+            $response = \Illuminate\Support\Facades\Http::withHeaders(['x-changenow-api-key' => $apiKey])
+                ->timeout(5)
+                ->get('https://api.changenow.io/v2/exchange/min-amount', $params);
+
+            if ($response->successful()) {
+                $min = $response->json('minAmount') ?? $response->json('min_amount');
+                if ($min !== null && is_numeric($min) && (float) $min > 0) {
+                    // Add 1% buffer so user doesn't hit edge cases
+                    $withBuffer = (float) $min * 1.01;
+                    return number_format($withBuffer, 8, '.', '');
+                }
+            }
+        } catch (\Exception) {
+            // Fail open — let ChangeNOW reject on their end if truly below min
+        }
+
+        return null;
+    }
+
+    /**
+     * Split a live currency code like "USDT-ERC20" into ["USDT", "ERC20"].
+     */
+    private function parseLiveCode(string $code): array
+    {
+        $parts = explode('-', $code, 2);
+        return [$parts[0], $parts[1] ?? ''];
     }
 
     /**

@@ -9,6 +9,8 @@ import {
   useCancelOrder,
   useNetworksForPair,
 } from '@/lib/hooks'
+import { NetworkApi } from '@/lib/api'
+import { useQuery } from '@tanstack/react-query'
 import type { Currency, Quote, Order, Network } from '@/lib/types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -216,6 +218,16 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
   const createOrder  = useCreateOrder()
   const cancelOrder  = useCancelOrder()
 
+  // Fetch real minimum amount from ChangeNOW for the selected pair
+  const { data: minAmountData } = useQuery({
+    queryKey: ['min-amount', sellCode, buyCode, sellNetwork, buyNetwork],
+    queryFn: () => NetworkApi.minAmount(sellCode!, buyCode!, sellNetwork || undefined, buyNetwork || undefined)
+      .then(r => r.data),
+    enabled: !!sellCode && !!buyCode,
+    staleTime: 5 * 60_000,
+  })
+  const minAmount: string | null = minAmountData?.min_amount ?? null
+
   const { data: liveOrder } = useOrder(order?.order_id ?? null)
   useEffect(() => { if (liveOrder) setOrderState(liveOrder) }, [liveOrder])
 
@@ -303,14 +315,29 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
                   <span className="text-sm font-mono font-bold text-paper/60">{sellCode}</span>
                 </div>
               </div>
-              {sellCurr && (
-                <p className="text-xs text-paper/30 font-mono">Min {sellCurr.min_sell} · Max {sellCurr.max_sell} {sellCode}</p>
-              )}
+              {/* Real min amount from ChangeNOW — not the hardcoded DB value */}
+              <div className="flex items-center justify-between text-xs text-paper/30 font-mono">
+                {minAmount !== null ? (
+                  <span>
+                    Min <button type="button" onClick={() => setAmount(minAmount)}
+                      className="text-gold hover:underline font-semibold">{minAmount}</button> {sellCode}
+                    {minAmountData?.source === 'changenow' && <span className="ml-1 text-paper/20">· via ChangeNOW</span>}
+                  </span>
+                ) : (
+                  sellCurr && <span>Min {sellCurr.min_sell} · Max {sellCurr.max_sell} {sellCode}</span>
+                )}
+                {/* Warn if entered amount is below min */}
+                {minAmount !== null && amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount) && (
+                  <span className="text-brick font-semibold">↑ Below minimum</span>
+                )}
+              </div>
             </div>
           )}
 
           <button type="button" onClick={handleRequestQuote}
-            disabled={!sellCode || !buyCode || !amount || requestQuote.isPending}
+            disabled={!sellCode || !buyCode || !amount || requestQuote.isPending ||
+              (minAmount !== null && !!amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount))
+            }
             className="w-full py-4 rounded-xl bg-gold text-ink font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-40">
             {requestQuote.isPending ? 'Getting live quote…' : 'Get live quote →'}
           </button>

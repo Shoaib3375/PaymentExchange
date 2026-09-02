@@ -74,6 +74,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
         Route::get('networks', [NetworkController::class, 'index']);
         Route::get('pairs/{sellAsset}/{buyAsset}/networks', [NetworkController::class, 'forPair']);
+        Route::get('exchange/min-amount', \App\Http\Controllers\Api\ExchangeMinAmountController::class);
         Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
         Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);
