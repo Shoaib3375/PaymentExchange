@@ -55,6 +55,9 @@ class Quote extends Model
         'network_cost',
         'provider_id',
         'provider_quote_id',
+        'selected_provider_id',
+        'selected_provider_identifier',
+        'provider_quotes_snapshot',
         'pricing_version',
         'status',
         'expires_at',
@@ -71,6 +74,7 @@ class Quote extends Model
             'rate'         => 'decimal:8',
             'provider_fee' => 'decimal:8',
             'network_cost' => 'decimal:8',
+            'provider_quotes_snapshot' => 'array',
             'expires_at'   => 'datetime',
             'accepted_at'  => 'datetime',
         ];

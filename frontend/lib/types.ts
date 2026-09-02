@@ -104,6 +104,8 @@ export interface Quote {
   fee_percent: string
   rate: string
   network_cost: string
+  /** Which liquidity provider was selected (e.g. 'changenow', 'changelly', 'simpleswap'). Null for classic/platform-priced quotes. */
+  selected_provider_identifier: string | null
   status: 'pending' | 'accepted' | 'expired' | 'cancelled'
   expires_at: string
   seconds_until_expiry: number

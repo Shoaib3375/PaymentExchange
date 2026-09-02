@@ -27,9 +27,10 @@ class ProviderAdapterFactory
 {
     /** Maps provider identifier → adapter class. */
     private const ADAPTERS = [
-        SandboxProvider::IDENTIFIER         => SandboxProvider::class,
-        \App\Exchange\Providers\ChangeNowProvider::IDENTIFIER => \App\Exchange\Providers\ChangeNowProvider::class,
-        // 'provider_b' => \App\Exchange\Providers\ProviderBAdapter::class,
+        SandboxProvider::IDENTIFIER                                     => SandboxProvider::class,
+        \App\Exchange\Providers\ChangeNowProvider::IDENTIFIER           => \App\Exchange\Providers\ChangeNowProvider::class,
+        \App\Exchange\Providers\ChangellyProvider::IDENTIFIER           => \App\Exchange\Providers\ChangellyProvider::class,
+        \App\Exchange\Providers\SimpleSwapProvider::IDENTIFIER          => \App\Exchange\Providers\SimpleSwapProvider::class,
     ];
 
     /**

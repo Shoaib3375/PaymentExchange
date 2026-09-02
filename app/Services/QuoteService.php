@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exchange\LiquidityRouter;
 use App\Models\AssetNetwork;
 use App\Models\Currency;
 use App\Models\Network;
@@ -99,7 +100,7 @@ class QuoteService
         // ── 5. Persist the quote ─────────────────────────────────────────────
         $ttlSeconds = (int) config('exchange.quote_ttl_seconds', 30);
 
-        return Quote::create([
+        $quote = Quote::create([
             'user_id'          => $user->id,
             'sell_currency_id' => $sellCurrency->id,
             'buy_currency_id'  => $buyCurrency->id,
@@ -118,6 +119,25 @@ class QuoteService
             'status'           => 'pending',
             'expires_at'       => now()->addSeconds($ttlSeconds),
         ]);
+
+        // ── 6. Enrich with best live-provider quote (live currencies only) ───
+        // For classic currencies (platform pricing), skip provider routing —
+        // there is no external provider to call.
+        if (($sellCurrency->source ?? 'classic') === 'live') {
+            try {
+                /** @var LiquidityRouter $router */
+                $router = app(LiquidityRouter::class);
+                $quote  = $router->fetchBestProviderQuote($quote);
+            } catch (\Throwable $e) {
+                // Non-fatal: if routing fails, return the platform-priced quote.
+                // The order provisioning step will retry provider selection.
+                \Illuminate\Support\Facades\Log::warning(
+                    "QuoteService: provider routing failed for quote #{$quote->id} — {$e->getMessage()}"
+                );
+            }
+        }
+
+        return $quote;
     }
 
     /**

@@ -67,6 +67,47 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Changelly provider
+    |--------------------------------------------------------------------------
+    | https://docs.changelly.com/
+    |
+    | Authentication: RSA-SHA256. The private key is PKCS8 DER hex-encoded.
+    |   X-Api-Key       = base64(SHA256(public_key_der))
+    |   X-Api-Signature = base64(RSA-SHA256(request_body, private_key))
+    |
+    | NEVER commit real keys. Store in .env or a secrets manager.
+    | Both api_key and private_key are derived from the same RSA keypair
+    | generated on the Changelly partner dashboard.
+    */
+    'changelly' => [
+        'enabled'           => env('CHANGELLY_ENABLED', false),
+        'private_key'       => env('CHANGELLY_PRIVATE_KEY', ''),     // PKCS8 DER hex — never log
+        'quote_ttl_seconds' => (int) env('CHANGELLY_QUOTE_TTL', 30),
+        'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
+        'max_unsettled'     => env('CHANGELLY_MAX_UNSETTLED_EXPOSURE', '1000'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | SimpleSwap provider
+    |--------------------------------------------------------------------------
+    | https://simpleswap.io/affiliate-program/help-center
+    |
+    | Authentication: x-api-key header + api_key query param.
+    | Base URL: https://api.simpleswap.io/v3
+    |
+    | NEVER commit real API keys.
+    */
+    'simpleswap' => [
+        'enabled'           => env('SIMPLESWAP_ENABLED', false),
+        'api_key'           => env('SIMPLESWAP_API_KEY', ''),        // never log
+        'quote_ttl_seconds' => (int) env('SIMPLESWAP_QUOTE_TTL', 30),
+        'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
+        'max_unsettled'     => env('SIMPLESWAP_MAX_UNSETTLED_EXPOSURE', '1000'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Circuit breaker
     |--------------------------------------------------------------------------
     | Controls the shared circuit-breaker logic in LiquidityRouter.

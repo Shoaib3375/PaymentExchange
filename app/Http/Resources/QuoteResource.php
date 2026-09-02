@@ -42,7 +42,10 @@ class QuoteResource extends JsonResource
             'network_cost'    => $this->network_cost,
 
             // Provider fields (null until Step 4)
-            'provider_quote_id' => $this->when($isAdmin, $this->provider_quote_id),
+            'provider_quote_id'            => $this->when($isAdmin, $this->provider_quote_id),
+
+            // Selected provider (shown to all users — transparency, not a secret)
+            'selected_provider_identifier' => $this->selected_provider_identifier,
 
             // Lifecycle
             'status'          => $this->status,

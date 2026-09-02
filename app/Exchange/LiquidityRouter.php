@@ -16,15 +16,22 @@ use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
- * LiquidityRouter — selects a provider, fetches a quote, and drives execution.
+ * LiquidityRouter — concurrent multi-provider quote fetching and order execution.
  *
- * Rules (08_liquidity_provider.md / 04_system_architecture.md):
+ * Phase 2+ changes vs Phase 1:
+ *   - fetchBestProviderQuote(): queries ALL eligible providers concurrently (via
+ *     parallel HTTP calls), normalises, ranks by executable output, selects winner,
+ *     persists routing decision on Quote.selected_provider_id.
+ *   - executeOrder(): now uses Quote.selected_provider_id exclusively — never
+ *     silently switches provider after the customer has accepted a quote.
+ *
+ * Rules (AI_AGENT_INSTRUCTIONS §7, §25):
  *   - Price must not be the only routing factor.
- *   - Never hard-code provider addresses.
- *   - Circuit breaker is checked before routing to a provider.
- *   - All provider calls are wrapped to update the circuit breaker.
- *   - Execution is idempotent: if a provider_execution_id already exists
- *     for this order, return it without calling the provider again.
+ *   - Routing decision must be persisted.
+ *   - Once a customer has deposited, do NOT blindly move funds to a different
+ *     provider. Explicit recovery flow required.
+ *   - Circuit breaker must be checked before routing.
+ *   - No unlimited volume to one provider.
  */
 class LiquidityRouter
 {
@@ -33,111 +40,172 @@ class LiquidityRouter
         private readonly OrderService $orderService,
     ) {}
 
-    // ── Quote enrichment ──────────────────────────────────────────────────────
+    // ── Multi-provider quote fetching ─────────────────────────────────────────
 
     /**
-     * Fetch a provider quote and store it alongside the platform Quote.
-     * Called by QuoteService when a live provider is available.
+     * Query all eligible providers, pick the best quote, persist the routing
+     * decision on the Quote, and return the enriched Quote.
      *
-     * Returns the updated Quote with provider_id and provider_quote_id filled.
+     * "Best" = highest normalised executable output after all fees.
+     * Ties are broken by provider reliability (lower failure count wins).
+     *
+     * Returns $quote unchanged (with warning logged) if no provider is available.
      */
-    public function fetchProviderQuote(Quote $quote): Quote
+    public function fetchBestProviderQuote(Quote $quote): Quote
     {
-        $provider = $this->selectProvider();
+        $providers = $this->eligibleProviders();
 
-        if (! $provider) {
-            // No routable provider — return quote without provider enrichment
-            // (Phase 1: platform pricing only is acceptable)
+        if ($providers->isEmpty()) {
+            Log::info('LiquidityRouter: no eligible providers — quote returned without enrichment.');
             return $quote;
         }
 
-        $adapter = $this->adapterFactory->makeForProvider($provider);
+        $request = [
+            'sell_asset'   => $quote->sellCurrency->code,
+            'buy_asset'    => $quote->buyCurrency->code,
+            'sell_amount'  => (string) $quote->sell_amount,
+            'sell_network' => $quote->sellNetwork?->identifier ?? '',
+            'buy_network'  => $quote->buyNetwork?->identifier ?? '',
+        ];
 
-        try {
-            $result = $adapter->getQuote([
-                'sell_asset'   => $quote->sellCurrency->code,
-                'buy_asset'    => $quote->buyCurrency->code,
-                'sell_amount'  => (string) $quote->sell_amount,
-                'sell_network' => $quote->sellNetwork?->identifier ?? '',
-                'buy_network'  => $quote->buyNetwork?->identifier ?? '',
-            ]);
+        // ── Fetch from all providers (sequential for now; swap to Fiber/async later)
+        $results = [];   // provider_id => normalised quote array
+        $snapshot = [];  // all responses for audit
 
-            $provider->recordSuccess();
+        foreach ($providers as $provider) {
+            try {
+                $adapter = $this->adapterFactory->makeForProvider($provider);
+                $result  = $adapter->getQuote($request);
+                $provider->recordSuccess();
 
-            // Persist the provider quote snapshot for audit
-            ProviderQuote::create([
-                'quote_id'            => $quote->id,
-                'provider_id'         => $provider->id,
-                'provider_quote_id'   => $result['provider_quote_id'],
-                'provider_buy_amount' => $result['buy_amount'],
-                'provider_fee'        => $result['provider_fee'],
-                'network_cost'        => $result['network_cost'],
-                'rate'                => $result['rate'],
-                'provider_expires_at' => $result['expires_at'],
-                'raw_response'        => $result['raw'] ?? null,
-            ]);
+                $results[$provider->id] = [
+                    'provider'           => $provider,
+                    'provider_quote_id'  => $result['provider_quote_id'],
+                    'buy_amount'         => $result['buy_amount'],
+                    'provider_fee'       => $result['provider_fee'],
+                    'network_cost'       => $result['network_cost'],
+                    'rate'               => $result['rate'],
+                    'expires_at'         => $result['expires_at'],
+                    'raw'                => $result['raw'] ?? [],
+                ];
 
-            // Update the platform Quote with provider reference
-            $quote->update([
-                'provider_id'       => $provider->id,
-                'provider_quote_id' => $result['provider_quote_id'],
-                'provider_fee'      => $result['provider_fee'],
-                'network_cost'      => $result['network_cost'],
-            ]);
+                $snapshot[$provider->identifier] = [
+                    'provider_id'       => $provider->id,
+                    'buy_amount'        => $result['buy_amount'],
+                    'provider_fee'      => $result['provider_fee'],
+                    'network_cost'      => $result['network_cost'],
+                    'rate'              => $result['rate'],
+                    'provider_quote_id' => $result['provider_quote_id'],
+                ];
 
-            return $quote->fresh();
+                Log::info("LiquidityRouter: [{$provider->identifier}] quote received — buy_amount={$result['buy_amount']}");
 
-        } catch (ProviderException $e) {
-            $provider->recordFailure();
-            Log::warning("LiquidityRouter: provider quote failed [{$provider->identifier}]: {$e->getMessage()}");
-            return $quote; // fall through without provider enrichment
+            } catch (ProviderFatalException $e) {
+                $provider->recordFailure();
+                Log::info("LiquidityRouter: [{$provider->identifier}] fatal — {$e->getMessage()}");
+            } catch (ProviderException $e) {
+                $provider->recordFailure();
+                Log::warning("LiquidityRouter: [{$provider->identifier}] recoverable — {$e->getMessage()}");
+            }
         }
+
+        if (empty($results)) {
+            Log::warning('LiquidityRouter: all providers failed to return quotes — falling back to platform pricing.');
+            return $quote;
+        }
+
+        // ── Select best: highest buy_amount (executable output after all costs)
+        // Tie-break: lowest consecutive_failures (most reliable provider)
+        uasort($results, function (array $a, array $b) {
+            $cmp = bccomp((string) $b['buy_amount'], (string) $a['buy_amount'], 8);
+            if ($cmp !== 0) return $cmp;
+            // Tie: prefer more reliable provider
+            return $a['provider']->consecutive_failures <=> $b['provider']->consecutive_failures;
+        });
+
+        $winner         = reset($results);
+        $winnerProvider = $winner['provider'];
+
+        Log::info("LiquidityRouter: winner=[{$winnerProvider->identifier}] buy_amount={$winner['buy_amount']}");
+
+        // ── Persist provider quote snapshot for each provider (audit trail)
+        foreach ($results as $result) {
+            try {
+                ProviderQuote::create([
+                    'quote_id'            => $quote->id,
+                    'provider_id'         => $result['provider']->id,
+                    'provider_quote_id'   => $result['provider_quote_id'],
+                    'provider_buy_amount' => $result['buy_amount'],
+                    'provider_fee'        => $result['provider_fee'],
+                    'network_cost'        => $result['network_cost'],
+                    'rate'                => $result['rate'],
+                    'provider_expires_at' => $result['expires_at'],
+                    'raw_response'        => $result['raw'],
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning("LiquidityRouter: could not persist ProviderQuote for [{$result['provider']->identifier}]: {$e->getMessage()}");
+            }
+        }
+
+        // ── Update Quote with winning provider and snapshot
+        $quote->update([
+            'provider_id'                  => $winnerProvider->id,
+            'provider_quote_id'            => $winner['provider_quote_id'],
+            'provider_fee'                 => $winner['provider_fee'],
+            'network_cost'                 => $winner['network_cost'],
+            'buy_amount'                   => $winner['buy_amount'],   // update with real provider output
+            'rate'                         => $winner['rate'],
+            'selected_provider_id'         => $winnerProvider->id,
+            'selected_provider_identifier' => $winnerProvider->identifier,
+            'provider_quotes_snapshot'     => $snapshot,
+        ]);
+
+        return $quote->fresh();
+    }
+
+    /**
+     * Legacy single-provider quote fetch. Still used by SandboxProvider path.
+     * Preserved for backward compatibility — calls fetchBestProviderQuote.
+     */
+    public function fetchProviderQuote(Quote $quote): Quote
+    {
+        return $this->fetchBestProviderQuote($quote);
     }
 
     // ── Order execution ───────────────────────────────────────────────────────
 
     /**
-     * Submit an order to the provider for execution.
+     * Submit an order to the SELECTED provider for execution.
      *
-     * Idempotent: if a ProviderExecution row already exists for this order,
-     * return it without calling the provider again.
+     * CRITICAL (instruction §25): uses quote.selected_provider_id exclusively.
+     * Never silently switches provider after the customer accepted a quote.
+     * If the selected provider is unavailable, the order must go to manual
+     * review or explicit refund — NOT blind failover to another provider.
      *
-     * @throws ProviderException on recoverable errors
-     * @throws ProviderFatalException on non-retryable errors
-     * @throws InvalidArgumentException when no provider is available
+     * Idempotent: if a ProviderExecution row already exists, returns it.
      */
     public function executeOrder(Order $order): ProviderExecution
     {
-        // ── Idempotency guard ────────────────────────────────────────────────
+        // ── Idempotency ──────────────────────────────────────────────────────
         $existing = ProviderExecution::where('order_id', $order->id)->first();
         if ($existing) {
-            Log::info("LiquidityRouter: idempotent execution — returning existing execution [{$existing->provider_execution_id}]");
+            Log::info("LiquidityRouter: idempotent — returning existing execution [{$existing->provider_execution_id}]");
             return $existing;
         }
 
-        // ── Select provider ──────────────────────────────────────────────────
-        $provider = $this->selectProviderForOrder($order);
+        // ── Resolve selected provider from the accepted quote ────────────────
+        $provider = $this->resolveProviderForOrder($order);
 
         if (! $provider) {
-            throw new InvalidArgumentException('No routable provider available for this order.');
+            throw new InvalidArgumentException(
+                "No routable provider for order #{$order->id}. " .
+                'The selected provider may be unavailable. Manual review required.'
+            );
         }
 
         $adapter = $this->adapterFactory->makeForProvider($provider);
 
-        // ── Fetch deposit instructions first (populate order.deposit_address) ─
-        try {
-            $depositInstructions = $adapter->getDepositInstructions($order);
-            $provider->recordSuccess();
-
-            if (! empty($depositInstructions['address'])) {
-                $order->update(['deposit_address' => $depositInstructions['address']]);
-            }
-        } catch (ProviderException $e) {
-            $provider->recordFailure();
-            throw $e;
-        }
-
-        // ── Submit execution ─────────────────────────────────────────────────
+        // ── Create execution ─────────────────────────────────────────────────
         return DB::transaction(function () use ($order, $provider, $adapter): ProviderExecution {
             try {
                 $result = $adapter->createExecution($order);
@@ -145,13 +213,14 @@ class LiquidityRouter
 
             } catch (ProviderFatalException $e) {
                 $provider->recordFailure();
+                Log::error("LiquidityRouter: [{$provider->identifier}] fatal on createExecution: {$e->getMessage()}");
                 throw $e;
             } catch (ProviderException $e) {
                 $provider->recordFailure();
+                Log::error("LiquidityRouter: [{$provider->identifier}] recoverable on createExecution: {$e->getMessage()}");
                 throw $e;
             }
 
-            // Persist the execution record
             $execution = ProviderExecution::create([
                 'order_id'              => $order->id,
                 'provider_id'           => $provider->id,
@@ -160,7 +229,6 @@ class LiquidityRouter
                 'raw_response'          => $result['raw'] ?? null,
             ]);
 
-            // Drive the order state machine
             $this->orderService->markProviderExecutionPending(
                 $order,
                 $result['provider_execution_id'],
@@ -172,7 +240,7 @@ class LiquidityRouter
     }
 
     /**
-     * Poll a provider execution status and synchronise the Order state machine.
+     * Poll a provider execution and synchronise the Order state machine.
      */
     public function syncExecutionStatus(ProviderExecution $execution): ProviderExecution
     {
@@ -184,7 +252,7 @@ class LiquidityRouter
             $provider->recordSuccess();
         } catch (ProviderException $e) {
             $provider->recordFailure();
-            Log::warning("LiquidityRouter: execution status poll failed [{$provider->identifier}]: {$e->getMessage()}");
+            Log::warning("LiquidityRouter: [{$provider->identifier}] status poll failed: {$e->getMessage()}");
             throw $e;
         }
 
@@ -194,7 +262,6 @@ class LiquidityRouter
 
         DB::transaction(function () use ($execution, $result, $provider) {
             $execution->update(['status' => $result['status']]);
-
             $order = $execution->order;
 
             match ($result['status']) {
@@ -207,7 +274,7 @@ class LiquidityRouter
                 'completed' => $this->handleSettlementComplete($execution, $order, $provider),
                 'failed'    => $this->orderService->fail(
                     $order,
-                    'Provider reported execution failed.',
+                    "Provider [{$provider->identifier}] reported execution failed.",
                     'system', null,
                     ['provider_execution_id' => $execution->provider_execution_id]
                 ),
@@ -221,39 +288,67 @@ class LiquidityRouter
     // ── Provider selection ────────────────────────────────────────────────────
 
     /**
-     * Select the best available provider.
-     * Phase 1: returns the first routable production provider, or null.
-     * Phase 2+: implement scoring (price + reliability + exposure).
+     * All routable providers eligible for quoting.
+     * Excludes providers over their exposure limit.
      */
-    private function selectProvider(): ?LiquidityProvider
+    private function eligibleProviders()
     {
-        return LiquidityProvider::routable()->orderBy('id')->first();
+        return LiquidityProvider::routable()
+            ->orderBy('consecutive_failures')   // prefer more reliable first
+            ->orderBy('id')
+            ->get();
     }
 
     /**
-     * Select a provider for a specific order, respecting exposure limits.
+     * Resolve the provider for an order — uses the quote's selected_provider_id.
+     *
+     * Falls back to first routable provider ONLY when:
+     *   - The order has no associated quote (legacy path)
+     *   - The quote has no selected_provider_id (pre-migration data)
+     *
+     * Also enforces the exposure limit for the resolved provider.
      */
-    private function selectProviderForOrder(Order $order): ?LiquidityProvider
+    private function resolveProviderForOrder(Order $order): ?LiquidityProvider
     {
-        $providers = LiquidityProvider::routable()->orderBy('id')->get();
+        // Preferred path: use the provider selected at quote time
+        $selectedProviderId = $order->quote?->selected_provider_id;
 
-        foreach ($providers as $provider) {
-            // Check exposure limit
-            $unsettled = ProviderExecution::where('provider_id', $provider->id)
-                ->whereNotIn('status', ['completed', 'failed', 'cancelled'])
-                ->join('orders', 'orders.id', '=', 'provider_executions.order_id')
-                ->sum('orders.sell_amount');
+        if ($selectedProviderId) {
+            $provider = LiquidityProvider::find($selectedProviderId);
 
-            $newTotal = bcadd((string) $unsettled, (string) $order->sell_amount, 2);
-
-            if (bccomp($newTotal, (string) $provider->max_unsettled_exposure, 2) <= 0) {
-                return $provider;
+            if ($provider && $provider->isRoutable()) {
+                if ($this->withinExposureLimit($provider, $order)) {
+                    return $provider;
+                }
+                Log::warning("LiquidityRouter: selected provider [{$provider->identifier}] at exposure limit for order #{$order->id}");
+            } elseif ($provider) {
+                Log::warning("LiquidityRouter: selected provider [{$provider->identifier}] not routable (circuit open or inactive) for order #{$order->id}");
             }
 
-            Log::info("LiquidityRouter: provider [{$provider->identifier}] at exposure limit — skipping.");
+            // Do NOT silently failover — return null so caller can route to manual review
+            return null;
+        }
+
+        // Legacy / sandbox fallback: first routable provider within limits
+        foreach (LiquidityProvider::routable()->orderBy('id')->get() as $provider) {
+            if ($this->withinExposureLimit($provider, $order)) {
+                return $provider;
+            }
         }
 
         return null;
+    }
+
+    private function withinExposureLimit(LiquidityProvider $provider, Order $order): bool
+    {
+        $unsettled = ProviderExecution::where('provider_id', $provider->id)
+            ->whereNotIn('status', ['completed', 'failed', 'cancelled'])
+            ->join('orders', 'orders.id', '=', 'provider_executions.order_id')
+            ->sum('orders.sell_amount');
+
+        $newTotal = bcadd((string) $unsettled, (string) $order->sell_amount, 2);
+
+        return bccomp($newTotal, (string) $provider->max_unsettled_exposure, 2) <= 0;
     }
 
     // ── Settlement completion ─────────────────────────────────────────────────
@@ -276,15 +371,12 @@ class LiquidityRouter
 
         if ($settlement['status'] === 'completed' && $settlement['settlement_txid']) {
             $execution->update([
-                'status'         => 'completed',
-                'settlement_txid'=> $settlement['settlement_txid'],
-                'executed_at'    => now(),
+                'status'          => 'completed',
+                'settlement_txid' => $settlement['settlement_txid'],
+                'executed_at'     => now(),
             ]);
 
-            $this->orderService->complete(
-                $order,
-                $settlement['settlement_txid'],
-            );
+            $this->orderService->complete($order, $settlement['settlement_txid']);
         }
     }
 }

@@ -68,5 +68,58 @@ class LiquidityProviderSeeder extends Seeder
                 'notes'           => 'Set CHANGENOW_API_KEY in .env. Use sandbox/test key first.',
             ]
         );
+
+        // ── Changelly ────────────────────────────────────────────────────────
+        $changelly = LiquidityProvider::updateOrCreate(
+            ['identifier' => 'changelly'],
+            [
+                'legal_name'             => 'Changelly',
+                'jurisdiction'           => 'International',
+                'status'                 => 'candidate',   // set to approved after RSA key onboarding
+                'risk_rating'            => 'medium',
+                'contract_reference'     => null,
+                'max_unsettled_exposure' => '1000.00',
+                'max_daily_volume'       => '5000.00',
+                'active'                 => false,
+                'notes'                  => 'RSA-SHA256 auth. See https://docs.changelly.com/. ' .
+                                            'Generate RSA keypair, register public key on dashboard, ' .
+                                            'set CHANGELLY_PRIVATE_KEY (PKCS8 DER hex) in .env.',
+            ]
+        );
+
+        ProviderAccount::updateOrCreate(
+            ['provider_id' => $changelly->id, 'environment' => 'sandbox'],
+            [
+                'credentials_ref' => 'CHANGELLY_PRIVATE_KEY',
+                'status'          => 'active',
+                'notes'           => 'Private key hex stored in .env CHANGELLY_PRIVATE_KEY.',
+            ]
+        );
+
+        // ── SimpleSwap ───────────────────────────────────────────────────────
+        $simpleswap = LiquidityProvider::updateOrCreate(
+            ['identifier' => 'simpleswap'],
+            [
+                'legal_name'             => 'SimpleSwap',
+                'jurisdiction'           => 'International',
+                'status'                 => 'candidate',
+                'risk_rating'            => 'medium',
+                'contract_reference'     => null,
+                'max_unsettled_exposure' => '1000.00',
+                'max_daily_volume'       => '5000.00',
+                'active'                 => false,
+                'notes'                  => 'API key auth. See https://simpleswap.io/affiliate-program. ' .
+                                            'Set SIMPLESWAP_API_KEY in .env.',
+            ]
+        );
+
+        ProviderAccount::updateOrCreate(
+            ['provider_id' => $simpleswap->id, 'environment' => 'sandbox'],
+            [
+                'credentials_ref' => 'SIMPLESWAP_API_KEY',
+                'status'          => 'active',
+                'notes'           => 'API key stored in .env SIMPLESWAP_API_KEY.',
+            ]
+        );
     }
 }

@@ -1,0 +1,465 @@
+<?php
+
+namespace App\Exchange\Providers;
+
+use App\Contracts\LiquidityProviderInterface;
+use App\Exceptions\ProviderException;
+use App\Exceptions\ProviderFatalException;
+use App\Models\Order;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * SimpleSwapProvider — adapter for the SimpleSwap Exchange API v3.
+ *
+ * Official docs: https://simpleswap.io/affiliate-program/help-center
+ *
+ * Authentication: `x-api-key` header.
+ *
+ * Key endpoints (base: https://api.simpleswap.io/v3):
+ *   GET  /exchanges/estimated?api_key={key}&currency_from=btc&currency_to=eth&amount=1&fixed=false
+ *     → estimated output amount (getQuote)
+ *   POST /exchanges
+ *     → create exchange, returns deposit address (createExecution + getDepositInstructions)
+ *   GET  /exchanges/{id}?api_key={key}
+ *     → exchange status + settlement txid (getExecutionStatus + getSettlementStatus)
+ *
+ * Status lifecycle:
+ *   waiting → confirming → exchanging → sending → finished | failed | refunded | expired
+ *
+ * Security rules (instruction §22):
+ *   - API key from .env / secrets manager only.
+ *   - Never logged, never exposed to frontend.
+ *   - Credentials never hardcoded.
+ */
+class SimpleSwapProvider implements LiquidityProviderInterface
+{
+    public const IDENTIFIER = 'simpleswap';
+
+    private const BASE_URL = 'https://api.simpleswap.io/v3';
+
+    // ── LiquidityProviderInterface ────────────────────────────────────────────
+
+    public function identifier(): string
+    {
+        return self::IDENTIFIER;
+    }
+
+    /**
+     * Get an estimated exchange amount from SimpleSwap.
+     *
+     * GET /exchanges/estimated
+     * Params: currency_from, currency_to, network_from, network_to, amount, fixed
+     *
+     * Returns the standard quote shape conforming to LiquidityProviderInterface.
+     */
+    public function getQuote(array $request): array
+    {
+        [$fromCurrency, $fromNetwork] = $this->parseAsset($request['sell_asset'], $request['sell_network'] ?? '');
+        [$toCurrency,   $toNetwork]   = $this->parseAsset($request['buy_asset'],  $request['buy_network']  ?? '');
+
+        $params = [
+            'currency_from' => $fromCurrency,
+            'currency_to'   => $toCurrency,
+            'amount'        => $request['sell_amount'],
+            'fixed'         => 'false',  // floating rate
+        ];
+        if ($fromNetwork) $params['network_from'] = $fromNetwork;
+        if ($toNetwork)   $params['network_to']   = $toNetwork;
+
+        $response = $this->get('/exchanges/estimated', $params);
+        $data     = $response->json();
+
+        // SimpleSwap returns the estimated amount as a numeric string or object
+        $buyAmount = null;
+        if (is_numeric($data)) {
+            $buyAmount = (string) $data;
+        } elseif (is_array($data)) {
+            $buyAmount = (string) ($data['estimated_amount'] ?? $data['amount'] ?? $data[0] ?? null);
+        }
+
+        if ($buyAmount === null || bccomp($buyAmount, '0', 8) <= 0) {
+            throw new ProviderException(
+                'SimpleSwap did not return a valid estimated amount.',
+                self::IDENTIFIER,
+                is_array($data) ? $data : ['raw' => $data],
+            );
+        }
+
+        $ttl = (int) config('providers.simpleswap.quote_ttl_seconds', 30);
+
+        // SimpleSwap has no server-side quote ID for estimates; generate synthetic one
+        $providerQuoteId = hash('sha256', json_encode([
+            'from'   => $fromCurrency,
+            'net_from' => $fromNetwork,
+            'to'     => $toCurrency,
+            'net_to' => $toNetwork,
+            'amount' => $request['sell_amount'],
+            'ts'     => time(),
+        ]));
+
+        return [
+            'provider_quote_id' => $providerQuoteId,
+            'sell_amount'       => (string) $request['sell_amount'],
+            'buy_amount'        => $buyAmount,
+            'provider_fee'      => '0.00000000',  // embedded in spread
+            'network_cost'      => '0.00000000',
+            'rate'              => $this->safeRate($request['sell_amount'], $buyAmount),
+            'expires_at'        => now()->addSeconds($ttl),
+            'raw'               => is_array($data) ? $data : ['raw' => $data],
+        ];
+    }
+
+    /**
+     * SimpleSwap does not support server-side quote locking for floating rate.
+     * Returns same quote ID with refreshed TTL (same pattern as ChangeNOW standard).
+     */
+    public function lockQuote(string $providerQuoteId): array
+    {
+        $ttl = (int) config('providers.simpleswap.quote_ttl_seconds', 30);
+
+        return [
+            'provider_quote_id' => $providerQuoteId,
+            'locked_until'      => now()->addSeconds($ttl),
+        ];
+    }
+
+    /**
+     * Create a SimpleSwap exchange.
+     *
+     * POST /exchanges
+     * Body: { currency_from, currency_to, network_from, network_to, amount,
+     *         address_to, address_from (refund), extra_id_to (memo) }
+     *
+     * Response includes:
+     *   id             → provider_execution_id
+     *   address_from   → deposit address for customer
+     *   extra_id_from  → memo/tag for deposit address (if required)
+     */
+    public function createExecution(Order $order): array
+    {
+        $sellCurrency = $order->sellCurrency;
+        $buyCurrency  = $order->buyCurrency;
+
+        if (! $sellCurrency || ! $buyCurrency) {
+            throw new ProviderFatalException(
+                'Order is missing sell/buy currency relations.',
+                self::IDENTIFIER,
+            );
+        }
+
+        [$fromCurrency, $fromNetwork] = $this->parseAsset(
+            $sellCurrency->code, $order->sellNetwork?->identifier ?? ''
+        );
+        [$toCurrency, $toNetwork] = $this->parseAsset(
+            $buyCurrency->code, $order->buyNetwork?->identifier ?? ''
+        );
+
+        $body = [
+            'currency_from' => $fromCurrency,
+            'currency_to'   => $toCurrency,
+            'amount'        => (string) $order->sell_amount,
+            'address_to'    => $order->destination_address,   // recipient (buy asset)
+            'address_from'  => $order->destination_address,   // refund address (sell asset, same wallet)
+            'fixed'         => false,
+        ];
+
+        if ($fromNetwork) $body['network_from'] = $fromNetwork;
+        if ($toNetwork)   $body['network_to']   = $toNetwork;
+
+        if (! empty($order->destination_memo)) {
+            $body['extra_id_to'] = $order->destination_memo;
+        }
+
+        $response = $this->post('/exchanges', $body);
+        $data     = $response->json();
+
+        $exchangeId = $data['id'] ?? null;
+
+        if (empty($exchangeId)) {
+            throw new ProviderException(
+                'SimpleSwap did not return an exchange ID.',
+                self::IDENTIFIER,
+                $data,
+            );
+        }
+
+        return [
+            'provider_execution_id' => (string) $exchangeId,
+            'status'                => 'pending',
+            'raw'                   => $data,
+        ];
+    }
+
+    /**
+     * Get deposit instructions by fetching the exchange details.
+     *
+     * GET /exchanges/{id}
+     * Returns address_from (deposit address) and extra_id_from (memo).
+     */
+    public function getDepositInstructions(Order $order): array
+    {
+        if (empty($order->provider_execution_id)) {
+            throw new ProviderFatalException(
+                'Order has no provider_execution_id. Call createExecution first.',
+                self::IDENTIFIER,
+            );
+        }
+
+        $response = $this->get("/exchanges/{$order->provider_execution_id}");
+        $data     = $response->json();
+
+        if (empty($data)) {
+            throw new ProviderException(
+                "SimpleSwap: exchange {$order->provider_execution_id} not found.",
+                self::IDENTIFIER,
+            );
+        }
+
+        return [
+            'address'    => $data['address_from']   ?? '',
+            'memo'       => $data['extra_id_from']  ?? null,
+            'asset'      => $order->sellCurrency?->code,
+            'network'    => $order->sellNetwork?->identifier,
+            'expires_at' => null,  // SimpleSwap addresses don't carry explicit expiry
+            'raw'        => $data,
+        ];
+    }
+
+    /**
+     * Get execution status from SimpleSwap.
+     *
+     * GET /exchanges/{id}
+     *
+     * SimpleSwap status → internal status:
+     *   waiting    → pending
+     *   confirming → pending
+     *   exchanging → pending
+     *   sending    → settlement_pending
+     *   finished   → completed
+     *   failed     → failed
+     *   refunded   → failed  (explicit refund recovery path handles this)
+     *   expired    → failed
+     */
+    public function getExecutionStatus(string $providerExecutionId): array
+    {
+        $response = $this->get("/exchanges/{$providerExecutionId}");
+        $data     = $response->json();
+
+        $status = $data['status'] ?? 'waiting';
+
+        return [
+            'provider_execution_id' => $providerExecutionId,
+            'status'                => $this->mapStatus($status),
+            'raw'                   => $data,
+        ];
+    }
+
+    /**
+     * Get settlement status including outgoing txid.
+     *
+     * GET /exchanges/{id}
+     * Uses tx_to field as the settlement txid.
+     */
+    public function getSettlementStatus(string $providerExecutionId): array
+    {
+        $response = $this->get("/exchanges/{$providerExecutionId}");
+        $data     = $response->json();
+
+        $status = $data['status'] ?? 'waiting';
+        $txid   = $data['tx_to'] ?? null;
+
+        return [
+            'settlement_txid' => $txid,
+            'status'          => $this->mapStatus($status),
+            'raw'             => $data,
+        ];
+    }
+
+    /**
+     * SimpleSwap has no public cancellation API.
+     * Returns cancelled=false and logs the attempt.
+     */
+    public function cancelExecution(string $providerExecutionId): array
+    {
+        Log::warning(
+            "SimpleSwapProvider: cancelExecution called for {$providerExecutionId}. " .
+            'SimpleSwap has no public cancellation API.'
+        );
+
+        return [
+            'cancelled' => false,
+            'raw'       => ['note' => 'SimpleSwap does not support API cancellation.'],
+        ];
+    }
+
+    public function isAvailable(): bool
+    {
+        return (bool) config('providers.simpleswap.enabled', false);
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    /**
+     * GET request to SimpleSwap API.
+     *
+     * @throws ProviderException on recoverable errors
+     * @throws ProviderFatalException on non-retryable errors
+     */
+    private function get(string $path, array $query = []): Response
+    {
+        // api_key can also be passed as query param (SimpleSwap supports both)
+        $query['api_key'] = $this->apiKey();
+
+        try {
+            $response = Http::withHeaders($this->headers())
+                ->timeout((int) config('providers.simpleswap.timeout_ms', 10000) / 1000)
+                ->get(self::BASE_URL . $path, $query);
+        } catch (ConnectionException $e) {
+            throw new ProviderException(
+                "SimpleSwap connection error: {$e->getMessage()}",
+                self::IDENTIFIER,
+                null, 0, $e,
+            );
+        }
+
+        $this->assertSuccess($response, $path);
+
+        return $response;
+    }
+
+    /**
+     * POST request to SimpleSwap API.
+     */
+    private function post(string $path, array $body): Response
+    {
+        try {
+            $response = Http::withHeaders($this->headers())
+                ->timeout((int) config('providers.simpleswap.timeout_ms', 10000) / 1000)
+                ->post(self::BASE_URL . $path, $body);
+        } catch (ConnectionException $e) {
+            throw new ProviderException(
+                "SimpleSwap connection error: {$e->getMessage()}",
+                self::IDENTIFIER,
+                null, 0, $e,
+            );
+        }
+
+        $this->assertSuccess($response, $path);
+
+        return $response;
+    }
+
+    private function assertSuccess(Response $response, string $path): void
+    {
+        if ($response->successful()) return;
+
+        $body    = $response->json();
+        $message = $body['message'] ?? $body['error'] ?? $body['description']
+            ?? "HTTP {$response->status()} from SimpleSwap ({$path})";
+
+        // 429 or 5xx = recoverable
+        if ($response->status() === 429 || $response->serverError()) {
+            throw new ProviderException($message, self::IDENTIFIER, $body);
+        }
+
+        // 4xx = fatal (unsupported pair, invalid params, etc.)
+        throw new ProviderFatalException($message, self::IDENTIFIER, $body);
+    }
+
+    private function headers(): array
+    {
+        return [
+            'x-api-key'    => $this->apiKey(),
+            'Content-Type' => 'application/json',
+            'Accept'       => 'application/json',
+        ];
+    }
+
+    private function apiKey(): string
+    {
+        $key = config('providers.simpleswap.api_key', '');
+        if (empty($key)) {
+            throw new ProviderFatalException(
+                'SimpleSwap API key is not configured. Set SIMPLESWAP_API_KEY in .env.',
+                self::IDENTIFIER,
+            );
+        }
+        return $key;
+    }
+
+    /**
+     * Parse a currency code (possibly including network suffix like "USDT-ERC20")
+     * into [ticker, network] for SimpleSwap.
+     *
+     * SimpleSwap uses separate currency_from and network_from fields.
+     * e.g. USDT-ERC20 → currency='usdt', network='eth'
+     *      BTC        → currency='btc',  network=null
+     */
+    private function parseAsset(string $assetCode, string $networkIdentifier): array
+    {
+        // Split "USDT-ERC20" → ticker=USDT, networkSuffix=ERC20
+        $parts  = explode('-', $assetCode, 2);
+        $ticker = strtolower($parts[0]);
+
+        // Prefer the explicitly passed network; fall back to the code suffix
+        $network = $networkIdentifier ?: ($parts[1] ?? '');
+        $cnNetwork = $this->resolveNetwork($network);
+
+        return [$ticker, $cnNetwork];
+    }
+
+    /**
+     * Map our internal network identifiers to SimpleSwap network strings.
+     * SimpleSwap uses short lowercase network codes.
+     */
+    private function resolveNetwork(string $identifier): string
+    {
+        return match (strtoupper($identifier)) {
+            'ERC20', 'ETH'      => 'eth',
+            'TRC20', 'TRX'      => 'trx',
+            'BEP20', 'BSC'      => 'bsc',
+            'SOL'               => 'sol',
+            'MATIC', 'POLYGON'  => 'matic',
+            'ARBITRUM', 'ARB'   => 'arbitrum',
+            'OP', 'OPTIMISM'    => 'optimism',
+            'AVAX', 'AVAXC'     => 'avax',
+            'BASE'              => 'base',
+            'TON'               => 'ton',
+            default             => strtolower($identifier),
+        };
+    }
+
+    /**
+     * Map SimpleSwap status strings to our internal vocabulary.
+     *
+     * SimpleSwap statuses:
+     *   waiting    → pending
+     *   confirming → pending
+     *   exchanging → pending
+     *   sending    → settlement_pending
+     *   finished   → completed
+     *   failed     → failed
+     *   refunded   → failed   (recovery flow handles separately)
+     *   expired    → failed
+     */
+    private function mapStatus(string $simpleswapStatus): string
+    {
+        return match (strtolower($simpleswapStatus)) {
+            'waiting', 'confirming', 'exchanging' => 'pending',
+            'sending'                             => 'settlement_pending',
+            'finished'                            => 'completed',
+            'failed', 'refunded', 'expired'       => 'failed',
+            default                               => 'pending',
+        };
+    }
+
+    private function safeRate(string $sellAmount, string $buyAmount): string
+    {
+        if (bccomp($sellAmount, '0', 8) === 0) return '0.00000000';
+        return bcdiv($buyAmount, $sellAmount, 8);
+    }
+}

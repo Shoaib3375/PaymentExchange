@@ -188,6 +188,28 @@ function NetworkSelect({ label, networks, value, onChange }: {
   )
 }
 
+// ── Provider Badge ────────────────────────────────────────────────────────────
+const PROVIDER_META: Record<string, { label: string; color: string }> = {
+  changenow:  { label: 'ChangeNOW',  color: '#3B82F6' },  // blue
+  changelly:  { label: 'Changelly',  color: '#F59E0B' },  // amber
+  simpleswap: { label: 'SimpleSwap', color: '#10B981' },  // emerald
+}
+
+function ProviderBadge({ identifier }: { identifier: string | null | undefined }) {
+  if (!identifier) return null
+  const meta = PROVIDER_META[identifier] ?? { label: identifier, color: '#6B7280' }
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono font-semibold"
+      style={{ color: meta.color, borderColor: meta.color + '40', background: meta.color + '12' }}
+      title={`Liquidity via ${meta.label}`}
+    >
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
+      via {meta.label}
+    </span>
+  )
+}
+
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 export default function QuoteExchangeWizard({ currencies }: Props) {
   const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
@@ -348,7 +370,10 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
       {step === 'quote' && quote && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-paper">Live quote</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="font-semibold text-paper">Live quote</h2>
+              <ProviderBadge identifier={quote.selected_provider_identifier} />
+            </div>
             <CountdownBadge seconds={quote.seconds_until_expiry} />
           </div>
 
@@ -406,7 +431,10 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-paper/30"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               <span className="font-mono font-bold text-emerald">{quote.receive_amount} {quote.buy_asset}</span>
             </div>
-            <span className="text-[10px] font-mono text-emerald border border-emerald/30 rounded-full px-2 py-0.5 bg-emerald/5">Rate locked</span>
+            <div className="flex items-center gap-2">
+              <ProviderBadge identifier={quote.selected_provider_identifier} />
+              <span className="text-[10px] font-mono text-emerald border border-emerald/30 rounded-full px-2 py-0.5 bg-emerald/5">Rate locked</span>
+            </div>
           </div>
 
           <div className="bg-ink2 rounded-xl p-5 space-y-4">
@@ -442,7 +470,10 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-paper">Send your funds</h2>
-            <OrderStatusBadge status={order.status} />
+            <div className="flex items-center gap-2">
+              {quote && <ProviderBadge identifier={quote.selected_provider_identifier} />}
+              <OrderStatusBadge status={order.status} />
+            </div>
           </div>
 
           {order.deposit_instructions ? (
@@ -467,7 +498,11 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               <div className="w-6 h-6 border-2 border-paper/20 border-t-gold rounded-full animate-spin shrink-0" />
               <div>
                 <p className="font-medium text-paper">Generating your deposit address…</p>
-                <p className="text-sm text-paper/40 mt-0.5">Connecting to ChangeNOW — usually under 10 seconds</p>
+                <p className="text-sm text-paper/40 mt-0.5">
+                  {quote?.selected_provider_identifier
+                    ? `Connecting to ${PROVIDER_META[quote.selected_provider_identifier]?.label ?? quote.selected_provider_identifier} — usually under 10 seconds`
+                    : 'Connecting to liquidity provider — usually under 10 seconds'}
+                </p>
               </div>
             </div>
           )}

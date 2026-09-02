@@ -43,7 +43,7 @@ class ProvisionDepositAddress implements ShouldQueue
 
     public function handle(ProviderAdapterFactory $factory): void
     {
-        $order = Order::with(['sellCurrency', 'buyCurrency', 'sellNetwork', 'buyNetwork'])
+        $order = Order::with(['sellCurrency', 'buyCurrency', 'sellNetwork', 'buyNetwork', 'quote'])
             ->find($this->orderId);
 
         if (! $order) {
@@ -63,8 +63,20 @@ class ProvisionDepositAddress implements ShouldQueue
             return;
         }
 
-        // Find an active, routable provider
-        $provider = LiquidityProvider::routable()->orderBy('id')->first();
+        // Find the provider: use the one selected at quote time (§25 — no silent switching).
+        // Falls back to first routable provider only for legacy/sandbox orders (no quote).
+        $selectedProviderId = $order->quote?->selected_provider_id;
+
+        if ($selectedProviderId) {
+            $provider = LiquidityProvider::find($selectedProviderId);
+            if (! $provider || ! $provider->isRoutable()) {
+                Log::warning("ProvisionDepositAddress: selected provider #{$selectedProviderId} unavailable for order #{$order->id} — manual review required.");
+                return;
+            }
+        } else {
+            // Legacy / sandbox fallback
+            $provider = LiquidityProvider::routable()->orderBy('id')->first();
+        }
 
         if (! $provider) {
             Log::info("ProvisionDepositAddress: no routable provider — order #{$order->id} awaiting manual address.");
