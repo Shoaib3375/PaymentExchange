@@ -52,11 +52,16 @@ class ExchangeRateService
             // ── Classic fiat ─────────────────────────────────────────────────
             } elseif ($currency->type === 'fiat') {
                 // Only sync rates for simple ISO codes (EUR, GBP, etc.)
-                // Custom gateways like USD-WISE, USD-VOLET have admin-set rates
+                // Custom gateways like USD-WISE, USD-VOLET have admin-set rates.
+                // open.er-api returns X per 1 USD, so 1 unit = 1/X USD.
                 if ($code === 'USD') {
                     $newRate = '1.00000000';
                 } elseif (! str_contains($code, '-') && isset($usdRates[$code])) {
-                    $newRate = number_format((float) $usdRates[$code], 8, '.', '');
+                    // Convert: rates['EUR'] = EUR per 1 USD → 1 EUR = 1/rates['EUR'] USD
+                    $perUsd = (float) $usdRates[$code];
+                    if ($perUsd > 0) {
+                        $newRate = number_format(1.0 / $perUsd, 8, '.', '');
+                    }
                 }
                 // USD-WISE, USD-VOLET etc. — leave as-is (admin configured)
 

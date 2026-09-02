@@ -83,20 +83,23 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 3. Currencies Seeding - Different payment methods with different rates
+        // 3. Currencies Seeding
+        // IMPORTANT: rate_to_base and conversion_rate are ALWAYS USD-equivalent values.
+        // 1 unit of currency = X USD. FeeCalculator uses these for cross-rate calculation.
+        // Do NOT use BDT-relative values here.
         $currenciesData = [
-            // BDT - Base currency
+            // BDT — 1 BDT ≈ 0.00812 USD at ~123 BDT/USD
             [
                 'code' => 'BDT',
                 'name' => 'Bangladeshi Taka',
                 'symbol' => '৳',
                 'type' => 'fiat',
-                'rate_to_base' => 1.00000000,
-                'conversion_rate' => 1.00000000,
+                'rate_to_base' => 0.00812000,   // 1 BDT = ~0.00812 USD
+                'conversion_rate' => 0.00812000,
                 'percent_decrease_for_buy' => 0.00,
                 'percent_increase_for_sell' => 0.00,
-                'buy_at' => 1.00000000,
-                'sell_at' => 1.00000000,
+                'buy_at' => 0.00812000,
+                'sell_at' => 0.00812000,
                 'wallet_id' => 'bdt-wallet-id',
                 'reserve' => 1000000.00000000,
                 'min_buy' => 500.00000000,
@@ -111,35 +114,22 @@ class DatabaseSeeder extends Seeder
                 'instruction' => 'Base currency',
                 'status' => 'active',
                 'wallet_fields' => [
-                    [
-                        'name' => 'account_number',
-                        'label' => 'Account Number',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => 'e.g., 1234567890'
-                    ],
-                    [
-                        'name' => 'branch',
-                        'label' => 'Branch',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => 'e.g., Dhaka Main Branch'
-                    ]
+                    ['name'=>'account_number','label'=>'Account Number','type'=>'text','required'=>true,'placeholder'=>'e.g., 1234567890'],
+                    ['name'=>'branch','label'=>'Branch','type'=>'text','required'=>true,'placeholder'=>'e.g., Dhaka Main Branch'],
                 ]
             ],
-            
-            // EUR
+            // EUR — 1 EUR ≈ 1.16 USD
             [
                 'code' => 'EUR',
                 'name' => 'Euro',
                 'symbol' => '€',
                 'type' => 'fiat',
-                'rate_to_base' => 130.00000000, // 1 EUR = 130 BDT
-                'conversion_rate' => 130.00000000,
+                'rate_to_base' => 1.16000000,   // 1 EUR = ~1.16 USD (synced by ExchangeRateService)
+                'conversion_rate' => 1.16000000,
                 'percent_decrease_for_buy' => 1.00,
                 'percent_increase_for_sell' => 2.90,
-                'buy_at' => 128.70000000,
-                'sell_at' => 133.77000000,
+                'buy_at' => 1.14840000,
+                'sell_at' => 1.19364000,
                 'wallet_id' => 'euro-wallet-id',
                 'reserve' => 45000.00000000,
                 'min_buy' => 10.00000000,
@@ -151,35 +141,22 @@ class DatabaseSeeder extends Seeder
                 'sell_percent_charge' => 1.50,
                 'status' => 'active',
                 'wallet_fields' => [
-                    [
-                        'name' => 'iban',
-                        'label' => 'IBAN',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => 'e.g., DE89370400440532013000'
-                    ],
-                    [
-                        'name' => 'account_holder',
-                        'label' => 'Account Holder Name',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => 'Your full name'
-                    ]
+                    ['name'=>'iban','label'=>'IBAN','type'=>'text','required'=>true,'placeholder'=>'e.g., DE89370400440532013000'],
+                    ['name'=>'account_holder','label'=>'Account Holder Name','type'=>'text','required'=>true,'placeholder'=>'Your full name'],
                 ]
             ],
-            
-            // Wise USD - Rate: 120 BDT
+            // USD-WISE — USD gateway, always 1 USD
             [
                 'code' => 'USD-WISE',
                 'name' => 'Wise USD',
                 'symbol' => '$',
                 'type' => 'fiat',
-                'rate_to_base' => 120.00000000, // 1 USD = 120 BDT
-                'conversion_rate' => 120.00000000,
+                'rate_to_base' => 1.00000000,   // 1 USD-WISE = 1 USD by definition
+                'conversion_rate' => 1.00000000,
                 'percent_decrease_for_buy' => 1.00,
                 'percent_increase_for_sell' => 2.50,
-                'buy_at' => 118.80000000,
-                'sell_at' => 123.00000000,
+                'buy_at' => 0.99000000,
+                'sell_at' => 1.02500000,
                 'wallet_id' => 'wise-usd-wallet@example.com',
                 'reserve' => 50000.00000000,
                 'min_buy' => 10.00000000,
@@ -191,28 +168,21 @@ class DatabaseSeeder extends Seeder
                 'sell_percent_charge' => 1.50,
                 'status' => 'active',
                 'wallet_fields' => [
-                    [
-                        'name' => 'email',
-                        'label' => 'Wise Email Address',
-                        'type' => 'email',
-                        'required' => true,
-                        'placeholder' => 'your@email.com'
-                    ]
+                    ['name'=>'email','label'=>'Wise Email Address','type'=>'email','required'=>true,'placeholder'=>'your@email.com'],
                 ]
             ],
-            
-            // Volet USD - Rate: 122 BDT
+            // USD-VOLET — USD gateway, always 1 USD
             [
                 'code' => 'USD-VOLET',
                 'name' => 'Volet USD',
                 'symbol' => '$',
                 'type' => 'fiat',
-                'rate_to_base' => 122.00000000, // 1 USD = 122 BDT
-                'conversion_rate' => 122.00000000,
+                'rate_to_base' => 1.00000000,   // 1 USD-VOLET = 1 USD by definition
+                'conversion_rate' => 1.00000000,
                 'percent_decrease_for_buy' => 1.00,
                 'percent_increase_for_sell' => 2.50,
-                'buy_at' => 120.78000000,
-                'sell_at' => 125.05000000,
+                'buy_at' => 0.99000000,
+                'sell_at' => 1.02500000,
                 'wallet_id' => 'volet-usd-wallet@example.com',
                 'reserve' => 50000.00000000,
                 'min_buy' => 10.00000000,
@@ -224,42 +194,23 @@ class DatabaseSeeder extends Seeder
                 'sell_percent_charge' => 1.50,
                 'status' => 'active',
                 'wallet_fields' => [
-                    [
-                        'name' => 'wallet_address',
-                        'label' => 'Volet USD Wallet Address',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => 'e.g., volet@username'
-                    ],
-                    [
-                        'name' => 'phone',
-                        'label' => 'Phone Number',
-                        'type' => 'tel',
-                        'required' => true,
-                        'placeholder' => '+1234567890'
-                    ],
-                    [
-                        'name' => 'email',
-                        'label' => 'Email',
-                        'type' => 'email',
-                        'required' => true,
-                        'placeholder' => 'your@email.com'
-                    ]
+                    ['name'=>'wallet_address','label'=>'Volet USD Wallet Address','type'=>'text','required'=>true,'placeholder'=>'e.g., volet@username'],
+                    ['name'=>'phone','label'=>'Phone Number','type'=>'tel','required'=>true,'placeholder'=>'+1234567890'],
+                    ['name'=>'email','label'=>'Email','type'=>'email','required'=>true,'placeholder'=>'your@email.com'],
                 ]
             ],
-            
-            // Tether USDT TRC20 - Rate: 125 BDT
+            // USDT-TRC20 — stablecoin, 1 USD
             [
                 'code' => 'USDT-TRC20',
                 'name' => 'Tether USDT (TRC20)',
                 'symbol' => '₮',
                 'type' => 'stablecoin',
-                'rate_to_base' => 125.00000000, // 1 USDT = 125 BDT
-                'conversion_rate' => 125.00000000,
+                'rate_to_base' => 1.00000000,
+                'conversion_rate' => 1.00000000,
                 'percent_decrease_for_buy' => 1.00,
                 'percent_increase_for_sell' => 2.50,
-                'buy_at' => 123.75000000,
-                'sell_at' => 128.13000000,
+                'buy_at' => 0.99000000,
+                'sell_at' => 1.02500000,
                 'wallet_id' => 'TRC20:TYourWalletAddressHere123456',
                 'reserve' => 100000.00000000,
                 'min_buy' => 10.00000000,
@@ -272,28 +223,21 @@ class DatabaseSeeder extends Seeder
                 'instruction' => 'TRON network - Low fees, fast confirmation',
                 'status' => 'active',
                 'wallet_fields' => [
-                    [
-                        'name' => 'wallet_address',
-                        'label' => 'TRON Wallet Address',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => 'T...'
-                    ]
+                    ['name'=>'wallet_address','label'=>'TRON Wallet Address','type'=>'text','required'=>true,'placeholder'=>'T...'],
                 ]
             ],
-            
-            // Tether USDT BEP20 - Rate: 126 BDT
+            // USDT-BEP20 — stablecoin, 1 USD
             [
                 'code' => 'USDT-BEP20',
                 'name' => 'Tether USDT (BEP20)',
                 'symbol' => '₮',
                 'type' => 'stablecoin',
-                'rate_to_base' => 126.00000000, // 1 USDT = 126 BDT
-                'conversion_rate' => 126.00000000,
+                'rate_to_base' => 1.00000000,
+                'conversion_rate' => 1.00000000,
                 'percent_decrease_for_buy' => 1.00,
                 'percent_increase_for_sell' => 2.50,
-                'buy_at' => 124.74000000,
-                'sell_at' => 129.15000000,
+                'buy_at' => 0.99000000,
+                'sell_at' => 1.02500000,
                 'wallet_id' => 'BEP20:0xYourBinanceSmartChainWallet',
                 'reserve' => 100000.00000000,
                 'min_buy' => 10.00000000,
@@ -306,13 +250,7 @@ class DatabaseSeeder extends Seeder
                 'instruction' => 'Binance Smart Chain - Low fees, fast confirmation',
                 'status' => 'active',
                 'wallet_fields' => [
-                    [
-                        'name' => 'wallet_address',
-                        'label' => 'BSC Wallet Address',
-                        'type' => 'text',
-                        'required' => true,
-                        'placeholder' => '0x...'
-                    ]
+                    ['name'=>'wallet_address','label'=>'BSC Wallet Address','type'=>'text','required'=>true,'placeholder'=>'0x...'],
                 ]
             ],
         ];

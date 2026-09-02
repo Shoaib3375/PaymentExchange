@@ -149,49 +149,50 @@ export default function ExchangePage() {
   const liveCurrencies    = currencies.filter(c => c.source === 'live')
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+    <div className="px-4 py-6 space-y-6">
       {/* Page header */}
-      <div>
+      <div className="max-w-4xl mx-auto">
         <h1 className="text-xl font-semibold text-paper">Exchange</h1>
         <p className="text-sm text-paper/40 mt-0.5">Convert between digital assets instantly</p>
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 bg-ink2 rounded-xl p-1" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-              tab === t.id
-                ? 'bg-ink text-paper shadow-sm'
-                : 'text-paper/50 hover:text-paper/80'
-            }`}
-          >
-            {t.label}
-            {t.badge && (
-              <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">
-                {t.badge}
-              </span>
-            )}
-          </button>
-        ))}
+      <div className="max-w-4xl mx-auto">
+        <div className="flex gap-1 bg-ink2 rounded-xl p-1" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+                tab === t.id
+                  ? 'bg-ink text-paper shadow-sm'
+                  : 'text-paper/50 hover:text-paper/80'
+              }`}
+            >
+              {t.label}
+              {t.badge && (
+                <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Tab content */}
-      <div>
+      <div className={tab === 'exchange' ? 'max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
         {tab === 'exchange' && (
           currenciesLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="bg-ink2 rounded-xl p-4 animate-pulse h-24" />
+            <div className="grid grid-cols-2 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-ink2 rounded-xl p-4 animate-pulse h-32" />
               ))}
             </div>
           ) : (
-            // Live Exchange — ChangeNOW currencies only (source='live')
             <QuoteExchangeWizard currencies={liveCurrencies} />
           )
         )}
@@ -204,7 +205,6 @@ export default function ExchangePage() {
               ))}
             </div>
           ) : (
-            // Classic Exchange — your manually-configured currencies (source='classic')
             <AuthenticatedExchangeWizard currencies={classicCurrencies} />
           )
         )}
