@@ -399,12 +399,21 @@ export default function AdminCurrenciesPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all')
   const [gatewayFilter, setGatewayFilter] = useState('')
   const [sourceFilter, setSourceFilter]   = useState<'all' | 'classic' | 'live'>('all')
+  const [providerFilter, setProviderFilter] = useState<'all' | 'simpleswap' | 'changenow' | 'classic'>('all')
   const [sortKey, setSortKey]           = useState<'code' | 'rate_to_base' | 'reserve' | 'buy_at' | 'sell_at' | 'status' | 'type'>('code')
   const [sortDir, setSortDir]           = useState<'asc' | 'desc'>('asc')
   const [page, setPage]                 = useState(1)
   const PAGE_SIZE = 20
 
   const currencies: Currency[] = Array.isArray(data) ? data : []
+
+  // Helper: detect provider from instruction field
+  const getProvider = (c: Currency): 'simpleswap' | 'changenow' | 'classic' => {
+    const instr = ((c as any).instruction ?? '').toLowerCase()
+    if (instr.includes('simpleswap')) return 'simpleswap'
+    if (instr.includes('changenow')) return 'changenow'
+    return 'classic'
+  }
 
   const processed = useMemo(() => {
     let list = currencies
@@ -415,6 +424,7 @@ export default function AdminCurrenciesPage() {
     if (statusFilter !== 'all') list = list.filter(c => c.status === statusFilter)
     if (gatewayFilter) list = list.filter(c => (c as any).gateway === gatewayFilter)
     if (sourceFilter !== 'all') list = list.filter(c => ((c as any).source ?? 'classic') === sourceFilter)
+    if (providerFilter !== 'all') list = list.filter(c => getProvider(c) === providerFilter)
 
     list = [...list].sort((a, b) => {
       const bA = parseFloat(String(a.rate_to_base)) || 0
@@ -438,7 +448,7 @@ export default function AdminCurrenciesPage() {
       return sortDir === 'asc' ? (av as number) - (bv as number) : (bv as number) - (av as number)
     })
     return list
-  }, [currencies, search, typeFilter, statusFilter, gatewayFilter, sourceFilter, sortKey, sortDir])
+  }, [currencies, search, typeFilter, statusFilter, gatewayFilter, sourceFilter, providerFilter, sortKey, sortDir])
 
   const totalPages = Math.max(1, Math.ceil(processed.length / PAGE_SIZE))
   const paginated  = processed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -551,12 +561,23 @@ export default function AdminCurrenciesPage() {
           <select value={sourceFilter} onChange={e => setF(() => setSourceFilter(e.target.value as typeof sourceFilter))} className="border border-paper2 rounded-md px-3 h-9 text-sm bg-white focus:border-gold outline-none">
             <option value="all">All systems</option>
             <option value="classic">Classic (manual)</option>
-            <option value="live">Live (ChangeNOW)</option>
+            <option value="live">Live (all providers)</option>
           </select>
         </div>
 
-        {(search || typeFilter !== 'all' || statusFilter !== 'all' || gatewayFilter || sourceFilter !== 'all') && (
-          <button onClick={() => { setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setGatewayFilter(''); setSourceFilter('all'); setPage(1) }} className="h-9 px-3 text-sm text-brick border border-brick/20 rounded-md hover:bg-brick/5">
+        {/* Provider — only meaningful for live currencies */}
+        <div>
+          <label className="text-xs font-semibold text-muted mb-1 block">Provider</label>
+          <select value={providerFilter} onChange={e => setF(() => setProviderFilter(e.target.value as typeof providerFilter))} className="border border-paper2 rounded-md px-3 h-9 text-sm bg-white focus:border-gold outline-none">
+            <option value="all">All providers</option>
+            <option value="simpleswap">SimpleSwap</option>
+            <option value="changenow">ChangeNOW</option>
+            <option value="classic">Classic only</option>
+          </select>
+        </div>
+
+        {(search || typeFilter !== 'all' || statusFilter !== 'all' || gatewayFilter || sourceFilter !== 'all' || providerFilter !== 'all') && (
+          <button onClick={() => { setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setGatewayFilter(''); setSourceFilter('all'); setProviderFilter('all'); setPage(1) }} className="h-9 px-3 text-sm text-brick border border-brick/20 rounded-md hover:bg-brick/5">
             Clear filters
           </button>
         )}
@@ -599,14 +620,23 @@ export default function AdminCurrenciesPage() {
                       const cSell = base + base * inc / 100
                       const tc    = c.type === 'crypto' ? 'bg-orange-100 text-orange-700' : c.type === 'stablecoin' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                       const tl    = c.type === 'crypto' ? 'Crypto' : c.type === 'stablecoin' ? 'Stablecoin' : 'Fiat'
-                      const src   = (c as any).source ?? 'classic'
+                      const src      = (c as any).source ?? 'classic'
+                      const provider = getProvider(c)
+                      const providerMeta = {
+                        simpleswap: { label: 'SimpleSwap', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                        changenow:  { label: 'ChangeNOW',  cls: 'bg-blue-50 text-blue-700 border-blue-200'         },
+                        classic:    { label: null, cls: '' },
+                      }[provider]
 
                       return (
                         <tr key={c.id} className="hover:bg-paper/50 transition-colors">
                           <td className="px-5 py-3">
                             <div className="flex items-center gap-3">
                               {c.image_path
-                                ? <img src={getCurrencyImageUrl(c.id)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" onError={e => { e.currentTarget.src = getStorageUrl(c.image_path || '') }} />
+                                ? <img src={getCurrencyImageUrl(c.id)} alt={c.code} className="w-8 h-8 rounded shrink-0 object-cover border border-paper2" onError={e => {
+                                    const fallback = (c.image_path || '').startsWith('http') ? c.image_path! : getStorageUrl(c.image_path || '')
+                                    e.currentTarget.src = fallback
+                                  }} />
                                 : <span className="w-8 h-8 rounded bg-paper2 flex items-center justify-center font-mono text-[9px] text-muted shrink-0 border border-paper3">{c.code}</span>
                               }
                               <div className="flex flex-col leading-tight">
@@ -622,6 +652,11 @@ export default function AdminCurrenciesPage() {
                                 <span className={`w-1.5 h-1.5 rounded-full ${src === 'live' ? 'bg-gold' : 'bg-muted'}`} />
                                 {src === 'live' ? 'System: live' : 'System: classic'}
                               </span>
+                              {providerMeta.label && (
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono w-fit border ${providerMeta.cls}`}>
+                                  {providerMeta.label}
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td className="px-5 py-3 font-mono text-sm">1 {c.code} = <span className="font-semibold">{Number(c.rate_to_base).toLocaleString(undefined, { maximumFractionDigits: 8 })}</span></td>

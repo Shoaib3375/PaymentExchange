@@ -68,7 +68,10 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_returns_normalised_quote(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('98.75', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'traceId' => 'abc123',
+                'result'  => ['estimatedAmount' => '98.75', 'rateId' => null, 'validUntil' => null],
+            ], 200),
         ]);
 
         $result = $this->provider->getQuote([
@@ -95,10 +98,10 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_also_accepts_object_response(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response(
-                ['estimated_amount' => '97.50'],
-                200
-            ),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'traceId' => 'abc',
+                'result'  => ['estimatedAmount' => '97.50', 'rateId' => null, 'validUntil' => null],
+            ], 200),
         ]);
 
         $result = $this->provider->getQuote([
@@ -113,7 +116,9 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_sends_x_api_key_header(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('99.0', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'result' => ['estimatedAmount' => '99.0'],
+            ], 200),
         ]);
 
         $this->provider->getQuote([
@@ -130,7 +135,9 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_sends_api_key_as_query_param(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('99.0', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'result' => ['estimatedAmount' => '99.0'],
+            ], 200),
         ]);
 
         $this->provider->getQuote([
@@ -147,7 +154,9 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_sends_correct_currency_and_network_params(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('99.0', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'result' => ['estimatedAmount' => '99.0'],
+            ], 200),
         ]);
 
         $this->provider->getQuote([
@@ -160,17 +169,19 @@ class SimpleSwapProviderTest extends TestCase
 
         Http::assertSent(function ($request) {
             $url = $request->url();
-            return str_contains($url, 'currency_from=usdt')
-                && str_contains($url, 'currency_to=usdc')
-                && str_contains($url, 'network_from=trx')
-                && str_contains($url, 'network_to=eth');
+            return str_contains($url, 'tickerFrom=usdt')
+                && str_contains($url, 'tickerTo=usdc')
+                && str_contains($url, 'networkFrom=trx')
+                && str_contains($url, 'networkTo=eth');
         });
     }
 
     public function test_get_quote_throws_provider_exception_when_amount_is_zero(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('0', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'result' => ['estimatedAmount' => '0'],
+            ], 200),
         ]);
 
         $this->expectException(ProviderException::class);
@@ -185,7 +196,7 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_throws_fatal_on_4xx(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response([
+            'api.simpleswap.io/v3/estimates*' => Http::response([
                 'message' => 'Invalid currency pair',
             ], 400),
         ]);
@@ -203,7 +214,7 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_throws_recoverable_on_5xx(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response([], 503),
+            'api.simpleswap.io/v3/estimates*' => Http::response([], 503),
         ]);
 
         $this->expectException(ProviderException::class);
@@ -218,7 +229,7 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_throws_recoverable_on_429(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response([], 429),
+            'api.simpleswap.io/v3/estimates*' => Http::response([], 429),
         ]);
 
         $this->expectException(ProviderException::class);
@@ -233,7 +244,7 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_throws_recoverable_on_connection_error(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => function () {
+            'api.simpleswap.io/v3/estimates*' => function () {
                 throw new \Illuminate\Http\Client\ConnectionException('Connection refused');
             },
         ]);
@@ -264,10 +275,14 @@ class SimpleSwapProviderTest extends TestCase
     public function test_create_execution_returns_exchange_id(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges' => Http::response([
-                'id'           => 'SS-EXCH-ABCDEF',
-                'address_from' => 'TDepositAddress789',
-                'status'       => 'waiting',
+            'api.simpleswap.io/v3/exchanges*' => Http::response([
+                'traceId' => 'abc',
+                'result'  => [
+                    'id'          => 'SS-EXCH-ABCDEF',
+                    'addressFrom' => 'TDepositAddress789',
+                    'extraIdFrom' => null,
+                    'status'      => 'waiting',
+                ],
             ], 200),
         ]);
 
@@ -289,8 +304,8 @@ class SimpleSwapProviderTest extends TestCase
     public function test_create_execution_sends_correct_body(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges' => Http::response([
-                'id' => 'SS-EXCH-999',
+            'api.simpleswap.io/v3/exchanges*' => Http::response([
+                'result' => ['id' => 'SS-EXCH-999'],
             ], 200),
         ]);
 
@@ -306,18 +321,19 @@ class SimpleSwapProviderTest extends TestCase
 
         Http::assertSent(function ($request) use ($order) {
             $body = $request->data();
-            return ($body['currency_from'] ?? '') === 'usdt'
-                && ($body['currency_to']   ?? '') === 'usdc'
-                && ($body['amount']        ?? '') === (string) $order->sell_amount
-                && ($body['address_to']    ?? '') === $order->destination_address;
+            return ($body['tickerFrom']  ?? '') === 'usdt'
+                && ($body['tickerTo']    ?? '') === 'usdc'
+                && ($body['networkFrom'] ?? '') === 'trx'
+                && ($body['amount']      ?? '') === (string) $order->sell_amount
+                && ($body['addressTo']   ?? '') === $order->destination_address;
         });
     }
 
     public function test_create_execution_throws_when_no_id_returned(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges' => Http::response([
-                'message' => 'Internal error',
+            'api.simpleswap.io/v3/exchanges*' => Http::response([
+                'result' => ['message' => 'Internal error'],
             ], 200),
         ]);
 
@@ -341,10 +357,14 @@ class SimpleSwapProviderTest extends TestCase
     {
         Http::fake([
             'api.simpleswap.io/v3/exchanges/*' => Http::response([
-                'id'            => 'SS-EXCH-ABCDEF',
-                'address_from'  => 'TDepositAddress789',
-                'extra_id_from' => 'MEMO456',
-                'status'        => 'waiting',
+                'traceId' => 'xyz',
+                'result'  => [
+                    'id'          => 'SS-EXCH-ABCDEF',
+                    'addressFrom' => 'TDepositAddress789',
+                    'extraIdFrom' => 'MEMO456',
+                    'status'      => 'waiting',
+                    'validUntil'  => null,
+                ],
             ], 200),
         ]);
 
@@ -392,8 +412,10 @@ class SimpleSwapProviderTest extends TestCase
     {
         Http::fake([
             'api.simpleswap.io/v3/exchanges/*' => Http::response([
-                'id'     => 'SS-EXCH-STATUS',
-                'status' => $ssStatus,
+                'result' => [
+                    'id'     => 'SS-EXCH-STATUS',
+                    'status' => $ssStatus,
+                ],
             ], 200),
         ]);
 
@@ -423,9 +445,11 @@ class SimpleSwapProviderTest extends TestCase
     {
         Http::fake([
             'api.simpleswap.io/v3/exchanges/*' => Http::response([
-                'id'     => 'SS-EXCH-DONE',
-                'status' => 'finished',
-                'tx_to'  => 'BLOCKCHAIN-TX-OUT-ABC123',
+                'result' => [
+                    'id'     => 'SS-EXCH-DONE',
+                    'status' => 'finished',
+                    'txTo'   => 'BLOCKCHAIN-TX-OUT-ABC123',
+                ],
             ], 200),
         ]);
 
@@ -439,9 +463,11 @@ class SimpleSwapProviderTest extends TestCase
     {
         Http::fake([
             'api.simpleswap.io/v3/exchanges/*' => Http::response([
-                'id'     => 'SS-EXCH-WAIT',
-                'status' => 'exchanging',
-                'tx_to'  => null,
+                'result' => [
+                    'id'     => 'SS-EXCH-WAIT',
+                    'status' => 'exchanging',
+                    'txTo'   => null,
+                ],
             ], 200),
         ]);
 
@@ -473,6 +499,7 @@ class SimpleSwapProviderTest extends TestCase
         $this->expectException(ProviderFatalException::class);
         $this->expectExceptionMessageMatches('/API key is not configured/');
 
+        // No Http::fake needed — exception thrown before HTTP call
         $this->provider->getQuote([
             'sell_asset'  => 'USDT',
             'buy_asset'   => 'USDC',
@@ -485,7 +512,9 @@ class SimpleSwapProviderTest extends TestCase
     public function test_erc20_network_resolves_to_eth(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('99.0', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'result' => ['estimatedAmount' => '99.0'],
+            ], 200),
         ]);
 
         $this->provider->getQuote([
@@ -498,15 +527,17 @@ class SimpleSwapProviderTest extends TestCase
 
         Http::assertSent(function ($request) {
             $url = $request->url();
-            return str_contains($url, 'network_from=eth')
-                && str_contains($url, 'network_to=eth');
+            return str_contains($url, 'networkFrom=eth')
+                && str_contains($url, 'networkTo=eth');
         });
     }
 
     public function test_bep20_network_resolves_to_bsc(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/exchanges/estimated*' => Http::response('99.0', 200),
+            'api.simpleswap.io/v3/estimates*' => Http::response([
+                'result' => ['estimatedAmount' => '99.0'],
+            ], 200),
         ]);
 
         $this->provider->getQuote([
@@ -519,8 +550,8 @@ class SimpleSwapProviderTest extends TestCase
 
         Http::assertSent(function ($request) {
             $url = $request->url();
-            return str_contains($url, 'network_from=bsc')
-                && str_contains($url, 'network_to=bsc');
+            return str_contains($url, 'networkFrom=bsc')
+                && str_contains($url, 'networkTo=bsc');
         });
     }
 
