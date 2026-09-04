@@ -127,6 +127,22 @@ function Row({ label, value, mono = false }: { label: string; value: string; mon
   )
 }
 
+// ── Rate formatter ────────────────────────────────────────────────────────────
+// Shows enough significant figures without unnecessary trailing zeros.
+// e.g. 763.01 → "763.01"   0.00001234 → "0.00001234"   1.000000 → "1"
+function formatRate(rateStr: string): string {
+  const n = parseFloat(rateStr)
+  if (!isFinite(n) || n === 0) return '0'
+  // For large rates (≥ 1), show up to 6 significant digits
+  if (n >= 1) {
+    const s = n.toPrecision(6)
+    // Strip trailing zeros after decimal point
+    return s.includes('.') ? s.replace(/\.?0+$/, '') : s
+  }
+  // For small rates (< 1), show up to 8 decimal places, strip trailing zeros
+  return n.toFixed(8).replace(/\.?0+$/, '')
+}
+
 // ── Block Explorer Link ───────────────────────────────────────────────────────
 function explorerUrl(txid: string, network?: string | null): string | null {
   if (!txid) return null
@@ -299,7 +315,8 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
     setSellNetwork(''); setBuyNetwork(''); setAmount('')
   }, [sellCode, buyCode])
 
-  const isTerminal = order && ['completed','failed','refunded','cancelled'].includes(order.status)
+  const isTerminal = order && ['completed','refunded','cancelled'].includes(order.status)
+  // 'failed' during deposit step stays on deposit step to show the error inline
   useEffect(() => { if (isTerminal && step === 'deposit') setStep('done') }, [isTerminal, step])
 
   const handleRequestQuote = async () => {
@@ -438,7 +455,7 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
               </div>
             </div>
             <div className="border-t border-paper/5 pt-3 space-y-0">
-              <Row label="Rate" value={`1 ${quote.sell_asset} = ${parseFloat(quote.rate).toFixed(6)} ${quote.buy_asset}`} mono />
+              <Row label="Rate" value={`1 ${quote.sell_asset} = ${formatRate(quote.rate)} ${quote.buy_asset}`} mono />
               <Row label="Platform fee" value={`${quote.fee} ${quote.sell_asset}`} mono />
               {parseFloat(quote.network_cost) > 0 && <Row label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} mono />}
               <Row label="You receive" value={`${quote.receive_amount} ${quote.buy_asset}`} mono />
@@ -517,8 +534,22 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
             </div>
           </div>
 
-          {order.deposit_instructions ? (
-            <div className="bg-ink2 rounded-xl p-5 space-y-4">
+          {order.status === 'failed' ? (
+            // Provisioning failed — show reason from latest event
+            <div className="bg-brick/10 border border-brick/30 rounded-xl p-5 space-y-2">
+              <div className="flex items-center gap-2 text-brick font-semibold text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Order could not be provisioned
+              </div>
+              <p className="text-sm text-paper/70">
+                {order.events?.slice(-1)[0]?.reason ?? 'The provider rejected this order. Please create a new order with a valid wallet address.'}
+              </p>
+              <button type="button" onClick={reset}
+                className="mt-2 w-full py-2.5 rounded-xl bg-gold text-ink text-sm font-bold hover:opacity-90 transition-opacity">
+                Try again
+              </button>
+            </div>
+          ) : order.deposit_instructions ? (            <div className="bg-ink2 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-2 text-sm text-gold font-semibold">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
                 Send exactly <span className="font-mono">{order.sell_amount} {order.sell_asset}</span> to this address

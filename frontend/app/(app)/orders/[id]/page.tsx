@@ -1,9 +1,16 @@
 'use client'
-import { use } from 'react'
 import Link from 'next/link'
 import { useOrder, useCancelOrder } from '@/lib/hooks'
-import { StatusBadge, ProviderBadge } from '../page'
+import { StatusBadge, ProviderBadge } from '../_shared'
 import type { Order } from '@/lib/types'
+
+// ── Rate formatter ────────────────────────────────────────────────────────────
+function formatRate(rateStr: string): string {
+  const n = parseFloat(rateStr)
+  if (!isFinite(n) || n === 0) return '0'
+  if (n >= 1) return n.toPrecision(6).replace(/\.?0+$/, '')
+  return n.toFixed(8).replace(/\.?0+$/, '')
+}
 
 // ── Block explorer helper (same logic as QuoteExchangeWizard) ─────────────────
 function explorerUrl(txid: string, network?: string | null): string | null {
@@ -80,23 +87,25 @@ function OrderDetail({ order }: { order: Order }) {
       </div>
 
       {/* Amounts hero */}
-      <div className="bg-ink rounded-2xl p-5 flex items-center justify-between">
-        <div>
-          <p className="text-paper/50 text-xs mb-1">You send</p>
-          <p className="text-2xl font-bold font-mono text-paper">{order.sell_amount}</p>
-          <p className="text-paper/50 text-sm">
-            {order.sell_asset}{order.sell_network && ` · ${order.sell_network}`}
-          </p>
-        </div>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" className="opacity-30">
-          <path d="M5 12h14M13 6l6 6-6 6"/>
-        </svg>
-        <div className="text-right">
-          <p className="text-paper/50 text-xs mb-1">You receive</p>
-          <p className="text-2xl font-bold font-mono text-emerald-400">{order.buy_amount}</p>
-          <p className="text-paper/50 text-sm">
-            {order.buy_asset}{order.buy_network && ` · ${order.buy_network}`}
-          </p>
+      <div className="bg-ink rounded-2xl p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[#F2F4EF]/50 text-xs mb-1">You send</p>
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#F2F4EF] break-all leading-tight">{order.sell_amount}</p>
+            <p className="text-[#F2F4EF]/50 text-sm mt-0.5">
+              {order.sell_asset}{order.sell_network && ` · ${order.sell_network}`}
+            </p>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F4EF" strokeWidth="1.5" className="opacity-30 shrink-0 mt-2">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+          <div className="text-right min-w-0 flex-1">
+            <p className="text-[#F2F4EF]/50 text-xs mb-1">You receive</p>
+            <p className="text-xl sm:text-2xl font-bold font-mono text-[#34d399] break-all leading-tight">{order.buy_amount}</p>
+            <p className="text-[#F2F4EF]/50 text-sm mt-0.5">
+              {order.buy_asset}{order.buy_network && ` · ${order.buy_network}`}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -182,7 +191,13 @@ function OrderDetail({ order }: { order: Order }) {
         </div>
         <div className="flex justify-between py-1.5">
           <span className="text-muted">Rate</span>
-          <span className="font-mono text-xs text-ink">1 {order.sell_asset} = {parseFloat(order.rate).toFixed(6)} {order.buy_asset}</span>
+          <span className="font-mono text-xs text-ink">
+            1 {order.sell_asset} = {formatRate(
+              parseFloat(order.sell_amount) > 0
+                ? String(parseFloat(order.buy_amount) / parseFloat(order.sell_amount))
+                : order.rate
+            )} {order.buy_asset}
+          </span>
         </div>
         <div className="flex justify-between py-1.5">
           <span className="text-muted">Fee</span>
@@ -251,8 +266,8 @@ function OrderDetail({ order }: { order: Order }) {
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
-export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params)
+export default function OrderDetailPage({ params }: { params: { id: string } }) {
+  const { id } = params
   const { data: order, isLoading } = useOrder(id)
 
   if (isLoading) {

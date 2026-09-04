@@ -216,6 +216,13 @@ class ExchangeRateService
                             // toAmount100 USDT for 100 units → per-unit USD value
                             $perUnit = $toAmount100 / 100.0;
                             $rates[$code] = number_format($perUnit, 8, '.', '');
+                        } else {
+                            // ChangeNOW couldn't price this — inherit from a sibling
+                            // with the same ticker but a known network (e.g. ETH from ETH-ERC20)
+                            $inheritedRate = $this->inheritRateFromSibling($ticker, $rates);
+                            if ($inheritedRate !== null) {
+                                $rates[$code] = $inheritedRate;
+                            }
                         }
                     } catch (\Exception) {
                         // Silently skip — fallback drift handles it
@@ -248,19 +255,35 @@ class ExchangeRateService
         if (empty($network)) return null;
 
         return match (strtoupper($network)) {
-            'ERC20'  => 'eth',
-            'TRC20'  => 'trx',
-            'BEP20'  => 'bsc',
-            'SOL'    => 'sol',
-            'MATIC'  => 'matic',
-            'ARB'    => 'arbitrum',
-            'OP'     => 'op',
-            'AVAX'   => 'avaxc',
-            'BASE'   => 'base',
-            'ZKSYNC' => 'zksync',
-            'TON'    => 'ton',
-            'ALGO'   => 'algo',
-            default  => null,
+            'ERC20'        => 'eth',
+            'TRC20'        => 'trx',
+            'BEP20'        => 'bsc',
+            'SOL'          => 'sol',
+            'MATIC'        => 'matic',
+            'ARB', 'ARBITRUM' => 'arbitrum',
+            'OP'           => 'op',
+            'AVAX', 'AVAXC' => 'avaxc',
+            'BASE'         => 'base',
+            'ZKSYNC'       => 'zksync',
+            'TON'          => 'ton',
+            'ALGO'         => 'algo',
+            'LNA', 'LINEA', 'LINEAETH' => 'lna',
+            'STRK', 'STARKNET' => 'strk',
+            'MANTA'        => 'manta',
+            'APT'          => 'apt',
+            'SUI'          => 'sui',
+            'RON'          => 'ron',
+            'OPBNB'        => 'opbnb',
+            'MNT'          => 'mnt',
+            'CELO'         => 'celo',
+            'FANTOM'       => 'ftm',
+            'KAIA'         => 'kaia',
+            'KAVAEVM'      => 'kavaevm',
+            'SCROLL'       => 'scroll',
+            'ZKSERA'       => 'zksera',
+            'SONIC'        => 'sonic',
+            'ASSETHUB', 'STATEMINT' => 'statemint',
+            default        => null,
         };
     }
 
@@ -271,5 +294,38 @@ class ExchangeRateService
             'ETH' => 'ethereum',
             default => null,
         };
+    }
+
+    /**
+     * When a currency (e.g. plain "ETH" from SimpleSwap) can't be priced by ChangeNOW,
+     * inherit the rate from the best sibling with the same ticker.
+     * e.g. ETH → look up ETH-ERC20 which ChangeNOW knows.
+     *
+     * Priority: prefer sibling rates already in $alreadyFetched (current run),
+     * then fall back to what's stored in the DB.
+     */
+    private function inheritRateFromSibling(string $ticker, array $alreadyFetched): ?string
+    {
+        // Check already-fetched rates in current run (e.g. ETH-ERC20 was processed first)
+        $tickerUpper = strtoupper($ticker);
+        foreach ($alreadyFetched as $code => $rate) {
+            if (strtoupper(explode('-', $code)[0]) === $tickerUpper && bccomp($rate, '1', 8) !== 0) {
+                return $rate;
+            }
+        }
+
+        // Fall back to DB: find sibling with same ticker prefix and non-trivial rate
+        $sibling = Currency::active()
+            ->where('source', 'live')
+            ->where('code', 'like', $tickerUpper . '-%')
+            ->where('conversion_rate', '>', '1.00')
+            ->orderByDesc('conversion_rate')
+            ->first();
+
+        if ($sibling) {
+            return number_format((float) $sibling->conversion_rate, 8, '.', '');
+        }
+
+        return null;
     }
 }

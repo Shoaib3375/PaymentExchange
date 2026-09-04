@@ -96,13 +96,16 @@ class SimpleSwapProvider implements LiquidityProviderInterface
             'ts'      => time(),
         ]));
 
+        // True market rate: query with amount=1 so display shows e.g. "1 ETH = 763 0G"
+        $marketRate = $this->fetchMarketRate($params, $request['sell_amount'], (string) $buyAmount);
+
         return [
             'provider_quote_id' => $providerQuoteId,
             'sell_amount'       => (string) $request['sell_amount'],
             'buy_amount'        => (string) $buyAmount,
             'provider_fee'      => '0.00000000',  // embedded in spread
             'network_cost'      => '0.00000000',
-            'rate'              => $this->safeRate($request['sell_amount'], (string) $buyAmount),
+            'rate'              => $marketRate,
             'expires_at'        => now()->addSeconds($ttl),
             'raw'               => is_array($result) ? $result : [],
         ];
@@ -151,15 +154,19 @@ class SimpleSwapProvider implements LiquidityProviderInterface
         );
 
         $body = [
-            'tickerFrom'        => $fromTicker,
-            'networkFrom'       => $fromNetwork ?: $fromTicker,
-            'tickerTo'          => $toTicker,
-            'networkTo'         => $toNetwork ?: $toTicker,
-            'amount'            => (string) $order->sell_amount,
-            'addressTo'         => $order->destination_address,    // recipient address
-            'userRefundAddress' => $order->destination_address,    // refund to same wallet (required field)
-            'fixed'             => false,
+            'tickerFrom'  => $fromTicker,
+            'networkFrom' => $fromNetwork ?: $fromTicker,
+            'tickerTo'    => $toTicker,
+            'networkTo'   => $toNetwork ?: $toTicker,
+            'amount'      => (string) $order->sell_amount,
+            'addressTo'   => $order->destination_address,
+            'fixed'       => false,
         ];
+
+        // userRefundAddress must match the SELL asset address format.
+        // We don't collect the user's sell-asset address at order time,
+        // so we leave it out — SimpleSwap will use its own internal refund address.
+        // (Per the OpenAPI spec, userRefundAddress is optional, not required.)
 
         if (! empty($order->destination_memo)) {
             $body['extraIdTo'] = $order->destination_memo;
@@ -466,5 +473,36 @@ class SimpleSwapProvider implements LiquidityProviderInterface
     {
         if (bccomp($sellAmount, '0', 8) === 0) return '0.00000000';
         return bcdiv($buyAmount, $sellAmount, 8);
+    }
+
+    /**
+     * Fetch the true market exchange rate by querying with amount=100,
+     * then dividing by 100 to get the per-unit rate.
+     *
+     * Uses 100 instead of 1 because many pairs have minimum amounts above 1 unit.
+     * Falls back to safeRate(sell_amount, buy_amount) if the call fails.
+     */
+    private function fetchMarketRate(
+        array  $baseParams,
+        string $sellAmount,
+        string $buyAmount,
+    ): string {
+        try {
+            $rateParams           = $baseParams;
+            $rateParams['amount'] = '100';
+
+            $response  = $this->get('/estimates', $rateParams);
+            $result    = $response->json('result');
+            $amount100 = is_array($result) ? ($result['estimatedAmount'] ?? '') : '';
+
+            if ($amount100 !== '' && is_numeric($amount100) && bccomp((string) $amount100, '0', 8) > 0) {
+                // per-unit rate = amount for 100 units / 100
+                return bcdiv((string) $amount100, '100', 8);
+            }
+        } catch (\Throwable) {
+            // Non-fatal — fall through to ratio fallback
+        }
+
+        return $this->safeRate($sellAmount, $buyAmount);
     }
 }

@@ -68,10 +68,9 @@ class SimpleSwapProviderTest extends TestCase
     public function test_get_quote_returns_normalised_quote(): void
     {
         Http::fake([
-            'api.simpleswap.io/v3/estimates*' => Http::response([
-                'traceId' => 'abc123',
-                'result'  => ['estimatedAmount' => '98.75', 'rateId' => null, 'validUntil' => null],
-            ], 200),
+            'api.simpleswap.io/v3/estimates*' => Http::sequence()
+                ->push(['traceId' => 'abc123', 'result' => ['estimatedAmount' => '98.75', 'rateId' => null, 'validUntil' => null]], 200)
+                ->push(['traceId' => 'abc456', 'result' => ['estimatedAmount' => '98.75', 'rateId' => null, 'validUntil' => null]], 200), // market rate (amount=100)
         ]);
 
         $result = $this->provider->getQuote([
@@ -90,9 +89,8 @@ class SimpleSwapProviderTest extends TestCase
         $this->assertSame('98.75', $result['buy_amount']);
         $this->assertSame('100', $result['sell_amount']);
 
-        // Rate = buy/sell = 98.75/100
-        $expectedRate = bcdiv('98.75', '100', 8);
-        $this->assertSame($expectedRate, $result['rate']);
+        // Rate = market-rate-call estimatedAmount(98.75) / 100 = 0.98750000
+        $this->assertSame(bcdiv('98.75', '100', 8), $result['rate']);
     }
 
     public function test_get_quote_also_accepts_object_response(): void
@@ -325,7 +323,8 @@ class SimpleSwapProviderTest extends TestCase
                 && ($body['tickerTo']    ?? '') === 'usdc'
                 && ($body['networkFrom'] ?? '') === 'trx'
                 && ($body['amount']      ?? '') === (string) $order->sell_amount
-                && ($body['addressTo']   ?? '') === $order->destination_address;
+                && ($body['addressTo']   ?? '') === $order->destination_address
+                && !isset($body['userRefundAddress']); // must NOT send buy-asset address as refund
         });
     }
 

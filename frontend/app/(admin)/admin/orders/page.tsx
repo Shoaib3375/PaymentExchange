@@ -55,7 +55,7 @@ function ActionModal({ order, onClose }: { order: Order; onClose: () => void }) 
           {([
             ['Sell', `${order.sell_amount} ${order.sell_asset}${order.sell_network ? ` (${order.sell_network})` : ''}`],
             ['Receive', `${order.buy_amount} ${order.buy_asset}${order.buy_network ? ` (${order.buy_network})` : ''}`],
-            ['Fee', order.fee_amount], ['Rate', parseFloat(order.rate).toFixed(6)],
+            ['Fee', order.fee_amount], ['Rate', parseFloat(order.sell_amount) > 0 ? `1 ${order.sell_asset} = ${(parseFloat(order.buy_amount) / parseFloat(order.sell_amount)).toPrecision(6).replace(/\.?0+$/, '')} ${order.buy_asset}` : order.rate],
             ['Status', order.status], ['Risk', order.risk_status],
             ['Reconciliation', order.reconciliation_status],
             ['Deposit TxID', order.deposit_txid ?? '—'], ['Settlement TxID', order.settlement_txid ?? '—'],

@@ -137,9 +137,28 @@ class ProvisionDepositAddress implements ShouldQueue
 
             Log::info("ProvisionDepositAddress: order #{$order->id} provisioned — address={$depositAddress}");
 
+        } catch (\App\Exceptions\ProviderFatalException $e) {
+            // Fatal = invalid destination address, unsupported pair, bad credentials.
+            // These won't fix themselves on retry — cancel the order immediately
+            // and surface the reason to the user via the order status.
+            Log::error("ProvisionDepositAddress: FATAL for order #{$order->id} — {$e->getMessage()}");
+
+            try {
+                app(\App\Services\OrderService::class)->fail(
+                    order:    $order,
+                    reason:   "Provider rejected order: {$e->getMessage()}",
+                    actorType: 'system',
+                );
+            } catch (\Throwable) {
+                // Already failed or cancelled — ignore
+            }
+
+            // Do NOT throw — prevents endless retries for a user error
+            return;
+
         } catch (\Throwable $e) {
             Log::error("ProvisionDepositAddress: failed for order #{$order->id} — {$e->getMessage()}");
-            throw $e; // allow retry
+            throw $e; // allow retry for transient errors (network, 5xx)
         }
     }
 }

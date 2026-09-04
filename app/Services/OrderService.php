@@ -9,6 +9,7 @@ use App\Models\OrderEvent;
 use App\Models\Quote;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -81,7 +82,7 @@ class OrderService
         }
 
         // ── Create the order inside a transaction ────────────────────────────
-        return DB::transaction(function () use ($user, $quote, $data, $destinationAddress): Order {
+        $order = DB::transaction(function () use ($user, $quote, $data, $destinationAddress): Order {
             $order = Order::create([
                 'user_id'             => $user->id,
                 'quote_id'            => $quote->id,
@@ -105,11 +106,24 @@ class OrderService
             // Record the creation event
             $this->recordEvent($order, null, 'awaiting_deposit', 'system', null, 'Order created from accepted quote.');
 
-            // Immediately provision a deposit address from the provider (async)
-            ProvisionDepositAddress::dispatch($order->id);
-
             return $order;
         });
+
+        // ── Provision deposit address (outside transaction so order persists on failure) ──
+        try {
+            dispatch_sync(new ProvisionDepositAddress($order->id));
+        } catch (\App\Exceptions\ProviderFatalException $e) {
+            // Invalid destination address, unsupported pair, bad credentials.
+            // The job already transitioned the order to 'failed'.
+            // Surface the reason to the caller as a 422.
+            throw new \InvalidArgumentException($e->getMessage());
+        } catch (\Throwable $e) {
+            Log::warning("OrderService: ProvisionDepositAddress failed inline for order #{$order->id} — {$e->getMessage()}. Will retry via queue.");
+            // Re-dispatch for transient errors (network timeout, 5xx)
+            ProvisionDepositAddress::dispatch($order->id);
+        }
+
+        return $order;
     }
 
     // ── State transitions ─────────────────────────────────────────────────────

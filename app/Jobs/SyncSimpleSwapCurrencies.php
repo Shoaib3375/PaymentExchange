@@ -126,6 +126,10 @@ class SyncSimpleSwapCurrencies implements ShouldQueue
             $imageUrl  = $c['image'] ?? null;
             $imagePath = $imageUrl ? $this->downloadImage($imageUrl, strtolower($c['ticker']), $network) : null;
 
+            // Seed conversion_rate from a sibling if available (e.g. ETH from ETH-ERC20)
+            // so FeeCalculator doesn't use the default 1.0 for live currencies
+            $initialRate = $this->seedRateFromSibling($ticker);
+
             Currency::create([
                 'code'                      => $internalCode,
                 'name'                      => substr($name, 0, 191),
@@ -134,8 +138,8 @@ class SyncSimpleSwapCurrencies implements ShouldQueue
                 'source'                    => 'live',
                 'status'                    => 'active',
                 'image_path'               => $imagePath,
-                'rate_to_base'              => '1.00000000',
-                'conversion_rate'           => '1.00000000',
+                'rate_to_base'              => $initialRate,
+                'conversion_rate'           => $initialRate,
                 'reserve'                   => '0.00000000',
                 'min_buy'                   => '10.00000000',
                 'max_buy'                   => '5000.00000000',
@@ -161,6 +165,26 @@ class SyncSimpleSwapCurrencies implements ShouldQueue
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Seed an initial conversion_rate from an existing sibling currency.
+     * e.g. when creating plain "ETH" (SimpleSwap), inherit rate from "ETH-ERC20" (ChangeNOW).
+     * Returns '1.00000000' if no sibling found.
+     */
+    private function seedRateFromSibling(string $ticker): string
+    {
+        $tickerUpper = strtoupper($ticker);
+
+        $sibling = Currency::where('source', 'live')
+            ->where('code', 'like', $tickerUpper . '-%')
+            ->where('conversion_rate', '>', '1.00')
+            ->orderByDesc('conversion_rate')
+            ->first();
+
+        return $sibling
+            ? number_format((float) $sibling->conversion_rate, 8, '.', '')
+            : '1.00000000';
+    }
 
     /**
      * Download a SimpleSwap icon and save it to local storage.

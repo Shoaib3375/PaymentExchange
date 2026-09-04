@@ -82,14 +82,32 @@ class QuoteService
         $this->validateAmount($sellCurrency, $sellNetwork, $sellAmount);
 
         // ── 4. Calculate pricing ─────────────────────────────────────────────
-        // For Phase 1: platform pricing only (no live provider).
-        // FeeCalculator uses the 'buy' direction: customer sends FROM, receives TO.
-        $calc = $this->feeCalculator->calculate(
-            from: $sellCurrency,
-            to: $buyCurrency,
-            amount: $sellAmount,
-            type: 'buy',
-        );
+        // For live currencies (ChangeNOW / SimpleSwap), the provider IS the
+        // pricing engine. FeeCalculator uses stored conversion_rates which may
+        // be stale for exotic pairs (e.g. USDT-KAIA, plain ETH from SimpleSwap).
+        // We create placeholder values here; LiquidityRouter overwrites buy_amount,
+        // rate, and fee fields with real provider data in step 6.
+        //
+        // For classic currencies (manual rates), FeeCalculator remains authoritative.
+        $isLive = ($sellCurrency->source ?? 'classic') === 'live';
+
+        if ($isLive) {
+            // Placeholder — will be overwritten by provider quote in step 6
+            $calc = [
+                'receive_amount' => $sellAmount,  // 1:1 placeholder
+                'fee'            => '0.00000000',
+                'fee_percent'    => '0',
+                'rate'           => '1.00000000',
+            ];
+        } else {
+            // Classic: use platform pricing via FeeCalculator
+            $calc = $this->feeCalculator->calculate(
+                from: $sellCurrency,
+                to: $buyCurrency,
+                amount: $sellAmount,
+                type: 'buy',
+            );
+        }
 
         // Network cost for the sell network (withdrawal fee of the sell asset on
         // that network, charged to the platform — stored for full audit trail).
@@ -121,18 +139,32 @@ class QuoteService
         ]);
 
         // ── 6. Enrich with best live-provider quote (live currencies only) ───
-        // For classic currencies (platform pricing), skip provider routing —
-        // there is no external provider to call.
-        if (($sellCurrency->source ?? 'classic') === 'live') {
+        if ($isLive) {
             try {
                 /** @var LiquidityRouter $router */
-                $router = app(LiquidityRouter::class);
-                $quote  = $router->fetchBestProviderQuote($quote);
+                $router    = app(LiquidityRouter::class);
+                $enriched  = $router->fetchBestProviderQuote($quote);
+
+                // If no provider could price this pair, the quote still has
+                // placeholder amounts — reject it now with a clear error.
+                if ($enriched->selected_provider_id === null) {
+                    $quote->update(['status' => 'cancelled']);
+                    throw new InvalidArgumentException(
+                        "No liquidity provider supports the {$sellCurrency->code} → {$buyCurrency->code} pair at this time. Please try a different currency pair."
+                    );
+                }
+
+                $quote = $enriched;
+            } catch (InvalidArgumentException $e) {
+                throw $e;  // re-throw user-visible errors
             } catch (\Throwable $e) {
-                // Non-fatal: if routing fails, return the platform-priced quote.
-                // The order provisioning step will retry provider selection.
+                // Non-fatal: if routing fails unexpectedly, cancel and surface error
+                $quote->update(['status' => 'cancelled']);
                 \Illuminate\Support\Facades\Log::warning(
                     "QuoteService: provider routing failed for quote #{$quote->id} — {$e->getMessage()}"
+                );
+                throw new InvalidArgumentException(
+                    "Unable to get a live quote for this pair right now. Please try again."
                 );
             }
         }

@@ -161,6 +161,13 @@ class LiquidityProvider extends Model
     {
         return $query->where('active', true)
             ->whereIn('status', ['approved', 'production'])
-            ->where('circuit_open', false);
+            ->where(function ($q) {
+                $q->where('circuit_open', false)
+                  ->orWhere(function ($q2) {
+                      // Circuit was open but the window has expired — treat as closed
+                      $q2->where('circuit_open', true)
+                         ->where('circuit_open_until', '<=', now());
+                  });
+            });
     }
 }

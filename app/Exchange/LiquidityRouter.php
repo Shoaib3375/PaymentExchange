@@ -148,13 +148,20 @@ class LiquidityRouter
         }
 
         // ── Update Quote with winning provider and snapshot
+        // Recompute rate as buy_amount / sell_amount (effective rate the user actually gets).
+        // Provider's fetchMarketRate() uses fromAmount=100 normalisation — the actual
+        // amounts are the ground truth.
+        $effectiveRate = bccomp((string) $quote->sell_amount, '0', 8) > 0
+            ? bcdiv($winner['buy_amount'], (string) $quote->sell_amount, 8)
+            : $winner['rate'];
+
         $quote->update([
             'provider_id'                  => $winnerProvider->id,
             'provider_quote_id'            => $winner['provider_quote_id'],
             'provider_fee'                 => $winner['provider_fee'],
             'network_cost'                 => $winner['network_cost'],
-            'buy_amount'                   => $winner['buy_amount'],   // update with real provider output
-            'rate'                         => $winner['rate'],
+            'buy_amount'                   => $winner['buy_amount'],
+            'rate'                         => $effectiveRate,
             'selected_provider_id'         => $winnerProvider->id,
             'selected_provider_identifier' => $winnerProvider->identifier,
             'provider_quotes_snapshot'     => $snapshot,

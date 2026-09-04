@@ -66,13 +66,9 @@ class ChangeNowProviderTest extends TestCase
     public function test_get_quote_returns_normalized_quote(): void
     {
         Http::fake([
-            'api.changenow.io/v2/exchange/estimated-amount*' => Http::response([
-                'fromCurrency'  => 'usdttrc20',
-                'toCurrency'    => 'usdcerc20',
-                'fromAmount'    => 100,
-                'toAmount'      => 99.5,
-                'rateId'        => 'RATE-ABC123',
-            ], 200),
+            'api.changenow.io/v2/exchange/estimated-amount*' => Http::sequence()
+                ->push(['fromCurrency' => 'usdttrc20', 'toCurrency' => 'usdcerc20', 'fromAmount' => 100, 'toAmount' => 99.5, 'rateId' => 'RATE-ABC123'], 200)
+                ->push(['toAmount' => 99.5], 200), // market rate call (fromAmount=100)
         ]);
 
         $result = $this->provider->getQuote([
@@ -94,9 +90,8 @@ class ChangeNowProviderTest extends TestCase
         $this->assertSame('99.5', $result['buy_amount']);
         $this->assertSame('RATE-ABC123', $result['provider_quote_id']);
 
-        // Rate should be buy/sell = 99.5/100
-        $expectedRate = bcdiv('99.5', '100', 8);
-        $this->assertSame($expectedRate, $result['rate']);
+        // Rate = market-rate-call toAmount(99.5) / 100 = 0.99500000
+        $this->assertSame(bcdiv('99.5', '100', 8), $result['rate']);
     }
 
     public function test_get_quote_sends_api_key_header(): void
@@ -116,8 +111,7 @@ class ChangeNowProviderTest extends TestCase
 
         Http::assertSent(function ($request) {
             return $request->hasHeader('x-changenow-api-key', 'test-api-key-12345');
-        });
-    }
+        });    }
 
     public function test_get_quote_uses_correct_tickers_for_trc20(): void
     {

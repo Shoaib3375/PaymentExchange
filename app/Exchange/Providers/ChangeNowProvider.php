@@ -49,14 +49,50 @@ class ChangeNowProvider implements LiquidityProviderInterface
      * Source: GET /v2/exchange/currencies?active=true&flow=standard
      */
     private const NETWORK_MAP = [
-        'TRC20'    => 'trx',
-        'ERC20'    => 'eth',
-        'BEP20'    => 'bsc',
-        'SOL'      => 'sol',
-        'MATIC'    => 'matic',
-        'ARBITRUM' => 'arbitrum',
-        'OP'       => 'op',
-        'AVAXC'    => 'avaxc',
+        'TRC20'      => 'trx',
+        'ERC20'      => 'eth',
+        'BEP20'      => 'bsc',
+        'SOL'        => 'sol',
+        'MATIC'      => 'matic',
+        'ARBITRUM'   => 'arbitrum',
+        'ARB'        => 'arbitrum',
+        'OP'         => 'op',
+        'AVAXC'      => 'avaxc',
+        'AVAX'       => 'avaxc',
+        'BASE'       => 'base',
+        'TON'        => 'ton',
+        'ZKSYNC'     => 'zksync',
+        'ALGO'       => 'algo',
+        'LNA'        => 'lna',          // Linea
+        'LINEA'      => 'lna',
+        'LINEAETH'   => 'lna',
+        'STRK'       => 'strk',         // StarkNet
+        'STARKNET'   => 'strk',
+        'MANTA'      => 'manta',
+        'APT'        => 'apt',          // Aptos
+        'SUI'        => 'sui',
+        'RON'        => 'ron',          // Ronin
+        'OPBNB'      => 'opbnb',
+        'MNT'        => 'mnt',          // Mantle
+        'CELO'       => 'celo',
+        'FANTOM'     => 'ftm',
+        'XLM'        => 'xlm',
+        'XTZ'        => 'xtz',
+        'HBAR'       => 'hbar',
+        'ADA'        => 'ada',
+        'VET'        => 'vet',
+        'NEO3'       => 'neo3',
+        'EOS'        => 'eos',
+        'THETA'      => 'theta',
+        'KAIA'       => 'kaia',
+        'KAVAEVM'    => 'kavaevm',
+        'SONIC'      => 'sonic',
+        'SCROLL'     => 'scroll',
+        'ZKSERA'     => 'zksera',
+        'BSC-BEP20'  => 'bsc',
+        'ETH-ERC20'  => 'eth',
+        'ASSETHUB'   => 'statemint',
+        'STATEMINT'  => 'statemint',
     ];
 
     public function __construct()
@@ -87,10 +123,16 @@ class ChangeNowProvider implements LiquidityProviderInterface
      */
     public function getQuote(array $request): array
     {
-        $fromTicker  = strtolower($request['sell_asset']);
-        $toTicker    = strtolower($request['buy_asset']);
-        $fromNetwork = $this->resolveNetwork($request['sell_network'] ?? '');
-        $toNetwork   = $this->resolveNetwork($request['buy_network']  ?? '');
+        // Split "1INCH-BEP20" → ticker='1inch', networkSuffix='BEP20'
+        // The sell_network/buy_network fields take precedence; the suffix is a fallback.
+        [$fromBase, $fromSuffix] = $this->splitCode($request['sell_asset']);
+        [$toBase,   $toSuffix  ] = $this->splitCode($request['buy_asset']);
+
+        $fromTicker  = $fromBase;
+        $toTicker    = $toBase;
+        // Use explicit network if provided, fall back to the suffix in the currency code
+        $fromNetwork = $this->resolveNetwork(($request['sell_network'] ?? '') ?: $fromSuffix);
+        $toNetwork   = $this->resolveNetwork(($request['buy_network']  ?? '') ?: $toSuffix);
 
         $query = [
             'fromCurrency' => $fromTicker,
@@ -114,13 +156,19 @@ class ChangeNowProvider implements LiquidityProviderInterface
 
         $ttl = (int) config('providers.changenow.quote_ttl_seconds', 30);
 
+        // ── True market rate ─────────────────────────────────────────────────
+        // Fetch rate for 1 unit so the display shows the real exchange rate
+        // (e.g. "1 ETH = 763 0G") rather than the net-output/gross-input
+        // ratio which is close to 1 whenever the fee is small.
+        $marketRate = $this->fetchMarketRate($query, $request['sell_amount'], $buyAmount);
+
         return [
             'provider_quote_id' => $providerQuoteId,
             'sell_amount'       => (string) $request['sell_amount'],
             'buy_amount'        => $buyAmount,
             'provider_fee'      => '0.00000000',
             'network_cost'      => '0.00000000',
-            'rate'              => $this->safeRate($request['sell_amount'], $buyAmount),
+            'rate'              => $marketRate,
             'expires_at'        => now()->addSeconds($ttl),
             'raw'               => $data,
         ];
@@ -178,21 +226,25 @@ class ChangeNowProvider implements LiquidityProviderInterface
             );
         }
 
+        // Split "USDT-SOL" → ticker='usdt', suffix='SOL' to get correct fromCurrency/toNetwork
+        [$fromTicker, $fromSuffix] = $this->splitCode($sellCurrency->code);
+        [$toTicker,   $toSuffix  ] = $this->splitCode($buyCurrency->code);
+
+        // Network from explicit AssetNetwork relation first, fall back to code suffix
+        $fromNetwork = $this->resolveNetwork(($sellNetwork?->identifier ?? '') ?: $fromSuffix);
+        $toNetwork   = $this->resolveNetwork(($buyNetwork?->identifier  ?? '') ?: $toSuffix);
+
         $body = [
-            'fromCurrency' => strtolower($sellCurrency->code),
-            'toCurrency'   => strtolower($buyCurrency->code),
+            'fromCurrency' => $fromTicker,
+            'toCurrency'   => $toTicker,
             'fromAmount'   => (string) $order->sell_amount,
             'address'      => $order->destination_address,
             'flow'         => $this->flow(),
             'type'         => 'direct',
         ];
 
-        // Add network params when available
-        $fromNetwork = $this->resolveNetwork($sellNetwork?->identifier ?? '');
-        $toNetwork   = $this->resolveNetwork($buyNetwork?->identifier  ?? '');
         if ($fromNetwork) $body['fromNetwork'] = $fromNetwork;
         if ($toNetwork)   $body['toNetwork']   = $toNetwork;
-
         // Attach rateId if the quote was fixed-rate
         if ($order->quote?->provider_quote_id && $this->isFixedRate()) {
             $body['rateId'] = $order->quote->provider_quote_id;
@@ -466,12 +518,55 @@ class ChangeNowProvider implements LiquidityProviderInterface
      * Calculate the exchange rate as a bcmath string.
      * Returns '0' if sell_amount is zero to avoid division by zero.
      */
-    private function safeRate(string $sellAmount, string $buyAmount): string
+    /**
+     * Split a currency code like "1INCH-BEP20" into ["1inch", "BEP20"].
+     * Returns ["btc", ""] for plain codes with no network suffix.
+     */
+    private function splitCode(string $code): array
     {
+        $parts = explode('-', $code, 2);
+        return [strtolower($parts[0]), $parts[1] ?? ''];
+    }
+
+    private function safeRate(string $sellAmount, string $buyAmount): string    {
         if (bccomp($sellAmount, '0', 8) === 0) {
             return '0.00000000';
         }
 
         return bcdiv($buyAmount, $sellAmount, 8);
+    }
+
+    /**
+     * Fetch the true market exchange rate by querying with a safe amount (100 units),
+     * then dividing by 100 to get per-unit rate.
+     *
+     * Uses 100 instead of 1 because many pairs have a minimum amount above 1 unit,
+     * which causes the API to return 0 or an error for fromAmount=1.
+     *
+     * Falls back to safeRate(sell_amount, buy_amount) if the extra call fails.
+     */
+    private function fetchMarketRate(
+        array  $baseQuery,
+        string $sellAmount,
+        string $buyAmount,
+    ): string {
+        try {
+            $rateQuery               = $baseQuery;
+            $rateQuery['fromAmount'] = '100';
+
+            $response = $this->get('/exchange/estimated-amount', $rateQuery);
+            $data     = $response->json();
+
+            $amount100 = (string) ($data['toAmount'] ?? $data['estimatedAmount'] ?? '');
+
+            if ($amount100 !== '' && is_numeric($amount100) && bccomp($amount100, '0', 8) > 0) {
+                // per-unit rate = amount for 100 units / 100
+                return bcdiv($amount100, '100', 8);
+            }
+        } catch (\Throwable) {
+            // Non-fatal — fall through to ratio fallback
+        }
+
+        return $this->safeRate($sellAmount, $buyAmount);
     }
 }
