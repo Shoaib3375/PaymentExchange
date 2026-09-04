@@ -226,11 +226,11 @@ function OrderDetail({ order }: { order: Order }) {
       </div>
 
       {/* Event history */}
-      {order.events?.length > 0 && (
+      {(order.events?.length ?? 0) > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-semibold text-muted uppercase tracking-wider">History</p>
           <div className="space-y-2">
-            {order.events.map((ev, i) => (
+            {(order.events ?? []).map((ev, i) => (
               <div key={i} className="flex items-start gap-3 text-xs bg-paper border border-paper2 rounded-lg p-3">
                 <div className="w-2 h-2 rounded-full bg-gold mt-1 shrink-0" />
                 <div>

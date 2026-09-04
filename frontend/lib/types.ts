@@ -157,7 +157,7 @@ export interface Order {
           'provider_execution_pending' | 'provider_executed' | 'settlement_pending' |
           'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded'
   quote_id: string | null
-  events: OrderEvent[]
+  events?: OrderEvent[]
   created_at: string
 }
 

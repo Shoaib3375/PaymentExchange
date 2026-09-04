@@ -77,11 +77,11 @@ function ActionModal({ order, onClose }: { order: Order; onClose: () => void }) 
         )}
 
         {/* Events */}
-        {order.events.length > 0 && (
+        {(order.events?.length ?? 0) > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-semibold text-muted uppercase tracking-widest">Event History</p>
             <div className="space-y-1.5">
-              {order.events.map((ev, i) => (
+              {(order.events ?? []).map((ev, i) => (
                 <div key={i} className="flex items-start gap-3 text-xs">
                   <div className="w-2 h-2 rounded-full bg-gold mt-1 shrink-0" />
                   <div>
