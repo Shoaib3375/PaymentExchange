@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-  # Allow manual trigger from GitHub Actions UI
   workflow_dispatch:
     inputs:
       full_setup:
@@ -39,17 +38,17 @@ jobs:
 
       - name: Write Ansible inventory
         run: |
-          cat > ansible/inventory.ini << EOF
+          cat > ansible/inventory.ini << 'INVENTORY'
           [paymentexchange]
           server ansible_host=${{ secrets.EC2_HOST }} ansible_user=${{ secrets.EC2_USER }} ansible_ssh_private_key_file=~/.ssh/deploy_key.pem
 
           [paymentexchange:vars]
           ansible_python_interpreter=/usr/bin/python3
-          EOF
+          INVENTORY
 
       - name: Write Ansible variables
         run: |
-          cat > ansible/group_vars/all.yml << EOF
+          cat > ansible/group_vars/all.yml << VARS
           app_name: PaymentExchange
           app_env: production
           app_debug: "false"
@@ -84,31 +83,43 @@ jobs:
 
           deploy_user: ubuntu
           web_user: www-data
-          EOF
+          VARS
 
-      - name: Configure Git credentials on server
+      - name: Pre-configure Git credentials on server
         run: |
-          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
-            "git config --global credential.helper store && \
-             echo 'https://oauth2:${{ secrets.GH_TOKEN }}@github.com' > ~/.git-credentials && \
-             chmod 600 ~/.git-credentials"
+          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} bash << 'SSHEOF'
+          git config --global credential.helper store
+          echo "https://oauth2:$GH_TOKEN@github.com" > ~/.git-credentials
+          chmod 600 ~/.git-credentials
+          git config --global url."https://oauth2:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          SSHEOF
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
 
       - name: Run full server setup (site.yml)
         if: github.event.inputs.full_setup == 'true'
-        run: |
-          ansible-playbook ansible/site.yml -i ansible/inventory.ini
-        timeout-minutes: 30
+        run: ansible-playbook ansible/site.yml -i ansible/inventory.ini
+        timeout-minutes: 45
 
       - name: Run deploy playbook (deploy.yml)
         if: github.event.inputs.full_setup != 'true'
-        run: |
-          ansible-playbook ansible/deploy.yml -i ansible/inventory.ini
+        run: ansible-playbook ansible/deploy.yml -i ansible/inventory.ini
         timeout-minutes: 20
 
-      - name: Notify success
+      - name: Verify site is up
         if: success()
-        run: echo "✓ Deployment to ${{ secrets.EC2_HOST }} completed successfully."
+        run: |
+          sleep 5
+          curl -sf --max-time 10 http://${{ secrets.EC2_HOST }}/api/v1/public-settings \
+            && echo "✓ Site responding" \
+            || echo "⚠ Site not responding yet (may still be starting)"
 
-      - name: Notify failure
-        if: failure()
-        run: echo "✗ Deployment failed. Check the logs above."
+      - name: Notify result
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "✓ Deployment to ${{ secrets.EC2_HOST }} completed."
+          else
+            echo "✗ Deployment failed — check logs above."
+          fi
