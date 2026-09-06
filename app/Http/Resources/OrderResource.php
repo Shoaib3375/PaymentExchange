@@ -20,6 +20,13 @@ class OrderResource extends JsonResource
         return [
             'order_id'   => $this->uuid,
 
+            // User (admin only)
+            'user' => $this->when($isAdmin && $this->relationLoaded('user'), fn () => [
+                'id'    => $this->user?->id,
+                'name'  => $this->user?->name,
+                'email' => $this->user?->email,
+            ]),
+
             // Asset pair
             'sell_asset'  => $this->sellCurrency?->code,
             'buy_asset'   => $this->buyCurrency?->code,

@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   useRequestQuote,
@@ -15,7 +15,34 @@ import type { Currency, Quote, Order, Network } from '@/lib/types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type WizardStep = 'select' | 'quote' | 'accept' | 'order' | 'deposit' | 'done'
-interface Props { currencies: Currency[] }
+interface Props {
+  currencies: Currency[]
+  /** Pre-select "You send" from a pair deep-link (`?sell=`). May include a network suffix, e.g. USDT-TRC20. */
+  initialSell?: string | null
+  /** Pre-select "You receive" from a pair deep-link (`?buy=`). */
+  initialBuy?: string | null
+}
+
+function splitAsset(raw: string): { ticker: string; network: string } {
+  const value = raw.trim()
+  const i = value.indexOf('-')
+  if (i > 0) return { ticker: value.slice(0, i), network: value.slice(i + 1) }
+  return { ticker: value, network: '' }
+}
+
+function matchCurrency(currencies: Currency[], raw: string | null | undefined): Currency | null {
+  if (!raw) return null
+  const normalized = raw.trim().toUpperCase()
+  // 1. Exact code match ("USDT-TRC20" → finds "USDT-TRC20")
+  const exact = currencies.find(c => c.code.toUpperCase() === normalized)
+  if (exact) return exact
+  // 2. Ticker-only match ("BTC" → finds "BTC", "ETH" → finds "ETH-ERC20" etc.)
+  const { ticker } = splitAsset(raw)
+  const t = ticker.toUpperCase()
+  return currencies.find(c => c.code.toUpperCase() === t)
+    ?? currencies.find(c => c.code.toUpperCase().startsWith(t + '-'))
+    ?? null
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function CurrencyAvatar({ currency, size = 30 }: { currency: Currency; size?: number }) {
@@ -189,22 +216,33 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
   onSelect: (code: string) => void; excluded: string | null
 }) {
   const [search, setSearch] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
   const filtered = currencies
     .filter(c => c.status === 'active' && c.code !== excluded)
     .filter(c => {
       const q = search.trim().toLowerCase()
       return !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
     })
+  const ordered = selected
+    ? [...filtered.filter(c => c.code === selected), ...filtered.filter(c => c.code !== selected)]
+    : filtered
+
+  useEffect(() => {
+    const el = listRef.current?.querySelector('[data-selected="true"]')
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
+
   return (
     <div className="flex-1 min-w-0 bg-ink2 rounded-xl p-4 space-y-3">
       <p className="text-xs font-mono text-paper/50 uppercase tracking-widest">{title}</p>
       <input type="search" placeholder="Search currency…" value={search} onChange={e => setSearch(e.target.value)}
         className="w-full bg-ink rounded-lg px-3 py-2.5 text-sm text-paper placeholder-paper/30 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
       {/* Tall scrollable list */}
-      <div className="h-72 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
-        {filtered.length === 0 && <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>}
-        {filtered.map(c => (
+      <div ref={listRef} className="h-72 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
+        {ordered.length === 0 && <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>}
+        {ordered.map(c => (
           <button key={c.code} type="button" onClick={() => onSelect(c.code)}
+            data-selected={selected === c.code ? 'true' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left ${
               selected === c.code
                 ? 'bg-gold/10 border border-gold/30 text-paper'
@@ -268,15 +306,19 @@ function ProviderBadge({ identifier }: { identifier: string | null | undefined }
 }
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
-export default function QuoteExchangeWizard({ currencies }: Props) {
+export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy }: Props) {
   const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
 
   const [step, setStep]               = useState<WizardStep>('select')
-  const [sellCode, setSellCode]        = useState<string | null>(null)
-  const [buyCode, setBuyCode]          = useState<string | null>(null)
+  const [sellCode, setSellCode]        = useState<string | null>(() => matchCurrency(liveCurrencies, initialSell)?.code ?? null)
+  const [buyCode, setBuyCode]          = useState<string | null>(() => {
+    const buy = matchCurrency(liveCurrencies, initialBuy)?.code ?? null
+    const sell = matchCurrency(liveCurrencies, initialSell)?.code ?? null
+    return buy && buy !== sell ? buy : null
+  })
   const [amount, setAmount]            = useState('')
-  const [sellNetwork, setSellNetwork]  = useState('')
-  const [buyNetwork, setBuyNetwork]    = useState('')
+  const [sellNetwork, setSellNetwork]  = useState(() => (initialSell ? splitAsset(initialSell).network : ''))
+  const [buyNetwork, setBuyNetwork]    = useState(() => (initialBuy ? splitAsset(initialBuy).network : ''))
   const [quote, setQuote]              = useState<Quote | null>(null)
   const [order, setOrderState]         = useState<Order | null>(null)
   const [destination, setDestination]  = useState('')
@@ -289,8 +331,35 @@ export default function QuoteExchangeWizard({ currencies }: Props) {
   const sellNetworkOptions: Network[] = pairNetworks?.sell_networks ?? []
   const buyNetworkOptions: Network[]  = pairNetworks?.buy_networks  ?? []
 
-  useEffect(() => { if (sellNetworkOptions.length > 0 && !sellNetwork) setSellNetwork(sellNetworkOptions[0].identifier) }, [sellNetworkOptions.length, sellNetwork])
-  useEffect(() => { if (buyNetworkOptions.length > 0 && !buyNetwork) setBuyNetwork(buyNetworkOptions[0].identifier) }, [buyNetworkOptions.length, buyNetwork])
+  const appliedPair = useRef(false)
+  useEffect(() => {
+    if (appliedPair.current || liveCurrencies.length === 0) return
+    if (!initialSell && !initialBuy) { appliedPair.current = true; return }
+    const sell = matchCurrency(liveCurrencies, initialSell)
+    const buy = matchCurrency(liveCurrencies, initialBuy)
+    if (sell) setSellCode(sell.code)
+    if (buy && buy.code !== sell?.code) setBuyCode(buy.code)
+    appliedPair.current = true
+  }, [liveCurrencies, initialSell, initialBuy])
+
+  useEffect(() => {
+    if (sellNetworkOptions.length === 0) return
+    if (sellNetwork && sellNetworkOptions.some(n => n.identifier === sellNetwork)) return
+    const pref = initialSell ? splitAsset(initialSell).network : ''
+    const match = pref
+      ? sellNetworkOptions.find(n => n.identifier.toLowerCase() === pref.toLowerCase() || n.name.toLowerCase() === pref.toLowerCase())
+      : undefined
+    setSellNetwork(match?.identifier ?? sellNetworkOptions[0].identifier)
+  }, [pairNetworks, sellNetwork, initialSell])
+  useEffect(() => {
+    if (buyNetworkOptions.length === 0) return
+    if (buyNetwork && buyNetworkOptions.some(n => n.identifier === buyNetwork)) return
+    const pref = initialBuy ? splitAsset(initialBuy).network : ''
+    const match = pref
+      ? buyNetworkOptions.find(n => n.identifier.toLowerCase() === pref.toLowerCase() || n.name.toLowerCase() === pref.toLowerCase())
+      : undefined
+    setBuyNetwork(match?.identifier ?? buyNetworkOptions[0].identifier)
+  }, [pairNetworks, buyNetwork, initialBuy])
 
   const requestQuote = useRequestQuote()
   const acceptQuote  = useAcceptQuote()

@@ -30,6 +30,9 @@ class SimulateOrderCommand extends Command
             return self::FAILURE;
         }
 
+        $this->warn('⚠ This command creates FAKE test data. Run cleanup after testing.');
+        $this->newLine();
+
         $order = Order::where('uuid', $this->argument('uuid'))
             ->with(['sellCurrency', 'buyCurrency', 'quote'])
             ->first();

@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
 use App\Http\Controllers\Api\SubscriptionPaymentMethodController;
 use App\Http\Controllers\Api\SubscriptionServiceController;
+use App\Http\Controllers\Api\ExchangePairController;
 use App\Http\Controllers\Api\ExchangeCalculateController;
 use App\Http\Controllers\Api\ExchangeRequestController;
 use App\Http\Controllers\Api\Guest\GuestExchangeController;
@@ -75,6 +76,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('networks', [NetworkController::class, 'index']);
         Route::get('pairs/{sellAsset}/{buyAsset}/networks', [NetworkController::class, 'forPair']);
         Route::get('exchange/min-amount', \App\Http\Controllers\Api\ExchangeMinAmountController::class);
+        Route::get('exchange-pairs', [ExchangePairController::class, 'index']);
+        Route::get('exchange-pairs/popular', [ExchangePairController::class, 'popular']);
         Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
         Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);
@@ -277,6 +280,11 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('admins', [RoleController::class, 'storeAdmin']);
 
             Route::get('logs', [ActivityLogController::class, 'index']);
+
+            // ── Admin: Exchange Pairs ─────────────────────────────────────────────
+            Route::get('exchange-pairs', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'index']);
+            Route::post('exchange-pairs/{pair}/toggle-featured', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'toggleFeatured']);
+            Route::post('exchange-pairs/sync', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'triggerSync']);
 
             Route::apiResource('subscription-services', AdminSubscriptionServiceController::class)
                 ->parameters(['subscription-services' => 'subscriptionService']);

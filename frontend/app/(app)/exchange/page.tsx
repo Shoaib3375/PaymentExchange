@@ -1,6 +1,7 @@
 'use client'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'next/navigation'
 import { CurrencyApi } from '@/lib/api'
 import { useOrders } from '@/lib/hooks'
 import type { Currency, Order } from '@/lib/types'
@@ -123,6 +124,17 @@ function OrdersTab() {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function ExchangePage() {
+  return (
+    <Suspense fallback={<div className="px-4 py-6 max-w-4xl mx-auto"><div className="bg-ink2 rounded-xl p-4 animate-pulse h-32" /></div>}>
+      <ExchangePageInner />
+    </Suspense>
+  )
+}
+
+function ExchangePageInner() {
+  const searchParams = useSearchParams()
+  const initialSell = searchParams.get('sell')
+  const initialBuy = searchParams.get('buy')
   const [tab, setTab] = useState<Tab>('exchange')
 
   const { data: currenciesRaw, isLoading: currenciesLoading } = useQuery<Currency[]>({
@@ -193,7 +205,7 @@ export default function ExchangePage() {
               ))}
             </div>
           ) : (
-            <QuoteExchangeWizard currencies={liveCurrencies} />
+            <QuoteExchangeWizard currencies={liveCurrencies} initialSell={initialSell} initialBuy={initialBuy} />
           )
         )}
 
