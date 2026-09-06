@@ -21,7 +21,18 @@
         - "{{ app_path }}/storage"
         - "{{ app_path }}/bootstrap/cache"
 
-    - name: Pull latest code
+    - name: Remove stale app directory if not a git repo
+      shell: |
+        if [ -d "{{ app_path }}" ] && [ ! -d "{{ app_path }}/.git" ]; then
+          rm -rf "{{ app_path }}"
+          echo "removed"
+        else
+          echo "ok"
+        fi
+      register: dir_check
+      changed_when: dir_check.stdout == "removed"
+
+    - name: Clone or update repository
       git:
         repo: "{{ app_repo }}"
         dest: "{{ app_path }}"
