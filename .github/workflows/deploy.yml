@@ -1,9 +1,20 @@
-name: Deploy to EC2
+name: Deploy to Server
 
 on:
   push:
     branches:
       - main
+  # Allow manual trigger from GitHub Actions UI
+  workflow_dispatch:
+    inputs:
+      full_setup:
+        description: 'Run full server setup (site.yml) instead of just deploy.yml'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
 
 jobs:
   deploy:
@@ -75,21 +86,29 @@ jobs:
           web_user: www-data
           EOF
 
-      - name: Configure Git credentials on EC2
+      - name: Configure Git credentials on server
         run: |
           ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
             "git config --global credential.helper store && \
              echo 'https://oauth2:${{ secrets.GH_TOKEN }}@github.com' > ~/.git-credentials && \
              chmod 600 ~/.git-credentials"
 
-      - name: Run Ansible deploy playbook
+      - name: Run full server setup (site.yml)
+        if: github.event.inputs.full_setup == 'true'
+        run: |
+          ansible-playbook ansible/site.yml -i ansible/inventory.ini
+        timeout-minutes: 30
+
+      - name: Run deploy playbook (deploy.yml)
+        if: github.event.inputs.full_setup != 'true'
         run: |
           ansible-playbook ansible/deploy.yml -i ansible/inventory.ini
+        timeout-minutes: 20
 
       - name: Notify success
         if: success()
-        run: echo "Deployment to ${{ secrets.EC2_HOST }} completed successfully."
+        run: echo "✓ Deployment to ${{ secrets.EC2_HOST }} completed successfully."
 
       - name: Notify failure
         if: failure()
-        run: echo "Deployment failed. Check the logs above."
+        run: echo "✗ Deployment failed. Check the logs above."
