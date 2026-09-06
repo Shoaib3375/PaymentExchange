@@ -69,6 +69,7 @@ class CurrencyController extends Controller
                 'sell_percent_charge' => $currency->sell_percent_charge,
                 'instruction' => $currency->instruction,
                 'status' => $currency->status,
+                'source' => $currency->source ?? 'classic',
                 'image_path' => $currency->image_path,
             ];
         })->toArray();
@@ -86,14 +87,20 @@ class CurrencyController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    public function getImage(Currency $currency): Response
+    public function getImage(Currency $currency): Response|\Illuminate\Http\RedirectResponse
     {
         if (!$currency->image_path) {
             return response('Not Found', 404);
         }
 
-        // Handle both relative paths (currencies/file.png) and absolute paths
         $path = $currency->image_path;
+
+        // External URL (e.g. SimpleSwap CDN) — redirect rather than proxy
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return redirect($path, 302);
+        }
+
+        // Normalise local path
         if (!str_starts_with($path, 'currencies/')) {
             $path = 'currencies/' . basename($path);
         }
@@ -102,12 +109,12 @@ class CurrencyController extends Controller
             return response('Not Found', 404);
         }
 
-        $file = Storage::disk('public')->get($path);
+        $file     = Storage::disk('public')->get($path);
         $mimeType = Storage::disk('public')->mimeType($path);
 
         return response($file, 200, [
-            'Content-Type' => $mimeType,
-            'Cache-Control' => 'public, max-age=3600',
+            'Content-Type'  => $mimeType,
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 }

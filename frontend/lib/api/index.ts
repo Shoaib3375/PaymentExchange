@@ -120,3 +120,46 @@ export const WithdrawalApi = {
   history: () => http.get('/withdrawal/withdrawals'),
   show: (id: number) => http.get(`/withdrawal/withdrawals/${id}`),
 }
+
+export const NetworkApi = {
+  list: (params?: { deposit_enabled?: boolean; withdrawal_enabled?: boolean }) =>
+    http.get('/networks', { params }),
+  forCurrency: (currencyId: number) =>
+    http.get(`/currencies/${currencyId}/networks`),
+  forPair: (sellAsset: string, buyAsset: string) =>
+    http.get(`/pairs/${sellAsset}/${buyAsset}/networks`),
+  minAmount: (sellAsset: string, buyAsset: string, sellNetwork?: string, buyNetwork?: string) =>
+    http.get('/exchange/min-amount', { params: { sell_asset: sellAsset, buy_asset: buyAsset, sell_network: sellNetwork, buy_network: buyNetwork } }),
+}
+
+export const QuoteApi = {
+  request: (p: {
+    sell_asset: string
+    buy_asset: string
+    sell_amount: string
+    sell_network?: string
+    buy_network?: string
+  }) => http.post('/quotes', p),
+
+  get: (quoteId: string) => http.get(`/quotes/${quoteId}`),
+
+  list: () => http.get('/quotes'),
+
+  accept: (quoteId: string) => http.post(`/quotes/${quoteId}/accept`),
+}
+
+export const OrderApi = {
+  create: (p: {
+    quote_id: string
+    destination_address: string
+    destination_memo?: string
+    idempotency_key?: string
+  }) => http.post('/orders', p),
+
+  get: (orderId: string) => http.get(`/orders/${orderId}`),
+
+  list: () => http.get('/orders'),
+
+  cancel: (orderId: string, reason?: string) =>
+    http.post(`/orders/${orderId}/cancel`, { reason }),
+}

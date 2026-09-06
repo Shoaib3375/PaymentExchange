@@ -211,7 +211,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     const activeCurrencies = useMemo(() => {
         const list = Array.isArray(currenciesRaw) ? currenciesRaw : Array.isArray(currenciesProp) ? currenciesProp : []
         return list
-            .filter((c) => c.status === 'active')
+            .filter((c) => c.status === 'active' && ((c as any).source === 'classic' || !(c as any).source))
             .map((c) => ({ ...c, wallet_fields: parseWalletFields((c as any).wallet_fields) }))
     }, [currenciesRaw, currenciesProp])
 
@@ -521,7 +521,13 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
             <div className="min-h-screen bg-paper p-4 sm:p-6">
                 <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <div className="mb-6">
-                        <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
+                        <div className="flex items-center gap-2 mb-1">
+                            <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
+                            <span className="inline-flex items-center gap-1 bg-ink text-paper/60 border border-paper/10 px-2 py-0.5 rounded-full text-[10px] font-mono">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald/70" />
+                                System: classic
+                            </span>
+                        </div>
                         <p className="text-ink text-lg font-medium mt-1">Quick currency conversion with secure payment</p>
                     </div>
 

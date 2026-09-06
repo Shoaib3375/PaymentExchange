@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useNotifications, useMarkAllRead, useMarkRead } from '@/lib/hooks'
 import type { UserNotification } from '@/lib/types'
 
@@ -35,6 +36,16 @@ export default function NotificationsPage() {
             </span>
             <div className="flex-1">
               <p className="text-sm">{n.data?.message}</p>
+              {n.data?.link && (
+                <Link
+                  href={n.data.link}
+                  onClick={() => { if (!n.read_at) markOne.mutate(n.id) }}
+                  className="inline-flex items-center gap-1 text-xs text-gold hover:underline mt-1"
+                >
+                  View details
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+                </Link>
+              )}
               <p className="text-xs text-muted mt-1 font-mono">{new Date(n.created_at).toLocaleString()}</p>
             </div>
             {!n.read_at && (

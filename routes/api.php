@@ -2,13 +2,20 @@
 
 use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BroadcastController;
+use App\Http\Controllers\Api\Admin\ComplianceController as AdminComplianceController;
 use App\Http\Controllers\Api\Admin\CurrencyController as AdminCurrencyController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DepositRequestController as AdminDepositRequestController;
 use App\Http\Controllers\Api\Admin\ExchangeRequestController as AdminExchangeRequestController;
 use App\Http\Controllers\Api\Admin\FileServeController;
 use App\Http\Controllers\Api\Admin\KycController as AdminKycController;
+use App\Http\Controllers\Api\Admin\LiquidityProviderController as AdminLiquidityProviderController;
+use App\Http\Controllers\Api\Admin\NetworkController as AdminNetworkController;
+use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Api\Admin\QuoteController as AdminQuoteController;
+use App\Http\Controllers\Api\Admin\ReconciliationController as AdminReconciliationController;
 use App\Http\Controllers\Api\Admin\ReportController;
+use App\Http\Controllers\Api\Admin\WebhookEventController as AdminWebhookEventController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\Admin\SubscriptionOrderController as AdminSubscriptionOrderController;
@@ -22,6 +29,10 @@ use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\Admin\WithdrawRequestController as AdminWithdrawRequestController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
+use App\Http\Controllers\Api\NetworkController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\QuoteController;
+use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
 use App\Http\Controllers\Api\SubscriptionPaymentMethodController;
 use App\Http\Controllers\Api\SubscriptionServiceController;
@@ -38,6 +49,14 @@ use App\Http\Controllers\Api\WalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
+
+    // ── Provider webhooks ─────────────────────────────────────────────────────
+    // Outside auth:sanctum and maintenance mode — protected by VerifyProviderWebhook.
+    Route::post(
+        'webhooks/providers/{provider}',
+        [WebhookController::class, 'receive']
+    )->middleware('webhook.provider');
+
     Route::middleware('api.maintenance')->group(function () {
         // Public
         Route::get('auth/email/verify/{hash}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
@@ -51,7 +70,11 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
         Route::get('currencies', [CurrencyController::class, 'index']);
         Route::get('currencies/{currency}/image', [CurrencyController::class, 'getImage']);
+        Route::get('currencies/{currency}/networks', [NetworkController::class, 'forCurrency']);
         Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
+        Route::get('networks', [NetworkController::class, 'index']);
+        Route::get('pairs/{sellAsset}/{buyAsset}/networks', [NetworkController::class, 'forPair']);
+        Route::get('exchange/min-amount', \App\Http\Controllers\Api\ExchangeMinAmountController::class);
         Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
         Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
         Route::post('exchange/calculate', ExchangeCalculateController::class);
@@ -85,6 +108,18 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('exchange-requests', [ExchangeRequestController::class, 'index']);
             Route::post('exchange-requests', [ExchangeRequestController::class, 'store']);
             Route::get('exchange-requests/{exchangeRequest}', [ExchangeRequestController::class, 'show']);
+
+            // ── Quotes ────────────────────────────────────────────────────────────
+            Route::get('quotes', [QuoteController::class, 'index']);
+            Route::post('quotes', [QuoteController::class, 'store'])->middleware('jurisdiction');
+            Route::get('quotes/{quote}', [QuoteController::class, 'show']);
+            Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept'])->middleware('jurisdiction');
+
+            // ── Orders ────────────────────────────────────────────────────────────
+            Route::get('orders', [OrderController::class, 'index']);
+            Route::post('orders', [OrderController::class, 'store'])->middleware('jurisdiction');
+            Route::get('orders/{order}', [OrderController::class, 'show']);
+            Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);
@@ -143,11 +178,71 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             Route::apiResource('currencies', AdminCurrencyController::class);
 
+            // Networks and asset-network configuration
+            Route::apiResource('networks', AdminNetworkController::class);
+            Route::get('asset-networks', [AdminNetworkController::class, 'assetNetworkIndex']);
+            Route::post('asset-networks', [AdminNetworkController::class, 'assetNetworkStore']);
+            Route::get('asset-networks/{assetNetwork}', [AdminNetworkController::class, 'assetNetworkShow']);
+            Route::patch('asset-networks/{assetNetwork}', [AdminNetworkController::class, 'assetNetworkUpdate']);
+
             Route::get('exchange-requests', [AdminExchangeRequestController::class, 'index']);
             Route::get('exchange-requests/{exchangeRequest}', [AdminExchangeRequestController::class, 'show']);
             Route::post('exchange-requests/{exchangeRequest}/approve', [AdminExchangeRequestController::class, 'approve']);
             Route::post('exchange-requests/{exchangeRequest}/reject', [AdminExchangeRequestController::class, 'reject']);
             Route::post('exchange-requests/{exchangeRequest}/complete', [AdminExchangeRequestController::class, 'complete']);
+
+            // ── Admin: Quotes ─────────────────────────────────────────────────────
+            Route::get('quotes', [AdminQuoteController::class, 'index']);
+            Route::get('quotes/{quote}', [AdminQuoteController::class, 'show']);
+            Route::post('quotes/{quote}/cancel', [AdminQuoteController::class, 'cancel']);
+
+            // ── Admin: Liquidity Providers ────────────────────────────────────────
+            Route::get('liquidity-providers', [AdminLiquidityProviderController::class, 'index']);
+            Route::post('liquidity-providers', [AdminLiquidityProviderController::class, 'store']);
+            Route::get('liquidity-providers/{liquidityProvider}', [AdminLiquidityProviderController::class, 'show']);
+            Route::patch('liquidity-providers/{liquidityProvider}', [AdminLiquidityProviderController::class, 'update']);
+            Route::post('liquidity-providers/{liquidityProvider}/activate', [AdminLiquidityProviderController::class, 'activate']);
+            Route::post('liquidity-providers/{liquidityProvider}/deactivate', [AdminLiquidityProviderController::class, 'deactivate']);
+            Route::post('liquidity-providers/{liquidityProvider}/reset-circuit', [AdminLiquidityProviderController::class, 'resetCircuit']);
+            Route::post('liquidity-providers/{liquidityProvider}/accounts', [AdminLiquidityProviderController::class, 'storeAccount']);
+            Route::patch('liquidity-providers/{liquidityProvider}/accounts/{account}', [AdminLiquidityProviderController::class, 'updateAccount']);
+
+            // ── Admin: Webhook Events ─────────────────────────────────────────────
+            Route::get('webhook-events', [AdminWebhookEventController::class, 'index']);
+            Route::get('webhook-events/{webhookEvent}', [AdminWebhookEventController::class, 'show']);
+            Route::post('webhook-events/{webhookEvent}/retry', [AdminWebhookEventController::class, 'retry']);
+
+            // ── Admin: Reconciliation ─────────────────────────────────────────────
+            Route::prefix('reconciliation')->group(function () {
+                Route::get('runs', [AdminReconciliationController::class, 'indexRuns']);
+                Route::post('runs', [AdminReconciliationController::class, 'triggerRun']);
+                Route::get('runs/{reconciliationRun}', [AdminReconciliationController::class, 'showRun']);
+                Route::get('items', [AdminReconciliationController::class, 'indexItems']);
+                Route::get('items/{reconciliationItem}', [AdminReconciliationController::class, 'showItem']);
+                Route::post('items/{reconciliationItem}/resolve', [AdminReconciliationController::class, 'resolveItem']);
+                Route::get('treasury', [AdminReconciliationController::class, 'treasury']);
+            });
+
+            // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
+            Route::prefix('compliance')->group(function () {
+                Route::get('jurisdiction-rules', [AdminComplianceController::class, 'indexRules']);
+                Route::post('jurisdiction-rules', [AdminComplianceController::class, 'storeRule']);
+                Route::patch('jurisdiction-rules/{jurisdictionRule}', [AdminComplianceController::class, 'updateRule']);
+                Route::get('risk-cases', [AdminComplianceController::class, 'indexCases']);
+                Route::get('risk-cases/{riskCase}', [AdminComplianceController::class, 'showCase']);
+                Route::patch('risk-cases/{riskCase}', [AdminComplianceController::class, 'updateCase']);
+                Route::get('screening-results', [AdminComplianceController::class, 'indexScreening']);
+                Route::post('screen-user/{user}', [AdminComplianceController::class, 'screenUser']);
+            });
+
+            // ── Admin: Orders ─────────────────────────────────────────────────────
+            Route::get('orders', [AdminOrderController::class, 'index']);
+            Route::get('orders/{order}', [AdminOrderController::class, 'show']);
+            Route::post('orders/{order}/clear-risk', [AdminOrderController::class, 'clearRisk']);
+            Route::post('orders/{order}/refund', [AdminOrderController::class, 'refund']);
+            Route::post('orders/{order}/mark-refunded', [AdminOrderController::class, 'markRefunded']);
+            Route::post('orders/{order}/fail', [AdminOrderController::class, 'fail']);
+            Route::post('orders/{order}/cancel', [AdminOrderController::class, 'cancel']);
 
             Route::get('wallets', [AdminWalletController::class, 'index']);
             Route::get('wallets/{wallet}', [AdminWalletController::class, 'show']);

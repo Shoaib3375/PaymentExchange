@@ -28,7 +28,7 @@ export function getStorageUrl(path: string): string {
   return `${baseUrl}/storage/${path}`
 }
 
-export function getCurrencyImageUrl(currencyCode: string): string {
+export function getCurrencyImageUrl(currencyId: number): string {
   const baseUrl = getBackendUrl()
-  return `${baseUrl}/api/v1/currencies/${currencyCode}/image`
+  return `${baseUrl}/api/v1/currencies/${currencyId}/image`
 }

@@ -1,32 +1,35 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import type { Currency } from '@/lib/types'
 import GuestExchangeWizard from './GuestExchangeWizard'
 import LandingNav from './LandingNav'
 import AuthCheck from './AuthCheck'
 import CurrencyChip from '@/components/shared/CurrencyChip'
 
-export const revalidate = 300 // ISR every 5 min
+export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'AGIO — Exchange currency at the rate on the board',
-  description: 'Buy, sell, and hold 12 fiat and crypto currencies with fees shown before you confirm. No hidden spread.',
-  alternates: { canonical: 'https://agio.example.com/' },
-  openGraph: { title: 'AGIO — Exchange currency at the rate on the board', url: 'https://agio.example.com/', images: ['/og/landing.png'] },
+  title: 'PaymentExchange — Instant USDT & USDC Conversion',
+  description:
+    'Convert USDT to USDC and back instantly via real liquidity providers. Transparent fees, live quotes, on-chain settlement. KYC-compliant, no hidden spreads.',
+  alternates: { canonical: 'https://paymentexchange.io/' },
+  openGraph: {
+    title: 'PaymentExchange — Instant USDT & USDC Conversion',
+    url: 'https://paymentexchange.io/',
+    images: ['/og/landing.png'],
+  },
 }
 
 async function getCurrencies(): Promise<Currency[]> {
   try {
-    const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, { next: { revalidate: 300 } })
-    if (!res.ok) throw new Error(`API returned ${res.status}`)
+    const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, {
+      next: { revalidate: 300 },
+    })
+    if (!res.ok) throw new Error(`API ${res.status}`)
     const json = await res.json()
     const data = json.data ?? json
-    if (Array.isArray(data)) return data as Currency[]
-    if (data && typeof data === 'object') return Object.values(data).filter((v) => v && typeof v === 'object') as Currency[]
-    return []
-  } catch (err) {
-    console.error('Failed to fetch currencies:', err)
+    return Array.isArray(data) ? (data as Currency[]) : []
+  } catch {
     return []
   }
 }
@@ -34,132 +37,104 @@ async function getCurrencies(): Promise<Currency[]> {
 export default async function LandingPage() {
   const currencies = await getCurrencies()
 
-  const ticks = currencies.map((c) => ({ pair: `USD / ${c.code}`, rate: String(c.rate_to_base), color: 'text-emerald' }))
+  // Show only stablecoins + top cryptos prominently; cap at 12
+  const featured = currencies
+    .filter(c => c.status === 'active')
+    .sort((a, b) => {
+      const priority: Record<string, number> = { USDT: 0, USDC: 1, BTC: 2, ETH: 3 }
+      return (priority[a.code] ?? 99) - (priority[b.code] ?? 99)
+    })
+    .slice(0, 12)
 
-  const TickRow = () => (
-    <div className="flex items-center">
-      {ticks.map((t) => (
-        <span key={t.pair} className="tick">
-          {t.pair} <b className={t.color}>{t.rate}</b>
-        </span>
-      ))}
-    </div>
-  )
+  const stablecoins = currencies.filter(c => c.type === 'stablecoin' && c.status === 'active').slice(0, 6)
 
   return (
-    <div className="text-ink antialiased">
+    <div className="text-ink antialiased bg-paper">
       <LandingNav />
 
-      {/* HERO */}
-      <section className="relative overflow-hidden">
-        <AuthCheck>
-          {/* Guest: Two column layout with left side content */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <span className="stamp text-emerald mb-5">Licensed money service business</span>
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] mt-4">
-                Exchange currency at the rate on the board — not the rate they hope you won&apos;t check.
-              </h1>
-              <p className="text-muted text-lg mt-5 max-w-lg leading-relaxed">
-                Buy, sell, and hold 12 fiat and crypto currencies with fees shown before you confirm. Don&apos;t want an account yet? Exchange by document verification instead — no login needed, except for BDT.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3 mt-8">
-                <Link href="/auth" className="text-center bg-emerald text-white font-medium px-6 py-3.5 rounded-md hover:bg-emerald/90 transition-colors">Open a free account</Link>
-                <a href="#how" className="text-center border border-ink/20 font-medium px-6 py-3.5 rounded-md hover:bg-ink hover:text-white transition-colors">See how it works</a>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-8 text-xs text-muted font-mono">
-                {['No account required', '2-minute setup', 'Bank-grade security'].map((t) => (
-                  <span key={t} className="flex items-center gap-1.5">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2.2"><path d="M20 6L9 17l-5-5"/></svg>
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
+      {/* ── HERO ──────────────────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-ink">
+        {/* Grid background */}
+        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
 
-            {/* Guest Exchange Wizard — client island */}
-            <div className="relative">
-              <GuestExchangeWizard currencies={currencies} />
-              <div className="hidden sm:flex absolute -bottom-5 -left-5 bg-white border border-paper2 rounded-lg p-3.5 items-center gap-3 shadow-lg">
-                <span className="w-9 h-9 rounded-full bg-gold/10 text-goldDark flex items-center justify-center shrink-0">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
+        <AuthCheck
+          guestContent={<GuestExchangeWizard currencies={currencies} />}
+          currencies={currencies}
+        />
+      </div>
+
+        {/* Live rate ticker */}
+        {stablecoins.length > 0 && (
+          <div className="border-t border-ink2 overflow-hidden">
+            <div className="ticker-track py-2.5">
+              {[...stablecoins, ...stablecoins].map((c, i) => (
+                <span key={i} className="tick">
+                  {c.code} <b className="text-gold">${Number(c.rate_to_base).toFixed(4)}</b>
                 </span>
-                <div>
-                  <p className="text-xs font-medium">No login required</p>
-                  <p className="text-[11px] text-muted font-mono">Verify by document instead</p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
-        </AuthCheck>
-
-        {/* Rate ticker — baked in at build, hydrated client-side */}
-        <div className="bg-ink overflow-hidden border-y border-ink2">
-          <div className="ticker-track py-2"><TickRow /><TickRow /></div>
-        </div>
+        )}
       </section>
 
-      {/* STATS */}
+      {/* ── STATS ─────────────────────────────────────────────────────────── */}
       <section className="border-b border-paper2 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-2 lg:grid-cols-4 gap-8">
           {[
-            { val: '$2.4B+', label: 'Exchanged annually' },
-            { val: '180K+', label: 'Verified users' },
-            { val: '12', label: 'Currencies supported' },
-            { val: '99.98%', label: 'Platform uptime' },
-          ].map((s) => (
+            { val: '30s', label: 'Quote to locked rate' },
+            { val: '1M+', label: 'Currency pairs available' },
+            { val: '99.9%', label: 'Platform uptime' },
+            { val: '$5,000', label: 'Max single transaction' },
+          ].map(s => (
             <div key={s.label}>
-              <p className="font-display text-3xl font-semibold font-tab">{s.val}</p>
+              <p className="font-display text-3xl font-bold text-ink">{s.val}</p>
               <p className="text-xs text-muted uppercase tracking-wide mt-1">{s.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* FEATURES */}
-      <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="max-w-xl mb-12">
-          <span className="stamp text-gold">Why AGIO</span>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-4">Built like a ledger, not a black box</h2>
-          <p className="text-muted mt-3 leading-relaxed">Every rate, fee, and reserve figure is visible before you commit.</p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[
-            { color: 'bg-emerald/10 text-emerald', title: 'Instant settlement', desc: 'Card and mobile wallet exchanges settle immediately. Bank transfers clear in 1–2 business days.' },
-            { color: 'bg-gold/10 text-goldDark', title: 'Bank-grade security', desc: 'Funds held in segregated reserve accounts. 2FA, encryption, and continuous monitoring by default.' },
-            { color: 'bg-brick/10 text-brick', title: 'Transparent fees', desc: 'The fee is shown as a number, not buried in a marked-up rate. Calculate before you commit — always.' },
-            { color: 'bg-ink/10 text-ink', title: 'Multi-currency wallets', desc: 'Hold USD, EUR, GBP, JPY, BTC and more in one account. Move between them without leaving the app.' },
-            { color: 'bg-emerald/10 text-emerald', title: 'Human support', desc: 'Support tickets are answered by people who can see your transaction, not a script.' },
-            { color: 'bg-gold/10 text-goldDark', title: 'Compliant by design', desc: 'KYC verification keeps the platform safe for everyone and unlocks higher limits as you go.' },
-          ].map((f) => (
-            <div key={f.title} className="feature-card bg-white border border-paper2 rounded-lg p-6">
-              <span className={`w-10 h-10 rounded-md ${f.color} flex items-center justify-center mb-4`}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-              </span>
-              <h3 className="font-display font-semibold mb-1.5">{f.title}</h3>
-              <p className="text-sm text-muted leading-relaxed">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section id="how" className="bg-white border-y border-paper2">
+      {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
+      <section id="how-it-works" className="bg-white border-b border-paper2">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
           <div className="max-w-xl mb-14">
-            <span className="stamp text-emerald">How it works</span>
-            <h2 className="font-display text-3xl font-semibold tracking-tight mt-4">Three steps, no branch visit</h2>
+            <span className="stamp text-gold">The flow</span>
+            <h2 className="font-display text-3xl font-bold tracking-tight mt-3">Quote → Confirm → Receive</h2>
+            <p className="text-muted mt-3 leading-relaxed">A single linear flow — no back-and-forth, no waiting for manual approval.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
-            <div className="hidden sm:block step-line absolute top-6 left-[16.5%] right-[16.5%]" />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+            {/* Connector line desktop */}
+            <div className="hidden lg:block absolute top-8 left-[12.5%] right-[12.5%] h-px bg-paper2" />
+
             {[
-              { n: '01', title: 'Create & verify', desc: 'Sign up in two minutes, then upload an ID for KYC — most accounts are approved same-day.' },
-              { n: '02', title: 'Fund your wallet', desc: 'Deposit by bank transfer, card, or mobile wallet. Funds land directly in your AGIO wallet.' },
-              { n: '03', title: 'Exchange instantly', desc: 'Pick a pair, see the exact rate and fee, and confirm. Your new balance updates immediately.' },
-            ].map((s) => (
+              {
+                n: '01', color: 'bg-gold/10 text-gold border-gold/20',
+                title: 'Request a live quote',
+                desc: 'Pick USDT or USDC, choose the network (TRC-20, ERC-20, BEP-20), enter the amount. A real executable rate is fetched from ChangeNOW in under 30 seconds.',
+              },
+              {
+                n: '02', color: 'bg-blue-50 text-blue-700 border-blue-100',
+                title: 'Accept & lock the rate',
+                desc: 'You have 30 seconds to accept. Once you confirm, the rate is locked. No re-pricing, no slippage after acceptance.',
+              },
+              {
+                n: '03', color: 'bg-emerald/10 text-emerald border-emerald/20',
+                title: 'Send your deposit',
+                desc: 'You receive a unique deposit address for your sell asset. Send the exact amount. The platform watches the blockchain for confirmation.',
+              },
+              {
+                n: '04', color: 'bg-ink/5 text-ink border-paper2',
+                title: 'Receive on-chain',
+                desc: 'Once confirmed, ChangeNOW executes the conversion and sends the buy asset directly to your destination wallet. Tracked end-to-end.',
+              },
+            ].map(s => (
               <div key={s.n} className="relative">
-                <span className="w-12 h-12 rounded-full bg-ink text-gold font-display font-semibold flex items-center justify-center relative z-10 mb-5">{s.n}</span>
-                <h3 className="font-display font-semibold mb-1.5">{s.title}</h3>
+                <div className={`inline-flex w-14 h-14 rounded-xl border items-center justify-center font-display font-bold text-lg mb-5 relative z-10 ${s.color}`}>
+                  {s.n}
+                </div>
+                <h3 className="font-display font-semibold mb-2 leading-snug">{s.title}</h3>
                 <p className="text-sm text-muted leading-relaxed">{s.desc}</p>
               </div>
             ))}
@@ -167,148 +142,350 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* CURRENCIES */}
-      <section id="currencies" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-          <div className="max-w-xl">
-            <span className="stamp text-gold">Currencies</span>
-            <h2 className="font-display text-3xl font-semibold tracking-tight mt-4">Fiat and crypto, side by side</h2>
+      {/* ── NETWORKS ─────────────────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+          <div>
+            <span className="stamp text-emerald">Supported networks</span>
+            <h2 className="font-display text-3xl font-bold tracking-tight mt-3">One platform, every chain</h2>
+            <p className="text-muted mt-3 leading-relaxed max-w-md">
+              Send and receive USDT and USDC on TRC-20 (Tron), ERC-20 (Ethereum), and BEP-20 (BNB Chain). Cross-chain conversions work seamlessly — send on Tron, receive on Ethereum.
+            </p>
+            <div className="mt-6 space-y-3">
+              {[
+                { name: 'TRON (TRC-20)', fee: '~1 USDT', time: '~1 min', badge: 'Low cost', badgeColor: 'text-emerald bg-emerald/10' },
+                { name: 'Ethereum (ERC-20)', fee: '~5 USDT', time: '~3 min', badge: 'Widest support', badgeColor: 'text-blue-700 bg-blue-50' },
+                { name: 'BNB Smart Chain (BEP-20)', fee: '~2 USDT', time: '~1 min', badge: 'Coming soon', badgeColor: 'text-muted bg-paper2' },
+              ].map(n => (
+                <div key={n.name} className="flex items-center gap-4 bg-white border border-paper2 rounded-xl p-4">
+                  <div className="w-10 h-10 rounded-lg bg-ink flex items-center justify-center shrink-0">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="1.8"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4l-5 6M12 11l5 6"/></svg>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm">{n.name}</p>
+                    <p className="text-xs text-muted">Fee ~{n.fee} · {n.time}</p>
+                  </div>
+                  <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full shrink-0 ${n.badgeColor}`}>{n.badge}</span>
+                </div>
+              ))}
+            </div>
           </div>
-          <p className="text-sm text-muted">More added quarterly based on demand.</p>
+
+          {/* Visual exchange card */}
+          <div className="bg-ink rounded-2xl p-8 space-y-5">
+            <p className="text-paper/50 text-xs font-mono uppercase tracking-widest">Example conversion</p>
+            <div className="flex items-center gap-4">
+              <div className="bg-ink2 rounded-xl p-4 flex-1 text-center">
+                <p className="text-paper/50 text-xs mb-1">You send</p>
+                <p className="text-2xl font-bold font-mono text-paper">1,000</p>
+                <p className="text-gold text-sm font-mono font-semibold mt-0.5">USDT · TRC-20</p>
+              </div>
+              <div className="text-paper/30">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+              <div className="bg-ink2 rounded-xl p-4 flex-1 text-center">
+                <p className="text-paper/50 text-xs mb-1">You receive</p>
+                <p className="text-2xl font-bold font-mono text-emerald">996.70</p>
+                <p className="text-gold text-sm font-mono font-semibold mt-0.5">USDC · ERC-20</p>
+              </div>
+            </div>
+            <div className="bg-ink2 rounded-xl p-4 space-y-2 font-mono text-xs">
+              {[
+                ['Rate', '1 USDT = 0.99867 USDC'],
+                ['Platform fee', '2.00 USDT (0.20%)'],
+                ['Network cost', '1.30 USDT'],
+                ['Settlement', 'On-chain via ChangeNOW'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between">
+                  <span className="text-paper/40">{k}</span>
+                  <span className="text-paper/80">{v}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-xs text-paper/40">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+              Quote valid for 30 seconds after request
+            </div>
+          </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {currencies.length === 0 ? (
-            <p className="col-span-full text-sm text-muted">No currencies available.</p>
-          ) : currencies.map((c) => (
-            <CurrencyChip key={c.code} currency={c} />
+      </section>
+
+      {/* ── CURRENCIES ───────────────────────────────────────────────────── */}
+      {featured.length > 0 && (
+        <section id="currencies" className="bg-white border-y border-paper2">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <span className="stamp text-gold">Currencies</span>
+                <h2 className="font-display text-3xl font-bold tracking-tight mt-3">
+                  {currencies.filter(c => c.status === 'active').length}+ assets, all networks
+                </h2>
+                <p className="text-muted mt-2">Synced live from ChangeNOW. New pairs added automatically.</p>
+              </div>
+              <Link href="/auth" className="shrink-0 text-sm font-medium text-emerald hover:underline">
+                See all available pairs →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {featured.map(c => <CurrencyChip key={c.code} currency={c} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── FEATURES ─────────────────────────────────────────────────────── */}
+      <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-xl mb-12">
+          <span className="stamp text-gold">Why PaymentExchange</span>
+          <h2 className="font-display text-3xl font-bold tracking-tight mt-3">Built for the serious operator</h2>
+          <p className="text-muted mt-3 leading-relaxed">Not a toy swap. A production-grade platform with double-entry accounting, provider circuit breakers, and mandatory compliance controls.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            {
+              color: 'bg-gold/10 text-gold',
+              icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M13 2v7h7"/></svg>,
+              title: 'Live executable quotes',
+              desc: 'Rates come from real provider APIs (ChangeNOW), not internal calculations. The quote you see is the price that executes.',
+            },
+            {
+              color: 'bg-emerald/10 text-emerald',
+              icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
+              title: 'Rate locked on accept',
+              desc: 'Once you click Accept, the rate is frozen. No slippage, no re-pricing at execution time. Your 996.70 USDC is exactly what you receive.',
+            },
+            {
+              color: 'bg-blue-50 text-blue-700',
+              icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>,
+              title: 'On-chain verification',
+              desc: 'Every deposit is detected on the blockchain. Confirmation count tracked per network. No manual "I sent it" — the chain confirms it.',
+            },
+            {
+              color: 'bg-ink/5 text-ink',
+              icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 6h16M4 12h10M4 18h16"/></svg>,
+              title: 'Double-entry ledger',
+              desc: 'Every financial move produces a balanced journal entry. Platform P&L, customer liabilities, provider receivables — all tracked separately.',
+            },
+            {
+              color: 'bg-orange-50 text-orange-700',
+              icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>,
+              title: 'KYC & sanctions screening',
+              desc: 'Configurable jurisdiction rules. Sanctions checks per transaction. Manual review workflow for flagged cases. No blind spot.',
+            },
+            {
+              color: 'bg-brick/10 text-brick',
+              icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>,
+              title: 'Provider circuit breaker',
+              desc: 'If ChangeNOW fails, the circuit breaker trips automatically and new orders are paused. Reconciliation catches any gaps after recovery.',
+            },
+          ].map(f => (
+            <div key={f.title} className="bg-white border border-paper2 rounded-xl p-6 hover:border-gold/30 transition-colors">
+              <span className={`w-10 h-10 rounded-lg ${f.color} flex items-center justify-center mb-4`}>{f.icon}</span>
+              <h3 className="font-display font-semibold mb-2">{f.title}</h3>
+              <p className="text-sm text-muted leading-relaxed">{f.desc}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* SUBSCRIPTIONS TEASER */}
-      <section id="subscriptions" className="bg-white border-y border-paper2">
+      {/* ── COMPLIANCE ───────────────────────────────────────────────────── */}
+      <section id="compliance" className="bg-ink text-paper">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-            <div className="max-w-xl">
-              <span className="stamp text-emerald">New</span>
-              <h2 className="font-display text-3xl font-semibold tracking-tight mt-4">Pay for global subscriptions without a foreign card</h2>
-              <p className="text-muted mt-3 leading-relaxed">ChatGPT Plus, Claude Pro, Netflix, and more — pay in BDT through bKash, Nagad, or bank transfer.</p>
-            </div>
-            <Link href="/subscriptions" className="shrink-0 inline-flex items-center gap-2 bg-ink text-white font-medium px-6 py-3 rounded-md hover:bg-ink2 transition-colors">
-              Browse subscriptions
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
-            {[
-              { abbr: 'GPT', name: 'ChatGPT Plus', bg: 'bg-emerald text-white' },
-              { abbr: 'C', name: 'Claude Pro', bg: 'bg-gold text-ink' },
-              { abbr: 'N', name: 'Netflix', bg: 'bg-brick text-white' },
-              { abbr: 'S', name: 'Spotify', bg: 'bg-emerald text-white' },
-              { abbr: 'M365', name: 'Microsoft 365', bg: 'bg-ink2 text-white' },
-            ].map((s) => (
-              <div key={s.name} className="curr-chip bg-paper border border-paper2 rounded-lg p-4 text-center">
-                <span className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center font-display font-semibold text-xs mx-auto mb-2`}>{s.abbr}</span>
-                <p className="text-xs font-medium">{s.name}</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <span className="stamp text-gold">Compliance-first</span>
+              <h2 className="font-display text-3xl font-bold tracking-tight mt-3">
+                Never designed to avoid KYC
+              </h2>
+              <p className="text-paper/60 mt-3 leading-relaxed">
+                Every KYC level, daily limit, and country restriction is configurable — not hardcoded. The platform enforces controls before execution, not after the fact.
+              </p>
+              <div className="mt-8 space-y-4">
+                {[
+                  { title: 'Jurisdiction engine', desc: 'Per-country, per-product, per-asset rules. Block or allow with KYC level requirements.' },
+                  { title: 'Sanctions screening', desc: 'Every user and wallet address screened. Matches create a risk case for manual review.' },
+                  { title: 'Daily & monthly limits', desc: 'Configurable per jurisdiction. Applied automatically before quote acceptance.' },
+                  { title: 'Audit trail', desc: 'Every order state transition, admin action, and webhook event is immutably logged.' },
+                ].map(item => (
+                  <div key={item.title} className="flex items-start gap-3">
+                    <span className="w-5 h-5 rounded-full bg-gold/20 flex items-center justify-center shrink-0 mt-0.5">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg>
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-paper">{item.title}</p>
+                      <p className="text-xs text-paper/50 mt-0.5">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-            <div className="curr-chip bg-paper border border-dashed border-paper2 rounded-lg p-4 text-center flex flex-col items-center justify-center text-muted">
-              <p className="text-lg leading-none">+10</p><p className="text-[11px] font-mono mt-1">more</p>
+            </div>
+
+            {/* Compliance status card */}
+            <div className="bg-ink2 rounded-2xl p-6 space-y-3 border border-paper/10">
+              <p className="text-xs font-mono text-paper/40 uppercase tracking-widest mb-2">Platform controls active</p>
+              {[
+                { label: 'Jurisdiction rules', status: 'Enforced', ok: true },
+                { label: 'Sanctions screening', status: 'Active (stub → real provider)', ok: true },
+                { label: 'KYC gate on exchange', status: 'Configurable per currency', ok: true },
+                { label: 'Quote TTL', status: '30 seconds', ok: true },
+                { label: 'Webhook signature verify', status: 'HMAC-SHA256', ok: true },
+                { label: 'Idempotency keys', status: 'All financial operations', ok: true },
+                { label: 'Double-entry ledger', status: 'Balanced entries enforced', ok: true },
+              ].map(row => (
+                <div key={row.label} className="flex items-center justify-between py-2 border-b border-paper/5 last:border-0">
+                  <span className="text-xs text-paper/60">{row.label}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${row.ok ? 'bg-emerald' : 'bg-brick'}`} />
+                    <span className="text-[11px] font-mono text-paper/70">{row.status}</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECURITY */}
-      <section id="security" className="bg-ink text-paper">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="max-w-xl mb-12">
-            <span className="stamp text-gold">Security &amp; trust</span>
-            <h2 className="font-display text-3xl font-semibold tracking-tight mt-4">Held to the standard of a bank counter, not a startup</h2>
-            <p className="text-paper/60 mt-3 leading-relaxed">Every reserve is segregated, every session is logged, and every large exchange is reviewed by a person before it settles.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { title: 'End-to-end encryption', desc: 'TLS in transit, AES-256 at rest for every wallet and document.' },
-              { title: 'Segregated reserves', desc: 'Customer funds are never commingled with operating capital.' },
-              { title: '2FA on every account', desc: 'Login and withdrawal confirmation via authenticator app or SMS.' },
-              { title: 'Full audit trail', desc: 'Every rate, fee, and admin action on your account is logged and reviewable.' },
-            ].map((s) => (
-              <div key={s.title}>
-                <span className="w-11 h-11 rounded-md bg-ink2 flex items-center justify-center mb-4 text-gold">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-                </span>
-                <h3 className="font-display font-semibold mb-1.5">{s.title}</h3>
-                <p className="text-sm text-paper/60 leading-relaxed">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PRICING */}
+      {/* ── PRICING ──────────────────────────────────────────────────────── */}
       <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 items-center">
           <div className="lg:col-span-2">
-            <span className="stamp text-emerald">Pricing</span>
-            <h2 className="font-display text-3xl font-semibold tracking-tight mt-4">One fee line. No footnotes.</h2>
-            <p className="text-muted mt-3 leading-relaxed">Fees scale down as your monthly volume grows — automatically, no negotiation required.</p>
+            <span className="stamp text-emerald">Transparent pricing</span>
+            <h2 className="font-display text-3xl font-bold tracking-tight mt-3">One fee number. No footnotes.</h2>
+            <p className="text-muted mt-3 leading-relaxed">
+              Platform fee is shown in the quote before you confirm. Provider fees and network costs are itemised separately so you know exactly what you're paying.
+            </p>
+            <div className="mt-6 bg-paper border border-paper2 rounded-xl p-4 space-y-2 font-mono text-xs">
+              <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Quote breakdown</p>
+              {[
+                ['Sell amount', '1,000.00 USDT'],
+                ['Platform fee (0.20%)', '− 2.00 USDT'],
+                ['Network cost (TRC-20)', '− 1.30 USDT'],
+                ['Provider fee', '− 0.00 USDT'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between text-muted">
+                  <span>{k}</span><span>{v}</span>
+                </div>
+              ))}
+              <div className="flex justify-between font-semibold text-ink border-t border-paper2 pt-2 mt-1">
+                <span>You receive</span><span className="text-emerald">996.70 USDC</span>
+              </div>
+            </div>
           </div>
-          <div className="lg:col-span-3 bg-white border border-paper2 rounded-lg overflow-hidden">
+          <div className="lg:col-span-3 bg-white border border-paper2 rounded-xl overflow-hidden">
+            <div className="bg-paper border-b border-paper2 px-5 py-3">
+              <p className="text-xs font-semibold text-muted uppercase tracking-wider">Fee schedule by monthly volume</p>
+            </div>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
                   <th className="font-medium px-5 py-3">Monthly volume</th>
-                  <th className="font-medium px-5 py-3">Buy fee</th>
-                  <th className="font-medium px-5 py-3">Sell fee</th>
+                  <th className="font-medium px-5 py-3">Platform fee</th>
+                  <th className="font-medium px-5 py-3">Effective rate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-paper2 font-mono">
-                <tr><td className="px-5 py-3">Up to 5,000 USD</td><td className="px-5 py-3">1.5%</td><td className="px-5 py-3">1.2%</td></tr>
-                <tr><td className="px-5 py-3">5,000 – 25,000 USD</td><td className="px-5 py-3">1.1%</td><td className="px-5 py-3">0.9%</td></tr>
-                <tr><td className="px-5 py-3">25,000 USD+</td><td className="px-5 py-3 text-emerald">0.8%</td><td className="px-5 py-3 text-emerald">0.6%</td></tr>
+                <tr className="hover:bg-paper/50"><td className="px-5 py-3">Up to $5,000</td><td className="px-5 py-3">0.20%</td><td className="px-5 py-3">Standard</td></tr>
+                <tr className="hover:bg-paper/50"><td className="px-5 py-3">$5,000 – $25,000</td><td className="px-5 py-3">0.15%</td><td className="px-5 py-3">Reduced</td></tr>
+                <tr className="hover:bg-paper/50"><td className="px-5 py-3">$25,000+</td><td className="px-5 py-3 text-emerald font-semibold">0.10%</td><td className="px-5 py-3 text-emerald">Premium</td></tr>
               </tbody>
             </table>
+            <div className="px-5 py-3 bg-paper/30 border-t border-paper2">
+              <p className="text-xs text-muted">Network fees are charged at cost and vary by blockchain. All fees shown in the quote before you confirm.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* CTA */}
+      {/* ── CTA ──────────────────────────────────────────────────────────── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="bg-ink rounded-xl px-6 sm:px-12 py-12 sm:py-16 text-center relative overflow-hidden">
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-paper max-w-2xl mx-auto">Open an account and see today&apos;s rate for yourself</h2>
-          <p className="text-paper/60 mt-3 max-w-md mx-auto">No commitment, no card required to sign up. Verification takes minutes.</p>
-          <Link href="/auth" className="inline-block mt-8 bg-gold text-ink font-semibold px-8 py-3.5 rounded-md hover:bg-goldDark hover:text-white transition-colors">Open a free account</Link>
+        <div className="bg-ink rounded-2xl px-6 sm:px-14 py-14 text-center relative overflow-hidden">
+          {/* Decorative */}
+          <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #C9A227 0%, transparent 60%), radial-gradient(circle at 80% 50%, #1F7A5C 0%, transparent 60%)' }} />
+          <div className="relative">
+            <span className="inline-flex items-center gap-2 text-gold text-xs font-mono bg-gold/10 border border-gold/20 px-3 py-1 rounded-full mb-5">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+              Live platform — real quotes
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-paper max-w-2xl mx-auto">
+              Ready to exchange? Get a live quote in 30 seconds.
+            </h2>
+            <p className="text-paper/50 mt-3 max-w-md mx-auto text-sm">
+              No commitment to create an account. KYC takes under 5 minutes. Start with USDT → USDC on TRC-20.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
+              <Link href="/auth" className="bg-gold text-ink font-semibold px-8 py-3.5 rounded-lg hover:opacity-90 transition-opacity">
+                Open free account
+              </Link>
+              <Link href="/exchange" className="border border-paper/20 text-paper font-medium px-8 py-3.5 rounded-lg hover:bg-ink2 transition-colors">
+                Try without account
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="border-t border-paper2">
+      {/* ── FOOTER ───────────────────────────────────────────────────────── */}
+      <footer className="border-t border-paper2 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-2 sm:grid-cols-4 gap-8">
           <div className="col-span-2 sm:col-span-1">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-7 h-7 rounded-sm bg-ink flex items-center justify-center">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
               </span>
-              <span className="font-display font-bold">AGIO</span>
+              <span className="font-display font-bold text-ink">PaymentExchange</span>
             </div>
-            <p className="text-xs text-muted leading-relaxed">Currency exchange, shown at cost.</p>
+            <p className="text-xs text-muted leading-relaxed">Instant USDT & USDC conversion via ChangeNOW. On-chain settlement, transparent fees.</p>
+            <div className="flex gap-2 mt-4">
+              {['TRC20', 'ERC20', 'BEP20'].map(n => (
+                <span key={n} className="text-[10px] font-mono bg-paper border border-paper2 px-2 py-0.5 rounded text-muted">{n}</span>
+              ))}
+            </div>
           </div>
           {[
-            { title: 'Product', links: [{ label: 'Wallets', href: '/wallets' }, { label: 'Exchange', href: '/exchange' }, { label: 'Subscriptions', href: '/subscriptions' }, { label: 'Pricing', href: '#pricing' }] },
-            { title: 'Company', links: [{ label: 'About', href: '#' }, { label: 'Security', href: '#security' }, { label: 'Careers', href: '#' }, { label: 'Support', href: '/support' }] },
-            { title: 'Legal', links: [{ label: 'Terms', href: '#' }, { label: 'Privacy', href: '#' }, { label: 'Compliance', href: '#' }] },
-          ].map((col) => (
+            {
+              title: 'Platform',
+              links: [
+                { label: 'Exchange', href: '/exchange' },
+                { label: 'My Orders', href: '/orders' },
+                { label: 'Wallets', href: '/wallets' },
+                { label: 'Fund Wallet', href: '/funding' },
+              ],
+            },
+            {
+              title: 'Resources',
+              links: [
+                { label: 'How it works', href: '#how-it-works' },
+                { label: 'Pricing', href: '#pricing' },
+                { label: 'Compliance', href: '#compliance' },
+                { label: 'Support', href: '/support' },
+              ],
+            },
+            {
+              title: 'Legal',
+              links: [
+                { label: 'Terms', href: '#' },
+                { label: 'Privacy', href: '#' },
+                { label: 'AML Policy', href: '#' },
+                { label: 'KYC Policy', href: '#' },
+              ],
+            },
+          ].map(col => (
             <div key={col.title}>
-              <p className="text-xs font-semibold uppercase tracking-wide mb-3">{col.title}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink mb-3">{col.title}</p>
               <ul className="space-y-2 text-sm text-muted">
-                {col.links.map((l) => <li key={l.label}><Link href={l.href} className="hover:text-ink">{l.label}</Link></li>)}
+                {col.links.map(l => (
+                  <li key={l.label}>
+                    <Link href={l.href} className="hover:text-ink transition-colors">{l.label}</Link>
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
         </div>
         <div className="border-t border-paper2 py-5">
-          <p className="text-center text-xs text-muted font-mono">© 2026 AGIO Exchange Ltd. · All balances shown are illustrative.</p>
+          <p className="text-center text-xs text-muted font-mono">
+            © 2026 PaymentExchange. · Powered by ChangeNOW liquidity · Not financial advice.
+          </p>
         </div>
       </footer>
     </div>

@@ -37,6 +37,7 @@ class CurrencyResource extends JsonResource
             'sell_percent_charge' => $this->sell_percent_charge,
             'instruction' => $this->instruction,
             'status' => $this->status,
+            'source' => $this->source ?? 'classic',
             'image_path' => $this->image_path,
             'gateway' => $this->gateway,
         ];
