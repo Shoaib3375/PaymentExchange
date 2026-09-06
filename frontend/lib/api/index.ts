@@ -163,3 +163,8 @@ export const OrderApi = {
   cancel: (orderId: string, reason?: string) =>
     http.post(`/orders/${orderId}/cancel`, { reason }),
 }
+
+export const ExchangePairApi = {
+  popular: () => http.get('/exchange-pairs/popular'),
+  list: (params?: Record<string, unknown>) => http.get('/exchange-pairs', { params }),
+}

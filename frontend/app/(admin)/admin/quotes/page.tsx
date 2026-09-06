@@ -108,7 +108,7 @@ export default function AdminQuotesPage() {
               <button onClick={() => setSelected(null)} className="text-muted hover:text-ink">✕</button>
             </div>
             <div className="bg-paper rounded-lg p-4 font-mono text-xs space-y-1.5">
-              {([['ID', selected.quote_id],['Status', selected.status],['Sell', `${selected.sell_amount} ${selected.sell_asset}${selected.sell_network ? ` (${selected.sell_network})` : ''}`],['Receive', `${selected.receive_amount} ${selected.buy_asset}${selected.buy_network ? ` (${selected.buy_network})` : ''}`],['Rate', selected.rate],['Fee', `${selected.fee} (${selected.fee_percent}%)`],['Pricing Ver.', selected.pricing_version ?? '—'],['Created', selected.created_at ?? '—'],['Expires', selected.expires_at],['Accepted', selected.accepted_at ?? '—']] as [string,string][]).map(([k,v]) => (
+              {([['ID', selected.quote_id],['User', selected.user ? `${selected.user.name} <${selected.user.email}>` : '—'],['Status', selected.status],['Sell', `${selected.sell_amount} ${selected.sell_asset}${selected.sell_network ? ` (${selected.sell_network})` : ''}`],['Receive', `${selected.receive_amount} ${selected.buy_asset}${selected.buy_network ? ` (${selected.buy_network})` : ''}`],['Rate', selected.rate],['Fee', `${selected.fee} (${selected.fee_percent}%)`],['Pricing Ver.', selected.pricing_version ?? '—'],['Created', selected.created_at ?? '—'],['Expires', selected.expires_at],['Accepted', selected.accepted_at ?? '—']] as [string,string][]).map(([k,v]) => (
                 <div key={k} className="flex justify-between"><span className="text-muted">{k}</span><span className="text-ink font-semibold">{v}</span></div>
               ))}
             </div>

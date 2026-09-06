@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import type { Currency } from '@/lib/types'
+import type { Currency, ExchangePair } from '@/lib/types'
 import GuestExchangeWizard from './GuestExchangeWizard'
 import LandingNav from './LandingNav'
 import AuthCheck from './AuthCheck'
 import CurrencyChip from '@/components/shared/CurrencyChip'
+import PairCard from '@/components/shared/PairCard'
 
 export const revalidate = 300
 
@@ -34,8 +35,22 @@ async function getCurrencies(): Promise<Currency[]> {
   }
 }
 
+async function getPopularPairs(): Promise<ExchangePair[]> {
+  try {
+    const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/exchange-pairs/popular`, {
+      next: { revalidate: 300 },
+    })
+    if (!res.ok) return []
+    const json = await res.json()
+    return (json.data ?? []) as ExchangePair[]
+  } catch {
+    return []
+  }
+}
+
 export default async function LandingPage() {
   const currencies = await getCurrencies()
+  const popularPairs = await getPopularPairs()
 
   // Show only stablecoins + top cryptos prominently; cap at 12
   const featured = currencies
@@ -222,12 +237,50 @@ export default async function LandingPage() {
                 </h2>
                 <p className="text-muted mt-2">Synced live from ChangeNOW. New pairs added automatically.</p>
               </div>
-              <Link href="/auth" className="shrink-0 text-sm font-medium text-emerald hover:underline">
-                See all available pairs →
+              <Link href="/currencies" className="shrink-0 text-sm font-medium text-emerald hover:underline">
+                See all currencies →
               </Link>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {featured.map(c => <CurrencyChip key={c.code} currency={c} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── POPULAR PAIRS ────────────────────────────────────────────────── */}
+      {popularPairs.length > 0 && (
+        <section className="bg-paper border-b border-paper2">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <span className="stamp text-emerald">Live exchange pairs</span>
+                <h2 className="font-display text-3xl font-bold tracking-tight mt-3">Popular pairs right now</h2>
+                <p className="text-muted mt-2">Verified available via live provider APIs. Rates update every 5 minutes.</p>
+              </div>
+              <Link href="/pairs" className="shrink-0 text-sm font-medium text-emerald hover:underline flex items-center gap-1.5">
+                Browse all pairs
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+              </Link>
+            </div>
+            <div className="flex items-center gap-4 mb-6 text-xs text-muted">
+              <span className="font-medium">Liquidity via:</span>
+              {[{id:'changenow',label:'ChangeNOW',color:'#3B82F6'},{id:'changelly',label:'Changelly',color:'#F59E0B'},{id:'simpleswap',label:'SimpleSwap',color:'#10B981'}].map(p => (
+                <span key={p.id} className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full" style={{background:p.color}} />{p.label}
+                </span>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+              {popularPairs.slice(0, 10).map(pair => (
+                <PairCard key={pair.id} pair={pair} href="/exchange" />
+              ))}
+            </div>
+            <div className="mt-8 text-center">
+              <Link href="/pairs" className="inline-flex items-center gap-2 bg-ink text-paper font-semibold px-6 py-3 rounded-lg hover:bg-ink2 transition-colors text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                Browse all exchange pairs
+              </Link>
             </div>
           </div>
         </section>

@@ -161,6 +161,25 @@ export interface Order {
   created_at: string
 }
 
+// ── Exchange Pairs ────────────────────────────────────────────────────────────
+export interface ExchangePair {
+  id: number
+  sell_asset: string
+  buy_asset: string
+  sell_name: string | null
+  buy_name: string | null
+  sell_type: string | null
+  buy_type: string | null
+  sell_image_id: number | null
+  buy_image_id: number | null
+  sell_image_path: string | null
+  buy_image_path: string | null
+  estimated_rate: string | null
+  providers_supporting: string[]
+  is_featured: boolean
+  popularity_score: number
+}
+
 // ── Guest Exchange ────────────────────────────────────────────────────────────
 export interface GuestExchangePayload extends FormData {}
 

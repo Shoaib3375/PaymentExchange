@@ -208,6 +208,13 @@ export const AdminWebhookApi = {
   retry: (id: number) => http.post(`/admin/webhook-events/${id}/retry`),
 }
 
+// ── Exchange Platform — Exchange Pairs ────────────────────────────────────────
+export const AdminExchangePairApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/exchange-pairs', { params }),
+  toggleFeatured: (id: number) => http.post(`/admin/exchange-pairs/${id}/toggle-featured`),
+  triggerSync: () => http.post('/admin/exchange-pairs/sync'),
+}
+
 // ── Exchange Platform — Reconciliation ────────────────────────────────────────
 export const AdminReconciliationApi = {
   runs: (params?: Record<string, unknown>) => http.get('/admin/reconciliation/runs', { params }),
