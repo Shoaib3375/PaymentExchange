@@ -1,4 +1,13 @@
 ---
+- name: Clean conflicting PPA source files before apt update
+  shell: |
+    rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-noble.sources
+    rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-*.list
+    rm -f /etc/apt/sources.list.d/ondrej*.sources
+    rm -f /etc/apt/sources.list.d/ondrej*.list
+  changed_when: false
+  ignore_errors: yes
+
 - name: Update apt cache
   apt:
     update_cache: yes

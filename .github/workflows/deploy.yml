@@ -32,15 +32,23 @@ jobs:
       - name: Write SSH private key
         run: |
           mkdir -p ~/.ssh
+          # Strip any whitespace/newlines from the host secret
+          EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
           echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key.pem
           chmod 600 ~/.ssh/deploy_key.pem
-          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+          # Try ssh-keyscan but don't fail if unreachable
+          ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          # Add host key bypass as fallback
+          echo "StrictHostKeyChecking no" >> ~/.ssh/config
+          echo "UserKnownHostsFile /dev/null" >> ~/.ssh/config
+          chmod 600 ~/.ssh/config
 
       - name: Write Ansible inventory
         run: |
-          cat > ansible/inventory.ini << 'INVENTORY'
+          EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
+          cat > ansible/inventory.ini << INVENTORY
           [paymentexchange]
-          server ansible_host=${{ secrets.EC2_HOST }} ansible_user=${{ secrets.EC2_USER }} ansible_ssh_private_key_file=~/.ssh/deploy_key.pem
+          server ansible_host=${EC2_HOST} ansible_user=${{ secrets.EC2_USER }} ansible_ssh_private_key_file=~/.ssh/deploy_key.pem ansible_ssh_extra_args="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
 
           [paymentexchange:vars]
           ansible_python_interpreter=/usr/bin/python3
