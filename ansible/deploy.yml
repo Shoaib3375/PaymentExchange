@@ -87,7 +87,7 @@
     - name: Fix storage permissions
       file:
         path: "{{ item }}"
-        owner: "{{ web_user }}"
+        owner: "{{ deploy_user }}"
         group: "{{ web_user }}"
         mode: "0775"
         recurse: yes
