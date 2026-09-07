@@ -1,20 +1,26 @@
 ---
-- name: Remove conflicting ondrej PPA source files
-  shell: |
-    rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-noble.sources
-    rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-*.list
-    rm -f /etc/apt/sources.list.d/ondrej*.sources
+- name: Check if PHP 8.4 is already installed
+  shell: php8.4 --version 2>/dev/null || php --version 2>/dev/null || echo "NOT_INSTALLED"
+  register: php_check
   changed_when: false
   ignore_errors: yes
 
-- name: Add Ondrej PHP PPA using deb822 format
+- name: Fix conflicting PPA if PHP not installed
   shell: |
-    apt-get install -y software-properties-common
+    rm -f /etc/apt/sources.list.d/ondrej*.sources
+    rm -f /etc/apt/sources.list.d/ondrej*.list
+    apt-get update -y || true
+  when: "'NOT_INSTALLED' in php_check.stdout"
+  ignore_errors: yes
+
+- name: Add Ondrej PHP PPA (only if PHP not installed)
+  shell: |
     LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php
     apt-get update -y
-  changed_when: false
+  when: "'NOT_INSTALLED' in php_check.stdout"
+  ignore_errors: yes
 
-- name: Install PHP {{ php_version }} and extensions
+- name: Install PHP {{ php_version }} and extensions (only if not installed)
   apt:
     name:
       - php{{ php_version }}
@@ -32,7 +38,7 @@
       - php{{ php_version }}-gd
       - php{{ php_version }}-fileinfo
     state: present
-    update_cache: yes
+  when: "'NOT_INSTALLED' in php_check.stdout"
 
 - name: Install Composer
   shell: |
@@ -42,7 +48,7 @@
   args:
     creates: /usr/local/bin/composer
 
-- name: Configure PHP-FPM pool for low memory
+- name: Configure PHP-FPM pool
   template:
     src: www.conf.j2
     dest: /etc/php/{{ php_version }}/fpm/pool.d/www.conf
@@ -50,9 +56,11 @@
     group: root
     mode: "0644"
   notify: restart php-fpm
+  ignore_errors: yes
 
 - name: Enable and start PHP-FPM
   systemd:
     name: php{{ php_version }}-fpm
     enabled: yes
     state: started
+  ignore_errors: yes

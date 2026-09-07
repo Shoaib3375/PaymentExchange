@@ -1,26 +1,33 @@
 ---
-- name: Download NodeSource setup script
+- name: Check if Node.js is already installed
+  shell: node --version 2>/dev/null || echo "NOT_INSTALLED"
+  register: node_check
+  changed_when: false
+  ignore_errors: yes
+
+- name: Download NodeSource setup script (only if not installed)
   get_url:
     url: "https://deb.nodesource.com/setup_{{ node_version }}.x"
     dest: /tmp/nodesource_setup.sh
     mode: "0755"
+  when: "'NOT_INSTALLED' in node_check.stdout"
 
-- name: Run NodeSource setup script
+- name: Run NodeSource setup script (only if not installed)
   shell: bash /tmp/nodesource_setup.sh
-  args:
-    creates: /etc/apt/sources.list.d/nodesource.list
+  when: "'NOT_INSTALLED' in node_check.stdout"
 
-- name: Install Node.js
+- name: Install Node.js (only if not installed)
   apt:
     name: nodejs
     state: present
     update_cache: yes
+  when: "'NOT_INSTALLED' in node_check.stdout"
 
-- name: Verify Node.js version
+- name: Show Node.js version
   command: node -v
   register: node_version_output
   changed_when: false
 
-- name: Show Node.js version
+- name: Debug Node.js version
   debug:
-    msg: "Node.js installed: {{ node_version_output.stdout }}"
+    msg: "Node.js: {{ node_version_output.stdout }}"
