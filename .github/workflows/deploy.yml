@@ -84,6 +84,8 @@ jobs:
 
           deploy_user: ubuntu
           web_user: www-data
+          changenow_api_key: "${{ secrets.CHANGENOW_API_KEY }}"
+          simpleswap_api_key: "${{ secrets.SIMPLESWAP_API_KEY }}"
           VARS
 
       - name: Check if PHP is installed on server

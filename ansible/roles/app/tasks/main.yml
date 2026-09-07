@@ -99,3 +99,27 @@
     chdir: "{{ app_path }}"
   become: yes
   become_user: "{{ deploy_user }}"
+
+- name: Sync ChangeNOW currencies
+  shell: php artisan changenow:sync-currencies
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
+  ignore_errors: yes
+
+- name: Sync SimpleSwap currencies
+  shell: php artisan simpleswap:sync-currencies
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
+  ignore_errors: yes
+
+- name: Backfill SimpleSwap currency images
+  shell: php artisan simpleswap:backfill-images
+  args:
+    chdir: "{{ app_path }}"
+  become: yes
+  become_user: "{{ deploy_user }}"
+  ignore_errors: yes

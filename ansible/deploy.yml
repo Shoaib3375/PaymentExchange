@@ -57,6 +57,22 @@
       become: yes
       become_user: "{{ deploy_user }}"
 
+    - name: Sync ChangeNOW currencies
+      shell: php artisan changenow:sync-currencies
+      args:
+        chdir: "{{ app_path }}"
+      become: yes
+      become_user: "{{ deploy_user }}"
+      ignore_errors: yes
+
+    - name: Sync SimpleSwap currencies
+      shell: php artisan simpleswap:sync-currencies
+      args:
+        chdir: "{{ app_path }}"
+      become: yes
+      become_user: "{{ deploy_user }}"
+      ignore_errors: yes
+
     - name: Clear and re-cache
       shell: |
         php artisan config:cache
