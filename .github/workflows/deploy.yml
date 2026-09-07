@@ -54,7 +54,7 @@ jobs:
           app_debug: "false"
           app_url: "http://${{ secrets.EC2_HOST }}"
           app_path: /var/www/paymentexchange
-          app_repo: "https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git"
+          app_repo: "https://github.com/${{ github.repository }}.git"
           app_branch: main
 
           db_name: paymentexchange
@@ -85,25 +85,21 @@ jobs:
           web_user: www-data
           VARS
 
-      - name: Pre-configure Git credentials on server
+      - name: Check if PHP is installed on server
         run: |
-          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} bash << 'SSHEOF'
-          git config --global credential.helper store
-          echo "https://oauth2:$GH_TOKEN@github.com" > ~/.git-credentials
-          chmod 600 ~/.git-credentials
-          git config --global url."https://oauth2:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
-          SSHEOF
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          PHP_OK=$(ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
+            "command -v php8.4 || command -v php || echo missing")
+          echo "php_status=$PHP_OK" >> $GITHUB_ENV
+          echo "PHP check: $PHP_OK"
 
-      - name: Run full server setup (site.yml)
-        if: github.event.inputs.full_setup == 'true'
+      - name: Run full server setup (site.yml) — new server or manual request
+        if: env.php_status == 'missing' || github.event.inputs.full_setup == 'true'
         run: ansible-playbook ansible/site.yml -i ansible/inventory.ini
         timeout-minutes: 45
 
-      - name: Run deploy playbook (deploy.yml)
-        if: github.event.inputs.full_setup != 'true'
+      - name: Run deploy playbook (deploy.yml) — existing server
+        if: env.php_status != 'missing' && github.event.inputs.full_setup != 'true'
         run: ansible-playbook ansible/deploy.yml -i ansible/inventory.ini
         timeout-minutes: 20
 
