@@ -80,7 +80,11 @@
         - "{{ app_path }}/bootstrap/cache"
 
     - name: Restart queue worker
-      shell: supervisorctl restart paymentexchange-queue
+      shell: |
+        if command -v supervisorctl &>/dev/null; then
+          supervisorctl reread && supervisorctl update
+          supervisorctl restart paymentexchange-queue || supervisorctl start paymentexchange-queue || true
+        fi
       changed_when: false
 
     # --- Frontend ---
@@ -134,7 +138,11 @@
         recurse: yes
 
     - name: Restart frontend process
-      shell: supervisorctl restart paymentexchange-frontend
+      shell: |
+        if command -v supervisorctl &>/dev/null; then
+          supervisorctl reread && supervisorctl update
+          supervisorctl restart paymentexchange-frontend || supervisorctl start paymentexchange-frontend || true
+        fi
       changed_when: false
 
     - name: Reload Nginx
