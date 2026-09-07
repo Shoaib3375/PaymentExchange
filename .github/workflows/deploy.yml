@@ -32,13 +32,10 @@ jobs:
       - name: Write SSH private key
         run: |
           mkdir -p ~/.ssh
-          # Strip any whitespace/newlines from the host secret
           EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
           echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key.pem
           chmod 600 ~/.ssh/deploy_key.pem
-          # Try ssh-keyscan but don't fail if unreachable
           ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          # Add host key bypass as fallback
           echo "StrictHostKeyChecking no" >> ~/.ssh/config
           echo "UserKnownHostsFile /dev/null" >> ~/.ssh/config
           chmod 600 ~/.ssh/config
@@ -62,9 +59,8 @@ jobs:
           app_debug: "false"
           app_url: "http://${{ secrets.EC2_HOST }}"
           app_path: /var/www/paymentexchange
-          app_repo: "git@github.com:${{ github.repository }}.git"
+          app_repo: "https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git"
           app_branch: main
-          gh_token: "${{ secrets.GH_TOKEN }}"
 
           db_name: paymentexchange
           db_user: dbuser
@@ -96,43 +92,13 @@ jobs:
           simpleswap_api_key: "${{ secrets.SIMPLESWAP_API_KEY }}"
           VARS
 
-      - name: Setup deploy key on server for git SSH
-        run: |
-          EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
-          ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no ubuntu@${EC2_HOST} bash << 'SSHEOF'
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          # Write the deploy private key for git operations
-          cat > ~/.ssh/github_deploy << 'KEYEOF'
-          ${{ secrets.EC2_SSH_KEY }}
-          KEYEOF
-          chmod 600 ~/.ssh/github_deploy
-          # Add GitHub to known hosts
-          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
-          # Configure git to use this key for GitHub
-          cat > ~/.ssh/config << 'CFGEOF'
-          Host github.com
-            HostName github.com
-            User git
-            IdentityFile ~/.ssh/github_deploy
-            StrictHostKeyChecking no
-          CFGEOF
-          chmod 600 ~/.ssh/config
-          SSHEOF
-        run: |
-          PHP_OK=$(ssh -i ~/.ssh/deploy_key.pem -o StrictHostKeyChecking=no \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
-            "command -v php8.4 || command -v php || echo missing")
-          echo "php_status=$PHP_OK" >> $GITHUB_ENV
-          echo "PHP check: $PHP_OK"
-
-      - name: Run full server setup (site.yml) — new server or manual request
-        if: env.php_status == 'missing' || github.event.inputs.full_setup == 'true'
+      - name: Run full server setup (site.yml)
+        if: github.event.inputs.full_setup == 'true'
         run: ansible-playbook ansible/site.yml -i ansible/inventory.ini
         timeout-minutes: 45
 
-      - name: Run deploy playbook (deploy.yml) — existing server
-        if: env.php_status != 'missing' && github.event.inputs.full_setup != 'true'
+      - name: Run deploy playbook (deploy.yml)
+        if: github.event.inputs.full_setup != 'true'
         run: ansible-playbook ansible/deploy.yml -i ansible/inventory.ini
         timeout-minutes: 20
 
@@ -140,15 +106,10 @@ jobs:
         if: success()
         run: |
           sleep 5
-          curl -sf --max-time 10 http://${{ secrets.EC2_HOST }}/api/v1/public-settings \
+          curl -sf --max-time 15 http://${{ secrets.EC2_HOST }}/api/v1/public-settings \
             && echo "✓ Site responding" \
-            || echo "⚠ Site not responding yet (may still be starting)"
+            || echo "⚠ Site not responding yet"
 
       - name: Notify result
         if: always()
-        run: |
-          if [ "${{ job.status }}" = "success" ]; then
-            echo "✓ Deployment to ${{ secrets.EC2_HOST }} completed."
-          else
-            echo "✗ Deployment failed — check logs above."
-          fi
+        run: echo "Deployment status ${{ job.status }} to ${{ secrets.EC2_HOST }}"
