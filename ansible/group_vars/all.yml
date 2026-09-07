@@ -9,7 +9,7 @@ app_env: production
 app_debug: "false"
 app_url: "http://{{ ansible_host }}"
 app_path: /var/www/paymentexchange
-app_repo: "https://github.com/Shoaib3375/PaymentExchange.git"
+app_repo: "https://oauth2:{{ gh_token }}@github.com/Shoaib3375/PaymentExchange.git"
 app_branch: main
 
 # --- Database ---

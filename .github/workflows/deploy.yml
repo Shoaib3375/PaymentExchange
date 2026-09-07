@@ -54,8 +54,9 @@ jobs:
           app_debug: "false"
           app_url: "http://${{ secrets.EC2_HOST }}"
           app_path: /var/www/paymentexchange
-          app_repo: "https://github.com/${{ github.repository }}.git"
+          app_repo: "https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git"
           app_branch: main
+          gh_token: "${{ secrets.GH_TOKEN }}"
 
           db_name: paymentexchange
           db_user: dbuser
