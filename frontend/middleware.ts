@@ -12,8 +12,12 @@ export function middleware(req: NextRequest) {
   }
 
   // No token → redirect to login
+  // Use the forwarded host (real public host) not the internal localhost:3000
   if (!token) {
-    return NextResponse.redirect(new URL('/auth', req.url))
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host
+    const proto = req.headers.get('x-forwarded-proto') || 'http'
+    const baseUrl = `${proto}://${host}`
+    return NextResponse.redirect(new URL('/auth', baseUrl))
   }
 
   return NextResponse.next()
