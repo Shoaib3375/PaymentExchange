@@ -1,9 +1,18 @@
 ---
-- name: Add Ondrej PHP PPA
-  apt_repository:
-    repo: ppa:ondrej/php
-    state: present
-    update_cache: yes
+- name: Remove conflicting ondrej PPA source files
+  shell: |
+    rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-noble.sources
+    rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-*.list
+    rm -f /etc/apt/sources.list.d/ondrej*.sources
+  changed_when: false
+  ignore_errors: yes
+
+- name: Add Ondrej PHP PPA using deb822 format
+  shell: |
+    apt-get install -y software-properties-common
+    LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php
+    apt-get update -y
+  changed_when: false
 
 - name: Install PHP {{ php_version }} and extensions
   apt:
@@ -23,6 +32,7 @@
       - php{{ php_version }}-gd
       - php{{ php_version }}-fileinfo
     state: present
+    update_cache: yes
 
 - name: Install Composer
   shell: |
