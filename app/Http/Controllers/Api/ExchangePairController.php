@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\ExchangePair;
+use App\Services\CacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Public exchange pairs API.
@@ -17,16 +19,20 @@ class ExchangePairController
     /**
      * GET /v1/exchange-pairs/popular
      * Returns top featured/popular pairs for the landing page.
+     * Cached for 5 minutes — invalidated whenever an admin mutates pairs.
      */
     public function popular(): JsonResponse
     {
-        $pairs = ExchangePair::with(['sellCurrency', 'buyCurrency'])
-            ->available()
-            ->orderByDesc('is_featured')
-            ->orderByDesc('popularity_score')
-            ->limit(24)
-            ->get()
-            ->map(fn (ExchangePair $p) => $this->formatPair($p));
+        $pairs = Cache::remember(CacheService::KEY_POPULAR_PAIRS, 300, function () {
+            return ExchangePair::with(['sellCurrency', 'buyCurrency'])
+                ->available()
+                ->orderByDesc('is_featured')
+                ->orderByDesc('popularity_score')
+                ->limit(24)
+                ->get()
+                ->map(fn (ExchangePair $p) => $this->formatPair($p))
+                ->all();
+        });
 
         return response()->json(['data' => $pairs]);
     }

@@ -20,10 +20,12 @@ class CacheService
 
     // Keys
     const KEY_CURRENCIES      = 'ref.currencies';
+    const KEY_CURRENCIES_TYPES = ['fiat', 'crypto', 'stablecoin']; // all type-filtered variants
     const KEY_PAYMENT_METHODS = 'ref.payment_methods';
     const KEY_FEE_TIERS       = 'ref.fee_tiers';
     const KEY_SETTINGS        = 'settings.all';
     const KEY_DASHBOARD_STATS = 'admin.dashboard.stats';
+    const KEY_POPULAR_PAIRS   = 'ref.exchange_pairs.popular';  // public landing page pairs
 
     public static function notifBadgeKey(int $userId): string
     {
@@ -45,12 +47,25 @@ class CacheService
         Cache::forget(self::KEY_CURRENCIES);
         Cache::forget(self::KEY_PAYMENT_METHODS);
         Cache::forget(self::KEY_FEE_TIERS);
+        // Clear all type-filtered currency variants
+        foreach (self::KEY_CURRENCIES_TYPES as $type) {
+            Cache::forget(self::KEY_CURRENCIES . '.' . $type);
+        }
     }
 
     public static function flushCurrencies(): void
     {
         Cache::forget(self::KEY_CURRENCIES);
         Cache::forget(self::KEY_FEE_TIERS);
+        // Clear all type-filtered currency cache variants
+        foreach (self::KEY_CURRENCIES_TYPES as $type) {
+            Cache::forget(self::KEY_CURRENCIES . '.' . $type);
+        }
+    }
+
+    public static function flushPopularPairs(): void
+    {
+        Cache::forget(self::KEY_POPULAR_PAIRS);
     }
 
     public static function flushPaymentMethods(): void

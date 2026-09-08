@@ -39,15 +39,14 @@ class CurrencyController extends Controller
             $query->where('type', $type);
         }
 
-        $currencies = $query->orderBy('code')->get()->map(function ($currency) {
-            return [
+        $currencies = $query->orderBy('code')->get()->map(function ($currency) use ($isAdmin) {
+            $data = [
                 'id' => $currency->id,
                 'code' => $currency->code,
                 'name' => $currency->name,
                 'symbol' => $currency->symbol,
                 'type' => $currency->type,
                 'rate_to_base' => $currency->rate_to_base,
-                'reserve' => $currency->reserve,
                 'wallet_id' => $currency->wallet_id,
                 'wallet_fields' => $currency->wallet_fields,
                 'gateway' => $currency->gateway,
@@ -72,6 +71,13 @@ class CurrencyController extends Controller
                 'source' => $currency->source ?? 'classic',
                 'image_path' => $currency->image_path,
             ];
+
+            // reserve is admin-only — never expose it to public users
+            if ($isAdmin) {
+                $data['reserve'] = $currency->reserve;
+            }
+
+            return $data;
         })->toArray();
 
         return [
@@ -87,7 +93,7 @@ class CurrencyController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    public function getImage(Currency $currency): Response|\Illuminate\Http\RedirectResponse
+    public function getImage(Request $request, Currency $currency): Response|\Illuminate\Http\RedirectResponse
     {
         if (!$currency->image_path) {
             return response('Not Found', 404);
@@ -95,26 +101,56 @@ class CurrencyController extends Controller
 
         $path = $currency->image_path;
 
-        // External URL (e.g. SimpleSwap CDN) — redirect rather than proxy
+        // External URL (SimpleSwap CDN, etc.) — redirect rather than proxy.
+        // Browsers cache the redirect target directly; no ETag needed here.
         if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
             return redirect($path, 302);
         }
 
-        // Normalise local path
+        // Normalise to a currencies/-prefixed relative path
         if (!str_starts_with($path, 'currencies/')) {
             $path = 'currencies/' . basename($path);
         }
 
-        if (!Storage::disk('public')->exists($path)) {
+        $disk = Storage::disk('public');
+
+        if (!$disk->exists($path)) {
             return response('Not Found', 404);
         }
 
-        $file     = Storage::disk('public')->get($path);
-        $mimeType = Storage::disk('public')->mimeType($path);
+        // ── Conditional GET (ETag / If-None-Match) ────────────────────────
+        // Use last-modified timestamp + path as a stable ETag.
+        // Avoids reading the file body on cache hits (browser sends If-None-Match).
+        $lastModified = $disk->lastModified($path);
+        $etag         = '"' . md5($path . $lastModified) . '"';
+
+        if ($request->header('If-None-Match') === $etag) {
+            return response('', 304, [
+                'ETag'          => $etag,
+                'Cache-Control' => 'public, max-age=604800, immutable',
+            ]);
+        }
+
+        // ── Serve the file ────────────────────────────────────────────────
+        // Infer MIME from extension — avoids a second Storage stat call.
+        $ext      = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $mimeMap  = [
+            'svg'  => 'image/svg+xml',
+            'png'  => 'image/png',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'gif'  => 'image/gif',
+        ];
+        $mimeType = $mimeMap[$ext] ?? $disk->mimeType($path);
+
+        $file = $disk->get($path);
 
         return response($file, 200, [
             'Content-Type'  => $mimeType,
-            'Cache-Control' => 'public, max-age=86400',
+            'Cache-Control' => 'public, max-age=604800, immutable',
+            'ETag'          => $etag,
+            'Last-Modified' => gmdate('D, d M Y H:i:s', $lastModified) . ' GMT',
         ]);
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\ExchangePairRequest;
 use App\Jobs\SyncExchangePairs;
 use App\Models\Currency;
 use App\Models\ExchangePair;
+use App\Services\CacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -109,6 +110,7 @@ class ExchangePairController extends Controller
 
         $pair = ExchangePair::create($data);
 
+        CacheService::flushPopularPairs();
         Log::info("Admin created manual exchange pair #{$pair->id}: " .
             "{$pair->sellCurrency->code} → {$pair->buyCurrency->code}",
             ['user_id' => $request->user()?->id]
@@ -152,6 +154,7 @@ class ExchangePairController extends Controller
 
         $pair->update($data);
 
+        CacheService::flushPopularPairs();
         Log::info("Admin updated exchange pair #{$pair->id}", [
             'user_id' => $request->user()?->id,
             'changes' => $data,
@@ -175,11 +178,16 @@ class ExchangePairController extends Controller
      */
     public function destroy(Request $request, ExchangePair $pair): JsonResponse
     {
+        // Eager-load currencies upfront — route model binding does not load relations.
+        // Without this, $pair->sellCurrency and $pair->buyCurrency each fire a lazy query.
+        $pair->loadMissing(['sellCurrency', 'buyCurrency']);
+
         $sellCode = $pair->sellCurrency->code ?? '?';
         $buyCode  = $pair->buyCurrency->code  ?? '?';
 
         if ($request->boolean('hard')) {
             $pair->delete();
+            CacheService::flushPopularPairs();
             Log::info("Admin hard-deleted exchange pair: {$sellCode} → {$buyCode}", [
                 'user_id' => $request->user()?->id,
             ]);
@@ -193,6 +201,7 @@ class ExchangePairController extends Controller
             'is_featured'    => false,
         ]);
 
+        CacheService::flushPopularPairs();
         Log::info("Admin disabled exchange pair #{$pair->id}: {$sellCode} → {$buyCode}", [
             'user_id' => $request->user()?->id,
         ]);
@@ -213,6 +222,7 @@ class ExchangePairController extends Controller
     public function toggleFeatured(ExchangePair $pair): JsonResponse
     {
         $pair->update(['is_featured' => ! $pair->is_featured]);
+        CacheService::flushPopularPairs();
 
         return response()->json([
             'data' => ['id' => $pair->id, 'is_featured' => $pair->is_featured],
@@ -234,6 +244,8 @@ class ExchangePairController extends Controller
             'admin_override' => true,
             'last_available_at' => (! $pair->is_available) ? now() : $pair->last_available_at,
         ]);
+
+        CacheService::flushPopularPairs();
 
         return response()->json([
             'data' => [

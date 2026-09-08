@@ -95,6 +95,11 @@ class SyncChangeNowCurrencies implements ShouldQueue
             // ChangeNOW uses USD as the reference; stablecoins pegged to USD have rate 1.0
             $conversionRate = ($type === 'stablecoin') ? '1.00000000' : '1.00000000'; // actual rate synced by ExchangeRateService
 
+            // The v2 exchange/currencies API does not return image URLs.
+            // Images are downloaded retroactively via: php artisan changenow:backfill-images
+            // which fetches them from changenow.io/data/currencies/all (no API key needed).
+            $imagePath = null;
+
             Currency::create([
                 'code'                      => substr($internalCode, 0, 30),
                 'name'                      => substr($name, 0, 191),
@@ -102,6 +107,7 @@ class SyncChangeNowCurrencies implements ShouldQueue
                 'type'                      => $type,
                 'source'                    => 'live',   // ← ChangeNOW-sourced
                 'status'                    => 'active',
+                'image_path'               => $imagePath,
                 'rate_to_base'              => $conversionRate,
                 'conversion_rate'           => $conversionRate,
                 'reserve'                   => '0.00000000',
