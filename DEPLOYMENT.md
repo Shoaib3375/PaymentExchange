@@ -677,6 +677,11 @@ php artisan optimize:clear                  # clear everything
 
 ---
 
+### For changenow image import
+```bash
+cd /var/www/paymentexchange
+php artisan changenow:backfill-images
+```
 ## SERVER INFO
 
 | Item | Value |

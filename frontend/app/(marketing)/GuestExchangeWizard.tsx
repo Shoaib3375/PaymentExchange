@@ -89,8 +89,6 @@ export default function GuestExchangeWizard({ currencies }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [give, receive, amount])
 
-  const receiveDecimals = receiveCurrency?.decimal_places ?? 2
-
   const submit = useMutation({
     mutationFn: () => {
       const fd = new FormData()
@@ -172,7 +170,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
               <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">You&apos;ll receive</label>
               <input
                 type="text" readOnly
-                value={calcLoading ? '…' : calc?.you_receive ? parseFloat(String(calc.you_receive)).toFixed(receiveDecimals) : ''}
+                value={calcLoading ? '…' : calc?.you_receive ?? ''}
                 placeholder={!give || !receive ? '—' : '0.00'}
                 className="w-full bg-ink2/60 rounded-md px-3 py-2.5 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
               />
@@ -185,7 +183,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
             {!calcLoading && calcError && <p className="text-brick text-[11px] font-mono">{calcError}</p>}
             {!calcLoading && !calcError && calc && (
               <p className="text-paper/40 text-[11px] font-mono">
-                1 {give} ≈ {Number(calc.rate).toFixed(6)} {receive} · fee {calc.fee} {give} ({calc.fee_percent}%)
+                1 {give} ≈ {calc.rate} {receive} · fee {calc.fee} {give} ({calc.fee_percent}%)
               </p>
             )}
             {!calcLoading && !calcError && !calc && !isBdt && give && receive && amount && (
@@ -287,7 +285,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
             <div className="bg-ink2/50 rounded-md p-3 mb-3 space-y-1 text-xs font-mono">
               <div className="flex justify-between text-paper/60">
                 <span>Rate</span>
-                <span>1 {give} = {Number(calc.rate).toFixed(6)} {receive}</span>
+                <span>1 {give} = {calc.rate} {receive}</span>
               </div>
               <div className="flex justify-between text-paper/60">
                 <span>Fee ({calc.fee_percent}%)</span>
@@ -295,7 +293,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
               </div>
               <div className="flex justify-between text-paper font-semibold border-t border-ink2 pt-1 mt-1">
                 <span>You receive</span>
-                <span className="text-gold">{Number(calc.receive_amount).toFixed(receiveDecimals)} {receive}</span>
+                <span className="text-gold">{calc.receive_amount} {receive}</span>
               </div>
             </div>
           )}

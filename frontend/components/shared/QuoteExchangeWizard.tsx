@@ -537,7 +537,7 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             <button type="button" onClick={() => setStep('select')} className="flex-1 py-3.5 rounded-xl bg-ink2 text-paper/70 font-medium hover:text-paper transition-colors">← Back</button>
             <button type="button" onClick={handleAccept} disabled={acceptQuote.isPending || quote.seconds_until_expiry <= 0}
               className="flex-[2] py-3.5 rounded-xl bg-gold text-ink font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-40">
-              {acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Expired — get new quote' : 'Accept &amp; lock rate →'}
+              {acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Expired — get new quote' : 'Accept & lock rate →'}
             </button>
           </div>
           {quote.seconds_until_expiry <= 0 && (
