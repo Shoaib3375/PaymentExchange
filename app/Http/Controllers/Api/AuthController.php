@@ -106,7 +106,7 @@ class AuthController extends Controller
 
     public function verifyEmail(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $frontendUrl = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000'));
+        $frontendUrl = config('app.url', env('APP_URL', 'http://localhost:3000'));
 
         $user = User::find($request->query('id'));
 
