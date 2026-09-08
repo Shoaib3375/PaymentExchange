@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Currency;
+use App\Services\CacheService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -192,6 +193,12 @@ class BackfillChangeNowImagesCommand extends Command
                 $this->warn("{$missing} currencies had no matching image in the ChangeNOW catalogue.");
                 $this->warn('These may be delisted, network variants with unusual tickers, or SimpleSwap-only assets.');
             }
+        }
+
+        // Flush the currencies cache so the updated image_paths are served immediately.
+        if (! $isDryRun && $updated > 0) {
+            CacheService::flushCurrencies();
+            $this->info('Currency cache flushed — updated images will appear on next API request.');
         }
 
         return self::SUCCESS;

@@ -11,7 +11,7 @@ import QuoteExchangeWizard from '@/components/shared/QuoteExchangeWizard'
 interface Props {
   /** The GuestExchangeWizard already instantiated by the server component */
   guestContent: React.ReactNode
-  /** Currencies passed from the server component */
+  /** Currencies passed from the server component (used for guest path) */
   currencies: Currency[]
 }
 
@@ -42,6 +42,18 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
     }),
     retry: false,
     enabled: hasToken,
+  })
+
+  // Fetch currencies client-side for the logged-in wizard so images are
+  // always fresh — not dependent on the Next.js server-render cache.
+  const { data: freshCurrencies } = useQuery<Currency[]>({
+    queryKey: ['currencies-public'],
+    queryFn: () => CurrencyApi.list().then(r => {
+      const d = r.data.data ?? r.data
+      return Array.isArray(d) ? d : []
+    }),
+    staleTime: 5 * 60 * 1000, // 5 min client-side cache
+    enabled: hasToken && !!user,
   })
 
   // ── Loading / SSR skeleton ────────────────────────────────────────────────
@@ -75,7 +87,7 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
         </div>
 
         {/* The exchange form — dark theme, fits the hero */}
-        <QuoteExchangeWizard currencies={currencies} />
+        <QuoteExchangeWizard currencies={freshCurrencies ?? currencies} />
       </div>
     )
   }
