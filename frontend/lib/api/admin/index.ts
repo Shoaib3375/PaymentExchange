@@ -211,8 +211,14 @@ export const AdminWebhookApi = {
 // ── Exchange Platform — Exchange Pairs ────────────────────────────────────────
 export const AdminExchangePairApi = {
   list: (params?: Record<string, unknown>) => http.get('/admin/exchange-pairs', { params }),
+  show: (id: number) => http.get(`/admin/exchange-pairs/${id}`),
+  create: (p: Record<string, unknown>) => http.post('/admin/exchange-pairs', p),
+  update: (id: number, p: Record<string, unknown>) => http.patch(`/admin/exchange-pairs/${id}`, p),
+  destroy: (id: number, hard = false) => http.delete(`/admin/exchange-pairs/${id}`, { params: hard ? { hard: 1 } : {} }),
   toggleFeatured: (id: number) => http.post(`/admin/exchange-pairs/${id}/toggle-featured`),
+  toggleAvailable: (id: number) => http.post(`/admin/exchange-pairs/${id}/toggle-available`),
   triggerSync: () => http.post('/admin/exchange-pairs/sync'),
+  suggested: () => http.get('/admin/exchange-pairs/suggested'),
 }
 
 // ── Exchange Platform — Reconciliation ────────────────────────────────────────

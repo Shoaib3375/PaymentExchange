@@ -252,6 +252,49 @@ export interface Paginated<T> {
   meta: { current_page: number; last_page: number; total: number; per_page: number }
 }
 
+// ── Admin Exchange Pairs ──────────────────────────────────────────────────────
+export interface AdminExchangePairCurrency {
+  id: number
+  code: string
+  name: string
+  symbol: string
+  type: 'fiat' | 'crypto' | 'stablecoin'
+  image_path: string | null
+  status: 'active' | 'disabled'
+}
+
+export interface AdminExchangePair {
+  id: number
+  sell_currency_id: number
+  buy_currency_id: number
+  sell_currency: AdminExchangePairCurrency | null
+  buy_currency: AdminExchangePairCurrency | null
+  providers_supporting: string[]
+  estimated_rate: string | null
+  is_available: boolean
+  is_featured: boolean
+  is_manual: boolean
+  admin_override: boolean
+  notes: string | null
+  popularity_score: number
+  last_checked_at: string | null
+  last_available_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SuggestedPair {
+  label: string
+  sell_code: string
+  buy_code: string
+  changenow_ticker: string
+  sell_currency: Pick<AdminExchangePairCurrency, 'id' | 'code' | 'name'> | null
+  buy_currency: Pick<AdminExchangePairCurrency, 'id' | 'code' | 'name'> | null
+  pair_exists: boolean
+  pair_id: number | null
+  pair_available: boolean | null
+}
+
 // ── Admin ─────────────────────────────────────────────────────────────────────
 export interface AdminUser extends User {
   country: string; exchange_count: number; total_balance_usd: number; status: 'Active' | 'Suspended' | 'Banned'

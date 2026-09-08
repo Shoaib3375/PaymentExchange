@@ -15,6 +15,7 @@ const ADMIN_NAV = [
   { href: '/admin/transactions', label: 'Transactions', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 6h16M4 12h10M4 18h16"/></svg> },
   { href: '/admin/orders', label: 'Orders', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg> },
   { href: '/admin/quotes', label: 'Quotes', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M13 2v7h7"/><path d="M9 13h6M9 17h4"/></svg> },
+  { href: '/admin/exchange-pairs', label: 'Exchange Pairs', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg> },
   { href: '/admin/providers', label: 'Providers', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg> },
   { href: '/admin/networks', label: 'Networks', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4l-5 6M12 11l5 6"/></svg> },
   { href: '/admin/webhooks', label: 'Webhooks', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg> },
@@ -213,7 +214,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Exchange Platform</p>
-            {ADMIN_NAV.slice(5, 13).map((n) => {
+            {ADMIN_NAV.slice(5, 14).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -223,7 +224,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Accounts &amp; Finance</p>
-            {ADMIN_NAV.slice(13, 22).map((n) => {
+            {ADMIN_NAV.slice(14, 23).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -233,7 +234,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Insights</p>
-            {ADMIN_NAV.slice(22, 24).map((n) => {
+            {ADMIN_NAV.slice(23, 25).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -243,7 +244,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">System</p>
-            {ADMIN_NAV.slice(24).map((n) => {
+            {ADMIN_NAV.slice(25).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}

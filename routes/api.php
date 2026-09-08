@@ -282,9 +282,24 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('logs', [ActivityLogController::class, 'index']);
 
             // ── Admin: Exchange Pairs ─────────────────────────────────────────────
-            Route::get('exchange-pairs', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'index']);
-            Route::post('exchange-pairs/{pair}/toggle-featured', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'toggleFeatured']);
-            Route::post('exchange-pairs/sync', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'triggerSync']);
+            Route::prefix('exchange-pairs')->group(function () {
+                // Static / action routes must come BEFORE the {pair} wildcard
+                Route::get('suggested', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'suggested']);
+                Route::post('sync',     [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'triggerSync']);
+
+                // Collection
+                Route::get('/',    [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'index']);
+                Route::post('/',   [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'store']);
+
+                // Single-pair resource
+                Route::get('{pair}',    [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'show']);
+                Route::patch('{pair}',  [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'update']);
+                Route::delete('{pair}', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'destroy']);
+
+                // Toggles
+                Route::post('{pair}/toggle-featured',  [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'toggleFeatured']);
+                Route::post('{pair}/toggle-available', [\App\Http\Controllers\Api\Admin\ExchangePairController::class, 'toggleAvailable']);
+            });
 
             Route::apiResource('subscription-services', AdminSubscriptionServiceController::class)
                 ->parameters(['subscription-services' => 'subscriptionService']);

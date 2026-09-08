@@ -176,6 +176,23 @@ class SyncExchangePairs implements ShouldQueue
 
         $isAvailable = ! empty($supportingProviders);
 
+        // Load any existing record so we can check admin_override / is_manual
+        $existing = ExchangePair::where('sell_currency_id', $sell->id)
+            ->where('buy_currency_id', $buy->id)
+            ->first();
+
+        // Pairs created or overridden by an admin are never overwritten by the sync job
+        if ($existing && $existing->isProtectedFromSync()) {
+            // Still update probe metadata so admins can see when it was last checked,
+            // but DO NOT touch is_available or providers_supporting.
+            $existing->update([
+                'estimated_rate'    => $estimatedRate,
+                'last_checked_at'   => now(),
+                'last_available_at' => $isAvailable ? now() : $existing->last_available_at,
+            ]);
+            return;
+        }
+
         ExchangePair::updateOrCreate(
             [
                 'sell_currency_id' => $sell->id,
