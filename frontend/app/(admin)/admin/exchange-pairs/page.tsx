@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminExchangePairApi, AdminCurrencyApi } from '@/lib/api/admin'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
-import { getCurrencyImageUrl } from '@/lib/utils'
+import { getCurrencyImage } from '@/lib/utils'
 import type { AdminExchangePair, SuggestedPair, Currency } from '@/lib/types'
 
 // ── Small reusable atoms ──────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ function CurrencyBadge({ currency }: { currency: AdminExchangePair['sell_currenc
   return (
     <div className="flex items-center gap-1.5">
       <img
-        src={getCurrencyImageUrl(currency.id)}
+        src={getCurrencyImage(currency) ?? ''}
         alt={currency.code}
         className="w-5 h-5 rounded-full object-cover bg-paper2"
         onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}

@@ -12,6 +12,7 @@ import {
 import { NetworkApi } from '@/lib/api'
 import { useQuery } from '@tanstack/react-query'
 import type { Currency, Quote, Order, Network } from '@/lib/types'
+import { getCurrencyImage } from '@/lib/utils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type WizardStep = 'select' | 'quote' | 'accept' | 'order' | 'deposit' | 'done'
@@ -52,7 +53,7 @@ function CurrencyAvatar({ currency, size = 30 }: { currency: Currency; size?: nu
     <span className="rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 overflow-hidden"
       style={{ width: size, height: size, background: showImg ? 'transparent' : '#1B323F' }}>
       {showImg
-        ? <img src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${currency.id}/image`} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+        ? <img src={getCurrencyImage(currency) ?? ''} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
         : currency.symbol}
     </span>
   )

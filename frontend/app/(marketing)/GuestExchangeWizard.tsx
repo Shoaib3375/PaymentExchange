@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { GuestExchangeApi, ExchangeApi } from '@/lib/api'
@@ -39,55 +39,82 @@ export default function GuestExchangeWizard({ currencies }: Props) {
   const [reference, setReference] = useState('')
   const idRef = useRef<HTMLInputElement>(null)
   const proofRef = useRef<HTMLInputElement>(null)
-  const calcTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const allCurrsRef = useRef(allCurrs)
-  allCurrsRef.current = allCurrs
+
+  // Stable refs so the debounced callback always sees latest values
+  // without being listed in the effect dependency array
+  const giveRef    = useRef(give)
+  const receiveRef = useRef(receive)
+  const amountRef  = useRef(amount)
+  const currsRef   = useRef(allCurrs)
+
+  giveRef.current    = give
+  receiveRef.current = receive
+  amountRef.current  = amount
+  currsRef.current   = allCurrs
+
+  const calcTimer   = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const calcVersion = useRef(0) // increments on each new request; stale responses are ignored
 
   const isBdt = give === 'BDT' || receive === 'BDT'
-  const giveCurrency = allCurrs.find((c) => c.code === give)
+  const giveCurrency    = allCurrs.find((c) => c.code === give)
   const receiveCurrency = allCurrs.find((c) => c.code === receive)
 
-  useEffect(() => {
-    if (calcTimer.current) clearTimeout(calcTimer.current)
+  // Single stable function — never recreated, always reads fresh values from refs
+  const runCalc = useCallback(() => {
+    const g   = giveRef.current
+    const r   = receiveRef.current
+    const amt = amountRef.current
 
-    // Only calculate when both currencies are selected, amount is valid, and no BDT
-    if (!give || !receive || isBdt) {
+    // Guard: need both currencies, a valid amount, and no BDT restriction
+    if (!g || !r || g === 'BDT' || r === 'BDT') {
       setCalc(null)
       setCalcError(null)
       return
     }
-    const amtNum = parseFloat(amount)
-    if (!amount || isNaN(amtNum) || amtNum <= 0) {
+    const amtNum = parseFloat(amt)
+    if (!amt || isNaN(amtNum) || amtNum <= 0) {
       setCalc(null)
       setCalcError(null)
       return
     }
 
-    calcTimer.current = setTimeout(async () => {
-      const fromCurr = allCurrsRef.current.find((c) => c.code === give)
-      const toCurr = allCurrsRef.current.find((c) => c.code === receive)
-      if (!fromCurr || !toCurr) return
-      setCalcLoading(true)
-      setCalcError(null)
-      try {
-        const res = await ExchangeApi.calculate({
-          type: 'buy',
-          from_currency_id: fromCurr.id,
-          to_currency_id: toCurr.id,
-          amount,
-        })
+    const fromCurr = currsRef.current.find((c) => c.code === g)
+    const toCurr   = currsRef.current.find((c) => c.code === r)
+    if (!fromCurr || !toCurr) return
+
+    // Tag this request so we can discard stale responses
+    const version = ++calcVersion.current
+
+    setCalcLoading(true)
+    setCalcError(null)
+
+    ExchangeApi.calculate({
+      type: 'buy',
+      from_currency_id: fromCurr.id,
+      to_currency_id: toCurr.id,
+      amount: amt,
+    })
+      .then((res) => {
+        if (version !== calcVersion.current) return // stale — discard
         setCalc(res.data)
-      } catch (e: any) {
+      })
+      .catch((e: any) => {
+        if (version !== calcVersion.current) return
         setCalcError(e?.response?.data?.message ?? 'Rate unavailable')
         setCalc(null)
-      } finally {
+      })
+      .finally(() => {
+        if (version !== calcVersion.current) return
         setCalcLoading(false)
-      }
-    }, 600)
+      })
+  }, []) // stable — no deps needed because we use refs
 
+  // Debounce: fire runCalc 600ms after the last change to give/receive/amount
+  useEffect(() => {
+    if (calcTimer.current) clearTimeout(calcTimer.current)
+    calcTimer.current = setTimeout(runCalc, 600)
     return () => { if (calcTimer.current) clearTimeout(calcTimer.current) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [give, receive, amount])
+  }, [give, receive, amount, runCalc])
 
   const submit = useMutation({
     mutationFn: () => {

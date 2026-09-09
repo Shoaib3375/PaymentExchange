@@ -1,6 +1,7 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import type { Currency } from '@/lib/types'
+import { getCurrencyImage } from '@/lib/utils'
 
 interface Props {
   currencies: Currency[]
@@ -45,7 +46,7 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
           style={{ background: selected?.image_path ? 'transparent' : '#1B323F' }}
         >
           {selected?.image_path ? (
-            <img src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${selected.id}/image`} alt={selected.code} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.textContent = selected.symbol; }} />
+            <img src={getCurrencyImage(selected) ?? ''} alt={selected.code} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.textContent = selected.symbol; }} />
           ) : (
             selected?.symbol ?? '?'
           )}
@@ -89,7 +90,7 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
               >
                 <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0 overflow-hidden flex-shrink-0" style={{ background: c.image_path ? 'transparent' : '#1B323F' }}>
                   {c.image_path ? (
-                    <img src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${c.id}/image`} alt={c.code} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.textContent = c.symbol; }} />
+                    <img src={getCurrencyImage(c) ?? ''} alt={c.code} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.textContent = c.symbol; }} />
                   ) : (
                     c.symbol
                   )}
