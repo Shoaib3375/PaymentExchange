@@ -4,7 +4,7 @@ const TOKEN_KEY = 'auth_token'
 
 export function setToken(token: string) {
   if (typeof document !== 'undefined') {
-    document.cookie = `${TOKEN_KEY}=${token}; path=/; SameSite=Lax`
+    document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=2592000; SameSite=Lax`
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(TOKEN_KEY, token)
@@ -13,7 +13,7 @@ export function setToken(token: string) {
 
 export function clearToken() {
   if (typeof document !== 'undefined') {
-    document.cookie = `${TOKEN_KEY}=; path=/; max-age=0`
+    document.cookie = `${TOKEN_KEY}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; SameSite=Lax`
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(TOKEN_KEY)
@@ -21,10 +21,33 @@ export function clearToken() {
 }
 
 export function getToken(): string | null {
+  if (typeof window === 'undefined') return null
+
+  let token: string | null = null
+
   if (typeof localStorage !== 'undefined') {
-    return localStorage.getItem(TOKEN_KEY)
+    token = localStorage.getItem(TOKEN_KEY)
   }
-  return null
+
+  // If not found in localStorage, check document.cookie fallback
+  if (!token && typeof document !== 'undefined') {
+    const match = document.cookie.match(new RegExp('(^|;\\s*)' + TOKEN_KEY + '=([^;]*)'))
+    if (match) {
+      token = decodeURIComponent(match[2])
+      if (token && typeof localStorage !== 'undefined') {
+        localStorage.setItem(TOKEN_KEY, token)
+      }
+    }
+  }
+
+  // If token exists in localStorage, make sure document.cookie is actively in sync
+  if (token && typeof document !== 'undefined') {
+    if (!document.cookie.includes(`${TOKEN_KEY}=`)) {
+      document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=2592000; SameSite=Lax`
+    }
+  }
+
+  return token || null
 }
 
 export const http = axios.create({
@@ -44,14 +67,18 @@ http.interceptors.request.use((config) => {
   return config
 })
 
+const MARKETING_PATHS = ['/', '/pairs', '/currencies', '/subscriptions', '/auth']
+
 http.interceptors.response.use(
   (r) => r,
   (err) => {
-    // Only redirect to auth on 401 if it's NOT a profile check request and we're not on marketing pages
+    // Only redirect to auth on 401 if it's NOT a profile check request and we're not on public/marketing pages
     if (err.response?.status === 401 && typeof window !== 'undefined') {
       const isProfileCheck = err.config?.url?.includes('/me')
       const currentPath = window.location.pathname
-      const isMarketingPage = currentPath === '/' || currentPath.startsWith('/(marketing)')
+      const isMarketingPage = MARKETING_PATHS.some(
+        (p) => currentPath === p || (p !== '/' && currentPath.startsWith(p + '/'))
+      )
       
       // Don't redirect on profile check requests (auth check) or on marketing pages
       if (!isProfileCheck && !isMarketingPage) {

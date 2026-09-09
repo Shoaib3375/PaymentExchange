@@ -1,6 +1,9 @@
 import { setToken, clearToken, getToken } from '@/lib/api/http'
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  clearToken()
+  localStorage.clear()
+})
 
 describe('token helpers', () => {
   it('setToken stores token in localStorage', () => {

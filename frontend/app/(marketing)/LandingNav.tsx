@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useAuthStore } from '@/lib/stores/authStore'
-import { useLogout } from '@/lib/hooks'
+import { useLogout, useProfile } from '@/lib/hooks'
 
 const NAV_LINKS = [
   { href: '#how-it-works', label: 'How it works' },
@@ -15,6 +15,7 @@ const NAV_LINKS = [
 export default function LandingNav() {
   const [open, setOpen] = useState(false)
   const { user } = useAuthStore()
+  useProfile() // Keeps auth store synced when token is present
   const logout = useLogout()
 
   return (

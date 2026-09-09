@@ -13,13 +13,15 @@ import type {
 } from '../types'
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
-import { clearToken } from '../api/http'
+import { clearToken, getToken } from '../api/http'
 
 export { useDebouncedValue }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export function useProfile() {
   const setUser = useAuthStore((s) => s.setUser)
+  const token = typeof window !== 'undefined' ? getToken() : null
+
   return useQuery({
     queryKey: ['me'],
     queryFn: () => ProfileApi.show().then((r) => {
@@ -27,7 +29,12 @@ export function useProfile() {
       setUser(user)
       return user
     }),
-    retry: false,
+    enabled: !!token,
+    staleTime: 5 * 60_000,
+    retry: (failureCount, error: any) => {
+      if (error?.response?.status === 401 || error?.response?.status === 403) return false
+      return failureCount < 2
+    },
   })
 }
 

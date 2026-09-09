@@ -104,6 +104,7 @@ export default function PairsPage() {
             </div>
             <Link
               href="/exchange"
+              prefetch={false}
               className="shrink-0 bg-gold text-ink font-semibold px-5 py-2.5 rounded-lg text-sm hover:opacity-90 transition-opacity"
             >
               Start exchanging →
@@ -268,7 +269,7 @@ export default function PairsPage() {
         <div className="bg-ink rounded-2xl p-8 text-center mt-8">
           <h2 className="font-display text-xl font-bold text-paper mb-2">Ready to exchange?</h2>
           <p className="text-paper/50 text-sm mb-5">Get a live quote locked in 30 seconds. No commitment until you confirm.</p>
-          <Link href="/exchange" className="inline-flex items-center gap-2 bg-gold text-ink font-semibold px-6 py-3 rounded-lg hover:opacity-90 transition-opacity text-sm">
+          <Link href="/exchange" prefetch={false} className="inline-flex items-center gap-2 bg-gold text-ink font-semibold px-6 py-3 rounded-lg hover:opacity-90 transition-opacity text-sm">
             Get a live quote →
           </Link>
         </div>

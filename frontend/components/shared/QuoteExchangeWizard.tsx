@@ -9,6 +9,7 @@ import {
   useCancelOrder,
   useNetworksForPair,
 } from '@/lib/hooks'
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { NetworkApi } from '@/lib/api'
 import { useQuery } from '@tanstack/react-query'
 import type { Currency, Quote, Order, Network } from '@/lib/types'
@@ -377,6 +378,38 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   })
   const minAmount: string | null = minAmountData?.min_amount ?? null
 
+  const debouncedAmount = useDebouncedValue(amount, 400)
+
+  const isBelowMin =
+    minAmount !== null &&
+    !!amount &&
+    parseFloat(amount) > 0 &&
+    parseFloat(amount) < parseFloat(minAmount)
+
+  const canEstimate =
+    !!sellCode &&
+    !!buyCode &&
+    !!debouncedAmount &&
+    parseFloat(debouncedAmount) > 0 &&
+    !isBelowMin
+
+  const {
+    data: estimateData,
+    isFetching: estimateLoading,
+  } = useQuery({
+    queryKey: ['exchange-estimate', sellCode, buyCode, debouncedAmount, sellNetwork, buyNetwork],
+    queryFn: () =>
+      NetworkApi.estimate(
+        sellCode!,
+        buyCode!,
+        debouncedAmount,
+        sellNetwork || undefined,
+        buyNetwork || undefined
+      ).then(r => r.data),
+    enabled: canEstimate,
+    staleTime: 30_000,
+  })
+
   const { data: liveOrder } = useOrder(order?.order_id ?? null)
   useEffect(() => { if (liveOrder) setOrderState(liveOrder) }, [liveOrder])
 
@@ -452,34 +485,102 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             )}
           </div>
 
-          {/* Amount input — large and obvious */}
+          {/* Amount input & Estimated receive — responsive 2-column layout */}
           {sellCode && buyCode && (
-            <div className="bg-ink2 rounded-xl p-5 space-y-3">
-              <label className="text-sm font-semibold text-paper">Amount to send</label>
-              <div className="relative">
-                <input type="number" inputMode="decimal" min="0" step="any" placeholder="0.00"
-                  value={amount} onChange={e => setAmount(e.target.value)}
-                  className="w-full bg-ink rounded-xl px-5 py-4 text-2xl font-mono font-bold text-paper placeholder-paper/20 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors pr-24" />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                  {sellCurr && <CurrencyAvatar currency={sellCurr} size={22} />}
-                  <span className="text-sm font-mono font-bold text-paper/60">{sellCode}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Left: Amount to send */}
+              <div className="bg-ink2 rounded-xl p-5 space-y-3 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-semibold text-paper">Amount to send</label>
+                    {sellNetwork && (
+                      <span className="text-[10px] font-mono text-paper/40 uppercase tracking-wider">{sellNetwork}</span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      placeholder="0.00"
+                      value={amount}
+                      onChange={e => setAmount(e.target.value)}
+                      className="w-full bg-ink rounded-xl px-4 py-3.5 text-xl font-mono font-bold text-paper placeholder-paper/20 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors pr-24"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-ink2/80 px-2 py-1 rounded-lg border border-paper/5">
+                      {sellCurr && <CurrencyAvatar currency={sellCurr} size={20} />}
+                      <span className="text-xs font-mono font-bold text-paper/70">{sellCode}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Min amount info & warnings */}
+                <div className="flex items-center justify-between text-xs text-paper/30 font-mono pt-1">
+                  {minAmount !== null ? (
+                    <span>
+                      Min <button type="button" onClick={() => setAmount(minAmount)}
+                        className="text-gold hover:underline font-semibold">{minAmount}</button> {sellCode}
+                      {minAmountData?.source === 'changenow' && <span className="ml-1 text-paper/20">· via ChangeNOW</span>}
+                    </span>
+                  ) : (
+                    sellCurr && <span>Min {sellCurr.min_sell} · Max {sellCurr.max_sell} {sellCode}</span>
+                  )}
+                  {isBelowMin && (
+                    <span className="text-brick font-semibold">↑ Below min</span>
+                  )}
                 </div>
               </div>
-              {/* Real min amount from ChangeNOW — not the hardcoded DB value */}
-              <div className="flex items-center justify-between text-xs text-paper/30 font-mono">
-                {minAmount !== null ? (
-                  <span>
-                    Min <button type="button" onClick={() => setAmount(minAmount)}
-                      className="text-gold hover:underline font-semibold">{minAmount}</button> {sellCode}
-                    {minAmountData?.source === 'changenow' && <span className="ml-1 text-paper/20">· via ChangeNOW</span>}
-                  </span>
-                ) : (
-                  sellCurr && <span>Min {sellCurr.min_sell} · Max {sellCurr.max_sell} {sellCode}</span>
-                )}
-                {/* Warn if entered amount is below min */}
-                {minAmount !== null && amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount) && (
-                  <span className="text-brick font-semibold">↑ Below minimum</span>
-                )}
+
+              {/* Right: You receive (estimated) */}
+              <div className="bg-ink2 rounded-xl p-5 space-y-3 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-semibold text-paper">You receive (estimated)</label>
+                    {buyNetwork && (
+                      <span className="text-[10px] font-mono text-paper/40 uppercase tracking-wider">{buyNetwork}</span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <div className="w-full bg-ink rounded-xl px-4 py-3.5 text-xl font-mono font-bold border border-paper/10 flex items-center pr-24 overflow-hidden min-h-[58px]">
+                      {isBelowMin ? (
+                        <span className="text-paper/20 text-base font-normal font-sans">Enter min amount</span>
+                      ) : (estimateLoading || (amount && debouncedAmount !== amount)) ? (
+                        <span className="text-paper/40 text-sm font-sans font-normal flex items-center gap-2">
+                          <svg className="animate-spin h-4 w-4 text-gold" viewBox="0 0 24 24" fill="none">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                          </svg>
+                          Estimating…
+                        </span>
+                      ) : estimateData?.estimated_amount ? (
+                        <span className="text-emerald truncate" title={estimateData.estimated_amount}>
+                          {estimateData.estimated_amount}
+                        </span>
+                      ) : (
+                        <span className="text-paper/20">0.00</span>
+                      )}
+                    </div>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-ink2/80 px-2 py-1 rounded-lg border border-paper/5">
+                      {buyCurr && <CurrencyAvatar currency={buyCurr} size={20} />}
+                      <span className="text-xs font-mono font-bold text-paper/70">{buyCode}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live rate & provider info */}
+                <div className="flex items-center justify-between text-xs text-paper/40 font-mono pt-1">
+                  {estimateData?.rate ? (
+                    <span className="truncate">
+                      1 {sellCode} ≈ {formatRate(estimateData.rate)} {buyCode}
+                    </span>
+                  ) : (
+                    <span>Live market rate</span>
+                  )}
+                  {estimateData?.provider && (
+                    <span className="text-[10px] text-paper/30 shrink-0">via {estimateData.provider}</span>
+                  )}
+                </div>
               </div>
             </div>
           )}

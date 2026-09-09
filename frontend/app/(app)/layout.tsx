@@ -4,15 +4,21 @@ import { useRouter } from 'next/navigation'
 import UserSidebar from '@/components/shared/UserSidebar'
 import UserTopbar from '@/components/shared/UserTopbar'
 import { useProfile } from '@/lib/hooks'
+import { getToken, clearToken } from '@/lib/api/http'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const router = useRouter()
-  const { isError, isLoading } = useProfile()
+  const { isError, isLoading, error } = useProfile()
 
   useEffect(() => {
-    if (isError) router.replace('/auth')
-  }, [isError, router])
+    if (!getToken()) {
+      router.replace('/auth')
+    } else if (isError && (error as any)?.response?.status === 401) {
+      clearToken()
+      router.replace('/auth')
+    }
+  }, [isError, error, router])
 
   if (isLoading) {
     return (

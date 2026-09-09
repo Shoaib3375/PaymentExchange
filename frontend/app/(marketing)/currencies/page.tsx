@@ -1,11 +1,13 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { CurrencyApi } from '@/lib/api'
 import type { Currency } from '@/lib/types'
 import LandingNav from '../LandingNav'
 import { getCurrencyImage } from '@/lib/utils'
+
+const BATCH_SIZE = 60
 
 const TYPE_COLORS: Record<string, string> = {
   stablecoin: 'bg-blue-50 text-blue-700',
@@ -23,12 +25,13 @@ function CurrencyRow({ c }: { c: Currency }) {
   return (
     <Link
       href={`/exchange?sell=${encodeURIComponent(c.code)}`}
+      prefetch={false}
       className="flex items-center gap-3 px-4 py-3 hover:bg-paper/50 transition-colors border-b border-paper2 last:border-0 group"
     >
       {/* Avatar */}
       <span className="w-9 h-9 rounded-full shrink-0 overflow-hidden flex items-center justify-center bg-ink2 text-[10px] font-bold text-paper/60">
         {src
-          ? <img src={src} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+          ? <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" onError={() => setFailed(true)} />
           : ticker.slice(0, 3)
         }
       </span>
@@ -54,6 +57,8 @@ function CurrencyRow({ c }: { c: Currency }) {
 export default function CurrenciesPage() {
   const [search, setSearch]         = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'stablecoin' | 'crypto' | 'fiat'>('all')
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   const { data: raw, isLoading } = useQuery({
     queryKey: ['currencies-public'],
@@ -77,6 +82,42 @@ export default function CurrenciesPage() {
       return c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
     })
   }, [all, search, typeFilter])
+
+  // Reset pagination on filter or search change
+  useEffect(() => {
+    setVisibleCount(BATCH_SIZE)
+  }, [search, typeFilter])
+
+  // Visible items slice for smooth rendering
+  const visibleCurrencies = useMemo(() => {
+    return filtered.slice(0, visibleCount)
+  }, [filtered, visibleCount])
+
+  // Infinite scroll observer
+  useEffect(() => {
+    if (visibleCount >= filtered.length) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, filtered.length))
+        }
+      },
+      { rootMargin: '300px' }
+    )
+
+    const currentSentinel = sentinelRef.current
+    if (currentSentinel) {
+      observer.observe(currentSentinel)
+    }
+
+    return () => {
+      if (currentSentinel) {
+        observer.unobserve(currentSentinel)
+      }
+      observer.disconnect()
+    }
+  }, [visibleCount, filtered.length])
 
   const stableCount = all.filter(c => c.type === 'stablecoin').length
   const cryptoCount = all.filter(c => c.type === 'crypto').length
@@ -143,7 +184,11 @@ export default function CurrenciesPage() {
             </div>
           </div>
           <div className="ml-auto text-xs text-muted self-end pb-1">
-            {isLoading ? 'Loading…' : `${filtered.length} currencies`}
+            {isLoading
+              ? 'Loading…'
+              : visibleCurrencies.length < filtered.length
+                ? `Showing ${visibleCurrencies.length} of ${filtered.length} currencies`
+                : `${filtered.length} currencies`}
           </div>
         </div>
 
@@ -160,17 +205,36 @@ export default function CurrenciesPage() {
             <button onClick={() => { setSearch(''); setTypeFilter('all') }} className="text-sm text-emerald hover:underline mt-2">Clear filters</button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {/* Split into columns of 15 */}
-            {Array.from({ length: Math.ceil(filtered.length / 15) }).map((_, colIdx) => {
-              const slice = filtered.slice(colIdx * 15, (colIdx + 1) * 15)
-              return (
-                <div key={colIdx} className="bg-white border border-paper2 rounded-xl overflow-hidden">
-                  {slice.map(c => <CurrencyRow key={c.id} c={c} />)}
-                </div>
-              )
-            })}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {/* Split into columns of 15 */}
+              {Array.from({ length: Math.ceil(visibleCurrencies.length / 15) }).map((_, colIdx) => {
+                const slice = visibleCurrencies.slice(colIdx * 15, (colIdx + 1) * 15)
+                return (
+                  <div key={colIdx} className="bg-white border border-paper2 rounded-xl overflow-hidden">
+                    {slice.map(c => <CurrencyRow key={c.id} c={c} />)}
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Infinite Scroll Sentinel & Loader */}
+            {visibleCount < filtered.length && (
+              <div ref={sentinelRef} className="py-8 flex items-center justify-center gap-2 text-muted">
+                <svg className="animate-spin h-4 w-4 text-gold" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                <span className="text-xs">Loading more currencies ({visibleCurrencies.length} of {filtered.length})…</span>
+              </div>
+            )}
+
+            {visibleCount >= filtered.length && filtered.length > BATCH_SIZE && (
+              <div className="py-6 text-center text-xs text-muted">
+                All {filtered.length} currencies loaded
+              </div>
+            )}
+          </>
         )}
 
         {/* CTA */}
