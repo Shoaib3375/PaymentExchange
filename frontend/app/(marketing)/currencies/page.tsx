@@ -23,6 +23,7 @@ function CurrencyRow({ c }: { c: Currency }) {
   return (
     <Link
       href={`/exchange?sell=${encodeURIComponent(c.code)}`}
+      prefetch={false}
       className="flex items-center gap-3 px-4 py-3 hover:bg-paper/50 transition-colors border-b border-paper2 last:border-0 group"
     >
       {/* Avatar */}

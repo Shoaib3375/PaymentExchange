@@ -106,6 +106,6 @@ export default function PairCard({ pair, href }: { pair: ExchangePair; href?: st
     </div>
   )
 
-  if (pairHref) return <Link href={pairHref}>{content}</Link>
+  if (pairHref) return <Link href={pairHref} prefetch={false}>{content}</Link>
   return content
 }
