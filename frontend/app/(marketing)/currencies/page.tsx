@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CurrencyApi } from '@/lib/api'
 import type { Currency } from '@/lib/types'
 import LandingNav from '../LandingNav'
+import { getCurrencyImage } from '@/lib/utils'
 
 const TYPE_COLORS: Record<string, string> = {
   stablecoin: 'bg-blue-50 text-blue-700',
@@ -14,10 +15,7 @@ const TYPE_COLORS: Record<string, string> = {
 
 function CurrencyRow({ c }: { c: Currency }) {
   const [failed, setFailed] = useState(false)
-  const isExternal = (c.image_path ?? '').startsWith('http')
-  const src = c.image_path && !failed
-    ? (isExternal ? c.image_path : `${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${c.id}/image`)
-    : null
+  const src = c.image_path && !failed ? getCurrencyImage(c) : null
 
   const ticker = c.code.split('-')[0]
   const network = c.code.includes('-') ? c.code.split('-').slice(1).join('-') : null

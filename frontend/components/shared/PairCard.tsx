@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { ExchangePair } from '@/lib/types'
+import { getCurrencyImage } from '@/lib/utils'
 
 const PROVIDER_COLORS: Record<string, string> = {
   changenow:  '#3B82F6',
@@ -13,9 +14,8 @@ function CurrencyIcon({ imageId, imagePath, code, size = 32 }: {
   imageId: number | null; imagePath: string | null; code: string; size?: number
 }) {
   const [failed, setFailed] = useState(false)
-  const isExternal = (imagePath ?? '').startsWith('http')
-  const src = imageId && !failed
-    ? (isExternal ? imagePath! : `${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${imageId}/image`)
+  const src = imagePath && !failed
+    ? getCurrencyImage({ id: imageId ?? 0, image_path: imagePath })
     : null
 
   return (

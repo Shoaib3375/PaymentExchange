@@ -24,7 +24,10 @@ export const metadata: Metadata = {
 async function getCurrencies(): Promise<Currency[]> {
   try {
     const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, {
-      next: { revalidate: 300 },
+      // No Next.js data cache — Laravel already caches this response.
+      // Using Next.js cache on top caused images to show as null after
+      // the backfill ran because the stale cached response was served.
+      cache: 'no-store',
     })
     if (!res.ok) throw new Error(`API ${res.status}`)
     const json = await res.json()

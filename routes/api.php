@@ -62,26 +62,35 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         // Public
         Route::get('auth/email/verify/{hash}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
 
-        Route::prefix('auth')->group(function () {
+        Route::prefix('auth')->middleware('throttle:auth')->group(function () {
             Route::post('register', [AuthController::class, 'register']);
             Route::post('login', [AuthController::class, 'login']);
             Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
             Route::post('reset-password', [AuthController::class, 'resetPassword']);
         });
 
-        Route::get('currencies', [CurrencyController::class, 'index']);
-        Route::get('currencies/{currency}/image', [CurrencyController::class, 'getImage']);
-        Route::get('currencies/{currency}/networks', [NetworkController::class, 'forCurrency']);
-        Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
-        Route::get('networks', [NetworkController::class, 'index']);
-        Route::get('pairs/{sellAsset}/{buyAsset}/networks', [NetworkController::class, 'forPair']);
-        Route::get('exchange/min-amount', \App\Http\Controllers\Api\ExchangeMinAmountController::class);
-        Route::get('exchange-pairs', [ExchangePairController::class, 'index']);
-        Route::get('exchange-pairs/popular', [ExchangePairController::class, 'popular']);
-        Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
-        Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
+        // ── Reference / static data — high-limit limiter (cached responses) ──
+        Route::middleware('throttle:ref-data')->group(function () {
+            Route::get('currencies', [CurrencyController::class, 'index']);
+            Route::get('currencies/{currency}/networks', [NetworkController::class, 'forCurrency']);
+            Route::get('fee-tiers', [CurrencyController::class, 'feeTiers']);
+            Route::get('networks', [NetworkController::class, 'index']);
+            Route::get('pairs/{sellAsset}/{buyAsset}/networks', [NetworkController::class, 'forPair']);
+            Route::get('exchange-pairs', [ExchangePairController::class, 'index']);
+            Route::get('exchange-pairs/popular', [ExchangePairController::class, 'popular']);
+            Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
+            Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
+            Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
+        });
+
+        // ── Currency images — highest burst allowance (ETag/304 mostly) ──────
+        Route::get('currencies/{currency}/image', [CurrencyController::class, 'getImage'])
+            ->middleware('throttle:currency-images');
+
+        Route::get('exchange/min-amount', \App\Http\Controllers\Api\ExchangeMinAmountController::class)
+            ->middleware('throttle:ref-data');
+
         Route::post('exchange/calculate', ExchangeCalculateController::class);
-        Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
 
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
             Route::post('exchange', [GuestExchangeController::class, 'store']);
@@ -114,7 +123,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             // ── Quotes ────────────────────────────────────────────────────────────
             Route::get('quotes', [QuoteController::class, 'index']);
-            Route::post('quotes', [QuoteController::class, 'store'])->middleware('jurisdiction');
+            Route::post('quotes', [QuoteController::class, 'store'])->middleware(['jurisdiction', 'throttle:quotes']);
             Route::get('quotes/{quote}', [QuoteController::class, 'show']);
             Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept'])->middleware('jurisdiction');
 
@@ -168,7 +177,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         });
 
         // Admin
-        Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
+        Route::prefix('admin')->middleware(['auth:sanctum', 'admin', 'throttle:admin'])->group(function () {
             Route::get('dashboard/stats', [DashboardController::class, 'stats']);
             Route::get('dashboard/rate-history', [DashboardController::class, 'rateHistory']);
             Route::get('dashboard/search', [DashboardController::class, 'search']);

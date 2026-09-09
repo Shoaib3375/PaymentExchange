@@ -1,5 +1,6 @@
 'use client'
 import type { Currency } from '@/lib/types'
+import { getCurrencyImage } from '@/lib/utils'
 
 interface Props {
   currency: Currency
@@ -11,7 +12,7 @@ export default function CurrencyChip({ currency: c }: Props) {
       <div className="w-10 h-10 rounded-full bg-paper2 flex items-center justify-center shrink-0 font-display font-bold text-sm overflow-hidden flex-shrink-0">
         {c.image_path ? (
           <img
-            src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${c.id}/image`}
+            src={getCurrencyImage(c) ?? ''}
             alt={c.code}
             className="w-full h-full object-cover"
             onError={(e) => {

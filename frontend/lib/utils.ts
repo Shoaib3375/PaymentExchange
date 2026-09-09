@@ -32,3 +32,30 @@ export function getCurrencyImageUrl(currencyId: number): string {
   const baseUrl = getBackendUrl()
   return `${baseUrl}/api/v1/currencies/${currencyId}/image`
 }
+
+/**
+ * Returns the best available image URL for a currency.
+ *
+ * Priority:
+ *   1. image_path is already a full URL (SimpleSwap CDN, S3, etc.) — use as-is
+ *   2. image_path is a local relative path (e.g. "currencies/cn_btc.svg")
+ *      — build a direct /storage/ URL so Nginx serves it as a static file,
+ *        bypassing PHP and the rate limiter entirely
+ *   3. No image_path — return null (caller shows fallback symbol)
+ *
+ * Never calls /api/v1/currencies/{id}/image — that PHP endpoint is a
+ * rate-limited proxy and should only be used as a last resort fallback.
+ */
+export function getCurrencyImage(currency: { id: number; image_path?: string | null; symbol?: string }): string | null {
+  const path = currency.image_path
+  if (!path) return null
+
+  // Already a full external URL (SimpleSwap CDN, S3, etc.)
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path
+  }
+
+  // Local storage path — serve directly via Nginx /storage/ alias
+  const normalised = path.startsWith('currencies/') ? path : `currencies/${path.replace(/^.*[\\/]/, '')}`
+  return `${getBackendUrl().replace('/api/v1', '')}/storage/${normalised}`
+}

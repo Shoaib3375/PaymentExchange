@@ -23,16 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withProviders([
-        // Rate limiters defined here so Redis is used for atomic counters
+        // Rate limiters are defined in AppServiceProvider::boot()
     ])
     ->booted(function () {
-        RateLimiter::for('api', fn (Request $r) =>
-            Limit::perMinute(120)->by($r->user()?->id ?: $r->ip())
-        );
-
-        RateLimiter::for('guest-exchange', fn (Request $r) =>
-            Limit::perHour(10)->by($r->ip())
-        );
+        // intentionally empty — rate limiters live in AppServiceProvider
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

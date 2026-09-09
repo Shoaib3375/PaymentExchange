@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ExchangeApi, CurrencyApi } from '@/lib/api'
 import type { Currency, WalletField } from '@/lib/types'
+import { getCurrencyImage } from '@/lib/utils'
 
 type Step = 1 | 2 | 3 | 'done'
 type CategoryFilter = 'all' | 'fiat' | 'stable' | 'coin'
@@ -70,7 +71,7 @@ function CurrencyAvatar({ currency, size = 24 }: { currency: Currency; size?: nu
         >
       {showImg ? (
           <img
-              src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/currencies/${currency.id}/image`}
+              src={getCurrencyImage(currency) ?? ''}
               alt=""
               className="w-full h-full object-cover"
               onError={() => setImgFailed(true)}

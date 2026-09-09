@@ -41,12 +41,54 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // ── API rate limits ───────────────────────────────────────────────────
+        // Authenticated users get a higher bucket (keyed by user ID).
+        // Unauthenticated requests are keyed by IP.
+
+        // General API — covers all routes not given a specific limiter.
+        // 600/min for authenticated users, 120/min for guests.
         RateLimiter::for('api', fn (Request $request) =>
-            Limit::perMinute(300)->by($request->user()?->id ?: $request->ip())
+            $request->user()
+                ? Limit::perMinute(600)->by('user:' . $request->user()->id)
+                : Limit::perMinute(120)->by('ip:' . $request->ip())
         );
 
+        // Reference data (currencies, networks, exchange-pairs, fee-tiers, images).
+        // These are heavily cached — higher limit is safe. Frontend SPA calls
+        // these on every page load.
+        RateLimiter::for('ref-data', fn (Request $request) =>
+            $request->user()
+                ? Limit::perMinute(300)->by('user:' . $request->user()->id)
+                : Limit::perMinute(200)->by('ip:' . $request->ip())
+        );
+
+        // Currency images — served with ETag/304 so most responses are tiny,
+        // but pages can have 48+ images. Allow burst.
+        RateLimiter::for('currency-images', fn (Request $request) =>
+            Limit::perMinute(500)->by($request->ip())
+        );
+
+        // Quote creation — each quote hits external provider APIs.
+        // Generous for logged-in users, tighter for guests.
+        RateLimiter::for('quotes', fn (Request $request) =>
+            $request->user()
+                ? Limit::perMinute(30)->by('user:' . $request->user()->id)
+                : Limit::perMinute(10)->by('ip:' . $request->ip())
+        );
+
+        // Auth endpoints — brute-force protection.
+        RateLimiter::for('auth', fn (Request $request) =>
+            Limit::perMinute(10)->by('ip:' . $request->ip())
+        );
+
+        // Guest exchange — document-based, manual process. Strict.
         RateLimiter::for('guest-exchange', fn (Request $request) =>
-            Limit::perMinute(30)->by($request->ip())
+            Limit::perHour(20)->by('ip:' . $request->ip())
+        );
+
+        // Admin — admins should never be rate-limited on their own panel.
+        RateLimiter::for('admin', fn (Request $request) =>
+            Limit::perMinute(1000)->by('user:' . ($request->user()?->id ?: $request->ip()))
         );
     }
 }
