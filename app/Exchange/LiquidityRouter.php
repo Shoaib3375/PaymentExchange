@@ -179,6 +179,74 @@ class LiquidityRouter
         return $this->fetchBestProviderQuote($quote);
     }
 
+    /**
+     * Get an estimated quote without persisting a Quote model.
+     * Used for real-time receive amount preview as the user types an amount.
+     *
+     * @param array{
+     *     sell_asset: string,
+     *     buy_asset: string,
+     *     sell_amount: string,
+     *     sell_network?: string,
+     *     buy_network?: string,
+     * } $request
+     * @return array{
+     *     sell_amount: string,
+     *     estimated_amount: string,
+     *     rate: string,
+     *     provider: string,
+     * }|null
+     */
+    public function getEstimatedQuote(array $request): ?array
+    {
+        $providers = $this->eligibleProviders();
+        if ($providers->isEmpty()) {
+            return null;
+        }
+
+        $results = [];
+        foreach ($providers as $provider) {
+            try {
+                $adapter = $this->adapterFactory->makeForProvider($provider);
+                $result  = $adapter->getQuote($request);
+
+                if (isset($result['buy_amount']) && is_numeric($result['buy_amount']) && (float) $result['buy_amount'] > 0) {
+                    $results[$provider->id] = [
+                        'provider'   => $provider,
+                        'buy_amount' => (string) $result['buy_amount'],
+                        'rate'       => (string) ($result['rate'] ?? '0'),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::debug("LiquidityRouter::getEstimatedQuote [{$provider->identifier}] failed: {$e->getMessage()}");
+            }
+        }
+
+        if (empty($results)) {
+            return null;
+        }
+
+        // Winner: highest buy_amount (executable output)
+        uasort($results, function (array $a, array $b) {
+            $cmp = bccomp((string) $b['buy_amount'], (string) $a['buy_amount'], 8);
+            if ($cmp !== 0) return $cmp;
+            return $a['provider']->consecutive_failures <=> $b['provider']->consecutive_failures;
+        });
+
+        $winner = reset($results);
+        $sellAmount = (string) $request['sell_amount'];
+        $effectiveRate = bccomp($sellAmount, '0', 8) > 0
+            ? bcdiv($winner['buy_amount'], $sellAmount, 8)
+            : $winner['rate'];
+
+        return [
+            'sell_amount'      => $sellAmount,
+            'estimated_amount' => $winner['buy_amount'],
+            'rate'             => $effectiveRate,
+            'provider'         => $winner['provider']->identifier,
+        ];
+    }
+
     // ── Order execution ───────────────────────────────────────────────────────
 
     /**

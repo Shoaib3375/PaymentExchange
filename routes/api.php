@@ -90,6 +90,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('exchange/min-amount', \App\Http\Controllers\Api\ExchangeMinAmountController::class)
             ->middleware('throttle:ref-data');
 
+        Route::get('exchange/estimate', \App\Http\Controllers\Api\ExchangeEstimateController::class)
+            ->middleware('throttle:ref-data');
+
         Route::post('exchange/calculate', ExchangeCalculateController::class);
 
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
