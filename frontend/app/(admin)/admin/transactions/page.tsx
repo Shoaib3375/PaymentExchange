@@ -1,4 +1,5 @@
 'use client'
+import { Suspense } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { AdminExchangeApi } from '@/lib/api/admin'
@@ -6,7 +7,7 @@ import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import type { ExchangeRequest } from '@/lib/types'
 
-export default function AdminTransactionsPage() {
+function AdminTransactionsContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -93,5 +94,13 @@ export default function AdminTransactionsPage() {
         )}
       </div>
     </>
+  )
+}
+
+export default function AdminTransactionsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading transactions…</p>}>
+      <AdminTransactionsContent />
+    </Suspense>
   )
 }
