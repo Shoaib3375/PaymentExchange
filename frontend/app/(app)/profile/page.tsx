@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useProfile, useUpdateProfile, useChangePassword, useSessions, useRevokeSession, useToggle2fa, useSendVerificationEmail } from '@/lib/hooks'
@@ -8,7 +8,7 @@ import type { Session } from '@/lib/types'
 
 type Tab = 'profile' | 'password' | 'sessions' | '2fa'
 
-export default function ProfilePage() {
+function ProfileContent() {
   const [tab, setTab] = useState<Tab>('profile')
   const user = useAuthStore((s) => s.user)
   const { isLoading, refetch } = useProfile()
@@ -164,5 +164,13 @@ export default function ProfilePage() {
         </div>
       )}
     </>
+  )
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+      <ProfileContent />
+    </Suspense>
   )
 }

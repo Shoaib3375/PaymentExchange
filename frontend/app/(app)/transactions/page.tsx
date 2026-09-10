@@ -1,4 +1,5 @@
 'use client'
+import { Suspense } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { useExchangeRequests } from '@/lib/hooks'
 import StatusStamp from '@/components/shared/StatusStamp'
@@ -8,7 +9,7 @@ import { currencyCode } from '@/lib/types'
 
 const STATUSES = ['', 'Pending', 'Approved', 'Completed', 'Rejected']
 
-export default function TransactionsPage() {
+function TransactionsContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -87,5 +88,13 @@ export default function TransactionsPage() {
         )}
       </div>
     </>
+  )
+}
+
+export default function TransactionsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading transactions…</p>}>
+      <TransactionsContent />
+    </Suspense>
   )
 }
