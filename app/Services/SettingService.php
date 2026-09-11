@@ -18,6 +18,14 @@ class SettingService
             'maintenance_mode' => false,
             'email_notifications' => true,
             'api_enabled' => true,
+            'referral_enabled' => true,
+            'referral_commission_type' => 'percentage',
+            'referral_calculation_basis' => 'amount_percentage',
+            'referral_commission_percent' => 2.0,
+            'referral_flat_reward_amount' => 5.0,
+            'referral_min_trade_amount' => 0.0,
+            'referral_reward_event' => 'every_exchange',
+            'referral_auto_credit' => true,
         ];
     }
 

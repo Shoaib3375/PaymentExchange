@@ -115,6 +115,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('2fa/enable', [ProfileController::class, 'enableTwoFactor']);
                 Route::post('2fa/confirm', [ProfileController::class, 'confirmTwoFactor']);
                 Route::post('2fa/disable', [ProfileController::class, 'disableTwoFactor']);
+                Route::get('referrals', [\App\Http\Controllers\Api\ReferralController::class, 'index']);
             });
 
             Route::get('wallets', [WalletController::class, 'index']);
@@ -286,6 +287,16 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             Route::get('settings', [SettingController::class, 'index']);
             Route::patch('settings', [SettingController::class, 'update']);
+
+            // ── Admin: Referrals ──────────────────────────────────────────────────
+            Route::prefix('referrals')->group(function () {
+                Route::get('stats', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'stats']);
+                Route::get('rewards', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'rewards']);
+                Route::get('settings', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'getSettings']);
+                Route::patch('settings', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'updateSettings']);
+                Route::post('manual-reward', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'manualReward']);
+                Route::post('rewards/{reward}/cancel', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'cancelReward']);
+            });
 
             Route::get('roles', [RoleController::class, 'roles']);
             Route::get('admins', [RoleController::class, 'admins']);

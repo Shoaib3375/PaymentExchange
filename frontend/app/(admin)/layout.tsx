@@ -32,6 +32,7 @@ const ADMIN_NAV = [
   { href: '/admin/kyc', label: 'KYC', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg> },
   { href: '/admin/reports', label: 'Reports', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 19V9M10 19V5M16 19v-7M4 19h16"/></svg> },
   { href: '/admin/support', label: 'Support', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> },
+  { href: '/admin/referrals', label: 'Referrals', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg> },
   { href: '/admin/notifications', label: 'Broadcasts', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg> },
   { href: '/admin/settings', label: 'Settings', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83M4.6 15a1.7 1.7 0 01-.34 1.87M12 3v2M12 19v2M3 12h2M19 12h2"/></svg> },
   { href: '/admin/roles', label: 'Roles & Admins', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg> },
@@ -234,7 +235,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Insights</p>
-            {ADMIN_NAV.slice(23, 25).map((n) => {
+            {ADMIN_NAV.slice(23, 26).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -244,7 +245,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">System</p>
-            {ADMIN_NAV.slice(25).map((n) => {
+            {ADMIN_NAV.slice(26).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}

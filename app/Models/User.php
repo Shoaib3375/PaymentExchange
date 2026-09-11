@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'two_factor_secret',
         'two_factor_enabled_at',
         'referred_by',
+        'referral_code',
         'email_verified_at',
     ];
 
@@ -50,6 +51,23 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'is_admin' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if (empty($user->referral_code)) {
+                $base = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $user->username ?: 'USER'));
+                if (strlen($base) < 3) {
+                    $base = 'USER';
+                }
+                $code = substr($base, 0, 6) . rand(1000, 9999);
+                while (static::where('referral_code', $code)->exists()) {
+                    $code = substr($base, 0, 5) . rand(10000, 99999);
+                }
+                $user->referral_code = $code;
+            }
+        });
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -90,6 +108,22 @@ class User extends Authenticatable implements MustVerifyEmail
     public function referrer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referred_by');
+    }
+
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by');
+    }
+
+    public function referralRewards(): HasMany
+    {
+        return $this->hasMany(ReferralReward::class, 'referrer_id');
+    }
+
+    public function getReferralLinkAttribute(): string
+    {
+        $frontendUrl = config('app.frontend_url', config('app.url', 'http://localhost:3000'));
+        return rtrim($frontendUrl, '/') . '/auth?ref=' . ($this->referral_code ?: $this->username);
     }
 
     public function subscriptionOrders(): HasMany

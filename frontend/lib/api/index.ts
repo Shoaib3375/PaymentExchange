@@ -170,3 +170,7 @@ export const ExchangePairApi = {
   popular: () => http.get('/exchange-pairs/popular'),
   list: (params?: Record<string, unknown>) => http.get('/exchange-pairs', { params }),
 }
+
+export const ReferralApi = {
+  stats: () => http.get('/me/referrals'),
+}

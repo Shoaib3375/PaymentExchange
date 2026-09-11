@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
   KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi, PublicSettingApi,
-  FundingApi, WithdrawalApi,
+  FundingApi, WithdrawalApi, ReferralApi
 } from '../api'
 import type {
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
@@ -474,5 +474,13 @@ export function useCancelOrder() {
       toast.error(
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Could not cancel the order'
       ),
+  })
+}
+
+// ── Referrals ─────────────────────────────────────────────────────────────────
+export function useReferralStats() {
+  return useQuery({
+    queryKey: ['referrals'],
+    queryFn: () => ReferralApi.stats().then((r) => r.data.data ?? r.data),
   })
 }

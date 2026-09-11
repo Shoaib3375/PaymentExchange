@@ -245,3 +245,12 @@ export const AdminComplianceApi = {
   screeningResults: (params?: Record<string, unknown>) => http.get('/admin/compliance/screening-results', { params }),
   screenUser: (userId: number) => http.post(`/admin/compliance/screen-user/${userId}`),
 }
+
+export const AdminReferralApi = {
+  stats: () => http.get('/admin/referrals/stats'),
+  rewards: (params?: Record<string, unknown>) => http.get('/admin/referrals/rewards', { params }),
+  settings: () => http.get('/admin/referrals/settings'),
+  updateSettings: (p: Record<string, unknown>) => http.patch('/admin/referrals/settings', p),
+  manualReward: (p: { referrer_id: number; referred_id?: number; currency_id: number; amount: string; notes?: string }) => http.post('/admin/referrals/manual-reward', p),
+  cancelReward: (id: number) => http.post(`/admin/referrals/rewards/${id}/cancel`),
+}

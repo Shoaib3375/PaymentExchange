@@ -388,3 +388,85 @@ export interface FeeCalculation {
   net_amount: string
   currency: string
 }
+
+// ── Referrals ─────────────────────────────────────────────────────────────────
+
+export interface ReferralEarnings {
+  currency_id: number
+  currency_code: string
+  currency_name: string
+  currency_symbol: string
+  total_amount: string
+  count: number
+}
+
+export interface ReferredFriend {
+  id: number
+  name: string
+  username: string
+  joined_at: string
+  status: string
+  completed_exchanges: number
+}
+
+export interface ReferralReward {
+  id: number
+  amount: string
+  currency_code: string
+  currency_symbol: string
+  commission_rate: string | null
+  reward_type: string
+  calculation_basis: string
+  status: string
+  notes: string | null
+  created_at: string
+  referred_username: string
+  exchange_reference?: string
+}
+
+export interface ReferralStats {
+  referral_code: string
+  referral_link: string
+  referrals_count: number
+  active_referrals_count: number
+  commission_rate: number
+  earnings: ReferralEarnings[]
+  friends: ReferredFriend[]
+  rewards: ReferralReward[]
+}
+
+export interface AdminReferralStats {
+  total_referrals: number
+  total_active_referrers: number
+  total_rewards_count: number
+  earnings_by_currency: Array<{
+    currency_code: string
+    currency_symbol: string
+    total_amount: string
+    tx_count: number
+  }>
+  top_referrers: Array<{
+    id: number
+    name: string
+    username: string
+    email: string
+    referral_code: string
+    status: string
+    referrals_count: number
+    rewards_count: number
+    total_earned: string
+    created_at: string
+  }>
+  settings: AdminReferralSettings
+}
+
+export interface AdminReferralSettings {
+  referral_enabled: boolean
+  referral_commission_type: 'percentage' | 'flat'
+  referral_calculation_basis: 'amount_percentage' | 'fee_percentage' | 'manual'
+  referral_commission_percent: number
+  referral_flat_reward_amount: number
+  referral_min_trade_amount: number
+  referral_reward_event: 'first_exchange' | 'every_exchange'
+  referral_auto_credit: boolean
+}
