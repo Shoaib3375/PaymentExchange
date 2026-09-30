@@ -75,6 +75,9 @@ class ReconciliationController
             'scope' => ['nullable', Rule::in([
                 'wallet_balance', 'ledger_invariant', 'order_ledger',
                 'provider_exposure', 'webhook_events',
+                // M12 swap-specific scopes
+                'payout_missing', 'provider_status_mismatch',
+                'deposit_mismatch', 'settlement_pending_too_long',
             ])],
             'async' => ['boolean'],
         ]);

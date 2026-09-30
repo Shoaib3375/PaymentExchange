@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+/**
+ * ReconciliationCase — M12 swap-specific reconciliation problem record.
+ *
+ * Each case represents a specific discrepancy detected between the internal
+ * DB, the provider API, and/or the blockchain for a particular swap order.
+ *
+ * Key design properties:
+ *   - Idempotent creation: only one OPEN case per (order_id, case_type).
+ *     Use ReconciliationCase::openOrCreate() — never use firstOrCreate() directly.
+ *   - Status transitions are guarded: only valid moves are allowed.
+ *   - Every resolution requires a reason (audit trail rule).
+ *   - Auto-resolved cases are distinct from human-resolved cases.
+ *
+ * @property int         $id
+ * @property string      $uuid
+ * @property int         $order_id
+ * @property string|null $provider_identifier
+ * @property string|null $provider_transaction_id
+ * @property string      $case_type
+ * @property string      $severity
+ * @property string|null $expected_state
+ * @property string|null $actual_state
+ * @property string      $description
+ * @property string      $status
+ * @property int|null    $assigned_to
+ * @property string|null $resolution
+ * @property int|null    $resolved_by
+ * @property \Carbon\Carbon|null $resolved_at
+ * @property array|null  $metadata
+ */
+class ReconciliationCase extends Model
+{
+    // ── Case types ────────────────────────────────────────────────────────────
+
+    public const TYPE_PAYOUT_MISSING             = 'payout_missing';
+    public const TYPE_PAYOUT_AMOUNT_MISMATCH     = 'payout_amount_mismatch';
+    public const TYPE_PAYOUT_ADDRESS_MISMATCH    = 'payout_address_mismatch';
+    public const TYPE_PAYOUT_NETWORK_MISMATCH    = 'payout_network_mismatch';
+    public const TYPE_PROVIDER_STATUS_MISMATCH   = 'provider_status_mismatch';
+    public const TYPE_DEPOSIT_MISMATCH           = 'deposit_mismatch';
+    public const TYPE_DUPLICATE_DEPOSIT          = 'duplicate_deposit';
+    public const TYPE_SETTLEMENT_PENDING_TOO_LONG = 'settlement_pending_too_long';
+    public const TYPE_PROVIDER_API_ERROR         = 'provider_api_error';
+    public const TYPE_PROVIDER_HOLD              = 'provider_hold';
+    public const TYPE_UNKNOWN_PROVIDER_STATE     = 'unknown_provider_state';
+    public const TYPE_REFUND_REQUIRED            = 'refund_required';
+
+    // ── Severity ──────────────────────────────────────────────────────────────
+
+    public const SEVERITY_LOW      = 'low';
+    public const SEVERITY_MEDIUM   = 'medium';
+    public const SEVERITY_HIGH     = 'high';
+    public const SEVERITY_CRITICAL = 'critical';
+
+    // ── Status ────────────────────────────────────────────────────────────────
+
+    public const STATUS_OPEN             = 'open';
+    public const STATUS_INVESTIGATING    = 'investigating';
+    public const STATUS_ACTION_REQUIRED  = 'action_required';
+    public const STATUS_RESOLVED         = 'resolved';
+    public const STATUS_AUTO_RESOLVED    = 'auto_resolved';
+
+    public const OPEN_STATUSES = [
+        self::STATUS_OPEN,
+        self::STATUS_INVESTIGATING,
+        self::STATUS_ACTION_REQUIRED,
+    ];
+
+    public const CLOSED_STATUSES = [
+        self::STATUS_RESOLVED,
+        self::STATUS_AUTO_RESOLVED,
+    ];
+
+    protected $fillable = [
+        'uuid',
+        'order_id',
+        'provider_identifier',
+        'provider_transaction_id',
+        'case_type',
+        'severity',
+        'expected_state',
+        'actual_state',
+        'description',
+        'status',
+        'assigned_to',
+        'resolution',
+        'resolved_by',
+        'resolved_at',
+        'metadata',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'metadata'    => 'array',
+            'resolved_at' => 'datetime',
+        ];
+    }
+
+    // ── Boot ─────────────────────────────────────────────────────────────────
+
+    protected static function booted(): void
+    {
+        static::creating(function (ReconciliationCase $case) {
+            if (empty($case->uuid)) {
+                $case->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    // ── Relationships ─────────────────────────────────────────────────────────
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
+    }
+
+    // ── Status helpers ────────────────────────────────────────────────────────
+
+    public function isOpen(): bool          { return in_array($this->status, self::OPEN_STATUSES, true); }
+    public function isResolved(): bool      { return in_array($this->status, self::CLOSED_STATUSES, true); }
+    public function isCritical(): bool      { return $this->severity === self::SEVERITY_CRITICAL; }
+    public function isHighPriority(): bool  { return in_array($this->severity, [self::SEVERITY_HIGH, self::SEVERITY_CRITICAL], true); }
+
+    // ── State mutations ───────────────────────────────────────────────────────
+
+    /**
+     * Resolve the case with a human-provided reason.
+     *
+     * @throws \InvalidArgumentException when case is already resolved
+     */
+    public function resolve(int $userId, string $resolution): void
+    {
+        if ($this->isResolved()) {
+            throw new \InvalidArgumentException("Case #{$this->id} is already resolved.");
+        }
+
+        $this->update([
+            'status'      => self::STATUS_RESOLVED,
+            'resolution'  => $resolution,
+            'resolved_by' => $userId,
+            'resolved_at' => now(),
+        ]);
+    }
+
+    /**
+     * Mark as auto-resolved by the system (e.g. payout found after delay).
+     */
+    public function autoResolve(string $resolution): void
+    {
+        if ($this->isResolved()) {
+            return; // idempotent
+        }
+
+        $this->update([
+            'status'      => self::STATUS_AUTO_RESOLVED,
+            'resolution'  => $resolution,
+            'resolved_at' => now(),
+        ]);
+    }
+
+    /**
+     * Escalate to action_required.
+     */
+    public function escalate(): void
+    {
+        if (! $this->isOpen()) return;
+
+        $this->update(['status' => self::STATUS_ACTION_REQUIRED]);
+    }
+
+    /**
+     * Mark as under active investigation.
+     */
+    public function investigate(): void
+    {
+        if ($this->status === self::STATUS_OPEN) {
+            $this->update(['status' => self::STATUS_INVESTIGATING]);
+        }
+    }
+
+    // ── Idempotent creation ───────────────────────────────────────────────────
+
+    /**
+     * Find an existing open case for this order+type, or create a new one.
+     *
+     * M12 idempotency rule: only one OPEN case per (order_id, case_type).
+     * Running reconciliation twice must not create duplicate cases.
+     *
+     * @param  int     $orderId
+     * @param  string  $caseType   One of the TYPE_* constants
+     * @param  array   $attributes Additional fields for the new case
+     * @return array{case: ReconciliationCase, created: bool}
+     */
+    public static function openOrCreate(
+        int $orderId,
+        string $caseType,
+        array $attributes = [],
+    ): array {
+        // Look for an existing open case
+        $existing = static::where('order_id', $orderId)
+            ->where('case_type', $caseType)
+            ->whereIn('status', self::OPEN_STATUSES)
+            ->first();
+
+        if ($existing) {
+            return ['case' => $existing, 'created' => false];
+        }
+
+        $case = static::create(array_merge([
+            'order_id'  => $orderId,
+            'case_type' => $caseType,
+            'status'    => self::STATUS_OPEN,
+        ], $attributes));
+
+        return ['case' => $case, 'created' => true];
+    }
+
+    // ── Scopes ────────────────────────────────────────────────────────────────
+
+    public function scopeOpen($query)
+    {
+        return $query->whereIn('status', self::OPEN_STATUSES);
+    }
+
+    public function scopeCritical($query)
+    {
+        return $query->where('severity', self::SEVERITY_CRITICAL);
+    }
+
+    public function scopeHighPriority($query)
+    {
+        return $query->whereIn('severity', [self::SEVERITY_HIGH, self::SEVERITY_CRITICAL]);
+    }
+
+    public function scopeForOrder($query, int $orderId)
+    {
+        return $query->where('order_id', $orderId);
+    }
+}

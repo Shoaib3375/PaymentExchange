@@ -118,21 +118,27 @@ class ExecuteProviderOrder implements ShouldQueue
         try {
             $settlement = $adapter->getSettlementStatus($execution->provider_execution_id);
 
-            if ($settlement['status'] === 'completed' && ! empty($settlement['settlement_txid'])) {
+            if (! empty($settlement['settlement_txid'])) {
+                // Store the txid on the execution record
                 $execution->update([
-                    'status'          => 'completed',
+                    'status'          => 'settlement_pending',
                     'settlement_txid' => $settlement['settlement_txid'],
                     'executed_at'     => now(),
                 ]);
 
-                if ($order->canTransitionTo('completed')) {
-                    $orderService->complete($order, $settlement['settlement_txid']);
+                // M11: transition to settlement_pending which auto-dispatches VerifyPayout
+                // DO NOT call orderService->complete() here — payout must be verified first.
+                if ($order->canTransitionTo('settlement_pending')) {
+                    $orderService->markSettlementPending(
+                        $order, 'system', null,
+                        ['settlement_txid' => $settlement['settlement_txid']],
+                    );
                 }
                 return;
             }
         } catch (\Throwable) {}
 
-        // Settlement not yet final — poll again
+        // Settlement txid not yet available — move to settlement_pending and poll
         if ($order->canTransitionTo('settlement_pending')) {
             $orderService->markSettlementPending($order);
         }

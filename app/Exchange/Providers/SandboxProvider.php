@@ -161,6 +161,40 @@ class SandboxProvider implements LiquidityProviderInterface
         return (bool) config('providers.sandbox.enabled', false);
     }
 
+    /**
+     * Sandbox returns a minimal hardcoded currency list.
+     * Sufficient for end-to-end testing without a real API call.
+     */
+    public function getCurrencies(): array
+    {
+        $this->assertEnabled();
+
+        return [
+            ['ticker' => 'btc',  'network' => 'btc',  'name' => 'Bitcoin',         'enabled' => true],
+            ['ticker' => 'eth',  'network' => 'eth',  'name' => 'Ethereum',         'enabled' => true],
+            ['ticker' => 'usdt', 'network' => 'trx',  'name' => 'Tether (TRC-20)',  'enabled' => true],
+            ['ticker' => 'usdt', 'network' => 'eth',  'name' => 'Tether (ERC-20)',  'enabled' => true],
+            ['ticker' => 'usdc', 'network' => 'eth',  'name' => 'USD Coin (ERC-20)','enabled' => true],
+        ];
+    }
+
+    /**
+     * Sandbox returns a minimal hardcoded pair list.
+     */
+    public function getPairs(): array
+    {
+        $this->assertEnabled();
+
+        return [
+            ['from_ticker' => 'btc',  'from_network' => 'btc',  'to_ticker' => 'usdt', 'to_network' => 'trx'],
+            ['from_ticker' => 'btc',  'from_network' => 'btc',  'to_ticker' => 'usdt', 'to_network' => 'eth'],
+            ['from_ticker' => 'btc',  'from_network' => 'btc',  'to_ticker' => 'usdc', 'to_network' => 'eth'],
+            ['from_ticker' => 'eth',  'from_network' => 'eth',  'to_ticker' => 'usdt', 'to_network' => 'trx'],
+            ['from_ticker' => 'usdt', 'from_network' => 'trx',  'to_ticker' => 'btc',  'to_network' => 'btc'],
+            ['from_ticker' => 'usdt', 'from_network' => 'eth',  'to_ticker' => 'btc',  'to_network' => 'btc'],
+        ];
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     private function assertEnabled(): void

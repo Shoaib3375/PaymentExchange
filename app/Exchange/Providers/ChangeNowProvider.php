@@ -381,6 +381,87 @@ class ChangeNowProvider implements LiquidityProviderInterface
         return (bool) config('providers.changenow.enabled', false);
     }
 
+    /**
+     * Fetch all active currencies supported by ChangeNOW.
+     *
+     * GET /v2/exchange/currencies?active=true&flow=standard
+     *
+     * Returns a normalized array:
+     *   [['ticker' => 'btc', 'network' => 'btc', 'name' => 'Bitcoin', 'enabled' => true], ...]
+     */
+    public function getCurrencies(): array
+    {
+        $response = $this->get('/exchange/currencies', [
+            'active' => 'true',
+            'flow'   => $this->flow(),
+        ]);
+
+        $currencies = $response->json();
+
+        if (! is_array($currencies)) {
+            throw new ProviderException(
+                'ChangeNOW getCurrencies: unexpected response format.',
+                self::IDENTIFIER,
+                ['raw' => $currencies],
+            );
+        }
+
+        $normalized = [];
+
+        foreach ($currencies as $c) {
+            $ticker  = strtolower(trim($c['ticker']  ?? ''));
+            $network = strtolower(trim($c['network'] ?? $ticker));
+            $name    = trim($c['name'] ?? $ticker);
+
+            if (empty($ticker)) {
+                continue;
+            }
+
+            $normalized[] = [
+                'ticker'  => $ticker,
+                'network' => $network ?: $ticker,
+                'name'    => $name,
+                'enabled' => (bool) ($c['isFiat'] ?? false) === false,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * ChangeNOW does not expose an explicit pairs endpoint on the v2 API.
+     * We derive pairs from the currency list — any active currency can be
+     * exchanged with any other (minus same-ticker pairs).
+     *
+     * For large catalogues this is a cross-product; callers should cache
+     * the result and not call this on every request.
+     *
+     * @return array<int, array{from_ticker: string, from_network: string, to_ticker: string, to_network: string}>
+     */
+    public function getPairs(): array
+    {
+        $currencies = $this->getCurrencies();
+
+        $pairs = [];
+
+        foreach ($currencies as $from) {
+            foreach ($currencies as $to) {
+                if ($from['ticker'] === $to['ticker'] && $from['network'] === $to['network']) {
+                    continue;
+                }
+
+                $pairs[] = [
+                    'from_ticker'  => $from['ticker'],
+                    'from_network' => $from['network'],
+                    'to_ticker'    => $to['ticker'],
+                    'to_network'   => $to['network'],
+                ];
+            }
+        }
+
+        return $pairs;
+    }
+
     // ── Private HTTP helpers ──────────────────────────────────────────────────
 
     /**
@@ -501,17 +582,27 @@ class ChangeNowProvider implements LiquidityProviderInterface
 
     /**
      * Map ChangeNOW status strings to our internal status vocabulary.
+     *
+     * PUBLIC so LiquidityRouter::normalizeProviderStatus() can access it
+     * for bulk status normalization in M10 SyncProviderStatuses.
      */
+    public const PROVIDER_STATUS_MAP = [
+        'new'        => 'pending',
+        'waiting'    => 'pending',
+        'confirming' => 'pending',
+        'exchanging' => 'pending',
+        'verifying'  => 'pending',
+        'sending'    => 'settlement_pending',
+        'finished'   => 'completed',
+        'failed'     => 'failed',
+        'refunded'   => 'failed',
+        'expired'    => 'failed',
+        'cancelled'  => 'cancelled',
+    ];
+
     private function mapStatus(string $cnStatus): string
     {
-        return match ($cnStatus) {
-            'new', 'waiting', 'confirming', 'exchanging', 'verifying' => 'pending',
-            'sending' => 'settlement_pending',
-            'finished' => 'completed',
-            'failed', 'refunded', 'expired' => 'failed',
-            'cancelled' => 'cancelled',
-            default => 'pending',
-        };
+        return self::PROVIDER_STATUS_MAP[strtolower($cnStatus)] ?? 'pending';
     }
 
     /**

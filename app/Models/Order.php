@@ -61,6 +61,13 @@ class Order extends Model
         'cancelled',
         'refund_pending',
         'refunded',
+        // M6–M10 operational states (non-terminal — do not mean funds are lost)
+        'provider_hold',             // M6: provider flagged tx for AML/KYC review
+        'amount_mismatch',           // M9: customer sent wrong amount
+        'reconciliation_required',   // M10: provider API unavailable or unknown status
+        // M11 payout verification states (transient — should resolve quickly)
+        'payout_pending',            // M11: payout txid obtained; on-chain check in progress
+        'payout_verified',           // M11: all 5 checks passed; completing imminently
     ];
 
     /** Terminal statuses — no further transitions allowed. */
@@ -70,20 +77,52 @@ class Order extends Model
         'refunded',
     ];
 
+    /**
+     * Statuses that are operational holds — not terminal, not progressing.
+     * These require human or automated intervention before resuming.
+     */
+    public const HOLD_STATUSES = [
+        'provider_hold',
+        'amount_mismatch',
+        'reconciliation_required',
+    ];
+
+    /**
+     * Statuses the M10 SyncProviderStatuses job should actively poll.
+     * Excludes terminal statuses, hold statuses, and initial awaiting_deposit
+     * (deposit has not arrived yet, no provider execution to poll).
+     */
+    public const MONITORABLE_STATUSES = [
+        'deposit_confirmed',
+        'provider_execution_pending',
+        'provider_executed',
+        'settlement_pending',
+        'payout_pending',            // M11: actively verifying payout
+        // Also poll these holds in case provider has resolved them
+        'provider_hold',
+        'reconciliation_required',
+    ];
+
     /** The allowed forward transitions (from → [allowed to]). */
     public const TRANSITIONS = [
-        'awaiting_deposit'           => ['deposit_detected', 'cancelled', 'failed'],
-        'deposit_detected'           => ['deposit_confirmed', 'risk_review', 'failed'],
+        'awaiting_deposit'           => ['deposit_detected', 'amount_mismatch', 'cancelled', 'failed'],
+        'deposit_detected'           => ['deposit_confirmed', 'amount_mismatch', 'risk_review', 'failed'],
         'deposit_confirmed'          => ['risk_review', 'provider_execution_pending', 'failed'],
         'risk_review'                => ['provider_execution_pending', 'refund_pending', 'failed'],
-        'provider_execution_pending' => ['provider_executed', 'failed'],
+        'provider_execution_pending' => ['provider_executed', 'provider_hold', 'reconciliation_required', 'failed'],
         'provider_executed'          => ['settlement_pending', 'failed'],
-        'settlement_pending'         => ['completed', 'failed'],
+        'settlement_pending'         => ['payout_pending', 'reconciliation_required', 'failed'],
+        'payout_pending'             => ['payout_verified', 'reconciliation_required', 'failed'],
+        'payout_verified'            => ['completed', 'failed'],
         'completed'                  => [],
         'failed'                     => ['refund_pending'],
         'cancelled'                  => ['refund_pending'],
         'refund_pending'             => ['refunded', 'failed'],
         'refunded'                   => [],
+        // M6–M10 hold states — each can resume or go to refund/fail
+        'provider_hold'              => ['provider_execution_pending', 'refund_pending', 'failed'],
+        'amount_mismatch'            => ['awaiting_deposit', 'refund_pending', 'failed'],
+        'reconciliation_required'    => ['provider_execution_pending', 'settlement_pending', 'payout_pending', 'refund_pending', 'failed'],
     ];
 
     protected $fillable = [
@@ -198,6 +237,14 @@ class Order extends Model
     public function isRefunded(): bool           { return $this->status === 'refunded'; }
     public function isInRiskReview(): bool       { return $this->status === 'risk_review'; }
 
+    // M6–M10 hold state helpers
+    public function isProviderHold(): bool            { return $this->status === 'provider_hold'; }
+    public function isAmountMismatch(): bool           { return $this->status === 'amount_mismatch'; }
+    public function isReconciliationRequired(): bool   { return $this->status === 'reconciliation_required'; }
+    public function isOnHold(): bool                   { return in_array($this->status, self::HOLD_STATUSES, true); }
+    public function isPayoutPending(): bool            { return $this->status === 'payout_pending'; }
+    public function isPayoutVerified(): bool           { return $this->status === 'payout_verified'; }
+
     // ── Scopes ────────────────────────────────────────────────────────────────
 
     public function scopeForUser($query, int $userId)
@@ -208,6 +255,19 @@ class Order extends Model
     public function scopeActive($query)
     {
         return $query->whereNotIn('status', self::TERMINAL_STATUSES);
+    }
+
+    /**
+     * Scope: orders that the M10 SyncProviderStatuses job should poll.
+     *
+     * Includes all non-terminal orders that have a provider execution ID
+     * and are in a status where the provider might have new information.
+     * Excludes awaiting_deposit (no execution yet) and terminal orders.
+     */
+    public function scopeMonitorable($query)
+    {
+        return $query->whereIn('status', self::MONITORABLE_STATUSES)
+            ->whereNotNull('provider_execution_id');
     }
 
     // ── Route model binding ───────────────────────────────────────────────────

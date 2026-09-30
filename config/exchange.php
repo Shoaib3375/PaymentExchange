@@ -63,4 +63,94 @@ return [
         'new_network'      => env('ENABLE_NEW_NETWORK', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | M5 Platform fee percent
+    |--------------------------------------------------------------------------
+    | Platform spread charged on top of the provider output.
+    | Expressed as a percentage (e.g. 0.5 = 0.5 %).
+    */
+    'platform_fee_percent' => env('PLATFORM_FEE_PERCENT', '0.5'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | M6 Quote revalidation
+    |--------------------------------------------------------------------------
+    | tolerance_percent: if the fresh provider quote differs from the accepted
+    |   quote by more than this %, the order is rejected and the customer must
+    |   re-quote. Default 1.0 % (100 bps).
+    |
+    | grace_seconds: number of seconds AFTER quote expiry during which we still
+    |   accept the order (allows for clock skew / slow networks). Default 0.
+    */
+    'quote_revalidation' => [
+        'tolerance_percent' => env('QUOTE_REVALIDATION_TOLERANCE_PERCENT', '1.0'),
+        'grace_seconds'     => (int) env('QUOTE_REVALIDATION_GRACE_SECONDS', 0),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | M9 Blockchain deposit confirmation thresholds
+    |--------------------------------------------------------------------------
+    | Number of on-chain confirmations required before a deposit is considered
+    | confirmed and the swap proceeds to provider execution.
+    |
+    | Keys are network identifiers (uppercase) matching the networks table.
+    | 'default' is the fallback for any network not listed explicitly.
+    |
+    | Values here are conservative starting points; adjust per risk policy
+    | and provider requirements before production launch.
+    */
+    'confirmation_thresholds' => [
+        'default'   => (int) env('CONFIRM_THRESHOLD_DEFAULT', 1),
+        'BTC'       => (int) env('CONFIRM_THRESHOLD_BTC',     1),
+        'ETH'       => (int) env('CONFIRM_THRESHOLD_ETH',     12),
+        'ERC20'     => (int) env('CONFIRM_THRESHOLD_ERC20',   12),
+        'TRC20'     => (int) env('CONFIRM_THRESHOLD_TRC20',   20),
+        'BEP20'     => (int) env('CONFIRM_THRESHOLD_BEP20',   15),
+        'SOL'       => (int) env('CONFIRM_THRESHOLD_SOL',     1),
+        'MATIC'     => (int) env('CONFIRM_THRESHOLD_MATIC',   128),
+        'ARB'       => (int) env('CONFIRM_THRESHOLD_ARB',     12),
+        'OP'        => (int) env('CONFIRM_THRESHOLD_OP',      12),
+        'LTC'       => (int) env('CONFIRM_THRESHOLD_LTC',     3),
+        'XRP'       => (int) env('CONFIRM_THRESHOLD_XRP',     1),
+        'TON'       => (int) env('CONFIRM_THRESHOLD_TON',     1),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | M9 Amount mismatch tolerance
+    |--------------------------------------------------------------------------
+    | How far the received blockchain amount may deviate from the expected
+    | amount before the deposit is flagged as 'amount_mismatch'.
+    |
+    | tolerance_percent: e.g. 0.01 means ±0.01 % tolerance.
+    |   Amounts within this range are treated as matching (handles dust/fee
+    |   rounding on some networks).
+    | allow_overpayment: when true, overpayments within tolerance are treated
+    |   as matches. Amounts above tolerance are still flagged.
+    */
+    'deposit_amount_tolerance' => [
+        'tolerance_percent' => env('DEPOSIT_AMOUNT_TOLERANCE_PERCENT', '0.01'),
+        'allow_overpayment' => env('DEPOSIT_ALLOW_OVERPAYMENT', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | M10 Provider sync polling interval
+    |--------------------------------------------------------------------------
+    | How often (in seconds) the SyncProviderStatuses job polls active orders.
+    */
+    'provider_sync_interval_seconds' => (int) env('PROVIDER_SYNC_INTERVAL_SECONDS', 60),
+
+    /*
+    |--------------------------------------------------------------------------
+    | M14 Idempotency key TTL
+    |--------------------------------------------------------------------------
+    | How long (in seconds) a processed idempotency key response is cached.
+    | Duplicate requests within this window return the cached response.
+    | Default: 86400 (24 hours).
+    */
+    'idempotency_ttl_seconds' => (int) env('IDEMPOTENCY_TTL_SECONDS', 86400),
+
 ];

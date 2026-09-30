@@ -29,7 +29,9 @@ class AppServiceProvider extends ServiceProvider
 
         // ProviderAdapterFactory and LiquidityRouter are singletons
         $this->app->singleton(ProviderAdapterFactory::class);
+        $this->app->singleton(\App\Exchange\QuoteEngine::class);
         $this->app->singleton(LiquidityRouter::class);
+        $this->app->singleton(\App\Services\QuoteRevalidationService::class);
 
         // Compliance services
         $this->app->singleton(\App\Services\JurisdictionService::class);

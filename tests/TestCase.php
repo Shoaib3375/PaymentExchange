@@ -10,6 +10,15 @@ abstract class TestCase extends BaseTestCase
     use RefreshDatabase;
 
     /**
+     * Use transactions instead of migrate:fresh for each test.
+     * This runs migrations ONCE per process and wraps each test in
+     * a transaction that rolls back — dramatically reducing memory usage.
+     *
+     * @var string[]
+     */
+    protected $connectionsToTransact = ['sqlite'];
+
+    /**
      * Create an active user with KYC approved and a known country.
      */
     protected function makeUser(array $overrides = []): \App\Models\User

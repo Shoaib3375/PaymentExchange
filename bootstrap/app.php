@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.maintenance'  => \App\Http\Middleware\CheckMaintenanceMode::class,
             'webhook.provider' => \App\Http\Middleware\VerifyProviderWebhook::class,
             'jurisdiction'     => \App\Http\Middleware\CheckJurisdiction::class,
+            'idempotency'      => \App\Http\Middleware\IdempotencyKey::class,
         ]);
     })
     ->withProviders([

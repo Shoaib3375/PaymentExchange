@@ -11,7 +11,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-
 /**
  * OrderService — creates and drives the Order state machine.
  *
@@ -30,6 +29,7 @@ class OrderService
 {
     public function __construct(
         private readonly QuoteService $quoteService,
+        private readonly QuoteRevalidationService $quoteRevalidation,
     ) {}
 
     // ── Order creation ────────────────────────────────────────────────────────
@@ -74,6 +74,12 @@ class OrderService
         if (Order::where('quote_id', $quote->id)->exists()) {
             throw new InvalidArgumentException('An order already exists for this quote.');
         }
+
+        // ── M6: Revalidate quote before provider transaction creation ─────────
+        // Checks: quote not expired, provider rate still within tolerance.
+        // Throws InvalidArgumentException with QUOTE_EXPIRED or RATE_CHANGED
+        // so the caller can surface the right error to the customer.
+        $this->quoteRevalidation->revalidateOrFail($quote);
 
         // ── Validate destination ─────────────────────────────────────────────
         $destinationAddress = trim($data['destination_address'] ?? '');
@@ -292,6 +298,10 @@ class OrderService
 
     /**
      * Settlement (outgoing payment) is in progress.
+     *
+     * M11 upgrade: if a settlement_txid is already known on the ProviderExecution,
+     * dispatch VerifyPayout immediately. If not, VerifyPayout will be dispatched
+     * by SyncProviderStatuses when the txid becomes available.
      */
     public function markSettlementPending(
         Order $order,
@@ -299,7 +309,7 @@ class OrderService
         ?int $actorId = null,
         array $metadata = [],
     ): Order {
-        return $this->transition(
+        $updated = $this->transition(
             order: $order,
             newStatus: 'settlement_pending',
             actorType: $actorType,
@@ -307,6 +317,19 @@ class OrderService
             reason: 'Settlement in progress.',
             metadata: $metadata,
         );
+
+        // If the provider already gave us a txid (common with fast providers),
+        // kick off payout verification immediately.
+        $execution = \App\Models\ProviderExecution::where('order_id', $updated->id)
+            ->whereNotNull('settlement_txid')
+            ->first();
+
+        if ($execution) {
+            \App\Jobs\VerifyPayout::dispatch($updated->id);
+            Log::info("OrderService: dispatched VerifyPayout for order #{$updated->id} (settlement_txid={$execution->settlement_txid})");
+        }
+
+        return $updated;
     }
 
     /**
@@ -405,6 +428,168 @@ class OrderService
             newStatus: 'refunded',
             actorType: 'admin',
             actorId: $adminId,
+            reason: $reason,
+            metadata: $metadata,
+        );
+    }
+
+    // ── M11 payout verification transitions ──────────────────────────────────
+
+    /**
+     * Mark the order as payout_pending (M11).
+     * Called when the provider has reported finished AND we have a txid to verify.
+     * Triggers VerifyPayout job.
+     *
+     * settlement_pending → payout_pending
+     */
+    public function markPayoutPending(
+        Order $order,
+        string $settlementTxid,
+        string $actorType = 'system',
+        ?int $actorId = null,
+        array $metadata = [],
+    ): Order {
+        return $this->transition(
+            order: $order,
+            newStatus: 'payout_pending',
+            actorType: $actorType,
+            actorId: $actorId,
+            reason: "Payout txid obtained — on-chain verification in progress.",
+            metadata: array_merge($metadata, ['settlement_txid' => $settlementTxid]),
+            updates: ['settlement_txid' => $settlementTxid],
+        );
+    }
+
+    /**
+     * Mark payout as verified (M11).
+     * Called by VerifyPayout job after all 5 checks pass.
+     *
+     * payout_pending → payout_verified
+     */
+    public function markPayoutVerified(
+        Order $order,
+        string $settlementTxid,
+        string $actorType = 'system',
+        ?int $actorId = null,
+        array $metadata = [],
+    ): Order {
+        return $this->transition(
+            order: $order,
+            newStatus: 'payout_verified',
+            actorType: $actorType,
+            actorId: $actorId,
+            reason: "Payout verified on-chain — address, network, currency, amount, and confirmations all correct.",
+            metadata: array_merge($metadata, ['settlement_txid' => $settlementTxid]),
+        );
+    }
+
+    // ── M6–M10 hold-state transitions ────────────────────────────────────────
+
+    /**
+     * Place the order on provider hold (M6).
+     * Called when Changelly (or another provider) reports a 'hold' status
+     * indicating AML/KYC review. The swap is paused — not failed.
+     */
+    public function markProviderHold(
+        Order $order,
+        string $providerRawStatus,
+        string $actorType = 'system',
+        ?int $actorId = null,
+        array $metadata = [],
+    ): Order {
+        return $this->transition(
+            order: $order,
+            newStatus: 'provider_hold',
+            actorType: $actorType,
+            actorId: $actorId,
+            reason: "Provider placed transaction on hold (provider status: {$providerRawStatus}).",
+            metadata: array_merge($metadata, ['provider_raw_status' => $providerRawStatus]),
+        );
+    }
+
+    /**
+     * Mark the order as having an amount mismatch (M9).
+     * Called when the detected deposit amount differs from the expected amount
+     * beyond the configured tolerance.
+     *
+     * The order is paused for reconciliation — not automatically failed,
+     * because the provider may still process the transaction.
+     */
+    public function markAmountMismatch(
+        Order $order,
+        string $txid,
+        string $receivedAmount,
+        string $expectedAmount,
+        string $actorType = 'system',
+        ?int $actorId = null,
+    ): Order {
+        return $this->transition(
+            order: $order,
+            newStatus: 'amount_mismatch',
+            actorType: $actorType,
+            actorId: $actorId,
+            reason: "Deposit amount mismatch: received {$receivedAmount}, expected {$expectedAmount}.",
+            metadata: [
+                'txid'            => $txid,
+                'received_amount' => $receivedAmount,
+                'expected_amount' => $expectedAmount,
+                'difference'      => bcsub($receivedAmount, $expectedAmount, 8),
+            ],
+            updates: [
+                'deposit_txid'        => $txid,
+                'deposit_detected_at' => now(),
+            ],
+        );
+    }
+
+    /**
+     * Mark the order as requiring reconciliation (M10).
+     * Called when the provider API is unavailable or returns an unknown status.
+     * This is NOT a failure — the provider may still be processing the transaction.
+     *
+     * Rule (M10 spec): provider API failure must not automatically mean
+     * customer funds are lost.
+     */
+    public function markReconciliationRequired(
+        Order $order,
+        string $reason,
+        string $actorType = 'system',
+        ?int $actorId = null,
+        array $metadata = [],
+    ): Order {
+        return $this->transition(
+            order: $order,
+            newStatus: 'reconciliation_required',
+            actorType: $actorType,
+            actorId: $actorId,
+            reason: $reason,
+            metadata: $metadata,
+        );
+    }
+
+    /**
+     * Resume a reconciliation_required or provider_hold order back to execution.
+     * Called by the M10 sync job or an admin after provider status is resolved.
+     */
+    public function resumeFromHold(
+        Order $order,
+        string $targetStatus,
+        string $actorType,
+        ?int $actorId = null,
+        string $reason = 'Hold resolved — resuming.',
+        array $metadata = [],
+    ): Order {
+        if (! in_array($targetStatus, ['provider_execution_pending', 'settlement_pending'], true)) {
+            throw new \InvalidArgumentException(
+                "resumeFromHold: invalid target status '{$targetStatus}'. Must be provider_execution_pending or settlement_pending."
+            );
+        }
+
+        return $this->transition(
+            order: $order,
+            newStatus: $targetStatus,
+            actorType: $actorType,
+            actorId: $actorId,
             reason: $reason,
             metadata: $metadata,
         );
