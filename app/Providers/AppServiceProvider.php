@@ -27,10 +27,16 @@ class AppServiceProvider extends ServiceProvider
             return new WalletLedgerService($app->make(LedgerService::class));
         });
 
-        // ProviderAdapterFactory and LiquidityRouter are singletons
+        // ProviderAdapterFactory and QuoteEngine are singletons (no heavy deps)
         $this->app->singleton(ProviderAdapterFactory::class);
         $this->app->singleton(\App\Exchange\QuoteEngine::class);
-        $this->app->singleton(LiquidityRouter::class);
+
+        // LiquidityRouter is bound lazily (not singleton) — it depends on OrderService
+        // which depends on QuoteRevalidationService which depends on LiquidityRouter.
+        // Making this a regular binding breaks the circular chain and lets the
+        // container resolve fresh instances only when actually needed.
+        $this->app->bind(LiquidityRouter::class);
+
         $this->app->singleton(\App\Services\QuoteRevalidationService::class);
 
         // Compliance services

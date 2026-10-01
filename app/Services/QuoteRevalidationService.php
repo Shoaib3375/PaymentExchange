@@ -30,9 +30,12 @@ use Illuminate\Support\Facades\Log;
  */
 class QuoteRevalidationService
 {
-    public function __construct(
-        private readonly LiquidityRouter $liquidityRouter,
-    ) {}
+    // LiquidityRouter is resolved lazily (not via constructor) to break the
+    // circular dependency: OrderService → QuoteRevalidationService → LiquidityRouter → OrderService.
+    // Injecting it via constructor would force the entire service chain to resolve at boot,
+    // exhausting memory before the first request is handled.
+
+    public function __construct() {}
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -84,7 +87,9 @@ class QuoteRevalidationService
         $freshEstimate = null;
 
         try {
-            $freshEstimate = $this->liquidityRouter->getEstimatedQuote([
+            /** @var LiquidityRouter $router */
+            $router = app(LiquidityRouter::class);
+            $freshEstimate = $router->getEstimatedQuote([
                 'sell_asset'   => $sellCurrency->code,
                 'buy_asset'    => $buyCurrency->code,
                 'sell_amount'  => (string) $quote->sell_amount,

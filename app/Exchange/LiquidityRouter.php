@@ -296,10 +296,11 @@ class LiquidityRouter
     public function normalizeProviderStatus(string $providerIdentifier, string $rawStatus): string
     {
         $map = match ($providerIdentifier) {
-            'changenow'  => \App\Exchange\Providers\ChangeNowProvider::PROVIDER_STATUS_MAP,
-            'changelly'  => \App\Exchange\Providers\ChangellyProvider::PROVIDER_STATUS_MAP,
-            'simpleswap' => \App\Exchange\Providers\SimpleSwapProvider::PROVIDER_STATUS_MAP,
-            default      => [],
+            'changenow'   => \App\Exchange\Providers\ChangeNowProvider::PROVIDER_STATUS_MAP,
+            'changelly'   => \App\Exchange\Providers\ChangellyProvider::PROVIDER_STATUS_MAP,
+            'simpleswap'  => \App\Exchange\Providers\SimpleSwapProvider::PROVIDER_STATUS_MAP,
+            'fixedfloat'  => \App\Exchange\Providers\FixedFloatProvider::PROVIDER_STATUS_MAP,
+            default       => [],
         };
 
         $normalized = $map[strtolower($rawStatus)] ?? null;

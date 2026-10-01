@@ -11,6 +11,7 @@ use App\Jobs\SyncChangeNowCurrencies;
 use App\Jobs\SyncExchangePairs;
 use App\Jobs\SyncProviderStatuses;
 use App\Jobs\RunSwapReconciliation;
+use App\Jobs\SyncFixedFloatCurrencies;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -23,6 +24,9 @@ Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00');
 
 // Sync ChangeNOW currency catalogue every 6 hours
 Schedule::job(new SyncChangeNowCurrencies)->everySixHours();
+
+// Sync FixedFloat currency catalogue every 6 hours
+Schedule::job(new SyncFixedFloatCurrencies)->everySixHours();
 
 // Probe provider pair availability daily at 03:00 (low-traffic window)
 Schedule::job(new SyncExchangePairs)->dailyAt('03:00');

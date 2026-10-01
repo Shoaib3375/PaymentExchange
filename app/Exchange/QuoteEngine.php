@@ -174,10 +174,16 @@ class QuoteEngine
     }
 
     /**
-     * Fan out to all eligible providers concurrently for a lightweight
-     * estimate (no Quote model needed, no DB writes).
+     * Fan out to all eligible providers for a lightweight real-time estimate.
+     * No Quote model needed, no DB writes, no Fibers.
      *
-     * Returns null when no provider could respond.
+     * Uses a simple sequential loop with early exit — for a live preview the
+     * customer only needs ONE working quote, not the absolute best across all
+     * providers. The full concurrent fan-out is reserved for getBestQuote()
+     * (persisted Quote creation) where ranking accuracy matters.
+     *
+     * Memory-efficient: no Fiber overhead, exits as soon as one valid quote
+     * is found. Falls back to next provider if current one fails.
      *
      * @param  array{sell_asset: string, buy_asset: string, sell_amount: string, sell_network?: string, buy_network?: string}  $request
      * @return array{provider: string, from_amount: string, to_amount: string, customer_output: string, rate: string}|null
@@ -190,12 +196,19 @@ class QuoteEngine
             return null;
         }
 
-        $rawResults = $this->fetchConcurrently($providers, $request);
-
         $best = null;
 
-        foreach ($rawResults as $entry) {
-            $normalized = $this->normalize($entry['provider'], $entry['raw'], $request);
+        foreach ($providers as $provider) {
+            try {
+                $adapter = $this->adapterFactory->makeForProvider($provider);
+                $raw     = $adapter->getQuote($request);
+                $provider->recordSuccess();
+            } catch (\Throwable $e) {
+                $this->handleProviderError($provider, $e);
+                continue;
+            }
+
+            $normalized = $this->normalize($provider, $raw, $request);
 
             if (! $this->validate($normalized, $request)) {
                 continue;
@@ -203,12 +216,9 @@ class QuoteEngine
 
             [$netOutput, ] = $this->customerNetOutput($normalized);
 
-            if (
-                $best === null ||
-                bccomp($netOutput, (string) $best['customer_output'], 8) > 0
-            ) {
+            if ($best === null || bccomp($netOutput, (string) $best['customer_output'], 8) > 0) {
                 $best = [
-                    'provider'        => $entry['provider']->identifier,
+                    'provider'        => $provider->identifier,
                     'from_amount'     => $normalized['from_amount'],
                     'to_amount'       => $normalized['to_amount'],
                     'customer_output' => $netOutput,

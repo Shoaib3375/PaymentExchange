@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
   useRequestQuote,
@@ -217,37 +217,64 @@ function TxLink({ txid, network, label }: { txid: string; network?: string | nul
   )
 }
 
-// ── Currency Panel ────────────────────────────────────────────────────────────
+// ── Currency Panel — with scroll-to-load (batch 30, more on scroll) ──────────
 function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
   title: string; currencies: Currency[]; selected: string | null
   onSelect: (code: string) => void; excluded: string | null
 }) {
-  const [search, setSearch] = useState('')
-  const listRef = useRef<HTMLDivElement>(null)
-  const filtered = currencies
-    .filter(c => c.status === 'active' && c.code !== excluded)
-    .filter(c => {
-      const q = search.trim().toLowerCase()
-      return !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
-    })
-  const ordered = selected
-    ? [...filtered.filter(c => c.code === selected), ...filtered.filter(c => c.code !== selected)]
-    : filtered
+  const BATCH = 30
+  const [search, setSearch]       = useState('')
+  const [visibleCount, setVisibleCount] = useState(BATCH)
+  const listRef    = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
+  // Filter + sort: selected floats to top, excluded hidden
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const base = currencies.filter(c => c.status === 'active' && c.code !== excluded)
+    const matched = q
+      ? base.filter(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+      : base
+    // Float selected to top
+    if (!selected) return matched
+    return [...matched.filter(c => c.code === selected), ...matched.filter(c => c.code !== selected)]
+  }, [currencies, excluded, search, selected])
+
+  // Reset batch when search changes
+  useEffect(() => { setVisibleCount(BATCH) }, [search])
+
+  // Scroll selected into view on mount / selection change
   useEffect(() => {
     const el = listRef.current?.querySelector('[data-selected="true"]')
     el?.scrollIntoView({ block: 'nearest' })
   }, [selected])
 
+  // IntersectionObserver — load next batch when sentinel scrolls into view
+  useEffect(() => {
+    if (visibleCount >= filtered.length) return
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setVisibleCount(v => Math.min(v + BATCH, filtered.length)) },
+      { root: listRef.current, rootMargin: '120px' }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [visibleCount, filtered.length])
+
+  const visible = filtered.slice(0, visibleCount)
+
   return (
     <div className="flex-1 min-w-0 bg-ink2 rounded-xl p-4 space-y-3">
       <p className="text-xs font-mono text-paper/50 uppercase tracking-widest">{title}</p>
-      <input type="search" placeholder="Search currency…" value={search} onChange={e => setSearch(e.target.value)}
+      <input type="search" placeholder="Search currency…" value={search}
+        onChange={e => setSearch(e.target.value)}
         className="w-full bg-ink rounded-lg px-3 py-2.5 text-sm text-paper placeholder-paper/30 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
-      {/* Tall scrollable list */}
       <div ref={listRef} className="h-72 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
-        {ordered.length === 0 && <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>}
-        {ordered.map(c => (
+        {filtered.length === 0 && (
+          <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>
+        )}
+        {visible.map(c => (
           <button key={c.code} type="button" onClick={() => onSelect(c.code)}
             data-selected={selected === c.code ? 'true' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left ${
@@ -260,9 +287,21 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
               <p className="text-sm font-mono font-semibold leading-tight">{c.code}</p>
               <p className="text-[11px] text-paper/40 truncate leading-tight">{c.name}</p>
             </div>
-            {selected === c.code && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg>}
+            {selected === c.code && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" strokeWidth="3">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+            )}
           </button>
         ))}
+        {/* Sentinel — triggers next batch load */}
+        {visibleCount < filtered.length && (
+          <div ref={sentinelRef} className="flex items-center justify-center py-3">
+            <span className="text-[10px] text-paper/20 font-mono">
+              {filtered.length - visibleCount} more…
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -292,9 +331,11 @@ function NetworkSelect({ label, networks, value, onChange }: {
 
 // ── Provider Badge ────────────────────────────────────────────────────────────
 const PROVIDER_META: Record<string, { label: string; color: string }> = {
-  changenow:  { label: 'ChangeNOW',  color: '#3B82F6' },  // blue
-  changelly:  { label: 'Changelly',  color: '#F59E0B' },  // amber
-  simpleswap: { label: 'SimpleSwap', color: '#10B981' },  // emerald
+  changenow:   { label: 'ChangeNOW',   color: '#3B82F6' },
+  changelly:   { label: 'Changelly',   color: '#F59E0B' },
+  simpleswap:  { label: 'SimpleSwap',  color: '#10B981' },
+  fixedfloat:  { label: 'FixedFloat',  color: '#A855F7' },
+  sandbox:     { label: 'Sandbox',     color: '#6B7280' },
 }
 
 function ProviderBadge({ identifier }: { identifier: string | null | undefined }) {
@@ -324,8 +365,13 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
     return buy && buy !== sell ? buy : null
   })
   const [amount, setAmount]            = useState('')
-  const [sellNetwork, setSellNetwork]  = useState(() => (initialSell ? splitAsset(initialSell).network : ''))
-  const [buyNetwork, setBuyNetwork]    = useState(() => (initialBuy ? splitAsset(initialBuy).network : ''))
+  // Network state: only pre-populate from URL if the currency code does NOT already
+  // embed the network. E.g. sell=ETH-ERC20 → ETH-ERC20 is the full code, network=''.
+  // sell=ETH → ETH is just the ticker, network from URL hint is used.
+  // This prevents sending sell_network=ERC20 with sell_asset=ETH-ERC20, which the
+  // backend rejects as "Deposits not supported" (the network is already in the code).
+  const [sellNetwork, setSellNetwork]  = useState('')
+  const [buyNetwork, setBuyNetwork]    = useState('')
   const [quote, setQuote]              = useState<Quote | null>(null)
   const [order, setOrderState]         = useState<Order | null>(null)
   const [destination, setDestination]  = useState('')
@@ -342,31 +388,65 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   useEffect(() => {
     if (appliedPair.current || liveCurrencies.length === 0) return
     if (!initialSell && !initialBuy) { appliedPair.current = true; return }
+
+    // Match the full code first (e.g. "ETH-ERC20" → exact), then fallback to ticker
     const sell = matchCurrency(liveCurrencies, initialSell)
-    const buy = matchCurrency(liveCurrencies, initialBuy)
+    const buy  = matchCurrency(liveCurrencies, initialBuy)
+
     if (sell) setSellCode(sell.code)
     if (buy && buy.code !== sell?.code) setBuyCode(buy.code)
+
     appliedPair.current = true
-  }, [liveCurrencies, initialSell, initialBuy])
+  }, [liveCurrencies]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Network auto-selection ────────────────────────────────────────────────
+  // When pairNetworks arrives, pick the best default network.
+  // Priority: (1) URL hint, (2) currently selected if still valid, (3) first option.
+  // Never force a network that isn't in the available list — that causes
+  // "Deposits not supported" errors from the backend.
+  const appliedSellNetwork = useRef(false)
+  const appliedBuyNetwork  = useRef(false)
 
   useEffect(() => {
     if (sellNetworkOptions.length === 0) return
+
+    // If the currently selected network is still valid, keep it
     if (sellNetwork && sellNetworkOptions.some(n => n.identifier === sellNetwork)) return
-    const pref = initialSell ? splitAsset(initialSell).network : ''
-    const match = pref
-      ? sellNetworkOptions.find(n => n.identifier.toLowerCase() === pref.toLowerCase() || n.name.toLowerCase() === pref.toLowerCase())
-      : undefined
-    setSellNetwork(match?.identifier ?? sellNetworkOptions[0].identifier)
-  }, [pairNetworks, sellNetwork, initialSell])
+
+    // Try the URL-supplied network hint (only on first apply)
+    if (!appliedSellNetwork.current) {
+      appliedSellNetwork.current = true
+      const pref = initialSell ? splitAsset(initialSell).network : ''
+      if (pref) {
+        const match = sellNetworkOptions.find(
+          n => n.identifier.toUpperCase() === pref.toUpperCase()
+        )
+        if (match) { setSellNetwork(match.identifier); return }
+      }
+    }
+
+    // Fall back to first available network
+    setSellNetwork(sellNetworkOptions[0].identifier)
+  }, [sellNetworkOptions])   // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (buyNetworkOptions.length === 0) return
+
     if (buyNetwork && buyNetworkOptions.some(n => n.identifier === buyNetwork)) return
-    const pref = initialBuy ? splitAsset(initialBuy).network : ''
-    const match = pref
-      ? buyNetworkOptions.find(n => n.identifier.toLowerCase() === pref.toLowerCase() || n.name.toLowerCase() === pref.toLowerCase())
-      : undefined
-    setBuyNetwork(match?.identifier ?? buyNetworkOptions[0].identifier)
-  }, [pairNetworks, buyNetwork, initialBuy])
+
+    if (!appliedBuyNetwork.current) {
+      appliedBuyNetwork.current = true
+      const pref = initialBuy ? splitAsset(initialBuy).network : ''
+      if (pref) {
+        const match = buyNetworkOptions.find(
+          n => n.identifier.toUpperCase() === pref.toUpperCase()
+        )
+        if (match) { setBuyNetwork(match.identifier); return }
+      }
+    }
+
+    setBuyNetwork(buyNetworkOptions[0].identifier)
+  }, [buyNetworkOptions])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const requestQuote = useRequestQuote()
   const acceptQuote  = useAcceptQuote()
@@ -433,7 +513,21 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
   const handleRequestQuote = async () => {
     if (!sellCode || !buyCode || !amount || parseFloat(amount) <= 0) { toast.error('Select currencies and enter an amount'); return }
-    const result = await requestQuote.mutateAsync({ sell_asset: sellCode, buy_asset: buyCode, sell_amount: amount, sell_network: sellNetwork || undefined, buy_network: buyNetwork || undefined })
+
+    // Only send sell_network / buy_network when explicitly available from pairNetworks.
+    // Never send a network that's embedded in the currency code (e.g. ETH-ERC20 → no separate ERC20).
+    const confirmedSellNetwork = sellNetworkOptions.length > 0 && sellNetwork &&
+      sellNetworkOptions.some(n => n.identifier === sellNetwork) ? sellNetwork : undefined
+    const confirmedBuyNetwork  = buyNetworkOptions.length > 0 && buyNetwork &&
+      buyNetworkOptions.some(n => n.identifier === buyNetwork)   ? buyNetwork  : undefined
+
+    const result = await requestQuote.mutateAsync({
+      sell_asset:   sellCode,
+      buy_asset:    buyCode,
+      sell_amount:  amount,
+      sell_network: confirmedSellNetwork,
+      buy_network:  confirmedBuyNetwork,
+    })
     setQuote(result); setStep('quote')
   }
   const handleAccept = async () => {
