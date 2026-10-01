@@ -150,13 +150,37 @@ export const QuoteApi = {
   accept: (quoteId: string) => http.post(`/quotes/${quoteId}/accept`),
 }
 
+export const SwapQuoteApi = {
+  /** GET /v1/swap/quote — public estimate, no auth required */
+  estimate: (params: {
+    from_currency: string
+    to_currency: string
+    from_network?: string
+    to_network?: string
+    amount: string
+  }) => http.get('/swap/quote', { params }),
+
+  /** POST /v1/swap/quote — authenticated, creates persisted Quote */
+  create: (p: {
+    from_currency: string
+    to_currency: string
+    from_network?: string
+    to_network?: string
+    amount: string
+    idempotency_key?: string
+  }, idempotencyKey?: string) => http.post('/swap/quote', p, idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : undefined),
+
+  /** GET /v1/swap/quote/{uuid} — authenticated, retrieve by UUID */
+  get: (uuid: string) => http.get(`/swap/quote/${uuid}`),
+}
+
 export const OrderApi = {
   create: (p: {
     quote_id: string
     destination_address: string
     destination_memo?: string
     idempotency_key?: string
-  }) => http.post('/orders', p),
+  }) => http.post('/orders', p, p.idempotency_key ? { headers: { 'X-Idempotency-Key': p.idempotency_key } } : undefined),
 
   get: (orderId: string) => http.get(`/orders/${orderId}`),
 

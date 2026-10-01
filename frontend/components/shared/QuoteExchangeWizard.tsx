@@ -136,12 +136,17 @@ function OrderStatusBadge({ status }: { status: Order['status'] }) {
     risk_review: { label: 'Under review', cls: 'text-gold bg-gold/10 border-gold/20' },
     provider_execution_pending: { label: 'Processing', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
     provider_executed: { label: 'Executing', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
-    settlement_pending: { label: 'Settling', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
+    settlement_pending: { label: 'Sending funds', cls: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
+    payout_pending: { label: 'Verifying payout', cls: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
+    payout_verified: { label: 'Payout confirmed', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
     completed: { label: 'Completed', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
     failed: { label: 'Failed', cls: 'text-brick bg-brick/10 border-brick/20' },
     cancelled: { label: 'Cancelled', cls: 'text-paper/40 bg-paper/5 border-paper/10' },
     refund_pending: { label: 'Refund pending', cls: 'text-gold bg-gold/10 border-gold/20' },
     refunded: { label: 'Refunded', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
+    provider_hold: { label: 'Temporarily held', cls: 'text-gold bg-gold/10 border-gold/20' },
+    amount_mismatch: { label: 'Payment amount issue', cls: 'text-brick bg-brick/10 border-brick/20' },
+    reconciliation_required: { label: 'Under review', cls: 'text-gold bg-gold/10 border-gold/20' },
   }
   const { label, cls } = map[status] ?? { label: status, cls: 'text-paper/50 bg-paper/5 border-paper/10' }
   return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${cls}`}>{label}</span>
@@ -419,8 +424,12 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   }, [sellCode, buyCode])
 
   const isTerminal = order && ['completed','refunded','cancelled'].includes(order.status)
-  // 'failed' during deposit step stays on deposit step to show the error inline
+  // M11/M12: payout_verified and done transitions
   useEffect(() => { if (isTerminal && step === 'deposit') setStep('done') }, [isTerminal, step])
+  // Also move to done when payout is verified and we're still on deposit
+  useEffect(() => {
+    if (order?.status === 'payout_verified' && step === 'deposit') setStep('done')
+  }, [order?.status, step])
 
   const handleRequestQuote = async () => {
     if (!sellCode || !buyCode || !amount || parseFloat(amount) <= 0) { toast.error('Select currencies and enter an amount'); return }
@@ -771,6 +780,62 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
               className="w-full py-2.5 rounded-xl bg-ink2 text-brick text-sm font-medium border border-brick/20 hover:bg-brick/5 transition-colors">
               {cancelOrder.isPending ? 'Cancelling…' : 'Cancel this order'}
             </button>
+          )}
+
+          {/* M11: Payout verification in progress */}
+          {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
+            <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-purple-300">
+                <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin shrink-0" />
+                Verifying payout
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                Your payment has been received. We are confirming that your {order.buy_asset} reached the destination address. This usually takes 1–3 minutes.
+              </p>
+              <p className="text-[10px] text-paper/30">You don&apos;t need to do anything — do not send the payment again.</p>
+            </div>
+          )}
+
+          {/* M6: Provider hold */}
+          {order.status === 'provider_hold' && (
+            <div className="bg-gold/10 border border-gold/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                Transaction temporarily held
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                Your transaction is undergoing an additional security check. Your funds are safe. This is usually resolved within a few hours.
+              </p>
+              <p className="text-[10px] text-paper/30">Reference: {order.order_id.slice(0, 8)}</p>
+            </div>
+          )}
+
+          {/* M9: Amount mismatch */}
+          {order.status === 'amount_mismatch' && (
+            <div className="bg-brick/10 border border-brick/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-brick">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Payment amount issue
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                The amount we detected on-chain is different from the expected amount. Your funds have been received and our team is reviewing this.
+              </p>
+              <p className="text-[10px] text-paper/30">Do not send another payment. Contact support with reference: {order.order_id.slice(0, 8)}</p>
+            </div>
+          )}
+
+          {/* M12: Reconciliation required */}
+          {order.status === 'reconciliation_required' && (
+            <div className="bg-gold/10 border border-gold/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                We&apos;re verifying your transaction
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                Your payment has been received. We are currently confirming the final payout with the liquidity provider.
+              </p>
+              <p className="text-[10px] text-paper/30">You don&apos;t need to send the payment again. Reference: {order.order_id.slice(0, 8)}</p>
+            </div>
           )}
         </div>
       )}

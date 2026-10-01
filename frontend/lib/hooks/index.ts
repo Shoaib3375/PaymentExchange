@@ -359,7 +359,7 @@ export function useSubmitWithdrawal() {
 }
 
 // ── Quote & Order (new provider-backed flow) ──────────────────────────────────
-import { NetworkApi, QuoteApi, OrderApi } from '../api'
+import { NetworkApi, QuoteApi, OrderApi, SwapQuoteApi } from '../api'
 import type { QuoteRequest, OrderCreatePayload } from '../types'
 
 export function useNetworks(params?: { deposit_enabled?: boolean }) {
@@ -443,10 +443,32 @@ export function useOrder(orderId: string | null) {
     refetchInterval: (data: unknown) => {
       const o = data as { status?: string } | null
       if (!o) return false
-      // Poll active orders every 10 s
+      // Terminal statuses — stop polling
       const terminal = ['completed', 'failed', 'refunded', 'cancelled']
-      return terminal.includes(o.status ?? '') ? false : 10_000
+      if (terminal.includes(o.status ?? '')) return false
+      // Hold statuses that need slow polling (waiting for human/auto resolution)
+      const slowPoll = ['provider_hold', 'amount_mismatch', 'reconciliation_required']
+      if (slowPoll.includes(o.status ?? '')) return 30_000
+      // Active statuses — poll every 10s
+      return 10_000
     },
+  })
+}
+
+// ── Swap Quote (M5 public endpoint) ──────────────────────────────────────────
+export function useSwapQuoteEstimate(params: {
+  from_currency: string
+  to_currency: string
+  from_network?: string
+  to_network?: string
+  amount: string
+} | null) {
+  return useQuery({
+    queryKey: ['swap-quote-estimate', params],
+    queryFn: () => SwapQuoteApi.estimate(params!).then((r) => r.data),
+    enabled: !!params && parseFloat(params.amount) > 0,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
   })
 }
 
@@ -482,5 +504,86 @@ export function useReferralStats() {
   return useQuery({
     queryKey: ['referrals'],
     queryFn: () => ReferralApi.stats().then((r) => r.data.data ?? r.data),
+  })
+}
+
+// ── Admin: Reconciliation Cases (M12) ─────────────────────────────────────────
+import { AdminReconciliationCasesApi, AdminRecoveryActionsApi } from '../api/admin'
+
+export function useReconciliationCasesSummary() {
+  return useQuery({
+    queryKey: ['recon-cases-summary'],
+    queryFn: () => AdminReconciliationCasesApi.summary().then((r) => r.data),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useReconciliationCases(params?: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['recon-cases', params],
+    queryFn: () => AdminReconciliationCasesApi.list(params).then((r) => r.data),
+    refetchInterval: 30_000,
+  })
+}
+
+export function useResolveCase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ uuid, resolution }: { uuid: string; resolution: string }) =>
+      AdminReconciliationCasesApi.resolve(uuid, resolution),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['recon-cases'] }); qc.invalidateQueries({ queryKey: ['recon-cases-summary'] }); toast.success('Case resolved') },
+    onError: () => toast.error('Failed to resolve case'),
+  })
+}
+
+export function useEscalateCase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (uuid: string) => AdminReconciliationCasesApi.escalate(uuid),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['recon-cases'] }); toast.success('Case escalated') },
+    onError: () => toast.error('Failed to escalate'),
+  })
+}
+
+export function useInvestigateCase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (uuid: string) => AdminReconciliationCasesApi.investigate(uuid),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['recon-cases'] }); toast.success('Marked as investigating') },
+    onError: () => toast.error('Failed'),
+  })
+}
+
+// ── Admin: Recovery Actions (M13) ─────────────────────────────────────────────
+export function useRecoveryActions(params?: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['recovery-actions', params],
+    queryFn: () => AdminRecoveryActionsApi.list(params).then((r) => r.data),
+  })
+}
+
+export function useCreateRecoveryAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: Parameters<typeof AdminRecoveryActionsApi.create>[0]) =>
+      AdminRecoveryActionsApi.create(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['recovery-actions'] })
+      qc.invalidateQueries({ queryKey: ['admin-orders'] })
+      toast.success('Recovery action dispatched')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Action failed'),
+  })
+}
+
+// ── Admin: Swap Timeline (M17) ────────────────────────────────────────────────
+import { AdminOrderApi } from '../api/admin'
+
+export function useSwapTimeline(orderUuid: string | null) {
+  return useQuery({
+    queryKey: ['swap-timeline', orderUuid],
+    queryFn: () => AdminOrderApi.swapTimeline(orderUuid!).then((r) => r.data),
+    enabled: !!orderUuid,
   })
 }

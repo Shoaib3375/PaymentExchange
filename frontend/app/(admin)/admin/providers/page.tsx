@@ -9,7 +9,7 @@ type Provider = {
   status: string; risk_rating: string; contract_reference: string | null
   max_unsettled_exposure: string; max_daily_volume: string
   active: boolean; circuit_open: boolean; circuit_open_until: string | null
-  consecutive_failures: number; is_routable: boolean; notes: string | null
+  consecutive_failures: number; degraded: boolean; is_routable: boolean; is_monitorable?: boolean; notes: string | null
   accounts: { id: number; environment: string; status: string; credentials_ref: string | null }[]
 }
 
@@ -91,7 +91,9 @@ export default function AdminProvidersPage() {
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[p.status] ?? 'bg-gray-100 text-gray-600'}`}>{p.status}</span>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{p.active ? 'Active' : 'Inactive'}</span>
                     {p.circuit_open && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Circuit Open</span>}
+                    {p.degraded && !p.circuit_open && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Degraded</span>}
                     {p.is_routable && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">Routable</span>}
+                    {p.circuit_open && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-50 text-yellow-700" title="Existing transactions are still monitored even when circuit is open">Monitoring Active</span>}
                   </div>
                   <div className="text-xs text-muted flex gap-4 flex-wrap">
                     <span>Jurisdiction: {p.jurisdiction ?? '—'}</span>

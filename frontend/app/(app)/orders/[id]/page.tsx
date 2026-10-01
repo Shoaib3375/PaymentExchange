@@ -176,6 +176,44 @@ function OrderDetail({ order }: { order: Order }) {
         </div>
       )}
 
+      {/* M11: Verifying payout — do NOT say completed yet */}
+      {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
+        <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 space-y-1.5 text-purple-800">
+          <div className="flex items-center gap-2 font-semibold text-sm">
+            <div className="w-4 h-4 border-2 border-purple-300 border-t-purple-700 rounded-full animate-spin shrink-0" />
+            Verifying payout
+          </div>
+          <p className="text-sm">We are confirming that your {order.buy_asset} reached the destination address. This usually takes 1–3 minutes.</p>
+          <p className="text-xs text-purple-600">You don&apos;t need to do anything — do not send the payment again.</p>
+        </div>
+      )}
+
+      {/* M6: Provider hold */}
+      {order.status === 'provider_hold' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-orange-800 text-sm space-y-1.5">
+          <p className="font-semibold">Transaction temporarily held</p>
+          <p>Your transaction is undergoing an additional security check. Your funds are safe — this is usually resolved within a few hours.</p>
+        </div>
+      )}
+
+      {/* M9: Amount mismatch */}
+      {order.status === 'amount_mismatch' && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-800 text-sm space-y-1.5">
+          <p className="font-semibold">Payment amount issue</p>
+          <p>The amount received on-chain differs from the expected amount. Your funds have been received and our team is reviewing this. Do not send another payment.</p>
+          <p className="text-xs">Contact support with reference: <span className="font-mono font-semibold">{order.order_id.slice(0, 8)}</span></p>
+        </div>
+      )}
+
+      {/* M12: Reconciliation required — customer-friendly wording */}
+      {order.status === 'reconciliation_required' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-orange-800 text-sm space-y-1.5">
+          <p className="font-semibold">We&apos;re verifying your transaction</p>
+          <p>Your payment has been received. We are currently confirming the final payout with the liquidity provider. You don&apos;t need to send the payment again.</p>
+          <p className="text-xs">Reference: <span className="font-mono font-semibold">{order.order_id.slice(0, 8)}</span></p>
+        </div>
+      )}
+
       {order.status === 'failed' && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-800 text-sm">
           This order failed. If funds were sent, please contact support with order ID{' '}

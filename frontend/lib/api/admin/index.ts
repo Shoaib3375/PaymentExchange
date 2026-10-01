@@ -180,11 +180,17 @@ export const AdminQuoteApi = {
 export const AdminOrderApi = {
   list: (params?: Record<string, unknown>) => http.get('/admin/orders', { params }),
   show: (uuid: string) => http.get(`/admin/orders/${uuid}`),
-  clearRisk:    (uuid: string, reason?: string) => http.post(`/admin/orders/${uuid}/clear-risk`,    { reason }),
-  refund:       (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/refund`, p),
-  markRefunded: (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/mark-refunded`, p),
-  fail:         (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/fail`, p),
-  cancel:       (uuid: string, p: { reason: string }) => http.post(`/admin/orders/${uuid}/cancel`, p),
+  clearRisk:         (uuid: string, reason?: string) => http.post(`/admin/orders/${uuid}/clear-risk`,          { reason }),
+  refund:            (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/refund`,            p),
+  markRefunded:      (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/mark-refunded`,      p),
+  fail:              (uuid: string, p: { reason: string; metadata?: Record<string, unknown> }) => http.post(`/admin/orders/${uuid}/fail`,               p),
+  cancel:            (uuid: string, p: { reason: string }) => http.post(`/admin/orders/${uuid}/cancel`,            p),
+  // M17 additions
+  retryPayout:       (uuid: string, reason?: string) => http.post(`/admin/orders/${uuid}/retry-payout`,       { reason }),
+  resumeFromHold:    (uuid: string, p: { reason: string; target_status: string }) => http.post(`/admin/orders/${uuid}/resume-from-hold`,    p),
+  markPayoutVerified:(uuid: string, p: { reason: string; settlement_txid?: string }) => http.post(`/admin/orders/${uuid}/mark-payout-verified`, p),
+  swapTimeline:      (uuid: string) => http.get(`/admin/orders/${uuid}/swap-timeline`),
+  execution:         (uuid: string) => http.get(`/admin/orders/${uuid}/execution`),
 }
 
 // ── Exchange Platform — Liquidity Providers ───────────────────────────────────
@@ -253,4 +259,32 @@ export const AdminReferralApi = {
   updateSettings: (p: Record<string, unknown>) => http.patch('/admin/referrals/settings', p),
   manualReward: (p: { referrer_id: number; referred_id?: number; currency_id: number; amount: string; notes?: string }) => http.post('/admin/referrals/manual-reward', p),
   cancelReward: (id: number) => http.post(`/admin/referrals/rewards/${id}/cancel`),
+}
+
+// ── Reconciliation Cases (M12) ────────────────────────────────────────────────
+export const AdminReconciliationCasesApi = {
+  summary: () => http.get('/admin/reconciliation/cases/summary'),
+  list: (params?: Record<string, unknown>) => http.get('/admin/reconciliation/cases', { params }),
+  show: (uuid: string) => http.get(`/admin/reconciliation/cases/${uuid}`),
+  resolve: (uuid: string, resolution: string) =>
+    http.post(`/admin/reconciliation/cases/${uuid}/resolve`, { resolution }),
+  escalate: (uuid: string) =>
+    http.post(`/admin/reconciliation/cases/${uuid}/escalate`),
+  investigate: (uuid: string) =>
+    http.post(`/admin/reconciliation/cases/${uuid}/investigate`),
+}
+
+// ── Recovery Actions (M13) ────────────────────────────────────────────────────
+export const AdminRecoveryActionsApi = {
+  list: (params?: Record<string, unknown>) => http.get('/admin/recovery-actions', { params }),
+  show: (uuid: string) => http.get(`/admin/recovery-actions/${uuid}`),
+  create: (p: {
+    order_uuid: string
+    action_type: string
+    reason: string
+    reconciliation_case_uuid?: string
+    metadata?: Record<string, unknown>
+    target_status?: string
+  }) => http.post('/admin/recovery-actions', p),
+  cancel: (uuid: string) => http.post(`/admin/recovery-actions/${uuid}/cancel`),
 }

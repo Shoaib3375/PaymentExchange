@@ -8,7 +8,18 @@ type RecRun = { id: number; uuid: string; period_date: string; scope: string; st
 type RecItem = { id: number; reconciliation_run_id: number; reference_type: string; reference_id: number; break_type: string; status: string; expected_value: string | null; actual_value: string | null; difference: string | null; description: string; resolution_notes: string | null; resolved_by: number | null; resolved_at: string | null; created_at: string }
 type Treasury = { unsettled_by_currency: { currency: string; total_unsettled: string; order_count: number }[]; open_reconciliation_breaks: number; failed_webhook_events: number }
 
-const SCOPE_LABELS: Record<string, string> = { wallet_balance: 'Wallet Balance', ledger_invariant: 'Ledger Invariant', order_ledger: 'Order Ledger', provider_exposure: 'Provider Exposure', webhook_events: 'Webhooks' }
+const SCOPE_LABELS: Record<string, string> = {
+  wallet_balance:              'Wallet Balance',
+  ledger_invariant:            'Ledger Invariant',
+  order_ledger:                'Order Ledger',
+  provider_exposure:           'Provider Exposure',
+  webhook_events:              'Webhooks',
+  // M12 swap-specific scopes
+  payout_missing:              'Payout Missing',
+  provider_status_mismatch:    'Provider Status Mismatch',
+  deposit_mismatch:            'Deposit Mismatch',
+  settlement_pending_too_long: 'Settlement Pending Too Long',
+}
 
 export default function AdminReconciliationPage() {
   const qc = useQueryClient()
@@ -61,7 +72,10 @@ export default function AdminReconciliationPage() {
             <div><label className="text-xs text-muted mb-1 block">Scope (optional)</label>
               <select value={triggerForm.scope} onChange={e => setTriggerForm(f => ({ ...f, scope: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm">
                 <option value="">All scopes</option>
-                {['wallet_balance','ledger_invariant','order_ledger','provider_exposure','webhook_events'].map(s => <option key={s} value={s}>{s}</option>)}
+                {[
+                  'wallet_balance','ledger_invariant','order_ledger','provider_exposure','webhook_events',
+                  'payout_missing','provider_status_mismatch','deposit_mismatch','settlement_pending_too_long',
+                ].map(s => <option key={s} value={s}>{SCOPE_LABELS[s] ?? s}</option>)}
               </select></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={triggerForm.async} onChange={e => setTriggerForm(f => ({ ...f, async: e.target.checked }))} />Async (queue)</label>
             <button onClick={() => trigger.mutate()} disabled={trigger.isPending} className="px-4 py-2 bg-gold text-ink text-sm rounded-lg font-medium">
