@@ -6,7 +6,11 @@ import { AdminUserApi } from '@/lib/api/admin'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
 import { AdminDrawer } from '@/components/shared/AdminDrawer'
-import type { AdminUser } from '@/lib/types'
+type AdminUser = {
+  id: number; name: string; email: string; country: string
+  kyc_status: string; status: string; exchange_count: number
+  total_balance_usd?: number; orders_count?: number; orders_volume_usd?: string
+}
 
 export default function AdminUsersPage() {
   const qc = useQueryClient()
@@ -61,12 +65,13 @@ export default function AdminUsersPage() {
                 <th className="font-medium px-5 py-3">KYC</th>
                 <th className="font-medium px-5 py-3">Status</th>
                 <th className="font-medium px-5 py-3">Exchanges</th>
+                <th className="font-medium px-5 py-3">Swaps</th>
                 <th className="font-medium px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper2">
               {isLoading ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={7} />) :
-              users.length === 0 ? <tr><td colSpan={7} className="px-5 py-8 text-center text-sm text-muted">No users match.</td></tr> :
+              users.length === 0 ? <tr><td colSpan={8} className="px-5 py-8 text-center text-sm text-muted">No users match.</td></tr> :
               users.map((u) => (
                 <tr key={u.id} className="hover:bg-paper/50">
                   <td className="px-5 py-3 font-medium">{u.name}</td>
@@ -75,6 +80,10 @@ export default function AdminUsersPage() {
                   <td className="px-5 py-3"><StatusStamp status={u.kyc_status} /></td>
                   <td className="px-5 py-3"><StatusStamp status={u.status} /></td>
                   <td className="px-5 py-3 font-mono">{u.exchange_count}</td>
+                  <td className="px-5 py-3">
+                    <span className="font-mono text-xs text-emerald-700 font-semibold">{u.orders_count ?? 0}</span>
+                    {u.orders_volume_usd && <span className="text-[10px] text-muted ml-1">${Number(u.orders_volume_usd).toLocaleString()}</span>}
+                  </td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <button onClick={() => setDrawer(u)} className="text-xs font-medium text-ink hover:text-gold underline mr-2">View</button>
                     {u.status !== 'Banned' && u.status === 'Active' && (
@@ -107,6 +116,7 @@ export default function AdminUsersPage() {
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="bg-paper rounded-md p-3"><p className="text-[10px] text-muted uppercase tracking-wide">Country</p><p className="font-medium mt-0.5">{drawer.country}</p></div>
               <div className="bg-paper rounded-md p-3"><p className="text-[10px] text-muted uppercase tracking-wide">Exchanges</p><p className="font-mono mt-0.5">{drawer.exchange_count}</p></div>
+              <div className="bg-paper rounded-md p-3"><p className="text-[10px] text-muted uppercase tracking-wide">Swaps</p><p className="font-mono mt-0.5 text-emerald-700 font-semibold">{drawer.orders_count ?? 0}</p></div>
               <div className="bg-paper rounded-md p-3"><p className="text-[10px] text-muted uppercase tracking-wide">KYC</p><div className="mt-0.5"><StatusStamp status={drawer.kyc_status} /></div></div>
               <div className="bg-paper rounded-md p-3"><p className="text-[10px] text-muted uppercase tracking-wide">Status</p><div className="mt-0.5"><StatusStamp status={drawer.status} /></div></div>
             </div>

@@ -298,14 +298,25 @@ function ActionModal({ order, onClose }: { order: Order; onClose: () => void }) 
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function AdminOrdersPage() {
   const [selected, setSelected] = useState<Order | null>(null)
-  const [filters, setFilters] = useState({ status: '', risk_status: '', user_id: '' })
+  const [filters, setFilters] = useState({
+    status: '', risk_status: '', user_id: '',
+    date_from: '', date_to: '', order_id: '', provider: '',
+  })
+  const [showAdvanced, setShowAdvanced] = useState(false)
+
+  // Strip empty strings so they don't become ?status= in the query
+  const activeFilters = Object.fromEntries(
+    Object.entries(filters).filter(([, v]) => v !== '')
+  )
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-orders', filters],
-    queryFn: () => AdminOrderApi.list(filters).then(r => r.data),
+    queryKey: ['admin-orders', activeFilters],
+    queryFn: () => AdminOrderApi.list(activeFilters).then(r => r.data),
   })
   const orders: Order[] = data?.data ?? data ?? []
   const meta = data?.meta
+
+  const resetFilters = () => setFilters({ status: '', risk_status: '', user_id: '', date_from: '', date_to: '', order_id: '', provider: '' })
 
   return (
     <div className="space-y-6">
@@ -314,16 +325,48 @@ export default function AdminOrdersPage() {
         <p className="text-sm text-muted mt-0.5">Quote-based exchange orders — view, manage transitions, and investigate</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <select value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm">
-          <option value="">All statuses</option>
-          {ALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <select value={filters.risk_status} onChange={e => setFilters(f => ({ ...f, risk_status: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm">
-          <option value="">All risk</option>
-          {['pending','cleared','flagged','rejected'].map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <input placeholder="User ID" value={filters.user_id} onChange={e => setFilters(f => ({ ...f, user_id: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm w-28" />
+      {/* Filters */}
+      <div className="bg-white border border-paper2 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap gap-2 items-end">
+          <select value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm">
+            <option value="">All statuses</option>
+            {ALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <select value={filters.risk_status} onChange={e => setFilters(f => ({ ...f, risk_status: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm">
+            <option value="">All risk</option>
+            {['pending','cleared','flagged','rejected'].map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <select value={filters.provider} onChange={e => setFilters(f => ({ ...f, provider: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm">
+            <option value="">All providers</option>
+            {['changenow','changelly','simpleswap','fixedfloat','sandbox'].map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <input placeholder="User ID" value={filters.user_id} onChange={e => setFilters(f => ({ ...f, user_id: e.target.value }))} className="border border-paper2 rounded-lg px-3 py-2 text-sm w-28" />
+          <button onClick={() => setShowAdvanced(!showAdvanced)} className="text-xs text-muted px-2 py-1.5 border border-paper2 rounded-lg hover:bg-paper whitespace-nowrap">
+            {showAdvanced ? 'Hide filters' : '+ More filters'}
+          </button>
+          {Object.values(activeFilters).some(Boolean) && (
+            <button onClick={resetFilters} className="text-xs text-red-500 hover:text-red-700">Clear all</button>
+          )}
+        </div>
+        {showAdvanced && (
+          <div className="flex flex-wrap gap-2 pt-1 border-t border-paper2">
+            <div>
+              <label className="text-[10px] text-muted block mb-1">Order UUID</label>
+              <input placeholder="paste UUID…" value={filters.order_id} onChange={e => setFilters(f => ({ ...f, order_id: e.target.value }))}
+                className="border border-paper2 rounded-lg px-3 py-2 text-xs font-mono w-56" />
+            </div>
+            <div>
+              <label className="text-[10px] text-muted block mb-1">From date</label>
+              <input type="date" value={filters.date_from} onChange={e => setFilters(f => ({ ...f, date_from: e.target.value }))}
+                className="border border-paper2 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-[10px] text-muted block mb-1">To date</label>
+              <input type="date" value={filters.date_to} onChange={e => setFilters(f => ({ ...f, date_to: e.target.value }))}
+                className="border border-paper2 rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+        )}
       </div>
 
       {meta && <p className="text-xs text-muted">{meta.total} orders total</p>}

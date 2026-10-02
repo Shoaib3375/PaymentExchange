@@ -45,10 +45,30 @@ export default function AdminDashboardPage() {
   ] : []
 
   const SWAP_CARDS = [
-    { label: 'Open Recon Cases', value: casesSummary?.open_total ?? '—', color: (casesSummary?.open_total ?? 0) > 0 ? 'text-red-600' : 'text-emerald', href: '/admin/reconciliation/cases' },
-    { label: 'Critical Cases', value: casesSummary?.by_severity?.critical ?? '—', color: (casesSummary?.by_severity?.critical ?? 0) > 0 ? 'text-red-600' : 'text-emerald', href: '/admin/reconciliation/cases' },
-    { label: 'Unsettled Orders', value: treasury?.unsettled_by_currency?.reduce((s: number, r: {order_count: number}) => s + r.order_count, 0) ?? '—', color: 'text-gold', href: '/admin/orders' },
-    { label: 'Failed Webhooks', value: treasury?.failed_webhook_events ?? '—', color: (treasury?.failed_webhook_events ?? 0) > 0 ? 'text-brick' : 'text-emerald', href: '/admin/webhooks' },
+    {
+      label: 'Open Recon Cases',
+      value: casesSummary === undefined ? '…' : (casesSummary?.open_total ?? 0),
+      color: (casesSummary?.open_total ?? 0) > 0 ? 'text-red-600' : 'text-emerald-700',
+      href: '/admin/reconciliation/cases',
+    },
+    {
+      label: 'Critical Cases',
+      value: casesSummary === undefined ? '…' : (casesSummary?.by_severity?.critical ?? 0),
+      color: (casesSummary?.by_severity?.critical ?? 0) > 0 ? 'text-red-600' : 'text-emerald-700',
+      href: '/admin/reconciliation/cases',
+    },
+    {
+      label: 'Unsettled Orders',
+      value: treasury === undefined ? '…' : (treasury?.unsettled_by_currency?.reduce((s: number, r: { order_count: number }) => s + r.order_count, 0) ?? 0),
+      color: 'text-gold',
+      href: '/admin/orders',
+    },
+    {
+      label: 'Failed Webhooks',
+      value: treasury === undefined ? '…' : (treasury?.failed_webhook_events ?? 0),
+      color: (treasury?.failed_webhook_events ?? 0) > 0 ? 'text-brick' : 'text-emerald-700',
+      href: '/admin/webhooks',
+    },
   ]
 
   return (
@@ -76,7 +96,11 @@ export default function AdminDashboardPage() {
           {SWAP_CARDS.map((c) => (
             <Link key={c.label} href={c.href} className="bg-white border border-paper2 rounded-lg p-5 hover:border-gold/40 transition-colors">
               <p className="text-muted text-xs tracking-[0.1em] uppercase mb-2">{c.label}</p>
-              <p className={`font-mono text-2xl font-medium ${c.color}`}>{c.value}</p>
+              {c.value === '…' ? (
+                <div className="h-8 w-12 bg-paper2 rounded animate-pulse" />
+              ) : (
+                <p className={`font-mono text-2xl font-medium ${c.color}`}>{c.value}</p>
+              )}
             </Link>
           ))}
         </div>

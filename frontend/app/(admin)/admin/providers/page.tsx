@@ -22,7 +22,9 @@ export default function AdminProvidersPage() {
   const qc = useQueryClient()
   const [selected, setSelected] = useState<Provider | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({ identifier: '', legal_name: '', jurisdiction: '', status: 'candidate', risk_rating: 'medium', contract_reference: '', max_unsettled_exposure: '500', max_daily_volume: '5000', notes: '' })
+  const [editForm, setEditForm] = useState<Record<string, string>>({})
   const [showAccount, setShowAccount] = useState(false)
   const [accountForm, setAccountForm] = useState({ credentials_ref: '', environment: 'sandbox' })
 
@@ -32,6 +34,11 @@ export default function AdminProvidersPage() {
     mutationFn: () => AdminProviderApi.create(form as Record<string, unknown>),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); setShowCreate(false); toast.success('Provider created') },
     onError: () => toast.error('Failed'),
+  })
+  const updateMutation = useMutation({
+    mutationFn: (id: number) => AdminProviderApi.update(id, editForm as Record<string, unknown>),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); setEditingId(null); toast.success('Provider updated') },
+    onError: () => toast.error('Update failed'),
   })
   const activate   = useMutation({ mutationFn: (id: number) => AdminProviderApi.activate(id),     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); toast.success('Activated') } })
   const deactivate = useMutation({ mutationFn: (id: number) => AdminProviderApi.deactivate(id),   onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); toast.success('Deactivated') } })
@@ -110,9 +117,57 @@ export default function AdminProvidersPage() {
                     : <button onClick={() => activate.mutate(p.id)} disabled={!['approved','production'].includes(p.status)} className="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-lg hover:bg-emerald-700 disabled:opacity-40">Activate</button>
                   }
                   {p.circuit_open && <button onClick={() => resetCircuit.mutate(p.id)} className="px-3 py-1.5 bg-yellow-500 text-white text-xs rounded-lg hover:bg-yellow-600">Reset Circuit</button>}
+                  <button onClick={() => {
+                    if (editingId === p.id) { setEditingId(null); return }
+                    setEditingId(p.id)
+                    setEditForm({
+                      status: p.status, risk_rating: p.risk_rating,
+                      max_unsettled_exposure: p.max_unsettled_exposure,
+                      max_daily_volume: p.max_daily_volume,
+                      notes: p.notes ?? '',
+                    })
+                  }} className="px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded-lg hover:bg-blue-100">
+                    {editingId === p.id ? 'Cancel Edit' : 'Edit'}
+                  </button>
                   <button onClick={() => { setSelected(p); setShowAccount(false) }} className="px-3 py-1.5 border border-paper2 text-xs rounded-lg hover:bg-paper">Accounts</button>
                 </div>
               </div>
+
+              {/* Inline Edit Form */}
+              {editingId === p.id && (
+                <div className="mt-4 border-t border-paper2 pt-4 space-y-3">
+                  <p className="text-xs font-semibold text-muted uppercase tracking-wider">Edit Provider</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="text-xs text-muted mb-1 block">Status</label>
+                      <select value={editForm.status ?? ''} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))} className="w-full border border-paper2 rounded-lg px-3 py-2 text-sm">
+                        {['candidate','approved','production','suspended'].map(s => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted mb-1 block">Risk Rating</label>
+                      <select value={editForm.risk_rating ?? ''} onChange={e => setEditForm(f => ({ ...f, risk_rating: e.target.value }))} className="w-full border border-paper2 rounded-lg px-3 py-2 text-sm">
+                        {['low','medium','high'].map(r => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted mb-1 block">Max Unsettled (USD)</label>
+                      <input value={editForm.max_unsettled_exposure ?? ''} onChange={e => setEditForm(f => ({ ...f, max_unsettled_exposure: e.target.value }))} className="w-full border border-paper2 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted mb-1 block">Max Daily Vol. (USD)</label>
+                      <input value={editForm.max_daily_volume ?? ''} onChange={e => setEditForm(f => ({ ...f, max_daily_volume: e.target.value }))} className="w-full border border-paper2 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                  </div>
+                  <textarea value={editForm.notes ?? ''} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))} placeholder="Notes" rows={2} className="w-full border border-paper2 rounded-lg px-3 py-2 text-sm resize-none" />
+                  <div className="flex gap-2">
+                    <button onClick={() => updateMutation.mutate(p.id)} disabled={updateMutation.isPending} className="px-4 py-2 bg-gold text-ink text-sm rounded-lg font-medium">
+                      {updateMutation.isPending ? 'Saving…' : 'Save Changes'}
+                    </button>
+                    <button onClick={() => setEditingId(null)} className="px-4 py-2 border border-paper2 text-sm rounded-lg">Cancel</button>
+                  </div>
+                </div>
+              )}
 
               {/* Accounts */}
               {selected?.id === p.id && (

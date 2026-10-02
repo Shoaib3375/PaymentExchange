@@ -261,6 +261,19 @@ export const AdminReferralApi = {
   cancelReward: (id: number) => http.post(`/admin/referrals/rewards/${id}/cancel`),
 }
 
+// ── Blockchain monitoring (M9 / M11) ─────────────────────────────────────────
+// These are read through the swap timeline per-order; no dedicated list endpoint exists yet.
+// The data is fetched per-order via AdminOrderApi.swapTimeline(uuid).
+// These helpers provide typed wrappers for the per-order data shown in standalone pages.
+export const AdminBlockchainApi = {
+  // No list endpoint — data comes from swap timeline per order
+  // Used by blockchain-deposits and blockchain-payouts pages to browse orders
+  ordersWithDeposits: (params?: Record<string, unknown>) =>
+    http.get('/admin/orders', { params: { ...params, has_deposit: true } }),
+  ordersWithPayouts: (params?: Record<string, unknown>) =>
+    http.get('/admin/orders', { params: { ...params, has_payout: true } }),
+}
+
 // ── Reconciliation Cases (M12) ────────────────────────────────────────────────
 export const AdminReconciliationCasesApi = {
   summary: () => http.get('/admin/reconciliation/cases/summary'),
