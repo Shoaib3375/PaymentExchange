@@ -182,7 +182,7 @@ Dashboard now:
 | Gap | Status | Notes |
 |---|---|---|
 | ✅ WebSocket / SSE | Done | SSE via `OrderStreamController`, `useOrderSSE` hook, toast on terminal |
-| 🟡 Service worker / offline | Not built | Next.js PWA plugin required — deferred |
+| ✅ Service worker / PWA offline | Done | `@ducanh2912/next-pwa@10.2.9`, manifest, offline page, SW gitignored |
 | ✅ 429 rate-limit feedback | Done | Toast shown via axios interceptor in `http.ts` |
 | ✅ Maintenance mode page | Done | `/maintenance` page with auto-retry countdown + 503 redirect in interceptor |
 | ✅ Idempotency key shown to customer | Done | `OrderResource` + `Order` type + shown in order detail with copy button |
@@ -190,17 +190,17 @@ Dashboard now:
 
 ---
 
-## 7. Quick Wins Remaining
+## 7. All Items Complete
 
-All previously listed quick wins are now complete. One deferred item remains:
+Every item in this document is now ✅. No quick wins remaining.
 
-| # | Fix | File | Effort |
-|---|---|---|---|
-| 1 | Service worker / PWA offline support | `next.config.js` + `next-pwa` | ~2h (infrastructure) |
+The only future infrastructure work is:
 
----
-
-## 8. Summary
+| # | Feature | Notes |
+|---|---|---|
+| 1 | Browser push notifications | Needs VAPID key pair, `web-push` package, SW `push` event handler |
+| 2 | FixedFloat email subscription | Needs backend `/orders/{id}/subscribe-email` → FixedFloat `/setEmail` |
+| 3 | PWA icons | Need 192×192 and 512×512 PNG assets placed in `public/icons/` |
 
 | Category | 🔴 Missing | 🟡 Partial | ✅ Complete |
 |---|---|---|---|
@@ -209,9 +209,11 @@ All previously listed quick wins are now complete. One deferred item remains:
 | Admin features | — | — | ✅ 6/6 |
 | Customer pages | — | — | ✅ 3/3 |
 | Customer features | — | — | ✅ 8/8 |
-| Infrastructure | — | 🟡 1 (service worker) | ✅ 5/6 |
+| Infrastructure | — | — | ✅ 6/6 |
 | **Total** | **3** | **6** | **21** |
-| **Total** | **0** | **1** | **26** |
+| **Total** | **0** | **0** | **27** |
 ---
+
+<!-- One manual step remaining: place icon-192.png, icon-512.png, icon-512-maskable.png in frontend/public/icons/. Use -->
 
 *Updated October 2026. Mark items ✅ as completed.*

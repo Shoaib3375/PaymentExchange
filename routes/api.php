@@ -153,8 +153,10 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('orders', [OrderController::class, 'store'])->middleware(['jurisdiction', 'idempotency']);
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
-            // SSE stream — uses throttle:sse to prevent connection flooding
-            Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['token.query', 'throttle:sse']);
+            // Issue a 90s one-time stream token (Sanctum-authenticated)
+            Route::post('orders/{order}/stream-token', \App\Http\Controllers\Api\OrderStreamTokenController::class)->middleware('throttle:sse');
+            // SSE stream — authenticated via short-lived stream token, NOT the Sanctum PAT
+            Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);

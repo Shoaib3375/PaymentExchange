@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'jurisdiction'     => \App\Http\Middleware\CheckJurisdiction::class,
             'idempotency'      => \App\Http\Middleware\IdempotencyKey::class,
             'token.query'      => \App\Http\Middleware\AuthorizeTokenFromQuery::class,
+            'stream.token'     => \App\Http\Middleware\AuthorizeStreamToken::class,
         ]);
     })
     ->withProviders([

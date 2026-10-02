@@ -19,7 +19,7 @@
  */
 
 import { useEffect, useRef, useCallback } from 'react'
-import { getToken } from '../api/http'
+import { OrderApi } from '../api'
 import type { Order } from '../types'
 
 const MAX_RECONNECTS = 5
@@ -72,17 +72,28 @@ export function useOrderSSE({
     }
   }, [])
 
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     if (!mountedRef.current || !orderId) return
 
     cleanup()
 
-    const token = getToken()
-    if (!token) return
+    // Fetch a short-lived stream token (90s, single-use) via authenticated POST.
+    // This keeps the Sanctum PAT out of the URL / server logs.
+    let streamToken: string
+    try {
+      const res = await OrderApi.streamToken(orderId)
+      streamToken = res.data.stream_token
+    } catch {
+      // Auth failed or network error — fall back to polling
+      scheduleReconnect()
+      return
+    }
+
+    if (!mountedRef.current) return
 
     statusRef.current = reconnectCount.current === 0 ? 'connecting' : 'reconnecting'
 
-    const url = `${baseUrl}/v1/orders/${orderId}/stream?token=${encodeURIComponent(token)}`
+    const url = `${baseUrl}/v1/orders/${orderId}/stream?stream_token=${encodeURIComponent(streamToken)}`
     const es = new EventSource(url, { withCredentials: false })
     esRef.current = es
 

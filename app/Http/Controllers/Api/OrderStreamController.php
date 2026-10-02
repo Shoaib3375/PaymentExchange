@@ -43,8 +43,12 @@ class OrderStreamController
 
     public function __invoke(Request $request, Order $order): StreamedResponse
     {
-        // Authorise — only the order owner may stream it
-        if ($order->user_id !== $request->user()->id) {
+        // Primary auth: Sanctum (normal requests)
+        // SSE auth: stream_user_id attribute set by AuthorizeStreamToken middleware
+        $streamUserId = $request->attributes->get('stream_user_id');
+        $authedUserId = $streamUserId ?? $request->user()?->id;
+
+        if (! $authedUserId || $order->user_id !== $authedUserId) {
             abort(404);
         }
 

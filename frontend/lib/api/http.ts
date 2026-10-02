@@ -3,8 +3,9 @@ import axios from 'axios'
 const TOKEN_KEY = 'auth_token'
 
 export function setToken(token: string) {
+  const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : ''
   if (typeof document !== 'undefined') {
-    document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=2592000; SameSite=Lax`
+    document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=2592000; SameSite=Lax${secure}`
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(TOKEN_KEY, token)

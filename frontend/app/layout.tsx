@@ -25,6 +25,40 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://agio.example.com'),
+  title: {
+    default: 'AGIO — Exchange Platform',
+    template: '%s | AGIO',
+  },
+  description: 'Convert crypto assets instantly at the best live rate. Powered by ChangeNOW, Changelly, SimpleSwap and FixedFloat.',
+  applicationName: 'AGIO',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    title: 'AGIO',
+    statusBarStyle: 'black-translucent',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)',  color: '#12212B' },
+    { media: '(prefers-color-scheme: light)', color: '#FFB84D' },
+  ],
+  viewport: {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 1,
+    userScalable: false,
+  },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

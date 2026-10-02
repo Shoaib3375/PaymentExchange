@@ -188,6 +188,10 @@ export const OrderApi = {
 
   cancel: (orderId: string, reason?: string) =>
     http.post(`/orders/${orderId}/cancel`, { reason }),
+
+  /** Exchange the Sanctum PAT for a short-lived (90s) single-use stream token */
+  streamToken: (orderId: string) =>
+    http.post<{ stream_token: string; expires_in: number }>(`/orders/${orderId}/stream-token`),
 }
 
 export const ExchangePairApi = {
