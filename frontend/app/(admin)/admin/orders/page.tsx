@@ -46,6 +46,113 @@ const ALL_STATUSES = [
   'provider_hold','amount_mismatch','reconciliation_required',
 ]
 
+// ── Provider Execution section ────────────────────────────────────────────────
+type ProviderExecution = {
+  id: number
+  order_uuid: string
+  provider_identifier: string
+  provider_order_id: string | null
+  provider_status: string | null
+  sell_asset: string | null
+  buy_asset: string | null
+  sell_amount: string | null
+  buy_amount: string | null
+  provider_fee: string | null
+  network_fee: string | null
+  executed_at: string | null
+  raw_response: Record<string, unknown> | null
+  error_message: string | null
+  created_at: string
+}
+
+function ProviderExecutionSection({ orderUuid }: { orderUuid: string }) {
+  const [open, setOpen] = useState(false)
+  const [showRaw, setShowRaw] = useState(false)
+
+  const { data: ex, isLoading, isError } = useQuery<ProviderExecution>({
+    queryKey: ['order-execution', orderUuid],
+    queryFn: () => AdminOrderApi.execution(orderUuid).then(r => r.data?.execution ?? r.data),
+    enabled: open,
+    retry: 1,
+  })
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center justify-between w-full text-left group"
+      >
+        <p className="text-xs font-semibold text-muted uppercase tracking-wider">
+          Provider Execution
+        </p>
+        <svg
+          width="12" height="12" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="2"
+          className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+
+      {open && (
+        <div className="mt-2">
+          {isLoading && (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-4 bg-paper2 rounded w-2/3" />
+              <div className="h-4 bg-paper2 rounded w-1/2" />
+            </div>
+          )}
+          {isError && (
+            <p className="text-xs text-muted italic">No execution record found for this order.</p>
+          )}
+          {ex && (
+            <div className="space-y-3">
+              {/* Key fields */}
+              <div className="bg-paper rounded-lg p-3 font-mono text-xs grid grid-cols-2 gap-x-4 gap-y-1.5">
+                <div><span className="text-muted">Provider: </span><span className="font-semibold capitalize">{ex.provider_identifier}</span></div>
+                <div><span className="text-muted">Provider Order ID: </span><span className="break-all">{ex.provider_order_id ?? '—'}</span></div>
+                <div><span className="text-muted">Provider Status: </span>
+                  <span className={`font-semibold ${ex.provider_status === 'finished' || ex.provider_status === 'completed' ? 'text-emerald-700' : ex.provider_status === 'failed' || ex.provider_status === 'error' ? 'text-red-600' : 'text-amber-600'}`}>
+                    {ex.provider_status ?? '—'}
+                  </span>
+                </div>
+                <div><span className="text-muted">Executed at: </span><span>{ex.executed_at ? new Date(ex.executed_at).toLocaleString() : '—'}</span></div>
+                <div><span className="text-muted">Sell: </span><span>{ex.sell_amount} {ex.sell_asset}</span></div>
+                <div><span className="text-muted">Buy: </span><span>{ex.buy_amount} {ex.buy_asset}</span></div>
+                <div><span className="text-muted">Provider fee: </span><span>{ex.provider_fee ?? '—'}</span></div>
+                <div><span className="text-muted">Network fee: </span><span>{ex.network_fee ?? '—'}</span></div>
+                {ex.error_message && (
+                  <div className="col-span-2 text-red-600">
+                    <span className="text-muted">Error: </span>{ex.error_message}
+                  </div>
+                )}
+              </div>
+
+              {/* Raw response */}
+              {ex.raw_response && (
+                <div>
+                  <button
+                    onClick={() => setShowRaw(s => !s)}
+                    className="flex items-center gap-1.5 text-xs text-muted hover:text-ink transition-colors"
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform ${showRaw ? 'rotate-90' : ''}`}><path d="M9 18l6-6-6-6"/></svg>
+                    {showRaw ? 'Hide' : 'Show'} raw provider response
+                  </button>
+                  {showRaw && (
+                    <pre className="mt-2 rounded-lg p-3 text-[10px] font-mono overflow-x-auto max-h-64 overflow-y-auto leading-relaxed" style={{ background: '#1a2332', color: '#a3e6b0' }}>
+                      {JSON.stringify(ex.raw_response, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Swap Timeline Drawer ──────────────────────────────────────────────────────
 function SwapTimelineDrawer({ orderUuid, onClose }: { orderUuid: string; onClose: () => void }) {
   const { data: timeline, isLoading } = useQuery<SwapTimeline>({
@@ -157,6 +264,9 @@ function SwapTimelineDrawer({ orderUuid, onClose }: { orderUuid: string; onClose
                 ))}
               </div>
             )}
+
+            {/* Provider execution — lazy-loaded on expand */}
+            <ProviderExecutionSection orderUuid={orderUuid} />
           </div>
         )}
       </div>

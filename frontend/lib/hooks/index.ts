@@ -1,5 +1,6 @@
 'use client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
@@ -14,6 +15,7 @@ import type {
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
 import { clearToken, getToken } from '../api/http'
+import { useOrderSSE } from './useOrderSSE'
 
 export { useDebouncedValue }
 
@@ -436,23 +438,69 @@ export function useCreateOrder() {
 }
 
 export function useOrder(orderId: string | null) {
-  return useQuery({
+  const qc = useQueryClient()
+  const [sseExhausted, setSseExhausted] = useState(false)
+
+  const TERMINAL = ['completed', 'failed', 'refunded', 'cancelled']
+  const SLOW_POLL = ['provider_hold', 'amount_mismatch', 'reconciliation_required']
+
+  // Base query — provides initial data and polling fallback
+  const query = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => OrderApi.get(orderId!).then((r) => r.data),
     enabled: !!orderId,
     refetchInterval: (data: unknown) => {
       const o = data as { status?: string } | null
-      if (!o) return false
-      // Terminal statuses — stop polling
-      const terminal = ['completed', 'failed', 'refunded', 'cancelled']
-      if (terminal.includes(o.status ?? '')) return false
-      // Hold statuses that need slow polling (waiting for human/auto resolution)
-      const slowPoll = ['provider_hold', 'amount_mismatch', 'reconciliation_required']
-      if (slowPoll.includes(o.status ?? '')) return 30_000
-      // Active statuses — poll every 10s
+      if (!o) return 10_000
+      if (TERMINAL.includes(o.status ?? '')) return false
+      // If SSE is live, poll slowly as a heartbeat / reconnect fallback
+      if (!sseExhausted) return 30_000
+      // SSE exhausted — fall back to fast polling
+      if (SLOW_POLL.includes(o.status ?? '')) return 30_000
       return 10_000
     },
   })
+
+  const currentStatus = (query.data as { status?: string } | null)?.status ?? null
+  const isTerminal = currentStatus ? TERMINAL.includes(currentStatus) : false
+
+  // SSE — enabled only for active (non-terminal) orders
+  useOrderSSE({
+    orderId,
+    enabled: !!orderId && !isTerminal,
+    onUpdate: (order) => {
+      qc.setQueryData(['order', orderId], order)
+    },
+    onConfirmations: (count, txid) => {
+      qc.setQueryData(['order', orderId], (prev: unknown) => {
+        if (!prev || typeof prev !== 'object') return prev
+        return { ...prev, deposit_confirmations: count, deposit_txid: txid ?? (prev as { deposit_txid?: string }).deposit_txid }
+      })
+    },
+    onTerminal: (status) => {
+      qc.invalidateQueries({ queryKey: ['order', orderId] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      if (status === 'completed') {
+        toast.success('Your exchange is complete!', {
+          description: 'Funds have been sent to your destination wallet.',
+          duration: 8_000,
+        })
+      } else if (status === 'failed') {
+        toast.error('Order failed', {
+          description: 'Something went wrong. Contact support if funds were sent.',
+          duration: 10_000,
+        })
+      } else if (status === 'payout_verified') {
+        toast.success('Payout verified', {
+          description: 'Your funds are confirmed on-chain and completing shortly.',
+          duration: 6_000,
+        })
+      }
+    },
+    onExhausted: () => setSseExhausted(true),
+  })
+
+  return query
 }
 
 // ── Swap Quote (M5 public endpoint) ──────────────────────────────────────────

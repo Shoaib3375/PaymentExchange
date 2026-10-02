@@ -26,6 +26,10 @@ class UserResource extends JsonResource
             'referral_link' => $this->referral_link,
             'email_verified_at' => $this->email_verified_at,
             'created_at' => $this->created_at,
+            // Swap order stats — available when loaded with withCount/withSum
+            'exchange_count'    => $this->exchange_requests_count ?? $this->exchangeRequests()->count(),
+            'orders_count'      => $this->orders_count ?? 0,
+            'orders_volume_usd' => $this->orders_volume_usd ?? '0',
         ];
     }
 }

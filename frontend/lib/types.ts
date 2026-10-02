@@ -106,6 +106,15 @@ export interface Quote {
   network_cost: string
   /** Which liquidity provider was selected (e.g. 'changenow', 'changelly', 'simpleswap'). Null for classic/platform-priced quotes. */
   selected_provider_identifier: string | null
+  /** All providers that were queried for this quote */
+  providers_tried: string[] | null
+  /** Per-provider breakdown: keyed by identifier */
+  provider_quotes_snapshot: Record<string, {
+    buy_amount: string
+    provider_fee: string
+    network_cost: string
+    rate: string
+  }> | null
   status: 'pending' | 'accepted' | 'expired' | 'cancelled'
   expires_at: string
   seconds_until_expiry: number
@@ -159,6 +168,7 @@ export interface Order {
           'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded' |
           'provider_hold' | 'amount_mismatch' | 'reconciliation_required'
   quote_id: string | null
+  idempotency_key?: string | null
   events?: OrderEvent[]
   created_at: string
 }

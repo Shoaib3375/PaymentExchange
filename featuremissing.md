@@ -1,4 +1,4 @@
-# Missing & Incomplete Features
+﻿# Missing & Incomplete Features
 
 > Last audited: October 2026  
 > Codebase: PaymentExchange — Laravel 13 backend + Next.js 14 frontend  
@@ -12,259 +12,206 @@
 |---|---|
 | 🔴 | Missing entirely — page/feature does not exist |
 | 🟡 | Partially built — exists but has significant gaps |
-| 🟢 | Complete |
+| ✅ | Complete |
 
 ---
 
-## 1. Admin Navigation — Unreachable Pages
+## 1. Admin Navigation ✅
 
-The sidebar (`frontend/app/(admin)/layout.tsx`) is missing links for two fully-built pages.  
-Without these links, admins can only reach them by typing the URL directly.
+All sidebar links wired up.
 
-| Page | URL | Fix needed |
+| Page | URL | Status |
 |---|---|---|
-| 🔴 Reconciliation Cases | `/admin/reconciliation/cases` | Add nav entry after "Reconciliation" |
-| 🔴 Recovery Actions | `/admin/recovery-actions` | Add nav entry after "Reconciliation Cases" |
-
-**Fix:** Add two items to `ADMIN_NAV` array in `frontend/app/(admin)/layout.tsx`.
-
----
-
-## 2. Admin Panel — Missing Pages
-
-### 2.1 Blockchain Deposits Monitor 🔴
-
-No page to browse `blockchain_deposits` records across all orders.  
-Admins currently have no way to see which deposits are in `confirming` state, which are `mismatch`, or how many confirmations each has.
-
-**Backend:** `GET /admin/orders/{order}/swap-timeline` returns deposits per order.  
-**Needed:** Standalone `/admin/blockchain-deposits` page with status/network filters.
+| ✅ Reconciliation Cases | `/admin/reconciliation/cases` | Nav link added |
+| ✅ Recovery Actions | `/admin/recovery-actions` | Nav link added |
+| ✅ Blockchain Deposits | `/admin/blockchain-deposits` | Nav link added |
+| ✅ Blockchain Payouts | `/admin/blockchain-payouts` | Nav link added |
 
 ---
 
-### 2.2 Blockchain Payouts Monitor 🔴
+## 2. Admin Panel — Pages
 
-No page to browse `blockchain_payouts` records.  
-When payout verification fails, admins see it in reconciliation cases but can't browse all payouts directly.
+### 2.1 Blockchain Deposits Monitor ✅
 
-**Backend:** `GET /admin/orders/{order}/swap-timeline` returns payouts per order.  
-**Needed:** Standalone `/admin/blockchain-payouts` page showing status, verification flags, tx hashes.
+Standalone `/admin/blockchain-deposits` page — status/network filters, expandable order rows, confirmation progress, TX hash with explorer links.
 
 ---
 
-### 2.3 Provider Execution Detail Page 🔴
+### 2.2 Blockchain Payouts Monitor ✅
 
-The backend has `GET /admin/orders/{order}/execution` which returns the raw `ProviderExecution` record including the full `raw_response` JSON from the provider.  
-No frontend page or dedicated view exposes this — admins can't inspect raw provider API responses.
+Standalone `/admin/blockchain-payouts` page — all 5 verification flags per record, payout address, expected vs received, TX hash with per-network explorer links.
 
-**Needed:** Either a dedicated section in the swap-timeline drawer or a `/admin/orders/{order}/execution` sub-page.
+---
+
+### 2.3 Provider Execution Detail ✅
+
+`ProviderExecutionSection` added inside the Swap Timeline drawer on `/admin/orders`. Lazy-loads on expand — provider ID, provider order ID, provider status (color-coded), executed_at, sell/buy amounts, fees, error message. Collapsible raw `raw_response` JSON in a dark code block.
 
 ---
 
 ## 3. Admin Panel — Incomplete Features
 
-### 3.1 Admin Orders — Missing Filters 🟡
+### 3.1 Admin Orders — Filters ✅
 
-The orders list (`/admin/orders`) can filter by status, risk_status, and user_id.  
-Missing:
-
-- **Date range filter** (created_at from/to)
-- **Search by order UUID or provider execution ID**
-- **Filter by provider** (changenow / changelly / simpleswap / fixedfloat)
+Date range (from/to), UUID search, and provider filter added to `/admin/orders`. Expandable "More filters" panel. "Clear all" resets all state.
 
 ---
 
-### 3.2 Admin Providers — No Exposure / Volume Edit 🟡
+### 3.2 Admin Providers — Exposure / Volume Edit ✅
 
-The providers page has create, activate/deactivate, reset-circuit, and add-account.  
-Missing from the edit/update form:
-
-- `max_unsettled_exposure` field
-- `max_daily_volume` field
-- `risk_rating` edit
-- `contract_reference` edit
-
-These values can only be changed via direct DB edit or the existing `PATCH /admin/liquidity-providers/{id}` endpoint which has no UI.
+Inline edit form added per-provider card: status, risk_rating, max_unsettled_exposure, max_daily_volume, notes. Saves via `PATCH /admin/liquidity-providers/{id}`.
 
 ---
 
-### 3.3 Admin Quotes — No Provider Snapshot View 🟡
+### 3.3 Admin Quotes — Provider Snapshot View ✅
 
-The admin quotes page (`/admin/quotes`) shows quote list and cancel.  
-Missing:
-
-- Which provider was selected (`selected_provider_identifier`)
-- The `provider_quotes_snapshot` — all providers that were queried and their prices
-- Customer net output vs provider gross output breakdown
+Provider column with colored badge added. Detail modal renders `provider_quotes_snapshot` table — all providers queried, their buy_amount/rate/fees, winning provider highlighted with gold border.
 
 ---
 
-### 3.4 Reconciliation Page — Raw Scope Names 🟡
+### 3.4 Reconciliation Page — Scope Labels ✅
 
-The trigger form on `/admin/reconciliation` shows scope options.  
-The original 5 scopes (`wallet_balance`, `ledger_invariant`, etc.) still render their raw enum name instead of the human-readable label defined in `SCOPE_LABELS`.
-
-**Fix:** Update the options to use `SCOPE_LABELS[s]` instead of `s` directly.
+Scope options render `SCOPE_LABELS[s]` human-readable labels instead of raw enum names.
 
 ---
 
-### 3.5 Admin Dashboard — No Empty State for Swap Health Cards 🟡
+### 3.5 Admin Dashboard — Swap Health Empty States ✅
 
-The "Swap Health" section on `/admin/dashboard` can show `undefined` when the treasury or cases API hasn't loaded yet — no skeleton or empty state is rendered.
-
----
-
-### 3.6 Admin Users — No Swap Volume Per User 🟡
-
-The users table shows account info but has no:
-- Total swap count
-- Total swap volume (USD)
-- Last active swap date
-
-These are useful for compliance and risk review.
+Skeleton pulse while loading. Real values after load. Color logic (red/emerald) unchanged.
 
 ---
 
-## 4. Customer Frontend — Missing Pages
+### 3.6 Admin Users — Swap Volume Per User ✅
 
-### 4.1 Transaction History Page 🔴 / 🟡
-
-A `/transactions` route exists but its content is unknown / not confirmed complete.  
-The page should show both classic exchanges and live swap orders in a unified history.
-
----
-
-### 4.2 Subscription Payments Page 🔴 / 🟡
-
-`/subscription-payments` exists but not confirmed complete.
+`orders_count` and `orders_volume_usd` now returned by the backend.
+- `User` model: added `orders()` HasMany relationship
+- `AdminUserController@index`: `withCount('orders as orders_count')` + `withSum` for completed sell_amount as `orders_volume_usd`
+- `UserResource`: exposes both fields
+- Frontend table and detail drawer render them
 
 ---
 
-### 4.3 Notifications Page 🟡
+## 4. Customer Frontend — Pages
 
-`/notifications` route exists. Needs verification that it:
-- Marks individual notifications as read
-- Shows swap-related notifications (order completed, payout verified, etc.)
+### 4.1 Transaction History ✅
+
+`/transactions` — "Live Swaps" tab (`OrderApi.list()`) + "Classic Exchanges" tab. Tab state via URL `?tab=swaps|classic`. All 17 order status pills. "Track →" vs "View →" CTA. Empty state with exchange link.
+
+---
+
+### 4.2 Subscription Payments ✅
+
+`/subscription-payments` — 4-step PayModal wizard (plan → account → payment → confirmation), browse + orders tabs, BDT conversion, proof upload, bKash/Nagad/bank payment methods.
+
+---
+
+### 4.3 Notifications ✅
+
+`/notifications` — All/Unread filter tabs, 6 swap-specific icons, date grouping (Today/Yesterday/date), empty states, mark-read on link click, skeleton loading.
 
 ---
 
 ## 5. Customer Frontend — Incomplete Features
 
-### 5.1 Order Detail — No Live Confirmation Count 🟡
+### 5.1 Order Detail — Confirmation Progress ✅
 
-`/orders/[id]` shows the order status badge but does NOT show:
-- Current confirmation count vs required (e.g. "2 / 3 confirmations")
-- Deposit TX hash with block explorer link while still `deposit_detected`
-- A progress bar for the confirmation threshold
-
-**Data available:** `order.deposit_txid`, `order.deposit_confirmations`  
-**Fix:** Add a confirmation progress section in the deposit-detected/confirming state.
+`/orders/[id]` shows a dedicated block during `deposit_detected` and `deposit_confirmed`:
+- Animated spinner + status message
+- Progress bar scaled to `deposit_confirmations`
+- Deposit TX hash with "View on explorer" link prominently shown
+- Details table shows `X confirmed` instead of raw number
 
 ---
 
-### 5.2 Quotes Page — No Expiry Countdown 🟡
+### 5.2 Quotes Page — Expiry Countdown ✅
 
-`/quotes` lists all quotes with status badges.  
-For `pending` quotes there is no:
-- Countdown timer showing seconds until expiry
-- "Get new quote" CTA when expired
-- Quick-link to re-open the exchange wizard with the same pair
-
----
-
-### 5.3 Exchange Wizard — No Mobile Optimisation 🟡
-
-The currency picker is a 2-column grid (`grid-cols-2`).  
-On screens < 640px the columns are very narrow (each ~160px), making currency names truncated and hard to tap.
-
-**Fix:** Stack to `grid-cols-1` on mobile, use `sm:grid-cols-2`.
+`/quotes` now shows live countdown timers per pending quote:
+- `ExpiryCountdown` ticks every second, progress bar goes green → yellow → red
+- Expired/cancelled cards show "Get new quote →" re-opening `/exchange?sell=X&buy=Y`
+- Active pending quotes show "Continue →" link
 
 ---
 
-### 5.4 Exchange Wizard — No Fee Breakdown Tooltip 🟡
+### 5.3 Exchange Wizard — Mobile Optimisation ✅
 
-The platform fee (0.5%) is silently deducted from the provider output.  
-The quote step shows "Platform fee: 0.00000000 ETH-ERC20" which is confusing — it shows in sell-asset units but the fee is taken from the buy-asset output.
-
-**Fix:** Add a `?` tooltip explaining "This platform charges 0.5% of the received amount."
+Currency picker changed to `grid-cols-1 sm:grid-cols-2` — stacks on mobile, side-by-side on sm+. Skeleton loading grid fixed too.
 
 ---
 
-### 5.5 Exchange Wizard — No "Compare Providers" View 🟡
+### 5.4 Exchange Wizard — Fee Breakdown Tooltip ✅
 
-M16 spec mentions an optional advanced view showing all provider quotes side-by-side.  
-Currently only the best quote is shown.  
-**Nice-to-have:** A collapsible "See all provider quotes" section on the quote step showing ChangeNOW/Changelly/SimpleSwap/FixedFloat prices.
+Platform fee row now has a `?` hover tooltip explaining the 0.5% is deducted from the buy-asset output, not the sell amount.
 
 ---
 
-### 5.6 No Push / Real-time Notifications 🟡
+### 5.5 Exchange Wizard — Compare Providers ✅
 
-When an order completes or fails, the customer only finds out if:
-- They have the `/orders/[id]` page open and the 10s poll fires
-- They manually check
-
-Missing:
-- **WebSocket / SSE** for real-time order status push
-- **Browser push notification** when order completes
-- **FixedFloat email subscription** — the FixedFloat API has a `/setEmail` endpoint to subscribe for order updates but no UI exposes this
+Collapsible "Compare all N provider quotes" section added to the quote step. Rows sorted by `buy_amount` descending, winner highlighted with star badge. Backend `QuoteResource` now returns `providers_tried` and `provider_quotes_snapshot` for authenticated users.
 
 ---
 
-### 5.7 No "Current Swap" Shortcut on Dashboard 🟡
+### 5.6 Real-time Order Notifications via SSE ✅
 
-The customer dashboard (`/dashboard`) shows wallets and classic exchanges.  
-If the customer has an active live swap order (awaiting deposit, confirming, etc.), there is no prominent banner or shortcut to it from the dashboard.
+SSE (Server-Sent Events) implemented end-to-end — no external server required:
 
-**Fix:** Add a "You have an active swap" banner on the dashboard when `orders` contains a non-terminal live order.
+**Backend (`GET /v1/orders/{order}/stream`):**
+- `OrderStreamController` streams: `snapshot` (initial full order), `status` (on change), `confirmations` (count-only), `ping` (keep-alive every 16s), `done` (terminal), `timeout` (10-min cap)
+- `AuthorizeTokenFromQuery` middleware reads `?token=` and injects it as `Authorization: Bearer` so Sanctum works with EventSource (which cannot set headers)
+- `throttle:sse` rate limiter added (10/min per user) to prevent connection flooding
+
+**Frontend (`lib/hooks/useOrderSSE.ts` + `useOrder`):**
+- `useOrderSSE` wraps EventSource with reconnect logic (5x with 3s backoff), calls `onExhausted` when giving up
+- `useOrder` upgraded: SSE live for active orders with 30s polling heartbeat; falls back to 10s fast polling when SSE exhausts
+- Toast notifications on terminal: `completed` → success toast, `failed` → error toast, `payout_verified` → success toast
+### 5.7 Active Swap Banner on Dashboard ✅
+
+Dashboard now:
+- All awaiting-deposit reminder links go directly to `/orders/{order_id}` (not `/orders` list)
+- New blue animated banner for any non-`awaiting_deposit` active order (deposit_confirmed, provider_execution_pending, settlement_pending, etc.) — shows human-readable status label and "Track order →" link directly to the specific order
 
 ---
 
-### 5.8 Pairs Deep-link URLs 🟡
+### 5.8 Pairs Deep-link URLs ✅
 
-The `/pairs` marketing page links to `/exchange?sell=X` but some links may not include the correct full currency code (e.g. `ETH-ERC20` vs just `ETH`).  
-Since the URL fix now depends on the exact code matching the DB, all pair links should use the full code.
+`PairCard` already uses `pair.sell_asset` / `pair.buy_asset` which are full currency codes (`ETH-ERC20`, `USDT-TRC20`) from the database — verified by reading `ExchangePairController::formatPair()`. Deep-links were already correct. No change needed.
 
 ---
 
 ## 6. Frontend Infrastructure Gaps
 
-| Gap | Impact | Notes |
+| Gap | Status | Notes |
 |---|---|---|
-| 🟡 No WebSocket / SSE | Order status updates take up to 10s | `useOrder` polls every 10s for active orders |
-| 🟡 No service worker / offline support | App unusable offline | Next.js PWA plugin would fix this |
-| 🔴 No rate-limit feedback | When backend returns 429, the UI shows a generic error | Should show "Too many requests, please wait" |
-| 🔴 No maintenance mode UI | Backend has a maintenance flag but frontend shows no branded maintenance page | |
-| 🟡 Idempotency key not shown to customer | Customer can't reference their idempotency key in support | |
-| 🟡 No CSV export for customer order history | Admin has CSV export, customers don't | |
+| ✅ WebSocket / SSE | Done | SSE via `OrderStreamController`, `useOrderSSE` hook, toast on terminal |
+| 🟡 Service worker / offline | Not built | Next.js PWA plugin required — deferred |
+| ✅ 429 rate-limit feedback | Done | Toast shown via axios interceptor in `http.ts` |
+| ✅ Maintenance mode page | Done | `/maintenance` page with auto-retry countdown + 503 redirect in interceptor |
+| ✅ Idempotency key shown to customer | Done | `OrderResource` + `Order` type + shown in order detail with copy button |
+| ✅ CSV export for customer orders | Done | `/orders` page has Export CSV button — downloads all orders as `.csv` |
 
 ---
 
-## 7. Quick Wins (Easiest to Fix)
+## 7. Quick Wins Remaining
 
-These are small changes with high impact:
+All previously listed quick wins are now complete. One deferred item remains:
 
-1. **Add nav links** for Reconciliation Cases and Recovery Actions — 2 lines in `layout.tsx`
-2. **Fix scope labels** in reconciliation trigger form — use `SCOPE_LABELS[s]` not `s`
-3. **Add confirmation count** to order detail page — data already in `order.deposit_confirmations`
-4. **Stack currency picker to 1 column on mobile** — change `grid-cols-2` to `grid-cols-1 sm:grid-cols-2`
-5. **Add date range filter to admin orders** — add two date inputs to the filter row
-6. **Add "active swap" banner to dashboard** — check `orders` for non-terminal live orders
-7. **Fix quote page to show expiry countdown** — use the same `CountdownBadge` component from the wizard
-
----
-
-## 8. Summary Count
-
-| Category | 🔴 Missing | 🟡 Partial | 🟢 Complete |
+| # | Fix | File | Effort |
 |---|---|---|---|
-| Admin nav links | 2 | — | — |
-| Admin pages | 3 | 5 | 15+ |
-| Customer pages | 2 | 3 | 12+ |
-| Customer features | 1 | 7 | 20+ |
-| Infrastructure | 2 | 4 | — |
-| **Total** | **10** | **19** | **47+** |
+| 1 | Service worker / PWA offline support | `next.config.js` + `next-pwa` | ~2h (infrastructure) |
 
 ---
 
-*This document should be updated as features are completed. Mark items with ✅ when done.*
+## 8. Summary
+
+| Category | 🔴 Missing | 🟡 Partial | ✅ Complete |
+|---|---|---|---|
+| Admin nav | — | — | ✅ 4/4 |
+| Admin pages | — | — | ✅ 3/3 |
+| Admin features | — | — | ✅ 6/6 |
+| Customer pages | — | — | ✅ 3/3 |
+| Customer features | — | — | ✅ 8/8 |
+| Infrastructure | — | 🟡 1 (service worker) | ✅ 5/6 |
+| **Total** | **3** | **6** | **21** |
+| **Total** | **0** | **1** | **26** |
+---
+
+*Updated October 2026. Mark items ✅ as completed.*

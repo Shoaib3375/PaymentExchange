@@ -30,7 +30,13 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->withCount('exchangeRequests')->orderByDesc('created_at')
+        $users = $query
+            ->withCount('exchangeRequests')
+            ->withCount('orders as orders_count')
+            ->withSum(['orders as orders_volume_usd' => function ($q) {
+                $q->where('status', 'completed');
+            }], 'sell_amount')
+            ->orderByDesc('created_at')
             ->paginate($request->integer('per_page', 20));
 
         return response()->json(UserResource::collection($users)->response()->getData(true));

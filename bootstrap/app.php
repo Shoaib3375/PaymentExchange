@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhook.provider' => \App\Http\Middleware\VerifyProviderWebhook::class,
             'jurisdiction'     => \App\Http\Middleware\CheckJurisdiction::class,
             'idempotency'      => \App\Http\Middleware\IdempotencyKey::class,
+            'token.query'      => \App\Http\Middleware\AuthorizeTokenFromQuery::class,
         ]);
     })
     ->withProviders([

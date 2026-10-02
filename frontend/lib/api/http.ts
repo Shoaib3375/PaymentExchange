@@ -72,20 +72,43 @@ const MARKETING_PATHS = ['/', '/pairs', '/currencies', '/subscriptions', '/auth'
 http.interceptors.response.use(
   (r) => r,
   (err) => {
-    // Only redirect to auth on 401 if it's NOT a profile check request and we're not on public/marketing pages
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return Promise.reject(err)
+
+    const status = err.response?.status
+
+    // 429 — Too Many Requests
+    if (status === 429) {
+      const retryAfter = err.response?.headers?.['retry-after']
+      const msg = retryAfter
+        ? `Too many requests. Please wait ${retryAfter}s before trying again.`
+        : 'Too many requests. Please slow down and try again in a moment.'
+      // Dynamically import toast to avoid SSR issues
+      import('sonner').then(({ toast }) => toast.error(msg, { duration: 6_000 }))
+      return Promise.reject(err)
+    }
+
+    // 503 — Maintenance mode
+    if (status === 503) {
+      const currentPath = window.location.pathname
+      if (!currentPath.startsWith('/maintenance')) {
+        window.location.href = '/maintenance'
+      }
+      return Promise.reject(err)
+    }
+
+    // 401 — Redirect to auth (unless profile check or marketing page)
+    if (status === 401) {
       const isProfileCheck = err.config?.url?.includes('/me')
       const currentPath = window.location.pathname
       const isMarketingPage = MARKETING_PATHS.some(
         (p) => currentPath === p || (p !== '/' && currentPath.startsWith(p + '/'))
       )
-      
-      // Don't redirect on profile check requests (auth check) or on marketing pages
       if (!isProfileCheck && !isMarketingPage) {
         clearToken()
         window.location.href = '/auth'
       }
     }
+
     return Promise.reject(err)
   },
 )

@@ -98,5 +98,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin', fn (Request $request) =>
             Limit::perMinute(1000)->by('user:' . ($request->user()?->id ?: $request->ip()))
         );
+
+        // SSE order stream — limit concurrent connections per user.
+        // Each open EventSource holds one connection; 10/min prevents flooding.
+        RateLimiter::for('sse', fn (Request $request) =>
+            Limit::perMinute(10)->by('sse:' . ($request->user()?->id ?: $request->ip()))
+        );
     }
 }

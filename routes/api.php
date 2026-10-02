@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\NetworkController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\OrderStreamController;
 use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
@@ -52,6 +53,9 @@ use App\Http\Controllers\Api\WalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
+
+    // ── Health / status check — bypasses maintenance mode intentionally ───────
+    Route::get('status', fn () => response()->json(['status' => 'ok', 'ts' => now()->toIso8601String()]));
 
     // ── Provider webhooks ─────────────────────────────────────────────────────
     // Outside auth:sanctum and maintenance mode — protected by VerifyProviderWebhook.
@@ -149,6 +153,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('orders', [OrderController::class, 'store'])->middleware(['jurisdiction', 'idempotency']);
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+            // SSE stream — uses throttle:sse to prevent connection flooding
+            Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['token.query', 'throttle:sse']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);

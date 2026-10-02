@@ -353,6 +353,73 @@ function ProviderBadge({ identifier }: { identifier: string | null | undefined }
   )
 }
 
+// ── Compare Providers ─────────────────────────────────────────────────────────
+type ProviderSnapshot = Record<string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string }>
+
+function CompareProviders({ snapshot, selected, buyAsset }: {
+  snapshot: ProviderSnapshot
+  selected: string | null
+  buyAsset: string
+}) {
+  const [open, setOpen] = useState(false)
+
+  const rows = Object.entries(snapshot).sort(([, a], [, b]) =>
+    parseFloat(b.buy_amount) - parseFloat(a.buy_amount)
+  )
+
+  return (
+    <div className="bg-ink2 rounded-xl overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-ink transition-colors"
+      >
+        <span className="text-xs font-mono text-paper/50">
+          Compare all {rows.length} provider quotes
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+          className={`text-paper/30 transition-transform ${open ? 'rotate-180' : ''}`}>
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+
+      {open && (
+        <div className="border-t border-paper/5 divide-y divide-paper/5">
+          {rows.map(([identifier, q]) => {
+            const meta = PROVIDER_META[identifier] ?? { label: identifier, color: '#6B7280' }
+            const isWinner = identifier === selected
+            return (
+              <div key={identifier}
+                className={`px-4 py-3 flex items-center justify-between gap-3 ${isWinner ? 'bg-gold/5' : ''}`}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: meta.color }} />
+                  <span className="text-xs font-mono text-paper/70">{meta.label}</span>
+                  {isWinner && (
+                    <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full shrink-0">
+                      Best ★
+                    </span>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <p className={`text-sm font-mono font-semibold ${isWinner ? 'text-emerald' : 'text-paper/60'}`}>
+                    {parseFloat(q.buy_amount).toFixed(8).replace(/\.?0+$/, '')} {buyAsset}
+                  </p>
+                  <p className="text-[10px] text-paper/30 font-mono">
+                    fee {parseFloat(q.provider_fee).toFixed(6).replace(/\.?0+$/, '')}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
+          <p className="px-4 py-2 text-[10px] text-paper/20 font-mono">
+            Amounts shown before platform fee deduction. Best rate selected automatically.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy }: Props) {
   const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
@@ -567,8 +634,8 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             </span>
           </div>
 
-          {/* Two currency panels side-by-side, full width */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Two currency panels side-by-side on sm+, stacked on mobile */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CurrencyPanel title="You send" currencies={liveCurrencies} selected={sellCode} onSelect={setSellCode} excluded={buyCode} />
             <CurrencyPanel title="You receive" currencies={liveCurrencies} selected={buyCode} onSelect={setBuyCode} excluded={sellCode} />
           </div>
@@ -730,13 +797,35 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             </div>
             <div className="border-t border-paper/5 pt-3 space-y-0">
               <Row label="Rate" value={`1 ${quote.sell_asset} = ${formatRate(quote.rate)} ${quote.buy_asset}`} mono />
-              <Row label="Platform fee" value={`${quote.fee} ${quote.sell_asset}`} mono />
+              <div className="flex items-center justify-between py-2 border-b border-paper/5">
+                <span className="flex items-center gap-1.5 text-xs text-paper/50">
+                  Platform fee
+                  <span className="relative group cursor-default">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-paper/30 hover:text-paper/60 transition-colors">
+                      <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                    </svg>
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 bg-ink border border-paper/10 text-paper/70 text-[10px] leading-relaxed rounded-lg px-3 py-2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-10 text-left shadow-lg">
+                      This platform charges 0.5% of the received amount, deducted from your {quote.buy_asset} output. The rate shown already reflects this deduction.
+                    </span>
+                  </span>
+                </span>
+                <span className="text-sm text-paper font-mono">{quote.fee} {quote.sell_asset}</span>
+              </div>
               {parseFloat(quote.network_cost) > 0 && <Row label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} mono />}
               <Row label="You receive" value={`${quote.receive_amount} ${quote.buy_asset}`} mono />
             </div>
           </div>
 
           <p className="text-xs text-paper/30 text-center">Rate locks for 30s after you accept. No re-pricing after acceptance.</p>
+
+          {/* Compare Providers — collapsible */}
+          {quote.provider_quotes_snapshot && Object.keys(quote.provider_quotes_snapshot).length > 1 && (
+            <CompareProviders
+              snapshot={quote.provider_quotes_snapshot}
+              selected={quote.selected_provider_identifier}
+              buyAsset={quote.buy_asset}
+            />
+          )}
 
           <div className="flex gap-3">
             <button type="button" onClick={() => setStep('select')} className="flex-1 py-3.5 rounded-xl bg-ink2 text-paper/70 font-medium hover:text-paper transition-colors">← Back</button>
