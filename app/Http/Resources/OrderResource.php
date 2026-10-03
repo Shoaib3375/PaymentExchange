@@ -70,6 +70,9 @@ class OrderResource extends JsonResource
             // Quote link
             'quote_id'              => $this->quote?->uuid,
 
+            // Idempotency key — shown to authenticated order owner for support reference
+            'idempotency_key'       => $this->when(! $isAdmin, $this->idempotency_key),
+
             // Events (only in show response, not in list)
             'events' => $this->when(
                 $this->relationLoaded('events'),

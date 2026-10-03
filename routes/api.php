@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\Admin\NetworkController as AdminNetworkController;
 use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\Admin\QuoteController as AdminQuoteController;
 use App\Http\Controllers\Api\Admin\ReconciliationController as AdminReconciliationController;
+use App\Http\Controllers\Api\Admin\ReconciliationCasesController as AdminReconciliationCasesController;
+use App\Http\Controllers\Api\Admin\RecoveryActionsController as AdminRecoveryActionsController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\WebhookEventController as AdminWebhookEventController;
 use App\Http\Controllers\Api\Admin\RoleController;
@@ -31,6 +33,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\NetworkController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\OrderStreamController;
 use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
@@ -50,6 +53,9 @@ use App\Http\Controllers\Api\WalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
+
+    // ── Health / status check — bypasses maintenance mode intentionally ───────
+    Route::get('status', fn () => response()->json(['status' => 'ok', 'ts' => now()->toIso8601String()]));
 
     // ── Provider webhooks ─────────────────────────────────────────────────────
     // Outside auth:sanctum and maintenance mode — protected by VerifyProviderWebhook.
@@ -95,6 +101,12 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
         Route::post('exchange/calculate', ExchangeCalculateController::class);
 
+        // ── M5 Swap Quote — public estimate (no auth required) ────────────────
+        // Returns best available quote from all enabled providers concurrently.
+        // Does NOT persist a Quote model — use POST /swap/quote (auth) for that.
+        Route::get('swap/quote', [\App\Http\Controllers\Api\SwapQuoteController::class, 'estimate'])
+            ->middleware('throttle:ref-data');
+
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
             Route::post('exchange', [GuestExchangeController::class, 'store']);
             Route::get('exchange/{reference}', [GuestExchangeController::class, 'show']);
@@ -115,6 +127,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('2fa/enable', [ProfileController::class, 'enableTwoFactor']);
                 Route::post('2fa/confirm', [ProfileController::class, 'confirmTwoFactor']);
                 Route::post('2fa/disable', [ProfileController::class, 'disableTwoFactor']);
+                Route::get('referrals', [\App\Http\Controllers\Api\ReferralController::class, 'index']);
             });
 
             Route::get('wallets', [WalletController::class, 'index']);
@@ -130,11 +143,20 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('quotes/{quote}', [QuoteController::class, 'show']);
             Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept'])->middleware('jurisdiction');
 
+            // ── M5 Swap Quote — authenticated (persists Quote, can be accepted) ──
+            Route::post('swap/quote', [\App\Http\Controllers\Api\SwapQuoteController::class, 'store'])
+            ->middleware(['jurisdiction', 'throttle:quotes', 'idempotency']);
+            Route::get('swap/quote/{quote}', [\App\Http\Controllers\Api\SwapQuoteController::class, 'show']);
+
             // ── Orders ────────────────────────────────────────────────────────────
             Route::get('orders', [OrderController::class, 'index']);
-            Route::post('orders', [OrderController::class, 'store'])->middleware('jurisdiction');
+            Route::post('orders', [OrderController::class, 'store'])->middleware(['jurisdiction', 'idempotency']);
             Route::get('orders/{order}', [OrderController::class, 'show']);
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+            // Issue a 90s one-time stream token (Sanctum-authenticated)
+            Route::post('orders/{order}/stream-token', \App\Http\Controllers\Api\OrderStreamTokenController::class)->middleware('throttle:sse');
+            // SSE stream — authenticated via short-lived stream token, NOT the Sanctum PAT
+            Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);
@@ -236,6 +258,14 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('items/{reconciliationItem}', [AdminReconciliationController::class, 'showItem']);
                 Route::post('items/{reconciliationItem}/resolve', [AdminReconciliationController::class, 'resolveItem']);
                 Route::get('treasury', [AdminReconciliationController::class, 'treasury']);
+
+                // M12 — Swap reconciliation cases
+                Route::get('cases/summary', [AdminReconciliationCasesController::class, 'summary']);
+                Route::get('cases', [AdminReconciliationCasesController::class, 'index']);
+                Route::get('cases/{reconciliationCase}', [AdminReconciliationCasesController::class, 'show']);
+                Route::post('cases/{reconciliationCase}/resolve', [AdminReconciliationCasesController::class, 'resolve']);
+                Route::post('cases/{reconciliationCase}/escalate', [AdminReconciliationCasesController::class, 'escalate']);
+                Route::post('cases/{reconciliationCase}/investigate', [AdminReconciliationCasesController::class, 'investigate']);
             });
 
             // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
@@ -253,11 +283,16 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             // ── Admin: Orders ─────────────────────────────────────────────────────
             Route::get('orders', [AdminOrderController::class, 'index']);
             Route::get('orders/{order}', [AdminOrderController::class, 'show']);
+            Route::get('orders/{order}/swap-timeline', [AdminOrderController::class, 'swapTimeline']);
+            Route::get('orders/{order}/execution', [AdminOrderController::class, 'execution']);
             Route::post('orders/{order}/clear-risk', [AdminOrderController::class, 'clearRisk']);
             Route::post('orders/{order}/refund', [AdminOrderController::class, 'refund']);
             Route::post('orders/{order}/mark-refunded', [AdminOrderController::class, 'markRefunded']);
             Route::post('orders/{order}/fail', [AdminOrderController::class, 'fail']);
             Route::post('orders/{order}/cancel', [AdminOrderController::class, 'cancel']);
+            Route::post('orders/{order}/retry-payout', [AdminOrderController::class, 'retryPayout']);
+            Route::post('orders/{order}/resume-from-hold', [AdminOrderController::class, 'resumeFromHold']);
+            Route::post('orders/{order}/mark-payout-verified', [AdminOrderController::class, 'markPayoutVerified']);
 
             Route::get('wallets', [AdminWalletController::class, 'index']);
             Route::get('wallets/{wallet}', [AdminWalletController::class, 'show']);
@@ -287,11 +322,27 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('settings', [SettingController::class, 'index']);
             Route::patch('settings', [SettingController::class, 'update']);
 
+            // ── Admin: Referrals ──────────────────────────────────────────────────
+            Route::prefix('referrals')->group(function () {
+                Route::get('stats', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'stats']);
+                Route::get('rewards', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'rewards']);
+                Route::get('settings', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'getSettings']);
+                Route::patch('settings', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'updateSettings']);
+                Route::post('manual-reward', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'manualReward']);
+                Route::post('rewards/{reward}/cancel', [\App\Http\Controllers\Api\Admin\ReferralController::class, 'cancelReward']);
+            });
+
             Route::get('roles', [RoleController::class, 'roles']);
             Route::get('admins', [RoleController::class, 'admins']);
             Route::post('admins', [RoleController::class, 'storeAdmin']);
 
-            Route::get('logs', [ActivityLogController::class, 'index']);
+            Route::get('activity-logs', [ActivityLogController::class, 'index']);
+
+            // ── Admin: Recovery Actions (M13) ─────────────────────────────────────
+            Route::get('recovery-actions', [AdminRecoveryActionsController::class, 'index']);
+            Route::post('recovery-actions', [AdminRecoveryActionsController::class, 'store']);
+            Route::get('recovery-actions/{recoveryAction}', [AdminRecoveryActionsController::class, 'show']);
+            Route::post('recovery-actions/{recoveryAction}/cancel', [AdminRecoveryActionsController::class, 'cancel']);
 
             // ── Admin: Exchange Pairs ─────────────────────────────────────────────
             Route::prefix('exchange-pairs')->group(function () {

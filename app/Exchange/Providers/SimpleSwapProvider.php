@@ -311,6 +311,123 @@ class SimpleSwapProvider implements LiquidityProviderInterface
         return (bool) config('providers.simpleswap.enabled', false);
     }
 
+    /**
+     * Fetch all currencies supported by SimpleSwap.
+     *
+     * GET /v3/currencies
+     * Response: array of currency objects with ticker, network, name, enabled fields.
+     *
+     * Returns a normalized array:
+     *   [['ticker' => 'btc', 'network' => 'btc', 'name' => 'Bitcoin', 'enabled' => true], ...]
+     */
+    public function getCurrencies(): array
+    {
+        $response = $this->get('/currencies');
+        $result   = $response->json('result') ?? $response->json();
+
+        if (! is_array($result)) {
+            throw new ProviderException(
+                'SimpleSwap getCurrencies: unexpected response format.',
+                self::IDENTIFIER,
+                ['raw' => $result],
+            );
+        }
+
+        $normalized = [];
+
+        foreach ($result as $c) {
+            $ticker  = strtolower(trim($c['ticker']  ?? $c['symbol'] ?? ''));
+            $network = strtolower(trim($c['network'] ?? $ticker));
+            $name    = trim($c['name'] ?? $ticker);
+            $enabled = (bool) ($c['enabled'] ?? true);
+
+            if (empty($ticker)) {
+                continue;
+            }
+
+            $normalized[] = [
+                'ticker'  => $ticker,
+                'network' => $network ?: $ticker,
+                'name'    => $name,
+                'enabled' => $enabled,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Fetch all supported trading pairs from SimpleSwap.
+     *
+     * GET /v3/pairs?fixed=false
+     * Response: array of pair objects with tickerFrom, networkFrom, tickerTo, networkTo.
+     *
+     * @return array<int, array{from_ticker: string, from_network: string, to_ticker: string, to_network: string}>
+     */
+    public function getPairs(): array
+    {
+        $response = $this->get('/pairs', ['fixed' => 'false']);
+        $result   = $response->json('result') ?? $response->json();
+
+        if (! is_array($result)) {
+            // Fallback: derive from currencies (cross-product)
+            $currencies = $this->getCurrencies();
+            $pairs      = [];
+
+            foreach ($currencies as $from) {
+                foreach ($currencies as $to) {
+                    if ($from['ticker'] === $to['ticker'] && $from['network'] === $to['network']) {
+                        continue;
+                    }
+                    $pairs[] = [
+                        'from_ticker'  => $from['ticker'],
+                        'from_network' => $from['network'],
+                        'to_ticker'    => $to['ticker'],
+                        'to_network'   => $to['network'],
+                    ];
+                }
+            }
+
+            return $pairs;
+        }
+
+        $normalized = [];
+
+        foreach ($result as $pair) {
+            // SimpleSwap v3 pairs may be returned as strings "btc:btc" or objects
+            if (is_string($pair)) {
+                $parts = explode(':', $pair, 2);
+                if (count($parts) === 2) {
+                    $normalized[] = [
+                        'from_ticker'  => strtolower($parts[0]),
+                        'from_network' => strtolower($parts[0]),
+                        'to_ticker'    => strtolower($parts[1]),
+                        'to_network'   => strtolower($parts[1]),
+                    ];
+                }
+                continue;
+            }
+
+            $fromTicker  = strtolower(trim($pair['tickerFrom']  ?? $pair['from'] ?? ''));
+            $fromNetwork = strtolower(trim($pair['networkFrom'] ?? $fromTicker));
+            $toTicker    = strtolower(trim($pair['tickerTo']    ?? $pair['to']   ?? ''));
+            $toNetwork   = strtolower(trim($pair['networkTo']   ?? $toTicker));
+
+            if (empty($fromTicker) || empty($toTicker)) {
+                continue;
+            }
+
+            $normalized[] = [
+                'from_ticker'  => $fromTicker,
+                'from_network' => $fromNetwork,
+                'to_ticker'    => $toTicker,
+                'to_network'   => $toNetwork,
+            ];
+        }
+
+        return $normalized;
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**
@@ -457,16 +574,23 @@ class SimpleSwapProvider implements LiquidityProviderInterface
 
     /**
      * Map SimpleSwap status strings to our internal vocabulary.
+     *
+     * PUBLIC so LiquidityRouter::normalizeProviderStatus() can access it.
      */
+    public const PROVIDER_STATUS_MAP = [
+        'waiting'    => 'pending',
+        'confirming' => 'pending',
+        'exchanging' => 'pending',
+        'sending'    => 'settlement_pending',
+        'finished'   => 'completed',
+        'failed'     => 'failed',
+        'refunded'   => 'failed',
+        'expired'    => 'failed',
+    ];
+
     private function mapStatus(string $simpleswapStatus): string
     {
-        return match (strtolower($simpleswapStatus)) {
-            'waiting', 'confirming', 'exchanging' => 'pending',
-            'sending'                             => 'settlement_pending',
-            'finished'                            => 'completed',
-            'failed', 'refunded', 'expired'       => 'failed',
-            default                               => 'pending',
-        };
+        return self::PROVIDER_STATUS_MAP[strtolower($simpleswapStatus)] ?? 'pending';
     }
 
     private function safeRate(string $sellAmount, string $buyAmount): string

@@ -12,7 +12,6 @@ use App\Models\WebhookEvent;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-
 /**
  * ReconciliationService
  *
@@ -38,20 +37,28 @@ class ReconciliationService
 
     /**
      * Run all reconciliation scopes for a given date and return a summary.
+     * Includes both the original 5 wallet/ledger scopes and the 4 new M12
+     * swap-specific scopes.
      *
      * @return array{runs: ReconciliationRun[], total_breaks: int}
      */
     public function runAll(Carbon $date): array
     {
         $scopes = [
+            // Original 5
             'wallet_balance',
             'ledger_invariant',
             'order_ledger',
             'provider_exposure',
             'webhook_events',
+            // M12 swap-specific
+            'payout_missing',
+            'provider_status_mismatch',
+            'deposit_mismatch',
+            'settlement_pending_too_long',
         ];
 
-        $runs       = [];
+        $runs        = [];
         $totalBreaks = 0;
 
         foreach ($scopes as $scope) {
@@ -71,9 +78,16 @@ class ReconciliationService
 
     /**
      * Run a single reconciliation scope.
+     * Swap-specific scopes are delegated to SwapReconciliationService.
      */
     public function runScope(string $scope, Carbon $date): ReconciliationRun
     {
+        // M12 swap-specific scopes — delegate to SwapReconciliationService
+        $swapScopes = ['payout_missing', 'provider_status_mismatch', 'deposit_mismatch', 'settlement_pending_too_long'];
+        if (in_array($scope, $swapScopes, true)) {
+            return app(SwapReconciliationService::class)->runScope($scope);
+        }
+
         $run = ReconciliationRun::create([
             'period_date' => $date->toDateString(),
             'scope'       => $scope,

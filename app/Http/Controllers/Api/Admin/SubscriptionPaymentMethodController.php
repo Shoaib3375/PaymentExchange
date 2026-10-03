@@ -15,6 +15,11 @@ class SubscriptionPaymentMethodController extends Controller
         return response()->json(['data' => $methods]);
     }
 
+    public function show(SubscriptionPaymentMethod $subscriptionPaymentMethod): JsonResponse
+    {
+        return response()->json(['data' => $subscriptionPaymentMethod]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([

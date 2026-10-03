@@ -9,6 +9,9 @@ use App\Jobs\ExpireQuotes;
 use App\Jobs\ReconcileWalletBalances;
 use App\Jobs\SyncChangeNowCurrencies;
 use App\Jobs\SyncExchangePairs;
+use App\Jobs\SyncProviderStatuses;
+use App\Jobs\RunSwapReconciliation;
+use App\Jobs\SyncFixedFloatCurrencies;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -22,5 +25,16 @@ Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00');
 // Sync ChangeNOW currency catalogue every 6 hours
 Schedule::job(new SyncChangeNowCurrencies)->everySixHours();
 
+// Sync FixedFloat currency catalogue every 6 hours
+Schedule::job(new SyncFixedFloatCurrencies)->everySixHours();
+
 // Probe provider pair availability daily at 03:00 (low-traffic window)
 Schedule::job(new SyncExchangePairs)->dailyAt('03:00');
+
+// M10 — Poll active orders against provider APIs every minute.
+// Handles provider_hold, reconciliation_required, and payout-pending detection.
+Schedule::job(new SyncProviderStatuses)->everyMinute()->withoutOverlapping(5);
+
+// M12 — Run swap reconciliation every 5 minutes.
+// Detects payout missing, status mismatch, deposit mismatch, stale settlement.
+Schedule::job(new RunSwapReconciliation)->everyFiveMinutes()->withoutOverlapping(4);

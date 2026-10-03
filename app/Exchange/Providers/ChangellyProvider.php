@@ -325,6 +325,110 @@ class ChangellyProvider implements LiquidityProviderInterface
         return (bool) config('providers.changelly.enabled', false);
     }
 
+    /**
+     * Fetch all currencies supported by Changelly.
+     *
+     * JSON-RPC method: getCurrencies
+     * Response: array of currency objects with ticker, name, enabled, etc.
+     *
+     * Returns a normalized array:
+     *   [['ticker' => 'btc', 'network' => 'btc', 'name' => 'Bitcoin', 'enabled' => true], ...]
+     */
+    public function getCurrencies(): array
+    {
+        $response = $this->rpc('getCurrencies', []);
+        $result   = $response->json('result');
+
+        if (! is_array($result)) {
+            throw new ProviderException(
+                'Changelly getCurrencies: unexpected response format.',
+                self::IDENTIFIER,
+                ['raw' => $result],
+            );
+        }
+
+        $normalized = [];
+
+        foreach ($result as $c) {
+            // Changelly returns objects with ticker, name, enabled, etc.
+            $ticker  = strtolower(trim($c['ticker'] ?? $c['name'] ?? ''));
+            $name    = trim($c['fullName'] ?? $c['name'] ?? $ticker);
+            $enabled = (bool) ($c['enabled'] ?? true);
+
+            if (empty($ticker)) {
+                continue;
+            }
+
+            // Changelly encodes network inside the ticker (e.g. usdttrx).
+            // We keep the ticker as-is and set network = ticker since
+            // Changelly's API doesn't separate them.
+            $normalized[] = [
+                'ticker'  => $ticker,
+                'network' => $ticker,
+                'name'    => $name,
+                'enabled' => $enabled,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Fetch all supported trading pairs from Changelly.
+     *
+     * JSON-RPC method: getPairs
+     * Response: array of pairs, each with from/to fields.
+     *
+     * @return array<int, array{from_ticker: string, from_network: string, to_ticker: string, to_network: string}>
+     */
+    public function getPairs(): array
+    {
+        $response = $this->rpc('getPairs', []);
+        $result   = $response->json('result');
+
+        if (! is_array($result)) {
+            // Fallback: derive from currencies (cross-product)
+            $currencies = $this->getCurrencies();
+            $pairs      = [];
+
+            foreach ($currencies as $from) {
+                foreach ($currencies as $to) {
+                    if ($from['ticker'] === $to['ticker']) {
+                        continue;
+                    }
+                    $pairs[] = [
+                        'from_ticker'  => $from['ticker'],
+                        'from_network' => $from['ticker'],
+                        'to_ticker'    => $to['ticker'],
+                        'to_network'   => $to['ticker'],
+                    ];
+                }
+            }
+
+            return $pairs;
+        }
+
+        $normalized = [];
+
+        foreach ($result as $pair) {
+            $from = strtolower(trim($pair['from'] ?? ''));
+            $to   = strtolower(trim($pair['to']   ?? ''));
+
+            if (empty($from) || empty($to)) {
+                continue;
+            }
+
+            $normalized[] = [
+                'from_ticker'  => $from,
+                'from_network' => $from,
+                'to_ticker'    => $to,
+                'to_network'   => $to,
+            ];
+        }
+
+        return $normalized;
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**
@@ -522,6 +626,9 @@ class ChangellyProvider implements LiquidityProviderInterface
     /**
      * Map Changelly status strings to our internal vocabulary.
      *
+     * PUBLIC so LiquidityRouter::normalizeProviderStatus() can access it.
+     * Note: 'hold' → 'provider_hold' (AML/KYC hold — not a failure).
+     *
      * Changelly statuses:
      *   waiting    → pending
      *   confirming → pending
@@ -530,20 +637,28 @@ class ChangellyProvider implements LiquidityProviderInterface
      *   finished   → completed
      *   failed     → failed
      *   refunded   → failed   (recovery flow handles refund separately)
-     *   hold       → pending  (AML; flagged in raw for compliance review)
+     *   hold       → provider_hold  (AML; flagged for compliance review)
      *   overdue    → failed
      *   expired    → failed
      *   new        → pending  (returned by createTransaction; equivalent to waiting)
      */
+    public const PROVIDER_STATUS_MAP = [
+        'new'        => 'pending',
+        'waiting'    => 'pending',
+        'confirming' => 'pending',
+        'exchanging' => 'pending',
+        'hold'       => 'provider_hold',
+        'sending'    => 'settlement_pending',
+        'finished'   => 'completed',
+        'failed'     => 'failed',
+        'refunded'   => 'failed',
+        'overdue'    => 'failed',
+        'expired'    => 'failed',
+    ];
+
     private function mapStatus(string $changellyStatus): string
     {
-        return match (strtolower($changellyStatus)) {
-            'new', 'waiting', 'confirming', 'exchanging', 'hold' => 'pending',
-            'sending'                                             => 'settlement_pending',
-            'finished'                                            => 'completed',
-            'failed', 'refunded', 'overdue', 'expired'           => 'failed',
-            default                                               => 'pending',
-        };
+        return self::PROVIDER_STATUS_MAP[strtolower($changellyStatus)] ?? 'pending';
     }
 
     private function safeRate(string $sellAmount, string $buyAmount): string

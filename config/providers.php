@@ -108,6 +108,34 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | FixedFloat provider
+    |--------------------------------------------------------------------------
+    | https://ff.io/api
+    |
+    | Authentication: HMAC-SHA256.
+    |   Every POST body is signed with the API secret:
+    |   X-API-KEY:  your API key
+    |   X-API-SIGN: hex( HMAC-SHA256( api_secret, json_body_string ) )
+    |
+    | Rate types:
+    |   fixed_rate: false → floating rate (market rate, 0.5% fee) [default]
+    |   fixed_rate: true  → fixed rate (locked at quote, 1.0% fee)
+    |
+    | NEVER commit real API keys or secrets to source control.
+    | Generate credentials at: https://ff.io → Account → API management
+    */
+    'fixedfloat' => [
+        'enabled'           => env('FIXEDFLOAT_ENABLED', false),
+        'api_key'           => env('FIXEDFLOAT_API_KEY', ''),        // never log
+        'api_secret'        => env('FIXEDFLOAT_API_SECRET', ''),     // never log — used for HMAC signing
+        'fixed_rate'        => env('FIXEDFLOAT_FIXED_RATE', false),
+        'quote_ttl_seconds' => (int) env('FIXEDFLOAT_QUOTE_TTL', 30),
+        'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
+        'max_unsettled'     => env('FIXEDFLOAT_MAX_UNSETTLED_EXPOSURE', '1000'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Circuit breaker
     |--------------------------------------------------------------------------
     | Controls the shared circuit-breaker logic in LiquidityRouter.

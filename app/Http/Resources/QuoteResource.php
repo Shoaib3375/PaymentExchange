@@ -53,6 +53,15 @@ class QuoteResource extends JsonResource
             // Selected provider (shown to all users — transparency, not a secret)
             'selected_provider_identifier' => $this->selected_provider_identifier,
 
+            // All providers that were queried (shown to authenticated users for transparency)
+            'providers_tried' => $this->providers_tried ?? [],
+
+            // Provider comparison snapshot (authenticated users — breakdown by provider)
+            'provider_quotes_snapshot' => $this->when(
+                $request->user() !== null,
+                fn () => $this->provider_quotes_snapshot ?? []
+            ),
+
             // Lifecycle
             'status'          => $this->status,
             'expires_at'      => $this->expires_at?->toIso8601String(),

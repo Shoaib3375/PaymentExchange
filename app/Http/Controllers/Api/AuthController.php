@@ -37,7 +37,9 @@ class AuthController extends Controller
 
         $referrerId = null;
         if (! empty($data['referral_code'])) {
-            $referrerId = User::where('username', $data['referral_code'])->value('id');
+            $referrerId = User::where('referral_code', $data['referral_code'])
+                ->orWhere('username', $data['referral_code'])
+                ->value('id');
         }
 
         $user = User::create([

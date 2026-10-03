@@ -2,7 +2,6 @@
 
 namespace App\Exchange;
 
-use App\Contracts\LiquidityProviderInterface;
 use App\Exceptions\ProviderException;
 use App\Exceptions\ProviderFatalException;
 use App\Models\LiquidityProvider;
@@ -14,6 +13,7 @@ use App\Services\OrderService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use App\Exchange\QuoteEngine;
 
 /**
  * LiquidityRouter — concurrent multi-provider quote fetching and order execution.
@@ -38,134 +38,86 @@ class LiquidityRouter
     public function __construct(
         private readonly ProviderAdapterFactory $adapterFactory,
         private readonly OrderService $orderService,
+        private readonly QuoteEngine $quoteEngine,
     ) {}
 
     // ── Multi-provider quote fetching ─────────────────────────────────────────
 
     /**
-     * Query all eligible providers, pick the best quote, persist the routing
-     * decision on the Quote, and return the enriched Quote.
+     * Query all eligible providers concurrently via QuoteEngine, pick the best
+     * quote, persist the routing decision on the Quote, and return the enriched
+     * Quote.
      *
-     * "Best" = highest normalised executable output after all fees.
-     * Ties are broken by provider reliability (lower failure count wins).
+     * "Best" = highest customer_net_output (provider output after all fees).
+     * Ties are broken by provider reliability (lower consecutive_failures wins).
      *
      * Returns $quote unchanged (with warning logged) if no provider is available.
+     *
+     * ── M5 upgrade note ───────────────────────────────────────────────────────
+     * This method previously ran providers sequentially. It now delegates to
+     * QuoteEngine which runs them concurrently using PHP Fibers with an
+     * individual per-provider timeout, so one slow provider can never block
+     * the response. The method signature is unchanged for backward compatibility.
      */
     public function fetchBestProviderQuote(Quote $quote): Quote
     {
-        $providers = $this->eligibleProviders();
+        $winner = $this->quoteEngine->getBestQuote($quote);
 
-        if ($providers->isEmpty()) {
-            Log::info('LiquidityRouter: no eligible providers — quote returned without enrichment.');
+        if ($winner === null) {
+            Log::warning('LiquidityRouter: QuoteEngine returned no valid quote — quote returned without enrichment.');
             return $quote;
         }
 
-        $request = [
-            'sell_asset'   => $quote->sellCurrency->code,
-            'buy_asset'    => $quote->buyCurrency->code,
-            'sell_amount'  => (string) $quote->sell_amount,
-            'sell_network' => $quote->sellNetwork?->identifier ?? '',
-            'buy_network'  => $quote->buyNetwork?->identifier ?? '',
-        ];
+        $winnerProvider = LiquidityProvider::find($winner['provider_id']);
 
-        // ── Fetch from all providers (sequential for now; swap to Fiber/async later)
-        $results = [];   // provider_id => normalised quote array
-        $snapshot = [];  // all responses for audit
-
-        foreach ($providers as $provider) {
-            try {
-                $adapter = $this->adapterFactory->makeForProvider($provider);
-                $result  = $adapter->getQuote($request);
-                $provider->recordSuccess();
-
-                $results[$provider->id] = [
-                    'provider'           => $provider,
-                    'provider_quote_id'  => $result['provider_quote_id'],
-                    'buy_amount'         => $result['buy_amount'],
-                    'provider_fee'       => $result['provider_fee'],
-                    'network_cost'       => $result['network_cost'],
-                    'rate'               => $result['rate'],
-                    'expires_at'         => $result['expires_at'],
-                    'raw'                => $result['raw'] ?? [],
-                ];
-
-                $snapshot[$provider->identifier] = [
-                    'provider_id'       => $provider->id,
-                    'buy_amount'        => $result['buy_amount'],
-                    'provider_fee'      => $result['provider_fee'],
-                    'network_cost'      => $result['network_cost'],
-                    'rate'              => $result['rate'],
-                    'provider_quote_id' => $result['provider_quote_id'],
-                ];
-
-                Log::info("LiquidityRouter: [{$provider->identifier}] quote received — buy_amount={$result['buy_amount']}");
-
-            } catch (ProviderFatalException $e) {
-                $provider->recordFailure();
-                Log::info("LiquidityRouter: [{$provider->identifier}] fatal — {$e->getMessage()}");
-            } catch (ProviderException $e) {
-                $provider->recordFailure();
-                Log::warning("LiquidityRouter: [{$provider->identifier}] recoverable — {$e->getMessage()}");
-            }
-        }
-
-        if (empty($results)) {
-            Log::warning('LiquidityRouter: all providers failed to return quotes — falling back to platform pricing.');
+        if (! $winnerProvider) {
+            Log::error("LiquidityRouter: winning provider id={$winner['provider_id']} not found in DB.");
             return $quote;
         }
 
-        // ── Select best: highest buy_amount (executable output after all costs)
-        // Tie-break: lowest consecutive_failures (most reliable provider)
-        uasort($results, function (array $a, array $b) {
-            $cmp = bccomp((string) $b['buy_amount'], (string) $a['buy_amount'], 8);
-            if ($cmp !== 0) return $cmp;
-            // Tie: prefer more reliable provider
-            return $a['provider']->consecutive_failures <=> $b['provider']->consecutive_failures;
-        });
-
-        $winner         = reset($results);
-        $winnerProvider = $winner['provider'];
-
-        Log::info("LiquidityRouter: winner=[{$winnerProvider->identifier}] buy_amount={$winner['buy_amount']}");
-
-        // ── Persist provider quote snapshot for each provider (audit trail)
-        foreach ($results as $result) {
-            try {
-                ProviderQuote::create([
-                    'quote_id'            => $quote->id,
-                    'provider_id'         => $result['provider']->id,
-                    'provider_quote_id'   => $result['provider_quote_id'],
-                    'provider_buy_amount' => $result['buy_amount'],
-                    'provider_fee'        => $result['provider_fee'],
-                    'network_cost'        => $result['network_cost'],
-                    'rate'                => $result['rate'],
-                    'provider_expires_at' => $result['expires_at'],
-                    'raw_response'        => $result['raw'],
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning("LiquidityRouter: could not persist ProviderQuote for [{$result['provider']->identifier}]: {$e->getMessage()}");
-            }
+        // Build the provider_quotes_snapshot keyed by identifier for the Quote
+        // (backward-compatible with existing code that reads this JSON column).
+        $snapshot = [];
+        foreach (ProviderQuote::where('quote_id', $quote->id)->with('provider')->get() as $pq) {
+            $ident = $pq->provider?->identifier ?? "provider_{$pq->provider_id}";
+            $snapshot[$ident] = [
+                'provider_id'       => $pq->provider_id,
+                'buy_amount'        => (string) $pq->provider_buy_amount,
+                'provider_fee'      => (string) $pq->provider_fee,
+                'network_cost'      => (string) $pq->network_cost,
+                'rate'              => (string) $pq->rate,
+                'provider_quote_id' => $pq->provider_quote_id,
+            ];
         }
 
-        // ── Update Quote with winning provider and snapshot
-        // Recompute rate as buy_amount / sell_amount (effective rate the user actually gets).
-        // Provider's fetchMarketRate() uses fromAmount=100 normalisation — the actual
-        // amounts are the ground truth.
+        // Recompute effective rate from actual amounts (ground truth)
         $effectiveRate = bccomp((string) $quote->sell_amount, '0', 8) > 0
-            ? bcdiv($winner['buy_amount'], (string) $quote->sell_amount, 8)
+            ? bcdiv($winner['to_amount'], (string) $quote->sell_amount, 8)
             : $winner['rate'];
 
         $quote->update([
             'provider_id'                  => $winnerProvider->id,
             'provider_quote_id'            => $winner['provider_quote_id'],
             'provider_fee'                 => $winner['provider_fee'],
-            'network_cost'                 => $winner['network_cost'],
-            'buy_amount'                   => $winner['buy_amount'],
+            'network_cost'                 => $winner['network_fee'],
+            'platform_fee'                 => $winner['platform_fee'],
+            'best_provider_raw_output'     => $winner['to_amount'],
+            'customer_output'              => $winner['customer_output'],
+            'buy_amount'                   => $winner['customer_output'],
             'rate'                         => $effectiveRate,
+            'quote_source'                 => 'live',
+            'providers_tried'              => array_keys($snapshot),
             'selected_provider_id'         => $winnerProvider->id,
             'selected_provider_identifier' => $winnerProvider->identifier,
             'provider_quotes_snapshot'     => $snapshot,
         ]);
+
+        Log::info(sprintf(
+            'LiquidityRouter: winner=[%s] customer_output=%s effective_rate=%s',
+            $winnerProvider->identifier,
+            $winner['customer_output'],
+            $effectiveRate,
+        ));
 
         return $quote->fresh();
     }
@@ -183,6 +135,8 @@ class LiquidityRouter
      * Get an estimated quote without persisting a Quote model.
      * Used for real-time receive amount preview as the user types an amount.
      *
+     * Delegates to QuoteEngine::getEstimate() for concurrent provider fetching.
+     *
      * @param array{
      *     sell_asset: string,
      *     buy_asset: string,
@@ -199,51 +153,17 @@ class LiquidityRouter
      */
     public function getEstimatedQuote(array $request): ?array
     {
-        $providers = $this->eligibleProviders();
-        if ($providers->isEmpty()) {
+        $estimate = $this->quoteEngine->getEstimate($request);
+
+        if ($estimate === null) {
             return null;
         }
-
-        $results = [];
-        foreach ($providers as $provider) {
-            try {
-                $adapter = $this->adapterFactory->makeForProvider($provider);
-                $result  = $adapter->getQuote($request);
-
-                if (isset($result['buy_amount']) && is_numeric($result['buy_amount']) && (float) $result['buy_amount'] > 0) {
-                    $results[$provider->id] = [
-                        'provider'   => $provider,
-                        'buy_amount' => (string) $result['buy_amount'],
-                        'rate'       => (string) ($result['rate'] ?? '0'),
-                    ];
-                }
-            } catch (\Throwable $e) {
-                Log::debug("LiquidityRouter::getEstimatedQuote [{$provider->identifier}] failed: {$e->getMessage()}");
-            }
-        }
-
-        if (empty($results)) {
-            return null;
-        }
-
-        // Winner: highest buy_amount (executable output)
-        uasort($results, function (array $a, array $b) {
-            $cmp = bccomp((string) $b['buy_amount'], (string) $a['buy_amount'], 8);
-            if ($cmp !== 0) return $cmp;
-            return $a['provider']->consecutive_failures <=> $b['provider']->consecutive_failures;
-        });
-
-        $winner = reset($results);
-        $sellAmount = (string) $request['sell_amount'];
-        $effectiveRate = bccomp($sellAmount, '0', 8) > 0
-            ? bcdiv($winner['buy_amount'], $sellAmount, 8)
-            : $winner['rate'];
 
         return [
-            'sell_amount'      => $sellAmount,
-            'estimated_amount' => $winner['buy_amount'],
-            'rate'             => $effectiveRate,
-            'provider'         => $winner['provider']->identifier,
+            'sell_amount'      => $estimate['from_amount'],
+            'estimated_amount' => $estimate['customer_output'],
+            'rate'             => $estimate['rate'],
+            'provider'         => $estimate['provider'],
         ];
     }
 
@@ -360,8 +280,40 @@ class LiquidityRouter
         return $execution->fresh();
     }
 
-    // ── Provider selection ────────────────────────────────────────────────────
+    // ── Provider status normalization (M10) ──────────────────────────────────
 
+    /**
+     * Translate a raw provider status string into our internal status vocabulary.
+     *
+     * Uses the public PROVIDER_STATUS_MAP constants on each adapter class.
+     * Falls back to 'reconciliation_required' when the status is unknown —
+     * never returns 'failed' for an unknown status (M10 safety rule).
+     *
+     * @param  string  $providerIdentifier  e.g. 'changenow', 'changelly', 'simpleswap'
+     * @param  string  $rawStatus           Raw status string from the provider API
+     * @return string  Internal status
+     */
+    public function normalizeProviderStatus(string $providerIdentifier, string $rawStatus): string
+    {
+        $map = match ($providerIdentifier) {
+            'changenow'   => \App\Exchange\Providers\ChangeNowProvider::PROVIDER_STATUS_MAP,
+            'changelly'   => \App\Exchange\Providers\ChangellyProvider::PROVIDER_STATUS_MAP,
+            'simpleswap'  => \App\Exchange\Providers\SimpleSwapProvider::PROVIDER_STATUS_MAP,
+            'fixedfloat'  => \App\Exchange\Providers\FixedFloatProvider::PROVIDER_STATUS_MAP,
+            default       => [],
+        };
+
+        $normalized = $map[strtolower($rawStatus)] ?? null;
+
+        if ($normalized === null) {
+            Log::warning("LiquidityRouter: unknown provider status '{$rawStatus}' from [{$providerIdentifier}] — marking reconciliation_required.");
+            return 'reconciliation_required';
+        }
+
+        return $normalized;
+    }
+
+    // ── Provider selection ────────────────────────────────────────────────────    //
     /**
      * All routable providers eligible for quoting.
      * Excludes providers over their exposure limit.
@@ -444,14 +396,30 @@ class LiquidityRouter
             return;
         }
 
-        if ($settlement['status'] === 'completed' && $settlement['settlement_txid']) {
+        if (! empty($settlement['settlement_txid'])) {
+            // Store the txid on the execution record first
             $execution->update([
-                'status'          => 'completed',
+                'status'          => 'settlement_pending',
                 'settlement_txid' => $settlement['settlement_txid'],
                 'executed_at'     => now(),
             ]);
 
-            $this->orderService->complete($order, $settlement['settlement_txid']);
+            // M11: transition to settlement_pending which dispatches VerifyPayout
+            // NEVER call orderService->complete() here directly —
+            // only VerifyPayout can complete an order after payout verification.
+            if ($order->canTransitionTo('settlement_pending')) {
+                $this->orderService->markSettlementPending(
+                    $order, 'system', null,
+                    ['settlement_txid' => $settlement['settlement_txid']],
+                );
+            } elseif ($order->status === 'settlement_pending') {
+                // Already there — just dispatch VerifyPayout to pick up the txid
+                \App\Jobs\VerifyPayout::dispatch($order->id);
+            }
+        } elseif ($order->canTransitionTo('settlement_pending')) {
+            // No txid yet — move to settlement_pending; SyncProviderStatuses
+            // will poll for the txid and dispatch VerifyPayout when it arrives.
+            $this->orderService->markSettlementPending($order, 'system', null);
         }
     }
 }

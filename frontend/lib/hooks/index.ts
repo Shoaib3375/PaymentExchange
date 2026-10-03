@@ -1,10 +1,11 @@
 'use client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
   KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi, PublicSettingApi,
-  FundingApi, WithdrawalApi,
+  FundingApi, WithdrawalApi, ReferralApi
 } from '../api'
 import type {
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
@@ -14,6 +15,7 @@ import type {
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
 import { clearToken, getToken } from '../api/http'
+import { useOrderSSE } from './useOrderSSE'
 
 export { useDebouncedValue }
 
@@ -359,7 +361,7 @@ export function useSubmitWithdrawal() {
 }
 
 // ── Quote & Order (new provider-backed flow) ──────────────────────────────────
-import { NetworkApi, QuoteApi, OrderApi } from '../api'
+import { NetworkApi, QuoteApi, OrderApi, SwapQuoteApi } from '../api'
 import type { QuoteRequest, OrderCreatePayload } from '../types'
 
 export function useNetworks(params?: { deposit_enabled?: boolean }) {
@@ -436,17 +438,85 @@ export function useCreateOrder() {
 }
 
 export function useOrder(orderId: string | null) {
-  return useQuery({
+  const qc = useQueryClient()
+  const [sseExhausted, setSseExhausted] = useState(false)
+
+  const TERMINAL = ['completed', 'failed', 'refunded', 'cancelled']
+  const SLOW_POLL = ['provider_hold', 'amount_mismatch', 'reconciliation_required']
+
+  // Base query — provides initial data and polling fallback
+  const query = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => OrderApi.get(orderId!).then((r) => r.data),
     enabled: !!orderId,
     refetchInterval: (data: unknown) => {
       const o = data as { status?: string } | null
-      if (!o) return false
-      // Poll active orders every 10 s
-      const terminal = ['completed', 'failed', 'refunded', 'cancelled']
-      return terminal.includes(o.status ?? '') ? false : 10_000
+      if (!o) return 10_000
+      if (TERMINAL.includes(o.status ?? '')) return false
+      // If SSE is live, poll slowly as a heartbeat / reconnect fallback
+      if (!sseExhausted) return 30_000
+      // SSE exhausted — fall back to fast polling
+      if (SLOW_POLL.includes(o.status ?? '')) return 30_000
+      return 10_000
     },
+  })
+
+  const currentStatus = (query.data as { status?: string } | null)?.status ?? null
+  const isTerminal = currentStatus ? TERMINAL.includes(currentStatus) : false
+
+  // SSE — enabled only for active (non-terminal) orders
+  useOrderSSE({
+    orderId,
+    enabled: !!orderId && !isTerminal,
+    onUpdate: (order) => {
+      qc.setQueryData(['order', orderId], order)
+    },
+    onConfirmations: (count, txid) => {
+      qc.setQueryData(['order', orderId], (prev: unknown) => {
+        if (!prev || typeof prev !== 'object') return prev
+        return { ...prev, deposit_confirmations: count, deposit_txid: txid ?? (prev as { deposit_txid?: string }).deposit_txid }
+      })
+    },
+    onTerminal: (status) => {
+      qc.invalidateQueries({ queryKey: ['order', orderId] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      if (status === 'completed') {
+        toast.success('Your exchange is complete!', {
+          description: 'Funds have been sent to your destination wallet.',
+          duration: 8_000,
+        })
+      } else if (status === 'failed') {
+        toast.error('Order failed', {
+          description: 'Something went wrong. Contact support if funds were sent.',
+          duration: 10_000,
+        })
+      } else if (status === 'payout_verified') {
+        toast.success('Payout verified', {
+          description: 'Your funds are confirmed on-chain and completing shortly.',
+          duration: 6_000,
+        })
+      }
+    },
+    onExhausted: () => setSseExhausted(true),
+  })
+
+  return query
+}
+
+// ── Swap Quote (M5 public endpoint) ──────────────────────────────────────────
+export function useSwapQuoteEstimate(params: {
+  from_currency: string
+  to_currency: string
+  from_network?: string
+  to_network?: string
+  amount: string
+} | null) {
+  return useQuery({
+    queryKey: ['swap-quote-estimate', params],
+    queryFn: () => SwapQuoteApi.estimate(params!).then((r) => r.data),
+    enabled: !!params && parseFloat(params.amount) > 0,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
   })
 }
 
@@ -474,5 +544,94 @@ export function useCancelOrder() {
       toast.error(
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Could not cancel the order'
       ),
+  })
+}
+
+// ── Referrals ─────────────────────────────────────────────────────────────────
+export function useReferralStats() {
+  return useQuery({
+    queryKey: ['referrals'],
+    queryFn: () => ReferralApi.stats().then((r) => r.data.data ?? r.data),
+  })
+}
+
+// ── Admin: Reconciliation Cases (M12) ─────────────────────────────────────────
+import { AdminReconciliationCasesApi, AdminRecoveryActionsApi } from '../api/admin'
+
+export function useReconciliationCasesSummary() {
+  return useQuery({
+    queryKey: ['recon-cases-summary'],
+    queryFn: () => AdminReconciliationCasesApi.summary().then((r) => r.data),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useReconciliationCases(params?: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['recon-cases', params],
+    queryFn: () => AdminReconciliationCasesApi.list(params).then((r) => r.data),
+    refetchInterval: 30_000,
+  })
+}
+
+export function useResolveCase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ uuid, resolution }: { uuid: string; resolution: string }) =>
+      AdminReconciliationCasesApi.resolve(uuid, resolution),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['recon-cases'] }); qc.invalidateQueries({ queryKey: ['recon-cases-summary'] }); toast.success('Case resolved') },
+    onError: () => toast.error('Failed to resolve case'),
+  })
+}
+
+export function useEscalateCase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (uuid: string) => AdminReconciliationCasesApi.escalate(uuid),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['recon-cases'] }); toast.success('Case escalated') },
+    onError: () => toast.error('Failed to escalate'),
+  })
+}
+
+export function useInvestigateCase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (uuid: string) => AdminReconciliationCasesApi.investigate(uuid),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['recon-cases'] }); toast.success('Marked as investigating') },
+    onError: () => toast.error('Failed'),
+  })
+}
+
+// ── Admin: Recovery Actions (M13) ─────────────────────────────────────────────
+export function useRecoveryActions(params?: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['recovery-actions', params],
+    queryFn: () => AdminRecoveryActionsApi.list(params).then((r) => r.data),
+  })
+}
+
+export function useCreateRecoveryAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: Parameters<typeof AdminRecoveryActionsApi.create>[0]) =>
+      AdminRecoveryActionsApi.create(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['recovery-actions'] })
+      qc.invalidateQueries({ queryKey: ['admin-orders'] })
+      toast.success('Recovery action dispatched')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Action failed'),
+  })
+}
+
+// ── Admin: Swap Timeline (M17) ────────────────────────────────────────────────
+import { AdminOrderApi } from '../api/admin'
+
+export function useSwapTimeline(orderUuid: string | null) {
+  return useQuery({
+    queryKey: ['swap-timeline', orderUuid],
+    queryFn: () => AdminOrderApi.swapTimeline(orderUuid!).then((r) => r.data),
+    enabled: !!orderUuid,
   })
 }

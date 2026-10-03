@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Exchange\LiquidityRouter;
+use App\Exchange\QuoteEngine;
 use App\Models\Currency;
 use App\Services\FeeCalculator;
 use Illuminate\Http\JsonResponse;
@@ -13,15 +13,19 @@ use Illuminate\Support\Facades\Log;
 /**
  * Returns an estimated exchange output and rate for a given pair and send amount.
  *
- * Used by the frontend wizard (e.g. QuoteExchangeWizard) to provide real-time
- * receive amount feedback as the customer enters an amount to send.
+ * Used by the frontend wizard (QuoteExchangeWizard) to provide real-time
+ * receive amount feedback as the customer types an amount to send.
  *
- * Does not create or persist a Quote record.
+ * Does NOT persist a Quote record. Does NOT require authentication.
+ *
+ * Injects QuoteEngine directly (not LiquidityRouter) to avoid loading the
+ * full OrderService / QuoteRevalidationService dependency chain, keeping
+ * memory usage minimal for this high-frequency public endpoint.
  */
 class ExchangeEstimateController
 {
     public function __construct(
-        private readonly LiquidityRouter $liquidityRouter,
+        private readonly QuoteEngine  $quoteEngine,
         private readonly FeeCalculator $feeCalculator,
     ) {}
 
@@ -33,7 +37,7 @@ class ExchangeEstimateController
         $sellNetwork = strtoupper($request->string('sell_network', ''));
         $buyNetwork  = strtoupper($request->string('buy_network', ''));
 
-        if (empty($sellAsset) || empty($buyAsset) || !is_numeric($sellAmount) || (float) $sellAmount <= 0) {
+        if (empty($sellAsset) || empty($buyAsset) || ! is_numeric($sellAmount) || (float) $sellAmount <= 0) {
             return response()->json([
                 'estimated_amount' => null,
                 'rate'             => null,
@@ -41,7 +45,7 @@ class ExchangeEstimateController
             ], 422);
         }
 
-        $cacheKey = "estimate." . md5("{$sellAsset}.{$sellNetwork}.{$buyAsset}.{$buyNetwork}.{$sellAmount}");
+        $cacheKey = 'estimate.' . md5("{$sellAsset}.{$sellNetwork}.{$buyAsset}.{$buyNetwork}.{$sellAmount}");
 
         $result = Cache::remember($cacheKey, 30, function () use ($sellAsset, $buyAsset, $sellAmount, $sellNetwork, $buyNetwork) {
             return $this->calculateEstimate($sellAsset, $buyAsset, $sellAmount, $sellNetwork, $buyNetwork);
@@ -50,27 +54,31 @@ class ExchangeEstimateController
         return response()->json($result);
     }
 
-    private function calculateEstimate(string $sellAsset, string $buyAsset, string $sellAmount, string $sellNetwork, string $buyNetwork): array
-    {
-        // 1. Try LiquidityRouter for live currencies (ChangeNOW / SimpleSwap)
+    private function calculateEstimate(
+        string $sellAsset,
+        string $buyAsset,
+        string $sellAmount,
+        string $sellNetwork,
+        string $buyNetwork,
+    ): array {
+        // ── 1. Try live provider quote via QuoteEngine ────────────────────────
         try {
-            $req = [
+            $estimate = $this->quoteEngine->getEstimate([
                 'sell_asset'   => $sellAsset,
                 'buy_asset'    => $buyAsset,
                 'sell_amount'  => $sellAmount,
                 'sell_network' => $sellNetwork,
                 'buy_network'  => $buyNetwork,
-            ];
+            ]);
 
-            $liveEstimate = $this->liquidityRouter->getEstimatedQuote($req);
-            if ($liveEstimate && is_numeric($liveEstimate['estimated_amount']) && (float) $liveEstimate['estimated_amount'] > 0) {
+            if ($estimate && is_numeric($estimate['customer_output']) && (float) $estimate['customer_output'] > 0) {
                 return [
                     'sell_asset'       => $sellAsset,
                     'buy_asset'        => $buyAsset,
                     'sell_amount'      => $sellAmount,
-                    'estimated_amount' => $liveEstimate['estimated_amount'],
-                    'rate'             => $liveEstimate['rate'],
-                    'provider'         => $liveEstimate['provider'],
+                    'estimated_amount' => $estimate['customer_output'],
+                    'rate'             => $estimate['rate'],
+                    'provider'         => $estimate['provider'],
                     'source'           => 'live',
                 ];
             }
@@ -78,17 +86,17 @@ class ExchangeEstimateController
             Log::warning("ExchangeEstimateController live error: {$e->getMessage()}");
         }
 
-        // 2. Fallback to FeeCalculator if currencies exist in DB
+        // ── 2. Fallback to FeeCalculator (classic DB rates) ───────────────────
         try {
-            $from = Currency::where('code', $sellAsset)->active()->first();
-            $to   = Currency::where('code', $buyAsset)->active()->first();
+            $from = Currency::where('code', $sellAsset)->where('status', 'active')->first();
+            $to   = Currency::where('code', $buyAsset)->where('status', 'active')->first();
 
             if ($from && $to) {
                 $calc = $this->feeCalculator->calculate(
-                    from: $from,
-                    to: $to,
+                    from:   $from,
+                    to:     $to,
                     amount: $sellAmount,
-                    type: 'buy',
+                    type:   'buy',
                 );
 
                 return [

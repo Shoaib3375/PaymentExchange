@@ -150,7 +150,54 @@ function OrderDetail({ order }: { order: Order }) {
         )
       )}
 
-      {/* Completion banner */}
+      {/* Deposit detection / confirmation progress */}
+      {(order.status === 'deposit_detected' || order.status === 'deposit_confirmed') && (
+        <div className="border border-blue-200 bg-blue-50 rounded-xl p-4 space-y-3">
+          <div className="flex items-center gap-2 text-blue-800 font-semibold text-sm">
+            <div className="w-4 h-4 border-2 border-blue-300 border-t-blue-700 rounded-full animate-spin shrink-0" />
+            {order.status === 'deposit_detected' ? 'Deposit detected — awaiting confirmations' : 'Deposit confirmed — processing exchange'}
+          </div>
+
+          {/* Confirmation progress bar */}
+          {order.deposit_confirmations > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-blue-700">
+                <span>Confirmations</span>
+                <span className="font-mono font-semibold">{order.deposit_confirmations} confirmed</span>
+              </div>
+              <div className="h-2 bg-blue-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-blue-500 rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, (order.deposit_confirmations / Math.max(order.deposit_confirmations, 3)) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TX hash prominently shown during deposit_detected */}
+          {order.deposit_txid && (
+            <div className="bg-white rounded-lg p-3 border border-blue-100">
+              <p className="text-[10px] text-blue-600 uppercase tracking-wide font-semibold mb-1">Deposit transaction</p>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-blue-900 truncate flex-1">{order.deposit_txid.slice(0, 22)}…</span>
+                {explorerUrl(order.deposit_txid, order.sell_network) && (
+                  <a href={explorerUrl(order.deposit_txid, order.sell_network)!}
+                    target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap shrink-0">
+                    View on explorer
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+                      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+
       {order.status === 'completed' && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-800 text-sm space-y-2">
           <p className="font-semibold">✓ Exchange complete</p>
@@ -173,6 +220,44 @@ function OrderDetail({ order }: { order: Order }) {
         <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-orange-800 text-sm">
           Your order is under compliance review. This is typically completed within 24 hours.
           Contact support if this persists.
+        </div>
+      )}
+
+      {/* M11: Verifying payout — do NOT say completed yet */}
+      {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
+        <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 space-y-1.5 text-purple-800">
+          <div className="flex items-center gap-2 font-semibold text-sm">
+            <div className="w-4 h-4 border-2 border-purple-300 border-t-purple-700 rounded-full animate-spin shrink-0" />
+            Verifying payout
+          </div>
+          <p className="text-sm">We are confirming that your {order.buy_asset} reached the destination address. This usually takes 1–3 minutes.</p>
+          <p className="text-xs text-purple-600">You don&apos;t need to do anything — do not send the payment again.</p>
+        </div>
+      )}
+
+      {/* M6: Provider hold */}
+      {order.status === 'provider_hold' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-orange-800 text-sm space-y-1.5">
+          <p className="font-semibold">Transaction temporarily held</p>
+          <p>Your transaction is undergoing an additional security check. Your funds are safe — this is usually resolved within a few hours.</p>
+        </div>
+      )}
+
+      {/* M9: Amount mismatch */}
+      {order.status === 'amount_mismatch' && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-800 text-sm space-y-1.5">
+          <p className="font-semibold">Payment amount issue</p>
+          <p>The amount received on-chain differs from the expected amount. Your funds have been received and our team is reviewing this. Do not send another payment.</p>
+          <p className="text-xs">Contact support with reference: <span className="font-mono font-semibold">{order.order_id.slice(0, 8)}</span></p>
+        </div>
+      )}
+
+      {/* M12: Reconciliation required — customer-friendly wording */}
+      {order.status === 'reconciliation_required' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-orange-800 text-sm space-y-1.5">
+          <p className="font-semibold">We&apos;re verifying your transaction</p>
+          <p>Your payment has been received. We are currently confirming the final payout with the liquidity provider. You don&apos;t need to send the payment again.</p>
+          <p className="text-xs">Reference: <span className="font-mono font-semibold">{order.order_id.slice(0, 8)}</span></p>
         </div>
       )}
 
@@ -205,7 +290,9 @@ function OrderDetail({ order }: { order: Order }) {
         </div>
         <div className="flex justify-between py-1.5">
           <span className="text-muted">Confirmations</span>
-          <span className="font-mono text-xs text-ink">{order.deposit_confirmations}</span>
+          <span className="font-mono text-xs text-ink">
+            {order.deposit_confirmations > 0 ? `${order.deposit_confirmations} confirmed` : '—'}
+          </span>
         </div>
         {order.deposit_txid && (
           <TxRow label="Deposit TxID" txid={order.deposit_txid} network={order.sell_network} />
@@ -223,6 +310,15 @@ function OrderDetail({ order }: { order: Order }) {
           <span className="text-muted">Created</span>
           <span className="font-mono text-xs text-ink">{new Date(order.created_at).toLocaleString()}</span>
         </div>
+        {order.idempotency_key && (
+          <div className="flex justify-between py-1.5 items-center gap-2">
+            <span className="text-muted shrink-0">Support ref</span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-mono text-xs text-muted truncate">{order.idempotency_key}</span>
+              <CopyButton value={order.idempotency_key} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Event history */}

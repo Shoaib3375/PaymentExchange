@@ -5,6 +5,10 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
+// Guarantee adequate memory before anything else loads.
+// The provider graph (LiquidityRouter + QuoteEngine + services) needs ~200–400 MB.
+ini_set('memory_limit', '512M');
+
 // Determine if the application is in maintenance mode...
 if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
     require $maintenance;

@@ -12,6 +12,26 @@ export default function AdminDashboardPage() {
     refetchInterval: 30_000,
   })
 
+  // Swap-specific counters from the treasury endpoint
+  const { data: treasury } = useQuery({
+    queryKey: ['recon-treasury'],
+    queryFn: async () => {
+      const { AdminReconciliationApi } = await import('@/lib/api/admin')
+      return AdminReconciliationApi.treasury().then(r => r.data)
+    },
+    refetchInterval: 60_000,
+  })
+
+  // Open reconciliation cases summary
+  const { data: casesSummary } = useQuery({
+    queryKey: ['recon-cases-summary'],
+    queryFn: async () => {
+      const { AdminReconciliationCasesApi } = await import('@/lib/api/admin')
+      return AdminReconciliationCasesApi.summary().then(r => r.data)
+    },
+    refetchInterval: 60_000,
+  })
+
   // We add 'color' styling specifically like the static mockup: `text-gold`, `text-emerald`, `text-brick`
   const CARDS = stats ? [
     { label: 'Total Users', value: stats.total_users, color: '' },
@@ -23,6 +43,33 @@ export default function AdminDashboardPage() {
     { label: 'Active Currencies', value: stats.active_currencies || 12, color: '' },
     { label: 'Open Tickets', value: stats.open_tickets, color: 'text-brick' },
   ] : []
+
+  const SWAP_CARDS = [
+    {
+      label: 'Open Recon Cases',
+      value: casesSummary === undefined ? '…' : (casesSummary?.open_total ?? 0),
+      color: (casesSummary?.open_total ?? 0) > 0 ? 'text-red-600' : 'text-emerald-700',
+      href: '/admin/reconciliation/cases',
+    },
+    {
+      label: 'Critical Cases',
+      value: casesSummary === undefined ? '…' : (casesSummary?.by_severity?.critical ?? 0),
+      color: (casesSummary?.by_severity?.critical ?? 0) > 0 ? 'text-red-600' : 'text-emerald-700',
+      href: '/admin/reconciliation/cases',
+    },
+    {
+      label: 'Unsettled Orders',
+      value: treasury === undefined ? '…' : (treasury?.unsettled_by_currency?.reduce((s: number, r: { order_count: number }) => s + r.order_count, 0) ?? 0),
+      color: 'text-gold',
+      href: '/admin/orders',
+    },
+    {
+      label: 'Failed Webhooks',
+      value: treasury === undefined ? '…' : (treasury?.failed_webhook_events ?? 0),
+      color: (treasury?.failed_webhook_events ?? 0) > 0 ? 'text-brick' : 'text-emerald-700',
+      href: '/admin/webhooks',
+    },
+  ]
 
   return (
     <>
@@ -40,6 +87,23 @@ export default function AdminDashboardPage() {
               <p className={`font-mono font-tab text-2xl font-medium ${c.color}`}>{c.value}</p>
             </div>
           ))}
+      </div>
+
+      {/* Swap-specific health cards */}
+      <div className="mt-4">
+        <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Swap Health</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {SWAP_CARDS.map((c) => (
+            <Link key={c.label} href={c.href} className="bg-white border border-paper2 rounded-lg p-5 hover:border-gold/40 transition-colors">
+              <p className="text-muted text-xs tracking-[0.1em] uppercase mb-2">{c.label}</p>
+              {c.value === '…' ? (
+                <div className="h-8 w-12 bg-paper2 rounded animate-pulse" />
+              ) : (
+                <p className={`font-mono text-2xl font-medium ${c.color}`}>{c.value}</p>
+              )}
+            </Link>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-5">

@@ -128,11 +128,45 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {/* Active swap banner — for in-progress states beyond awaiting_deposit */}
+          {activeOrders.filter(o => o.status !== 'awaiting_deposit').slice(0, 1).map((o: Order) => {
+            const statusLabel: Record<string, string> = {
+              deposit_detected:           'Deposit detected — confirming on-chain',
+              deposit_confirmed:          'Deposit confirmed — executing swap',
+              risk_review:                'Order under compliance review',
+              provider_execution_pending: 'Swap in progress with provider',
+              provider_executed:          'Swap executed — settling funds',
+              settlement_pending:         'Sending funds to your wallet',
+              payout_pending:             'Verifying payout on-chain',
+              payout_verified:            'Payout confirmed — completing',
+              provider_hold:              'Order temporarily held by provider',
+              reconciliation_required:    'Order under review',
+              amount_mismatch:            'Payment amount issue — review needed',
+            }
+            return (
+              <Link key={o.order_id} href={`/orders/${o.order_id}`}
+                className="flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-lg p-3.5 hover:border-blue-300 transition-colors">
+                <div className="w-3 h-3 border-2 border-blue-300 border-t-blue-600 rounded-full animate-spin shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-blue-800">
+                    {statusLabel[o.status] ?? 'Swap in progress'}
+                  </p>
+                  <p className="text-xs text-blue-600 font-mono mt-0.5">
+                    {o.sell_amount} {o.sell_asset} → {o.buy_amount} {o.buy_asset}
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-blue-700 whitespace-nowrap shrink-0">
+                  Track order →
+                </span>
+              </Link>
+            )
+          })}
+
           {/* Awaiting deposit reminders */}
           {awaitingDeposit.length > 0 && (
             <div className="space-y-2">
               {awaitingDeposit.slice(0,2).map((o: Order) => (
-                <Link key={o.order_id} href="/orders" className="flex items-center gap-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3 hover:border-yellow-300 transition-colors">
+                <Link key={o.order_id} href={`/orders/${o.order_id}`} className="flex items-center gap-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3 hover:border-yellow-300 transition-colors">
                   <div className="w-2 h-2 rounded-full bg-yellow-500 shrink-0 animate-pulse" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-yellow-800">

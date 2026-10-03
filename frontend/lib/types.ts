@@ -106,6 +106,15 @@ export interface Quote {
   network_cost: string
   /** Which liquidity provider was selected (e.g. 'changenow', 'changelly', 'simpleswap'). Null for classic/platform-priced quotes. */
   selected_provider_identifier: string | null
+  /** All providers that were queried for this quote */
+  providers_tried: string[] | null
+  /** Per-provider breakdown: keyed by identifier */
+  provider_quotes_snapshot: Record<string, {
+    buy_amount: string
+    provider_fee: string
+    network_cost: string
+    rate: string
+  }> | null
   status: 'pending' | 'accepted' | 'expired' | 'cancelled'
   expires_at: string
   seconds_until_expiry: number
@@ -155,10 +164,182 @@ export interface Order {
   completed_at: string | null
   status: 'awaiting_deposit' | 'deposit_detected' | 'deposit_confirmed' | 'risk_review' |
           'provider_execution_pending' | 'provider_executed' | 'settlement_pending' |
-          'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded'
+          'payout_pending' | 'payout_verified' |
+          'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded' |
+          'provider_hold' | 'amount_mismatch' | 'reconciliation_required'
   quote_id: string | null
+  idempotency_key?: string | null
   events?: OrderEvent[]
   created_at: string
+}
+
+// ── Swap Quote (M5 — normalized backend quote) ────────────────────────────────
+export interface SwapQuote {
+  quote_id: string | null
+  provider: string | null
+  from_currency: string
+  to_currency: string
+  from_network: string | null
+  to_network: string | null
+  from_amount: string
+  to_amount: string
+  customer_output: string
+  provider_fee: string | null
+  network_fee: string | null
+  platform_fee: string | null
+  rate: string
+  rate_type: 'floating' | 'fixed'
+  expires_at: string | null
+  expires_in: number | null
+  executable: boolean
+  status: string | null
+  providers_tried: string[] | null
+  authenticated: boolean
+}
+
+// ── Reconciliation Case (M12) ─────────────────────────────────────────────────
+export type ReconciliationCaseType =
+  | 'payout_missing' | 'payout_amount_mismatch' | 'payout_address_mismatch'
+  | 'payout_network_mismatch' | 'provider_status_mismatch' | 'deposit_mismatch'
+  | 'duplicate_deposit' | 'settlement_pending_too_long' | 'provider_api_error'
+  | 'provider_hold' | 'unknown_provider_state' | 'refund_required'
+
+export type ReconciliationCaseSeverity = 'low' | 'medium' | 'high' | 'critical'
+
+export type ReconciliationCaseStatus =
+  | 'open' | 'investigating' | 'action_required' | 'resolved' | 'auto_resolved'
+
+export interface ReconciliationCase {
+  id: number
+  uuid: string
+  order_uuid: string | null
+  provider: string | null
+  provider_transaction_id: string | null
+  case_type: ReconciliationCaseType
+  severity: ReconciliationCaseSeverity
+  expected_state: string | null
+  actual_state: string | null
+  description: string
+  status: ReconciliationCaseStatus
+  assigned_to: string | null
+  resolution: string | null
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
+  updated_at: string
+  metadata?: Record<string, unknown>
+  order?: {
+    uuid: string
+    status: string
+    sell_currency: string
+    buy_currency: string
+    sell_amount: string
+    buy_amount: string
+    settlement_txid: string | null
+    events?: OrderEvent[]
+  }
+}
+
+export interface ReconciliationCasesSummary {
+  open_total: number
+  by_severity: Record<string, number>
+  by_type: Record<string, number>
+}
+
+// ── Recovery Action (M13) ────────────────────────────────────────────────────
+export type RecoveryActionType =
+  | 'retry_provider_status' | 'retry_payout_verification' | 'retry_provider_request'
+  | 'request_provider_refund' | 'verify_refund' | 'verify_payout'
+  | 'resume_from_hold' | 'resume_from_reconciliation'
+  | 'mark_manual_review' | 'contact_provider' | 'mark_refunded' | 'force_complete'
+
+export type RecoveryActionStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled'
+
+export interface RecoveryAction {
+  id: number
+  uuid: string
+  order_uuid: string | null
+  reconciliation_case_uuid: string | null
+  action_type: RecoveryActionType
+  status: RecoveryActionStatus
+  requested_by: string | null
+  reason: string
+  provider_identifier: string | null
+  result: string | null
+  metadata?: Record<string, unknown>
+  completed_at: string | null
+  created_at: string
+}
+
+// ── Blockchain Deposit / Payout (M9/M11) ────────────────────────────────────
+export interface BlockchainDeposit {
+  tx_hash: string
+  network: string
+  currency: string
+  received_amount: string
+  expected_amount: string
+  confirmations: number
+  required: number
+  status: 'detected' | 'confirming' | 'confirmed' | 'mismatch' | 'overpaid' | 'underpaid'
+  detected_at: string | null
+}
+
+export interface BlockchainPayout {
+  tx_hash: string | null
+  network: string
+  currency: string
+  payout_address: string
+  received_amount: string | null
+  expected_amount: string
+  confirmations: number
+  required: number
+  status: 'pending' | 'detected' | 'confirming' | 'verified' | 'mismatch' | 'amount_low' | 'failed'
+  address_verified: boolean
+  amount_verified: boolean
+  verified_at: string | null
+}
+
+export interface ProviderExecutionDetail {
+  id: number
+  order_uuid: string
+  provider: string | null
+  provider_execution_id: string
+  status: string
+  executed_sell_amount: string | null
+  executed_buy_amount: string | null
+  settlement_txid: string | null
+  executed_at: string | null
+  created_at: string
+  updated_at: string
+  raw_response?: Record<string, unknown>
+}
+
+export interface SwapTimeline {
+  order: {
+    uuid: string
+    status: string
+    sell_currency: string | null
+    buy_currency: string | null
+    sell_network: string | null
+    buy_network: string | null
+    sell_amount: string
+    buy_amount: string
+    destination_address: string | null
+    deposit_address: string | null
+    deposit_txid: string | null
+    settlement_txid: string | null
+    provider: string | null
+    provider_execution_id: string | null
+    risk_status: string
+    reconciliation_status: string
+    created_at: string
+  }
+  events: OrderEvent[]
+  provider_execution: ProviderExecutionDetail | null
+  blockchain_deposits: BlockchainDeposit[]
+  blockchain_payouts: BlockchainPayout[]
+  reconciliation_cases: ReconciliationCase[]
+  recovery_actions: RecoveryAction[]
 }
 
 // ── Exchange Pairs ────────────────────────────────────────────────────────────
@@ -387,4 +568,86 @@ export interface FeeCalculation {
   total_fee: string
   net_amount: string
   currency: string
+}
+
+// ── Referrals ─────────────────────────────────────────────────────────────────
+
+export interface ReferralEarnings {
+  currency_id: number
+  currency_code: string
+  currency_name: string
+  currency_symbol: string
+  total_amount: string
+  count: number
+}
+
+export interface ReferredFriend {
+  id: number
+  name: string
+  username: string
+  joined_at: string
+  status: string
+  completed_exchanges: number
+}
+
+export interface ReferralReward {
+  id: number
+  amount: string
+  currency_code: string
+  currency_symbol: string
+  commission_rate: string | null
+  reward_type: string
+  calculation_basis: string
+  status: string
+  notes: string | null
+  created_at: string
+  referred_username: string
+  exchange_reference?: string
+}
+
+export interface ReferralStats {
+  referral_code: string
+  referral_link: string
+  referrals_count: number
+  active_referrals_count: number
+  commission_rate: number
+  earnings: ReferralEarnings[]
+  friends: ReferredFriend[]
+  rewards: ReferralReward[]
+}
+
+export interface AdminReferralStats {
+  total_referrals: number
+  total_active_referrers: number
+  total_rewards_count: number
+  earnings_by_currency: Array<{
+    currency_code: string
+    currency_symbol: string
+    total_amount: string
+    tx_count: number
+  }>
+  top_referrers: Array<{
+    id: number
+    name: string
+    username: string
+    email: string
+    referral_code: string
+    status: string
+    referrals_count: number
+    rewards_count: number
+    total_earned: string
+    created_at: string
+  }>
+  settings: AdminReferralSettings
+}
+
+export interface AdminReferralSettings {
+  referral_enabled: boolean
+  referral_commission_type: 'percentage' | 'flat'
+  referral_calculation_basis: 'amount_percentage' | 'fee_percentage' | 'manual'
+  referral_commission_percent: number
+  referral_flat_reward_amount: number
+  referral_min_trade_amount: number
+  referral_reward_event: 'first_exchange' | 'every_exchange'
+  referral_auto_credit: boolean
 }

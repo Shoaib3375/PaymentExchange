@@ -121,5 +121,33 @@ class LiquidityProviderSeeder extends Seeder
                 'notes'           => 'API key stored in .env SIMPLESWAP_API_KEY.',
             ]
         );
+
+        // ── FixedFloat ───────────────────────────────────────────────────────
+        $fixedfloat = LiquidityProvider::updateOrCreate(
+            ['identifier' => 'fixedfloat'],
+            [
+                'legal_name'             => 'FixedFloat',
+                'jurisdiction'           => 'International',
+                'status'                 => 'candidate',
+                'risk_rating'            => 'medium',
+                'contract_reference'     => null,
+                'max_unsettled_exposure' => '1000.00',
+                'max_daily_volume'       => '5000.00',
+                'active'                 => false,
+                'notes'                  => 'HMAC-SHA256 auth (X-API-KEY + X-API-SIGN). ' .
+                                            'See https://ff.io/api. ' .
+                                            'Generate API key + secret at https://ff.io → Account → API management. ' .
+                                            'Set FIXEDFLOAT_API_KEY and FIXEDFLOAT_API_SECRET in .env.',
+            ]
+        );
+
+        ProviderAccount::updateOrCreate(
+            ['provider_id' => $fixedfloat->id, 'environment' => 'sandbox'],
+            [
+                'credentials_ref' => 'FIXEDFLOAT_API_KEY',
+                'status'          => 'active',
+                'notes'           => 'API key + secret stored in .env. No separate sandbox environment — use small amounts for testing.',
+            ]
+        );
     }
 }

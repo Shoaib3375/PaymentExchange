@@ -10,16 +10,33 @@ abstract class TestCase extends BaseTestCase
     use RefreshDatabase;
 
     /**
+     * Use transactions instead of migrate:fresh for each test.
+     * This runs migrations ONCE per process and wraps each test in
+     * a transaction that rolls back — dramatically reducing memory usage.
+     *
+     * @var string[]
+     */
+    protected $connectionsToTransact = ['sqlite'];
+
+    /**
      * Create an active user with KYC approved and a known country.
      */
     protected function makeUser(array $overrides = []): \App\Models\User
     {
-        return \App\Models\User::factory()->create(array_merge([
+        if (!\Spatie\Permission\Models\Role::where('name', 'customer')->exists()) {
+            \Spatie\Permission\Models\Role::create(['name' => 'customer']);
+        }
+
+        $user = \App\Models\User::factory()->create(array_merge([
             'status'     => 'active',
             'kyc_status' => 'approved',
             'country'    => 'US',
             'is_admin'   => false,
         ], $overrides));
+
+        $user->assignRole('customer');
+
+        return $user;
     }
 
     /**
@@ -27,10 +44,18 @@ abstract class TestCase extends BaseTestCase
      */
     protected function makeAdmin(array $overrides = []): \App\Models\User
     {
-        return \App\Models\User::factory()->create(array_merge([
+        if (!\Spatie\Permission\Models\Role::where('name', 'admin')->exists()) {
+            \Spatie\Permission\Models\Role::create(['name' => 'admin']);
+        }
+
+        $admin = \App\Models\User::factory()->create(array_merge([
             'status'   => 'active',
             'is_admin' => true,
         ], $overrides));
+
+        $admin->assignRole('admin');
+
+        return $admin;
     }
 
     /**

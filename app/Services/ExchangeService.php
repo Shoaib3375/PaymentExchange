@@ -17,6 +17,7 @@ class ExchangeService
     public function __construct(
         private FeeCalculator $feeCalculator,
         private WalletLedgerService $ledger,
+        private ReferralService $referralService,
     ) {}
 
     public function validateLimits(Currency $from, string $amount, string $type): void
@@ -187,6 +188,9 @@ class ExchangeService
                 'reviewed_by' => $admin->id,
                 'reviewed_at' => now(),
             ]);
+
+            // Process referral commission reward
+            $this->referralService->processExchangeReward($request);
 
             $this->notifyUser($request, 'system', 'Exchange completed', "Your exchange {$request->reference} has been completed.");
 

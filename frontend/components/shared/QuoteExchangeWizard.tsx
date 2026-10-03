@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
   useRequestQuote,
@@ -136,12 +136,17 @@ function OrderStatusBadge({ status }: { status: Order['status'] }) {
     risk_review: { label: 'Under review', cls: 'text-gold bg-gold/10 border-gold/20' },
     provider_execution_pending: { label: 'Processing', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
     provider_executed: { label: 'Executing', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
-    settlement_pending: { label: 'Settling', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
+    settlement_pending: { label: 'Sending funds', cls: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
+    payout_pending: { label: 'Verifying payout', cls: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
+    payout_verified: { label: 'Payout confirmed', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
     completed: { label: 'Completed', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
     failed: { label: 'Failed', cls: 'text-brick bg-brick/10 border-brick/20' },
     cancelled: { label: 'Cancelled', cls: 'text-paper/40 bg-paper/5 border-paper/10' },
     refund_pending: { label: 'Refund pending', cls: 'text-gold bg-gold/10 border-gold/20' },
     refunded: { label: 'Refunded', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
+    provider_hold: { label: 'Temporarily held', cls: 'text-gold bg-gold/10 border-gold/20' },
+    amount_mismatch: { label: 'Payment amount issue', cls: 'text-brick bg-brick/10 border-brick/20' },
+    reconciliation_required: { label: 'Under review', cls: 'text-gold bg-gold/10 border-gold/20' },
   }
   const { label, cls } = map[status] ?? { label: status, cls: 'text-paper/50 bg-paper/5 border-paper/10' }
   return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${cls}`}>{label}</span>
@@ -212,37 +217,64 @@ function TxLink({ txid, network, label }: { txid: string; network?: string | nul
   )
 }
 
-// ── Currency Panel ────────────────────────────────────────────────────────────
+// ── Currency Panel — with scroll-to-load (batch 30, more on scroll) ──────────
 function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
   title: string; currencies: Currency[]; selected: string | null
   onSelect: (code: string) => void; excluded: string | null
 }) {
-  const [search, setSearch] = useState('')
-  const listRef = useRef<HTMLDivElement>(null)
-  const filtered = currencies
-    .filter(c => c.status === 'active' && c.code !== excluded)
-    .filter(c => {
-      const q = search.trim().toLowerCase()
-      return !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
-    })
-  const ordered = selected
-    ? [...filtered.filter(c => c.code === selected), ...filtered.filter(c => c.code !== selected)]
-    : filtered
+  const BATCH = 30
+  const [search, setSearch]       = useState('')
+  const [visibleCount, setVisibleCount] = useState(BATCH)
+  const listRef    = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
+  // Filter + sort: selected floats to top, excluded hidden
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const base = currencies.filter(c => c.status === 'active' && c.code !== excluded)
+    const matched = q
+      ? base.filter(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+      : base
+    // Float selected to top
+    if (!selected) return matched
+    return [...matched.filter(c => c.code === selected), ...matched.filter(c => c.code !== selected)]
+  }, [currencies, excluded, search, selected])
+
+  // Reset batch when search changes
+  useEffect(() => { setVisibleCount(BATCH) }, [search])
+
+  // Scroll selected into view on mount / selection change
   useEffect(() => {
     const el = listRef.current?.querySelector('[data-selected="true"]')
     el?.scrollIntoView({ block: 'nearest' })
   }, [selected])
 
+  // IntersectionObserver — load next batch when sentinel scrolls into view
+  useEffect(() => {
+    if (visibleCount >= filtered.length) return
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setVisibleCount(v => Math.min(v + BATCH, filtered.length)) },
+      { root: listRef.current, rootMargin: '120px' }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [visibleCount, filtered.length])
+
+  const visible = filtered.slice(0, visibleCount)
+
   return (
     <div className="flex-1 min-w-0 bg-ink2 rounded-xl p-4 space-y-3">
       <p className="text-xs font-mono text-paper/50 uppercase tracking-widest">{title}</p>
-      <input type="search" placeholder="Search currency…" value={search} onChange={e => setSearch(e.target.value)}
+      <input type="search" placeholder="Search currency…" value={search}
+        onChange={e => setSearch(e.target.value)}
         className="w-full bg-ink rounded-lg px-3 py-2.5 text-sm text-paper placeholder-paper/30 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
-      {/* Tall scrollable list */}
       <div ref={listRef} className="h-72 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
-        {ordered.length === 0 && <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>}
-        {ordered.map(c => (
+        {filtered.length === 0 && (
+          <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>
+        )}
+        {visible.map(c => (
           <button key={c.code} type="button" onClick={() => onSelect(c.code)}
             data-selected={selected === c.code ? 'true' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left ${
@@ -255,9 +287,21 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
               <p className="text-sm font-mono font-semibold leading-tight">{c.code}</p>
               <p className="text-[11px] text-paper/40 truncate leading-tight">{c.name}</p>
             </div>
-            {selected === c.code && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg>}
+            {selected === c.code && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" strokeWidth="3">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+            )}
           </button>
         ))}
+        {/* Sentinel — triggers next batch load */}
+        {visibleCount < filtered.length && (
+          <div ref={sentinelRef} className="flex items-center justify-center py-3">
+            <span className="text-[10px] text-paper/20 font-mono">
+              {filtered.length - visibleCount} more…
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -287,9 +331,11 @@ function NetworkSelect({ label, networks, value, onChange }: {
 
 // ── Provider Badge ────────────────────────────────────────────────────────────
 const PROVIDER_META: Record<string, { label: string; color: string }> = {
-  changenow:  { label: 'ChangeNOW',  color: '#3B82F6' },  // blue
-  changelly:  { label: 'Changelly',  color: '#F59E0B' },  // amber
-  simpleswap: { label: 'SimpleSwap', color: '#10B981' },  // emerald
+  changenow:   { label: 'ChangeNOW',   color: '#3B82F6' },
+  changelly:   { label: 'Changelly',   color: '#F59E0B' },
+  simpleswap:  { label: 'SimpleSwap',  color: '#10B981' },
+  fixedfloat:  { label: 'FixedFloat',  color: '#A855F7' },
+  sandbox:     { label: 'Sandbox',     color: '#6B7280' },
 }
 
 function ProviderBadge({ identifier }: { identifier: string | null | undefined }) {
@@ -307,6 +353,73 @@ function ProviderBadge({ identifier }: { identifier: string | null | undefined }
   )
 }
 
+// ── Compare Providers ─────────────────────────────────────────────────────────
+type ProviderSnapshot = Record<string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string }>
+
+function CompareProviders({ snapshot, selected, buyAsset }: {
+  snapshot: ProviderSnapshot
+  selected: string | null
+  buyAsset: string
+}) {
+  const [open, setOpen] = useState(false)
+
+  const rows = Object.entries(snapshot).sort(([, a], [, b]) =>
+    parseFloat(b.buy_amount) - parseFloat(a.buy_amount)
+  )
+
+  return (
+    <div className="bg-ink2 rounded-xl overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-ink transition-colors"
+      >
+        <span className="text-xs font-mono text-paper/50">
+          Compare all {rows.length} provider quotes
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+          className={`text-paper/30 transition-transform ${open ? 'rotate-180' : ''}`}>
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+
+      {open && (
+        <div className="border-t border-paper/5 divide-y divide-paper/5">
+          {rows.map(([identifier, q]) => {
+            const meta = PROVIDER_META[identifier] ?? { label: identifier, color: '#6B7280' }
+            const isWinner = identifier === selected
+            return (
+              <div key={identifier}
+                className={`px-4 py-3 flex items-center justify-between gap-3 ${isWinner ? 'bg-gold/5' : ''}`}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: meta.color }} />
+                  <span className="text-xs font-mono text-paper/70">{meta.label}</span>
+                  {isWinner && (
+                    <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full shrink-0">
+                      Best ★
+                    </span>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <p className={`text-sm font-mono font-semibold ${isWinner ? 'text-emerald' : 'text-paper/60'}`}>
+                    {parseFloat(q.buy_amount).toFixed(8).replace(/\.?0+$/, '')} {buyAsset}
+                  </p>
+                  <p className="text-[10px] text-paper/30 font-mono">
+                    fee {parseFloat(q.provider_fee).toFixed(6).replace(/\.?0+$/, '')}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
+          <p className="px-4 py-2 text-[10px] text-paper/20 font-mono">
+            Amounts shown before platform fee deduction. Best rate selected automatically.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy }: Props) {
   const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
@@ -319,8 +432,13 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
     return buy && buy !== sell ? buy : null
   })
   const [amount, setAmount]            = useState('')
-  const [sellNetwork, setSellNetwork]  = useState(() => (initialSell ? splitAsset(initialSell).network : ''))
-  const [buyNetwork, setBuyNetwork]    = useState(() => (initialBuy ? splitAsset(initialBuy).network : ''))
+  // Network state: only pre-populate from URL if the currency code does NOT already
+  // embed the network. E.g. sell=ETH-ERC20 → ETH-ERC20 is the full code, network=''.
+  // sell=ETH → ETH is just the ticker, network from URL hint is used.
+  // This prevents sending sell_network=ERC20 with sell_asset=ETH-ERC20, which the
+  // backend rejects as "Deposits not supported" (the network is already in the code).
+  const [sellNetwork, setSellNetwork]  = useState('')
+  const [buyNetwork, setBuyNetwork]    = useState('')
   const [quote, setQuote]              = useState<Quote | null>(null)
   const [order, setOrderState]         = useState<Order | null>(null)
   const [destination, setDestination]  = useState('')
@@ -337,31 +455,65 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   useEffect(() => {
     if (appliedPair.current || liveCurrencies.length === 0) return
     if (!initialSell && !initialBuy) { appliedPair.current = true; return }
+
+    // Match the full code first (e.g. "ETH-ERC20" → exact), then fallback to ticker
     const sell = matchCurrency(liveCurrencies, initialSell)
-    const buy = matchCurrency(liveCurrencies, initialBuy)
+    const buy  = matchCurrency(liveCurrencies, initialBuy)
+
     if (sell) setSellCode(sell.code)
     if (buy && buy.code !== sell?.code) setBuyCode(buy.code)
+
     appliedPair.current = true
-  }, [liveCurrencies, initialSell, initialBuy])
+  }, [liveCurrencies]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Network auto-selection ────────────────────────────────────────────────
+  // When pairNetworks arrives, pick the best default network.
+  // Priority: (1) URL hint, (2) currently selected if still valid, (3) first option.
+  // Never force a network that isn't in the available list — that causes
+  // "Deposits not supported" errors from the backend.
+  const appliedSellNetwork = useRef(false)
+  const appliedBuyNetwork  = useRef(false)
 
   useEffect(() => {
     if (sellNetworkOptions.length === 0) return
+
+    // If the currently selected network is still valid, keep it
     if (sellNetwork && sellNetworkOptions.some(n => n.identifier === sellNetwork)) return
-    const pref = initialSell ? splitAsset(initialSell).network : ''
-    const match = pref
-      ? sellNetworkOptions.find(n => n.identifier.toLowerCase() === pref.toLowerCase() || n.name.toLowerCase() === pref.toLowerCase())
-      : undefined
-    setSellNetwork(match?.identifier ?? sellNetworkOptions[0].identifier)
-  }, [pairNetworks, sellNetwork, initialSell])
+
+    // Try the URL-supplied network hint (only on first apply)
+    if (!appliedSellNetwork.current) {
+      appliedSellNetwork.current = true
+      const pref = initialSell ? splitAsset(initialSell).network : ''
+      if (pref) {
+        const match = sellNetworkOptions.find(
+          n => n.identifier.toUpperCase() === pref.toUpperCase()
+        )
+        if (match) { setSellNetwork(match.identifier); return }
+      }
+    }
+
+    // Fall back to first available network
+    setSellNetwork(sellNetworkOptions[0].identifier)
+  }, [sellNetworkOptions])   // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (buyNetworkOptions.length === 0) return
+
     if (buyNetwork && buyNetworkOptions.some(n => n.identifier === buyNetwork)) return
-    const pref = initialBuy ? splitAsset(initialBuy).network : ''
-    const match = pref
-      ? buyNetworkOptions.find(n => n.identifier.toLowerCase() === pref.toLowerCase() || n.name.toLowerCase() === pref.toLowerCase())
-      : undefined
-    setBuyNetwork(match?.identifier ?? buyNetworkOptions[0].identifier)
-  }, [pairNetworks, buyNetwork, initialBuy])
+
+    if (!appliedBuyNetwork.current) {
+      appliedBuyNetwork.current = true
+      const pref = initialBuy ? splitAsset(initialBuy).network : ''
+      if (pref) {
+        const match = buyNetworkOptions.find(
+          n => n.identifier.toUpperCase() === pref.toUpperCase()
+        )
+        if (match) { setBuyNetwork(match.identifier); return }
+      }
+    }
+
+    setBuyNetwork(buyNetworkOptions[0].identifier)
+  }, [buyNetworkOptions])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const requestQuote = useRequestQuote()
   const acceptQuote  = useAcceptQuote()
@@ -419,12 +571,30 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   }, [sellCode, buyCode])
 
   const isTerminal = order && ['completed','refunded','cancelled'].includes(order.status)
-  // 'failed' during deposit step stays on deposit step to show the error inline
+  // M11/M12: payout_verified and done transitions
   useEffect(() => { if (isTerminal && step === 'deposit') setStep('done') }, [isTerminal, step])
+  // Also move to done when payout is verified and we're still on deposit
+  useEffect(() => {
+    if (order?.status === 'payout_verified' && step === 'deposit') setStep('done')
+  }, [order?.status, step])
 
   const handleRequestQuote = async () => {
     if (!sellCode || !buyCode || !amount || parseFloat(amount) <= 0) { toast.error('Select currencies and enter an amount'); return }
-    const result = await requestQuote.mutateAsync({ sell_asset: sellCode, buy_asset: buyCode, sell_amount: amount, sell_network: sellNetwork || undefined, buy_network: buyNetwork || undefined })
+
+    // Only send sell_network / buy_network when explicitly available from pairNetworks.
+    // Never send a network that's embedded in the currency code (e.g. ETH-ERC20 → no separate ERC20).
+    const confirmedSellNetwork = sellNetworkOptions.length > 0 && sellNetwork &&
+      sellNetworkOptions.some(n => n.identifier === sellNetwork) ? sellNetwork : undefined
+    const confirmedBuyNetwork  = buyNetworkOptions.length > 0 && buyNetwork &&
+      buyNetworkOptions.some(n => n.identifier === buyNetwork)   ? buyNetwork  : undefined
+
+    const result = await requestQuote.mutateAsync({
+      sell_asset:   sellCode,
+      buy_asset:    buyCode,
+      sell_amount:  amount,
+      sell_network: confirmedSellNetwork,
+      buy_network:  confirmedBuyNetwork,
+    })
     setQuote(result); setStep('quote')
   }
   const handleAccept = async () => {
@@ -464,8 +634,8 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             </span>
           </div>
 
-          {/* Two currency panels side-by-side, full width */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Two currency panels side-by-side on sm+, stacked on mobile */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CurrencyPanel title="You send" currencies={liveCurrencies} selected={sellCode} onSelect={setSellCode} excluded={buyCode} />
             <CurrencyPanel title="You receive" currencies={liveCurrencies} selected={buyCode} onSelect={setBuyCode} excluded={sellCode} />
           </div>
@@ -627,13 +797,35 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             </div>
             <div className="border-t border-paper/5 pt-3 space-y-0">
               <Row label="Rate" value={`1 ${quote.sell_asset} = ${formatRate(quote.rate)} ${quote.buy_asset}`} mono />
-              <Row label="Platform fee" value={`${quote.fee} ${quote.sell_asset}`} mono />
+              <div className="flex items-center justify-between py-2 border-b border-paper/5">
+                <span className="flex items-center gap-1.5 text-xs text-paper/50">
+                  Platform fee
+                  <span className="relative group cursor-default">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-paper/30 hover:text-paper/60 transition-colors">
+                      <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                    </svg>
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 bg-ink border border-paper/10 text-paper/70 text-[10px] leading-relaxed rounded-lg px-3 py-2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-10 text-left shadow-lg">
+                      This platform charges 0.5% of the received amount, deducted from your {quote.buy_asset} output. The rate shown already reflects this deduction.
+                    </span>
+                  </span>
+                </span>
+                <span className="text-sm text-paper font-mono">{quote.fee} {quote.sell_asset}</span>
+              </div>
               {parseFloat(quote.network_cost) > 0 && <Row label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} mono />}
               <Row label="You receive" value={`${quote.receive_amount} ${quote.buy_asset}`} mono />
             </div>
           </div>
 
           <p className="text-xs text-paper/30 text-center">Rate locks for 30s after you accept. No re-pricing after acceptance.</p>
+
+          {/* Compare Providers — collapsible */}
+          {quote.provider_quotes_snapshot && Object.keys(quote.provider_quotes_snapshot).length > 1 && (
+            <CompareProviders
+              snapshot={quote.provider_quotes_snapshot}
+              selected={quote.selected_provider_identifier}
+              buyAsset={quote.buy_asset}
+            />
+          )}
 
           <div className="flex gap-3">
             <button type="button" onClick={() => setStep('select')} className="flex-1 py-3.5 rounded-xl bg-ink2 text-paper/70 font-medium hover:text-paper transition-colors">← Back</button>
@@ -771,6 +963,62 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
               className="w-full py-2.5 rounded-xl bg-ink2 text-brick text-sm font-medium border border-brick/20 hover:bg-brick/5 transition-colors">
               {cancelOrder.isPending ? 'Cancelling…' : 'Cancel this order'}
             </button>
+          )}
+
+          {/* M11: Payout verification in progress */}
+          {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
+            <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-purple-300">
+                <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin shrink-0" />
+                Verifying payout
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                Your payment has been received. We are confirming that your {order.buy_asset} reached the destination address. This usually takes 1–3 minutes.
+              </p>
+              <p className="text-[10px] text-paper/30">You don&apos;t need to do anything — do not send the payment again.</p>
+            </div>
+          )}
+
+          {/* M6: Provider hold */}
+          {order.status === 'provider_hold' && (
+            <div className="bg-gold/10 border border-gold/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                Transaction temporarily held
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                Your transaction is undergoing an additional security check. Your funds are safe. This is usually resolved within a few hours.
+              </p>
+              <p className="text-[10px] text-paper/30">Reference: {order.order_id.slice(0, 8)}</p>
+            </div>
+          )}
+
+          {/* M9: Amount mismatch */}
+          {order.status === 'amount_mismatch' && (
+            <div className="bg-brick/10 border border-brick/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-brick">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Payment amount issue
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                The amount we detected on-chain is different from the expected amount. Your funds have been received and our team is reviewing this.
+              </p>
+              <p className="text-[10px] text-paper/30">Do not send another payment. Contact support with reference: {order.order_id.slice(0, 8)}</p>
+            </div>
+          )}
+
+          {/* M12: Reconciliation required */}
+          {order.status === 'reconciliation_required' && (
+            <div className="bg-gold/10 border border-gold/20 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                We&apos;re verifying your transaction
+              </div>
+              <p className="text-xs text-paper/50 leading-relaxed">
+                Your payment has been received. We are currently confirming the final payout with the liquidity provider.
+              </p>
+              <p className="text-[10px] text-paper/30">You don&apos;t need to send the payment again. Reference: {order.order_id.slice(0, 8)}</p>
+            </div>
           )}
         </div>
       )}

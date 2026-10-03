@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Exchange\LiquidityRouter;
+use App\Jobs\RecordBlockchainDeposit;
+use App\Models\BlockchainDeposit;
 use App\Models\Order;
 use App\Models\ProviderExecution;
 use App\Models\WebhookEvent;
@@ -87,6 +89,7 @@ class ProcessWebhookEvent implements ShouldQueue
             str_starts_with($event->event_type, 'execution.')   => $this->handleExecution($event, $payload, $orderService, $router),
             str_starts_with($event->event_type, 'deposit.')     => $this->handleDeposit($event, $payload, $orderService),
             str_starts_with($event->event_type, 'settlement.')  => $this->handleSettlement($event, $payload, $orderService),
+            $event->event_type === 'transaction.hold'           => $this->handleTransactionHold($event, $payload, $orderService),
             default => $event->markIgnored("Unhandled event type: {$event->event_type}"),
         };
     }
@@ -130,6 +133,20 @@ class ProcessWebhookEvent implements ShouldQueue
                 $event->markProcessed($order->id);
             }),
 
+            'execution.hold' => DB::transaction(function () use ($event, $order, $orderService) {
+                // Provider placed transaction on hold (AML/KYC) — M6 new state
+                if ($order->canTransitionTo('provider_hold')) {
+                    $orderService->markProviderHold(
+                        $order,
+                        $event->payload['provider_status'] ?? 'hold',
+                        'provider',
+                        $event->provider_id,
+                        $event->payload,
+                    );
+                }
+                $event->markProcessed($order->id);
+            }),
+
             'execution.failed' => DB::transaction(function () use ($event, $order, $orderService) {
                 if ($order->canTransitionTo('failed')) {
                     $orderService->fail($order, 'Provider reported execution failed.', 'provider', $event->provider_id, $event->payload);
@@ -143,6 +160,17 @@ class ProcessWebhookEvent implements ShouldQueue
 
     // ── Deposit events ────────────────────────────────────────────────────────
 
+    /**
+     * Handle deposit.detected and deposit.confirmed webhook events.
+     *
+     * M9 upgrade: instead of calling OrderService directly, we now delegate to
+     * RecordBlockchainDeposit which:
+     *   1. Creates/updates the BlockchainDeposit record.
+     *   2. Validates the received amount against the expected amount.
+     *   3. Enforces the per-network confirmation threshold before calling
+     *      markDepositConfirmed (which triggers ExecuteProviderOrder).
+     *   4. Flags amount_mismatch when the amount is outside tolerance.
+     */
     private function handleDeposit(
         WebhookEvent $event,
         array $payload,
@@ -158,25 +186,58 @@ class ProcessWebhookEvent implements ShouldQueue
 
         $event->update(['order_id' => $order->id]);
 
-        match ($event->event_type) {
-            'deposit.detected' => DB::transaction(function () use ($event, $order, $payload, $orderService) {
-                $txid = $payload['txid'] ?? $payload['transaction_id'] ?? 'UNKNOWN';
+        // Extract the on-chain transaction data from the webhook payload.
+        // Different providers use different field names — try the common ones.
+        $txHash     = $payload['txid']
+            ?? $payload['tx_hash']
+            ?? $payload['transaction_id']
+            ?? $payload['hash']
+            ?? null;
+
+        $receivedAmount = $payload['amount']
+            ?? $payload['received_amount']
+            ?? $payload['deposit_amount']
+            ?? null;
+
+        $confirmations = (int) ($payload['confirmations'] ?? 0);
+
+        // Network/currency from payload or fall back to order's sell asset
+        $networkIdentifier = strtoupper(
+            $payload['network'] ?? $payload['network_identifier'] ?? $order->sellNetwork?->identifier ?? ''
+        );
+        $currencyCode = strtoupper(
+            $payload['currency'] ?? $payload['currency_code'] ?? $order->sellCurrency?->code ?? ''
+        );
+
+        // If no tx_hash, we can still mark deposit_detected without a full record
+        if (empty($txHash)) {
+            DB::transaction(function () use ($event, $order, $orderService) {
                 if ($order->canTransitionTo('deposit_detected')) {
-                    $orderService->markDepositDetected($order, $txid, 'provider', $event->provider_id);
+                    $orderService->markDepositDetected($order, 'WEBHOOK_NO_TXID', 'provider', $event->provider_id);
                 }
                 $event->markProcessed($order->id);
-            }),
+            });
+            return;
+        }
 
-            'deposit.confirmed' => DB::transaction(function () use ($event, $order, $payload, $orderService) {
-                $confirmations = (int) ($payload['confirmations'] ?? 1);
-                if ($order->canTransitionTo('deposit_confirmed')) {
-                    $orderService->markDepositConfirmed($order, $confirmations, 'provider', $event->provider_id);
-                }
-                $event->markProcessed($order->id);
-            }),
+        // Normalize received amount — if provider didn't include it, use expected
+        if ($receivedAmount === null) {
+            $receivedAmount = (string) $order->sell_amount;
+        }
 
-            default => $event->markIgnored("Unhandled deposit event type: {$event->event_type}"),
-        };
+        // Dispatch RecordBlockchainDeposit to handle the full M9 pipeline:
+        // amount validation + confirmation threshold + state machine driving.
+        RecordBlockchainDeposit::dispatch(
+            orderId:           $order->id,
+            txHash:            $txHash,
+            receivedAmount:    (string) $receivedAmount,
+            confirmations:     $confirmations,
+            networkIdentifier: $networkIdentifier,
+            currencyCode:      $currencyCode,
+            rawData:           $payload,
+        );
+
+        $event->markProcessed($order->id);
     }
 
     // ── Settlement events ─────────────────────────────────────────────────────
@@ -201,11 +262,24 @@ class ProcessWebhookEvent implements ShouldQueue
 
         match ($event->event_type) {
             'settlement.completed' => DB::transaction(function () use ($event, $execution, $order, $payload, $orderService) {
-                $txid = $payload['txid'] ?? $payload['settlement_txid'] ?? 'UNKNOWN';
-                $execution->update(['status' => 'completed', 'settlement_txid' => $txid]);
-                if ($order->canTransitionTo('completed')) {
-                    $orderService->complete($order, $txid, 'provider', $event->provider_id);
+                $txid = $payload['txid'] ?? $payload['settlement_txid'] ?? null;
+
+                if ($txid) {
+                    $execution->update(['status' => 'settlement_pending', 'settlement_txid' => $txid]);
                 }
+
+                // M11: transition to settlement_pending (dispatches VerifyPayout automatically)
+                // DO NOT call complete() here — payout must be verified on-chain first.
+                if ($order->canTransitionTo('settlement_pending')) {
+                    $orderService->markSettlementPending(
+                        $order, 'provider', $event->provider_id,
+                        array_merge($payload, ['settlement_txid' => $txid]),
+                    );
+                } elseif ($order->status === 'settlement_pending' && $txid) {
+                    // Already in settlement_pending but now have a txid — kick off verification
+                    \App\Jobs\VerifyPayout::dispatch($order->id);
+                }
+
                 $event->markProcessed($order->id);
             }),
 
@@ -218,6 +292,40 @@ class ProcessWebhookEvent implements ShouldQueue
 
             default => $event->markIgnored("Unhandled settlement event type: {$event->event_type}"),
         };
+    }
+
+    // ── Transaction hold (provider AML/KYC) ──────────────────────────────────
+
+    /**
+     * Handle a generic transaction.hold event from any provider.
+     * Some providers send this as a top-level event rather than an execution sub-type.
+     */
+    private function handleTransactionHold(
+        WebhookEvent $event,
+        array $payload,
+        OrderService $orderService,
+    ): void {
+        $order = $this->resolveOrderFromPayload($payload);
+
+        if (! $order) {
+            $event->markIgnored('Cannot resolve order from transaction.hold payload.');
+            return;
+        }
+
+        $event->update(['order_id' => $order->id]);
+
+        DB::transaction(function () use ($event, $order, $payload, $orderService) {
+            if ($order->canTransitionTo('provider_hold')) {
+                $orderService->markProviderHold(
+                    $order,
+                    $payload['provider_status'] ?? 'hold',
+                    'provider',
+                    $event->provider_id,
+                    $payload,
+                );
+            }
+            $event->markProcessed($order->id);
+        });
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

@@ -36,6 +36,49 @@ interface LiquidityProviderInterface
     public function identifier(): string;
 
     /**
+     * Fetch the full list of currencies supported by this provider.
+     *
+     * Returns an array of normalized currency descriptors:
+     * [
+     *   [
+     *     'ticker'   => 'btc',         // lowercase provider ticker
+     *     'network'  => 'btc',         // lowercase network code
+     *     'name'     => 'Bitcoin',
+     *     'enabled'  => true,
+     *   ],
+     *   ...
+     * ]
+     *
+     * @return array<int, array{ticker: string, network: string, name: string, enabled: bool}>
+     *
+     * @throws \App\Exceptions\ProviderException
+     */
+    public function getCurrencies(): array;
+
+    /**
+     * Fetch the list of supported trading pairs for this provider.
+     *
+     * Returns an array of normalized pair descriptors:
+     * [
+     *   [
+     *     'from_ticker'   => 'btc',
+     *     'from_network'  => 'btc',
+     *     'to_ticker'     => 'usdt',
+     *     'to_network'    => 'trx',
+     *   ],
+     *   ...
+     * ]
+     *
+     * Providers that do not expose an explicit pairs API should derive
+     * the list from getCurrencies() (all-to-all minus same-asset pairs).
+     *
+     * @return array<int, array{from_ticker: string, from_network: string, to_ticker: string, to_network: string}>
+     *
+     * @throws \App\Exceptions\ProviderException
+     */
+    public function getPairs(): array;
+
+    /**
      * Fetch a live executable quote from the provider for the given pair/amount.
      *
      * @param  array{
