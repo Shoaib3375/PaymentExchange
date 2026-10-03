@@ -301,3 +301,8 @@ export const AdminRecoveryActionsApi = {
   }) => http.post('/admin/recovery-actions', p),
   cancel: (uuid: string) => http.post(`/admin/recovery-actions/${uuid}/cancel`),
 }
+
+// ── Health & Operations ────────────────────────────────────────────────────────
+export const HealthApi = {
+  check: () => http.get('/health'),
+}

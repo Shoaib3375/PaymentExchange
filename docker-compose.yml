@@ -1,25 +1,78 @@
 services:
-  # PostgreSQL Database
+
+  # ── PostgreSQL Primary ─────────────────────────────────────────────────────
   db:
     image: postgres:16-alpine
-    container_name: payment-exchange-db
+    container_name: payment-exchange-db-primary
     environment:
       POSTGRES_DB: paymentexchange
       POSTGRES_USER: dbuser
       POSTGRES_PASSWORD: dbpass123
     ports:
-      - "5433:5432"
+      - "5436:5432"   # 5433 conflicts with local PostgreSQL 13 on Windows
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_primary_data:/var/lib/postgresql/data
+      # Init script runs once on first boot to configure replication
+      - ./.docker/postgres/primary-init.sh:/docker-entrypoint-initdb.d/01-replication.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dbuser -d paymentexchange"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 20
     networks:
       - payment-exchange
 
-  # Redis Cache
+  # ── PostgreSQL Replica 1 ───────────────────────────────────────────────────
+  db-replica-1:
+    image: postgres:16-alpine
+    container_name: payment-exchange-db-replica-1
+    environment:
+      POSTGRES_PASSWORD: dbpass123
+      PRIMARY_HOST: db
+      PGDATA: /var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    volumes:
+      - db_replica1_data:/var/lib/postgresql/data
+      - ./.docker/postgres/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    entrypoint: ["/bin/bash", "/replica-entrypoint.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbuser -d paymentexchange"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - payment-exchange
+
+  # ── PostgreSQL Replica 2 ───────────────────────────────────────────────────
+  db-replica-2:
+    image: postgres:16-alpine
+    container_name: payment-exchange-db-replica-2
+    environment:
+      POSTGRES_PASSWORD: dbpass123
+      PRIMARY_HOST: db
+      PGDATA: /var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    volumes:
+      - db_replica2_data:/var/lib/postgresql/data
+      - ./.docker/postgres/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    entrypoint: ["/bin/bash", "/replica-entrypoint.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbuser -d paymentexchange"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - payment-exchange
+
+  # ── Redis ──────────────────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
     container_name: payment-exchange-redis
@@ -29,12 +82,13 @@ services:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
       - payment-exchange
 
+  # ── Laravel App ────────────────────────────────────────────────────────────
   app:
     build:
       context: .
@@ -47,7 +101,7 @@ services:
       APP_ENV: ${APP_ENV:-local}
       APP_KEY: ${APP_KEY}
       APP_NAME: ${APP_NAME:-PaymentExchange}
-      APP_URL: ${APP_URL:-http://localhost}
+      APP_URL: ${APP_URL:-http://localhost:8000}
 
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -55,38 +109,65 @@ services:
       DB_DATABASE: paymentexchange
       DB_USERNAME: dbuser
       DB_PASSWORD: dbpass123
+      DB_READ_HOST_1: db-replica-1
+      DB_READ_HOST_2: db-replica-2
 
       CACHE_STORE: redis
       CACHE_PREFIX: cache_
       REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+      REDIS_PASSWORD: "null"
 
       BROADCAST_CONNECTION: redis
       QUEUE_CONNECTION: redis
       SESSION_DRIVER: cookie
 
-      MAIL_MAILER: ${MAIL_MAILER:-log}
-      MAIL_HOST: ${MAIL_HOST:-mailpit}
-      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PaymentExchange}
+
+      CHANGENOW_ENABLED: ${CHANGENOW_ENABLED:-true}
+      CHANGENOW_API_KEY: ${CHANGENOW_API_KEY:-}
+      SIMPLESWAP_ENABLED: ${SIMPLESWAP_ENABLED:-true}
+      SIMPLESWAP_API_KEY: ${SIMPLESWAP_API_KEY:-}
+      FIXEDFLOAT_ENABLED: ${FIXEDFLOAT_ENABLED:-false}
+      FIXEDFLOAT_API_KEY: ${FIXEDFLOAT_API_KEY:-}
+      FIXEDFLOAT_API_SECRET: ${FIXEDFLOAT_API_SECRET:-}
+      CHANGELLY_ENABLED: ${CHANGELLY_ENABLED:-false}
+      CHANGELLY_PRIVATE_KEY: ${CHANGELLY_PRIVATE_KEY:-}
+
+      EXCHANGE_ENABLED: "true"
+      DEFAULT_QUOTE_TTL_SECONDS: "30"
+      DEFAULT_PLATFORM_FEE_BPS: "20"
+      PROVIDER_TIMEOUT_MS: "10000"
+      PROVIDER_FAILURE_THRESHOLD: "5"
+      PROVIDER_CIRCUIT_OPEN_SECONDS: "60"
+      WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS: "300"
+      WEBHOOK_REPLAY_WINDOW_SECONDS: "86400"
+      # CORS — allow browser requests from Next.js frontend
+      FRONTEND_URL: "http://localhost:3000"
+      SANCTUM_STATEFUL_DOMAINS: "localhost:3000,localhost,127.0.0.1"
     volumes:
       - ./:/app
       - app_storage:/app/storage
     ports:
       - "${APP_PORT:-8000}:8000"
-      - "${VITE_PORT:-5173}:5173"
     depends_on:
       db:
+        condition: service_healthy
+      db-replica-1:
+        condition: service_healthy
+      db-replica-2:
         condition: service_healthy
       redis:
         condition: service_healthy
     networks:
       - payment-exchange
 
-  # Mailpit (Email testing)
+  # ── Mailpit ────────────────────────────────────────────────────────────────
   mailpit:
     image: axllent/mailpit:latest
     container_name: payment-exchange-mailpit
@@ -97,7 +178,7 @@ services:
     networks:
       - payment-exchange
 
-  # Node.js for Frontend Development (optional)
+  # ── Next.js Frontend ───────────────────────────────────────────────────────
   frontend:
     build:
       context: ./frontend
@@ -106,6 +187,7 @@ services:
     working_dir: /app
     environment:
       NODE_ENV: ${NODE_ENV:-development}
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -118,7 +200,11 @@ services:
     command: npm run dev
 
 volumes:
-  db_data:
+  db_primary_data:
+    driver: local
+  db_replica1_data:
+    driver: local
+  db_replica2_data:
     driver: local
   redis_data:
     driver: local

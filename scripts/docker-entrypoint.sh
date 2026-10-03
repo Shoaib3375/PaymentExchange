@@ -27,10 +27,21 @@ wait_for_service() {
 
 # Wait for database to be ready (only if db service exists)
 if getent hosts db >/dev/null 2>&1; then
-    echo "Database service detected, waiting for connection..."
-    wait_for_service db 5432 "database" || echo "Continuing without database connection..."
+    echo "Database primary detected, waiting for connection..."
+    wait_for_service db 5432 "database primary" || echo "Continuing without database connection..."
 else
     echo "No database service detected in network, skipping database wait..."
+fi
+
+# Wait for read replicas if configured
+if getent hosts db-replica-1 >/dev/null 2>&1; then
+    echo "Replica 1 detected, waiting..."
+    wait_for_service db-replica-1 5432 "db-replica-1" || echo "Replica 1 not ready — continuing anyway"
+fi
+
+if getent hosts db-replica-2 >/dev/null 2>&1; then
+    echo "Replica 2 detected, waiting..."
+    wait_for_service db-replica-2 5432 "db-replica-2" || echo "Replica 2 not ready — continuing anyway"
 fi
 
 # Wait for Redis to be ready (only if redis service exists)
@@ -55,6 +66,8 @@ php artisan key:generate --force
 if getent hosts db >/dev/null 2>&1; then
     echo "Running database migrations..."
     php artisan migrate --force || echo "Could not run migrations"
+    echo "Publishing Horizon assets..."
+    php artisan horizon:publish || echo "Could not publish Horizon assets"
 else
     echo "Skipping migrations (no database service available)"
 fi

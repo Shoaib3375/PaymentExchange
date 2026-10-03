@@ -23,10 +23,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'idempotency'      => \App\Http\Middleware\IdempotencyKey::class,
             'token.query'      => \App\Http\Middleware\AuthorizeTokenFromQuery::class,
             'stream.token'     => \App\Http\Middleware\AuthorizeStreamToken::class,
+            'request.id'       => \App\Http\Middleware\RequestId::class,
+            'log.context'      => \App\Http\Middleware\LogContext::class,
         ]);
+
+        // Prepend request-id + log-context to every API request
+        $middleware->prependToGroup('api', \App\Http\Middleware\RequestId::class);
+        $middleware->appendToGroup('api', \App\Http\Middleware\LogContext::class);
     })
     ->withProviders([
         // Rate limiters are defined in AppServiceProvider::boot()
+        \App\Providers\HorizonServiceProvider::class,
     ])
     ->booted(function () {
         // intentionally empty — rate limiters live in AppServiceProvider

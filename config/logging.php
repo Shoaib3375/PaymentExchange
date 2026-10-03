@@ -95,13 +95,14 @@ return [
         ],
 
         'stderr' => [
-            'driver' => 'monolog',
-            'level' => env('LOG_LEVEL', 'debug'),
-            'handler' => StreamHandler::class,
+            'driver'   => 'monolog',
+            'level'    => env('LOG_LEVEL', 'debug'),
+            'handler'  => StreamHandler::class,
             'handler_with' => [
                 'stream' => 'php://stderr',
             ],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            // JSON formatter — makes logs searchable in Loki / CloudWatch / Papertrail
+            'formatter' => \Monolog\Formatter\JsonFormatter::class,
             'processors' => [PsrLogMessageProcessor::class],
         ],
 

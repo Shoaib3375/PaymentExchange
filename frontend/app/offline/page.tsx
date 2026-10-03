@@ -1,3 +1,4 @@
+'use client'
 /**
  * /offline — shown by the service worker when a navigation request fails
  * (e.g. user opens the app with no network).
