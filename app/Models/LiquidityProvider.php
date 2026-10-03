@@ -223,15 +223,19 @@ class LiquidityProvider extends Model
 
     public function scopeRoutable($query)
     {
+        // Auto-reset any providers whose circuit window has expired before
+        // running the query, so stale circuit_open=true rows don't block routing.
+        static::where('circuit_open', true)
+            ->where('circuit_open_until', '<=', now())
+            ->update([
+                'circuit_open'         => false,
+                'circuit_open_until'   => null,
+                'degraded'             => false,
+                'consecutive_failures' => 0,
+            ]);
+
         return $query->where('active', true)
             ->whereIn('status', ['approved', 'production'])
-            ->where(function ($q) {
-                $q->where('circuit_open', false)
-                  ->orWhere(function ($q2) {
-                      // Circuit was open but the window has expired — treat as closed
-                      $q2->where('circuit_open', true)
-                         ->where('circuit_open_until', '<=', now());
-                  });
-            });
+            ->where('circuit_open', false);
     }
 }

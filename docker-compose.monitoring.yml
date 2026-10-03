@@ -1,0 +1,164 @@
+##############################################################################
+# PaymentExchange — Monitoring Stack
+#
+# Bring up alongside the main docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+#
+# Services:
+#   prometheus           → http://localhost:9090
+#   grafana              → http://localhost:3001  (admin / admin — change on first login)
+#   loki                 → http://localhost:3100  (internal; queried via Grafana)
+#   promtail             → ships Laravel + Nginx container logs to Loki
+#   postgres-exporter-primary   → scrapes db (primary)
+#   postgres-exporter-replica-1 → scrapes db-replica-1
+#   postgres-exporter-replica-2 → scrapes db-replica-2
+#   redis-exporter       → scrapes redis
+##############################################################################
+
+services:
+
+  # ── Prometheus ──────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    container_name: payment-exchange-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'        # POST /-/reload to hot-reload config
+    volumes:
+      - ./.docker/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - payment-exchange
+      - monitoring
+
+  # ── Loki ────────────────────────────────────────────────────────────────────
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: payment-exchange-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./.docker/monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki_data:/loki
+    ports:
+      - "3100:3100"
+    networks:
+      - monitoring
+
+  # ── Promtail ────────────────────────────────────────────────────────────────
+  # Tails Docker container logs (reads from /var/run/docker.sock) and pushes
+  # parsed JSON log lines to Loki.
+  promtail:
+    image: grafana/promtail:3.0.0
+    container_name: payment-exchange-promtail
+    restart: unless-stopped
+    command: -config.file=/etc/promtail/promtail-config.yml
+    volumes:
+      - ./.docker/monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    networks:
+      - monitoring
+    depends_on:
+      - loki
+
+  # ── Grafana ─────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: payment-exchange-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER:     ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP:     "false"
+      GF_SERVER_ROOT_URL:         "http://localhost:3001"
+      # Allow Grafana to read Loki structured metadata fields (Loki ≥ 3.x)
+      GF_FEATURE_TOGGLES_ENABLE:  "metricsSummary,lokiStructuredMetadata"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./.docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./.docker/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+      - loki
+
+  # ── PostgreSQL Exporter — Primary ───────────────────────────────────────────
+  postgres-exporter-primary:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: payment-exchange-pg-exporter-primary
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://dbuser:dbpass123@db:5432/paymentexchange?sslmode=disable"
+    networks:
+      - payment-exchange
+      - monitoring
+    depends_on:
+      - prometheus
+
+  # ── PostgreSQL Exporter — Replica 1 ─────────────────────────────────────────
+  postgres-exporter-replica-1:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: payment-exchange-pg-exporter-replica-1
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://dbuser:dbpass123@db-replica-1:5432/paymentexchange?sslmode=disable"
+    networks:
+      - payment-exchange
+      - monitoring
+    depends_on:
+      - prometheus
+
+  # ── PostgreSQL Exporter — Replica 2 ─────────────────────────────────────────
+  postgres-exporter-replica-2:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: payment-exchange-pg-exporter-replica-2
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://dbuser:dbpass123@db-replica-2:5432/paymentexchange?sslmode=disable"
+    networks:
+      - payment-exchange
+      - monitoring
+    depends_on:
+      - prometheus
+
+  # ── Redis Exporter ───────────────────────────────────────────────────────────
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.61.0
+    container_name: payment-exchange-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: "redis://redis:6379"
+    networks:
+      - payment-exchange
+      - monitoring
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+    driver: local
+  loki_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  # Reuses the network created by docker-compose.yml.
+  # Docker prefixes it with the project directory name: paymentexchange_payment-exchange
+  payment-exchange:
+    external: true
+    name: paymentexchange_payment-exchange
+  # Private monitoring backplane — exporters talk to Prometheus; Grafana talks to both
+  monitoring:
+    driver: bridge

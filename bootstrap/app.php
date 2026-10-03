@@ -25,11 +25,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'stream.token'     => \App\Http\Middleware\AuthorizeStreamToken::class,
             'request.id'       => \App\Http\Middleware\RequestId::class,
             'log.context'      => \App\Http\Middleware\LogContext::class,
+            'db.replica.log'   => \App\Http\Middleware\DbReplicaLogger::class,
         ]);
 
-        // Prepend request-id + log-context to every API request
+        // Middleware execution order per API request:
+        //   1. RequestId      — generate / validate X-Request-ID, inject into Log context
+        //   2. LogContext     — inject service/env/release/user_id into Log context
+        //   3. DbReplicaLogger — attach DB::listen() to track primary vs replica usage
         $middleware->prependToGroup('api', \App\Http\Middleware\RequestId::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogContext::class);
+        $middleware->appendToGroup('api', \App\Http\Middleware\DbReplicaLogger::class);
     })
     ->withProviders([
         // Rate limiters are defined in AppServiceProvider::boot()

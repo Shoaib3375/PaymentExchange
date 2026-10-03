@@ -20,6 +20,7 @@
 | P8 | Laravel Horizon | ✅ Done |
 | P9 | Admin `/operations` page | ✅ Done |
 | DB | PostgreSQL read replicas | ✅ Done |
+| P10 | Grafana + Prometheus + Loki + per-replica tracking | ✅ Done |
 
 ---
 
@@ -332,6 +333,153 @@ SWAP_ALERT_RECONCILIATION_MINUTES=120
 **Overall status banner:** green "All systems operational" / red "Degraded" pill at top right, live dot animation.
 
 **Environment footer:** shows `service`, `environment`, `release`, `last checked` timestamp.
+
+---
+
+## Phase 10 — Grafana + Prometheus + Loki ✅
+
+**Services added** (`docker-compose.monitoring.yml` — run alongside the main stack):
+
+| Container | Image | Port | Purpose |
+|---|---|---|---|
+| `payment-exchange-prometheus` | `prom/prometheus:v2.51.2` | 9090 | Metrics store |
+| `payment-exchange-loki` | `grafana/loki:3.0.0` | 3100 | Log aggregation |
+| `payment-exchange-promtail` | `grafana/promtail:3.0.0` | — | Log shipper (Docker socket) |
+| `payment-exchange-grafana` | `grafana/grafana:10.4.2` | **3001** | Dashboards |
+| `payment-exchange-pg-exporter-primary` | `prometheuscommunity/postgres-exporter:v0.15.0` | 9187 | PostgreSQL primary metrics |
+| `payment-exchange-pg-exporter-replica-1` | `prometheuscommunity/postgres-exporter:v0.15.0` | 9187 | Replica-1 metrics |
+| `payment-exchange-pg-exporter-replica-2` | `prometheuscommunity/postgres-exporter:v0.15.0` | 9187 | Replica-2 metrics |
+| `payment-exchange-redis-exporter` | `oliver006/redis_exporter:v1.61.0` | 9121 | Redis metrics |
+
+**Bring up:**
+```bash
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+```
+
+**Grafana:** http://localhost:3001 — default `admin / admin` (change on first login)
+
+**Config files:**
+```
+.docker/monitoring/
+  prometheus/prometheus.yml          # scrape targets: app, postgres ×3, redis
+  loki/loki-config.yml               # 31-day retention, tsdb v13 schema
+  promtail/promtail-config.yml       # docker_sd_configs, JSON pipeline
+  grafana/
+    provisioning/
+      datasources/datasources.yml    # Prometheus + Loki auto-provisioned
+      dashboards/dashboards.yml      # folder provisioning
+    dashboards/paymentexchange.json  # pre-built dashboard
+```
+
+---
+
+### What Promtail parses from Laravel JSON logs
+
+Every log line emitted by Monolog's `JsonFormatter` is parsed into fields:
+
+| Field | Type | Used as |
+|---|---|---|
+| `level` | stream label | filter by severity in Grafana |
+| `environment` | stream label | filter by env |
+| `db_role` | stream label | **primary vs replica panel** |
+| `db_host` | structured metadata | per-host replica breakdown |
+| `request_id` | structured metadata | click-to-trace in Loki |
+| `order_id` | structured metadata | jump to all logs for an order |
+| `user_id` | structured metadata | user-scoped queries |
+| `provider` | structured metadata | provider-scoped queries |
+| `duration_ms` | structured metadata | latency queries |
+
+---
+
+### DbReplicaLogger Middleware ✅
+
+**File:** `app/Http/Middleware/DbReplicaLogger.php`
+
+**Registered in:** `bootstrap/app.php` — appended to `api` group after `LogContext`
+
+**Execution order per API request:**
+1. `RequestId` — generate `req_{ulid}`, inject into Log context
+2. `LogContext` — inject `service` / `env` / `release` / `user_id`
+3. **`DbReplicaLogger`** — attach `DB::listen()` listener
+
+**What it does:**
+- Attaches a `DB::listen()` listener for the lifetime of the request
+- Resolves the actual PostgreSQL host via `$connection->getConfig('host')` — this reflects Laravel's read/write split after it happens
+- Classifies each query as `primary` or `replica` by matching against `DB_READ_HOST_1` / `DB_READ_HOST_2` env vars
+- Immediately injects `db_host` + `db_role` into `Log::withContext()` so every log line emitted after the first DB call carries those fields
+- Emits one `db.request_summary` log line at the end of the request
+
+**`db.request_summary` fields:**
+```json
+{
+  "message": "db.request_summary",
+  "context": {
+    "db_host":            "db-replica-1",
+    "db_role":            "replica",
+    "db_reads":           12,
+    "db_writes":          0,
+    "db_primary_queries": 0,
+    "db_replica_queries": 12,
+    "db_replica_hosts":   ["db-replica-1"],
+    "db_total_time_ms":   4.71,
+    "http_method":        "GET",
+    "http_path":          "api/v1/orders",
+    "http_status":        200
+  }
+}
+```
+
+---
+
+### Grafana Dashboard — "PaymentExchange — Full Stack"
+
+Dashboard UID: `paymentexchange-full` · auto-provisioned, no import needed
+
+**6 sections:**
+
+| Row | Panels | Data source |
+|---|---|---|
+| 🌐 HTTP Traffic | Request rate, error rate (5xx), p95 latency stat cards; rate-by-status + latency percentile time series | Prometheus |
+| 🗄️ DB Replica Routing | "Reads → Replica" count, "Reads → Primary (sticky)" count; pie chart primary vs replicas; donut replica-1 vs replica-2; reads-per-host time series; avg DB time per host | **Loki** |
+| 🐘 PostgreSQL Per Node | Active connections, TPS, replication lag (bytes), cache hit ratio, deadlocks/conflicts — all labelled by `db_host` + `db_role` | Prometheus |
+| ⚡ Redis | Connected clients stat; commands/s; memory used vs max | Prometheus |
+| 📋 Queues & Jobs | Failed jobs stat; queue throughput by queue name | Prometheus |
+| 📜 Logs | Live replica read log stream; error log stream | Loki |
+
+**Template variable:** `$db_host` — multi-select, filters all PostgreSQL panels to specific nodes.
+
+**Derived fields in Loki datasource:**
+- `request_id` → click to filter all logs for that request
+- `order_id` → click to filter all logs for that order
+
+---
+
+### Answering "which request read from which replica?"
+
+In Grafana → Explore (Loki datasource):
+
+```logql
+# All requests that hit replica-1
+{service="exchange-api"} | json | message="db.request_summary" | db_host="db-replica-1"
+
+# All requests that went to primary for reads (sticky after a write)
+{service="exchange-api"} | json | message="db.request_summary" | db_role="primary" | db_reads > 0
+
+# For a specific order — see which DB hosts were used
+{service="exchange-api"} | json | order_id="<uuid>"
+
+# Replica read balance over time
+sum by(db_host) (
+  rate({service="exchange-api"} | json | message="db.request_summary" | db_role="replica" [$__rate_interval])
+)
+```
+
+**Environment variables needed:**
+```env
+# Optional — Grafana admin credentials (defaults: admin / admin)
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=changeme
+```
 
 ---
 
