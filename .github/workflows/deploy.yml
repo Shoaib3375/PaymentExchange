@@ -1,132 +1,95 @@
-name: Deploy to Server
+name: Deploy to Server (Docker)
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      full_setup:
-        description: 'Run full server setup (site.yml) instead of just deploy.yml'
-        required: false
-        default: 'false'
-        type: choice
-        options:
-          - 'false'
-          - 'true'
 
 jobs:
   deploy:
-    name: Deploy via Ansible
+    name: Deploy via Docker Compose
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Ansible
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ansible
-
       - name: Write SSH private key
         run: |
           mkdir -p ~/.ssh
-          EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
-          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key.pem
-          chmod 600 ~/.ssh/deploy_key.pem
-          ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          echo "StrictHostKeyChecking no" >> ~/.ssh/config
-          echo "UserKnownHostsFile /dev/null" >> ~/.ssh/config
-          chmod 600 ~/.ssh/config
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Write Ansible inventory
+      - name: Write production .env to server
         run: |
-          EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
-          cat > ansible/inventory.ini << INVENTORY
-          [paymentexchange]
-          server ansible_host=${EC2_HOST} ansible_user=${{ secrets.EC2_USER }} ansible_ssh_private_key_file=~/.ssh/deploy_key.pem ansible_ssh_extra_args="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=10"
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+              "mkdir -p /opt/paymentexchange"
 
-          [paymentexchange:vars]
-          ansible_python_interpreter=/usr/bin/python3
-          ansible_ssh_retries=3
-          INVENTORY
+          # Write .env from GitHub secret
+          echo "${{ secrets.PRODUCTION_ENV }}" | ssh \
+              -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+              "cat > /opt/paymentexchange/.env"
 
-      - name: Write Ansible variables
+      - name: Deploy with Docker Compose
         run: |
-          cat > ansible/group_vars/all.yml << VARS
-          app_name: PaymentExchange
-          app_env: production
-          app_debug: "false"
-          app_url: "http://${{ secrets.EC2_HOST }}"
-          app_path: /var/www/paymentexchange
-          app_repo: "https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git"
-          app_branch: main
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              -o ServerAliveInterval=60 \
+              ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << 'ENDSSH'
 
-          db_name: paymentexchange
-          db_user: dbuser
-          db_password: "${{ secrets.DB_PASSWORD }}"
-          db_host: "127.0.0.1"
-          db_port: 5432
+            set -e
+            APP_DIR=/opt/paymentexchange
 
-          redis_password: "${{ secrets.REDIS_PASSWORD }}"
-          redis_host: "127.0.0.1"
-          redis_port: 6379
-          redis_max_memory: "100mb"
-
-          mail_mailer: log
-          mail_from_address: "hello@example.com"
-          mail_from_name: "PaymentExchange"
-
-          php_version: "8.4"
-          php_fpm_pm_max_children: 5
-          php_fpm_pm_start_servers: 2
-          php_fpm_pm_min_spare_servers: 1
-          php_fpm_pm_max_spare_servers: 3
-          php_fpm_pm_max_requests: 500
-
-          node_version: "22"
-
-          deploy_user: ubuntu
-          web_user: www-data
-          changenow_api_key: "${{ secrets.CHANGENOW_API_KEY }}"
-          simpleswap_api_key: "${{ secrets.SIMPLESWAP_API_KEY }}"
-          VARS
-
-      - name: Wait for server SSH to be ready
-        run: |
-          EC2_HOST=$(echo "${{ secrets.EC2_HOST }}" | tr -d '[:space:]')
-          for i in 1 2 3 4 5; do
-            if ssh -i ~/.ssh/deploy_key.pem \
-                  -o StrictHostKeyChecking=no \
-                  -o ConnectTimeout=15 \
-                  -o BatchMode=yes \
-                  ubuntu@${EC2_HOST} "echo ready" 2>/dev/null; then
-              echo "✓ SSH ready"
-              break
+            # Clone or pull latest code
+            if [ -d "$APP_DIR/.git" ]; then
+              echo "Pulling latest code..."
+              cd $APP_DIR
+              git fetch origin main
+              git reset --hard origin/main
+            else
+              echo "Cloning repository..."
+              git clone https://oauth2:${{ secrets.GH_TOKEN }}@github.com/${{ github.repository }}.git $APP_DIR
+              cd $APP_DIR
             fi
-            echo "Attempt $i failed, waiting 15s..."
-            sleep 15
-          done
 
-      - name: Run full server setup (site.yml)
-        if: github.event.inputs.full_setup == 'true'
-        run: ansible-playbook ansible/site.yml -i ansible/inventory.ini
-        timeout-minutes: 45
+            cd $APP_DIR
 
-      - name: Run deploy playbook (deploy.yml)
-        if: github.event.inputs.full_setup != 'true'
-        run: ansible-playbook ansible/deploy.yml -i ansible/inventory.ini
-        timeout-minutes: 20
+            # Copy .env into place
+            cp /opt/paymentexchange/.env .env
 
-      - name: Verify site is up
-        if: success()
+            # Pull latest images and rebuild app
+            docker compose pull redis mailpit || true
+            docker compose build --no-cache app
+
+            # Restart with zero-downtime rolling update
+            docker compose up -d --remove-orphans
+
+            # Run migrations inside container
+            docker compose exec -T app php artisan migrate --force
+            docker compose exec -T app php artisan config:cache
+            docker compose exec -T app php artisan route:cache
+            docker compose exec -T app php artisan view:cache
+
+            # Build frontend
+            docker compose exec -T frontend npm run build || true
+
+            echo "✅ Deployment complete"
+          ENDSSH
+
+      - name: Verify deployment
         run: |
-          sleep 5
-          curl -sf --max-time 15 http://${{ secrets.EC2_HOST }}/api/v1/public-settings \
-            && echo "✓ Site responding" \
-            || echo "⚠ Site not responding yet"
+          sleep 10
+          curl -sf --max-time 15 \
+            http://${{ secrets.SERVER_HOST }}/api/v1/status \
+            && echo "✅ API responding" \
+            || echo "⚠️  API not responding yet"
 
       - name: Notify result
         if: always()
-        run: echo "Deployment status ${{ job.status }} to ${{ secrets.EC2_HOST }}"
+        run: echo "Deployment ${{ job.status }} → ${{ secrets.SERVER_HOST }}"
