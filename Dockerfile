@@ -14,7 +14,9 @@ RUN apt-get update && apt-get install -y \
 RUN docker-php-ext-install \
     pdo_pgsql \
     zip \
-    bcmath
+    bcmath \
+    pcntl \
+    posix
 
 # Install Redis extension
 RUN pecl install redis \
@@ -72,7 +74,9 @@ RUN apt-get update && apt-get install -y \
 RUN docker-php-ext-install \
     pdo_pgsql \
     zip \
-    bcmath
+    bcmath \
+    pcntl \
+    posix
 
 # Install Redis extension
 RUN pecl install redis \

@@ -87,7 +87,29 @@ return [
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
+
+            // ── Write connection (primary) ─────────────────────────────────
+            'write' => [
+                'host' => [env('DB_HOST', '127.0.0.1')],
+            ],
+
+            // ── Read connections (replicas) ────────────────────────────────
+            // Laravel randomly picks one replica per request for load balancing.
+            // Add or remove hosts as your replica count changes.
+            'read' => [
+                'host' => array_filter([
+                    env('DB_READ_HOST_1'),
+                    env('DB_READ_HOST_2'),
+                    // Falls back to primary if no replicas are configured
+                    env('DB_READ_HOST_1') ? null : env('DB_HOST', '127.0.0.1'),
+                ]),
+            ],
+
+            // Sticky reads: after a write, subsequent reads in the same request
+            // go to the primary to avoid replica lag. Critical for order creation
+            // and financial mutations. Keep this true.
+            'sticky' => true,
+
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),

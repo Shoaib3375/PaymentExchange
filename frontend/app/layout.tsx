@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Space_Grotesk, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google'
 import { Toaster } from 'sonner'
 import Providers from './providers'
@@ -23,6 +23,18 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: 'swap',
 })
 
+// themeColor and viewport must be in a separate export in Next.js 14+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)',  color: '#12212B' },
+    { media: '(prefers-color-scheme: light)', color: '#FFB84D' },
+  ],
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://agio.example.com'),
   title: {
@@ -39,16 +51,6 @@ export const metadata: Metadata = {
   },
   formatDetection: {
     telephone: false,
-  },
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)',  color: '#12212B' },
-    { media: '(prefers-color-scheme: light)', color: '#FFB84D' },
-  ],
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-    userScalable: false,
   },
   icons: {
     icon: [

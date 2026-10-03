@@ -172,6 +172,23 @@ class LiquidityProvider extends Model
         if ($newCount >= $threshold) {
             $update['circuit_open']       = true;
             $update['circuit_open_until'] = now()->addSeconds($openSeconds);
+
+            // Fire operator alert — this is a service-impacting event
+            \Illuminate\Support\Facades\Log::critical('provider.circuit_opened', [
+                'provider'      => $this->identifier,
+                'failure_count' => $newCount,
+                'open_until'    => now()->addSeconds($openSeconds)->toIso8601String(),
+            ]);
+
+            // Also alert via OperatorAlert (Slack + Sentry) if bound
+            if (app()->bound(\App\Services\OperatorAlert::class)) {
+                app(\App\Services\OperatorAlert::class)->critical('provider.circuit_opened', [
+                    'provider'      => $this->identifier,
+                    'failure_count' => $newCount,
+                    'open_seconds'  => $openSeconds,
+                    'fingerprint'   => "circuit_opened:{$this->identifier}",
+                ]);
+            }
         }
 
         $this->update($update);
@@ -183,12 +200,22 @@ class LiquidityProvider extends Model
     public function recordSuccess(): void
     {
         if ($this->consecutive_failures > 0 || $this->circuit_open || $this->degraded) {
+            $wasOpen = $this->circuit_open;
+
             $this->update([
                 'consecutive_failures' => 0,
                 'circuit_open'         => false,
                 'circuit_open_until'   => null,
                 'degraded'             => false,
             ]);
+
+            // Alert when recovering from a full circuit-open (not just degraded)
+            if ($wasOpen && app()->bound(\App\Services\OperatorAlert::class)) {
+                app(\App\Services\OperatorAlert::class)->resolved('provider.circuit_recovered', [
+                    'provider'    => $this->identifier,
+                    'fingerprint' => "circuit_opened:{$this->identifier}",
+                ]);
+            }
         }
     }
 

@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
         // LedgerService is a singleton — all callers share the same instance
         $this->app->singleton(LedgerService::class);
 
+        // OperatorAlert — singleton so deduplication cache keys are consistent
+        $this->app->singleton(\App\Services\OperatorAlert::class);
+
         // WalletLedgerService gets LedgerService injected so every wallet
         // operation emits a balanced journal entry
         $this->app->singleton(WalletLedgerService::class, function ($app) {

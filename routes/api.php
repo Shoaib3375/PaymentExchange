@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Admin\WithdrawRequestController as AdminWithdrawReq
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\NetworkController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderStreamController;
 use App\Http\Controllers\Api\QuoteController;
@@ -56,6 +57,10 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
     // ── Health / status check — bypasses maintenance mode intentionally ───────
     Route::get('status', fn () => response()->json(['status' => 'ok', 'ts' => now()->toIso8601String()]));
+
+    // Deep readiness check — DB, Redis, queue, provider circuit states
+    // Returns 200 (ok) or 503 (degraded). Safe to poll from load balancers.
+    Route::get('health', HealthController::class);
 
     // ── Provider webhooks ─────────────────────────────────────────────────────
     // Outside auth:sanctum and maintenance mode — protected by VerifyProviderWebhook.

@@ -12,6 +12,8 @@ use App\Jobs\SyncExchangePairs;
 use App\Jobs\SyncProviderStatuses;
 use App\Jobs\RunSwapReconciliation;
 use App\Jobs\SyncFixedFloatCurrencies;
+use App\Jobs\DetectStuckSwaps;
+use Illuminate\Support\Facades\Http;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -33,8 +35,17 @@ Schedule::job(new SyncExchangePairs)->dailyAt('03:00');
 
 // M10 — Poll active orders against provider APIs every minute.
 // Handles provider_hold, reconciliation_required, and payout-pending detection.
-Schedule::job(new SyncProviderStatuses)->everyMinute()->withoutOverlapping(5);
+Schedule::job(new SyncProviderStatuses)->everyMinute()->withoutOverlapping(5)->then(function () {
+    // Ping healthchecks.io dead-man's switch — if this stops firing, we get alerted
+    $url = env('HEALTHCHECKS_SYNC_PROVIDER_URL');
+    if ($url) {
+        rescue(fn() => Http::timeout(5)->get($url), report: false);
+    }
+});
 
 // M12 — Run swap reconciliation every 5 minutes.
 // Detects payout missing, status mismatch, deposit mismatch, stale settlement.
 Schedule::job(new RunSwapReconciliation)->everyFiveMinutes()->withoutOverlapping(4);
+
+// Observability — detect swaps stuck past state-specific time thresholds
+Schedule::job(new DetectStuckSwaps)->everyFiveMinutes()->withoutOverlapping(2);
