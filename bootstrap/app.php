@@ -15,6 +15,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Return null for API requests so unauthenticated responses are 401 JSON,
+        // not a redirect to a non-existent 'login' route.
+        $middleware->redirectGuestsTo(function (Request $request): ?string {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+            return route('login');
+        });
+
         $middleware->alias([
             'admin'            => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'api.maintenance'  => \App\Http\Middleware\CheckMaintenanceMode::class,
@@ -25,11 +34,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'stream.token'     => \App\Http\Middleware\AuthorizeStreamToken::class,
             'request.id'       => \App\Http\Middleware\RequestId::class,
             'log.context'      => \App\Http\Middleware\LogContext::class,
+            'db.replica.log'   => \App\Http\Middleware\DbReplicaLogger::class,
         ]);
 
-        // Prepend request-id + log-context to every API request
+        // Middleware execution order per API request:
+        //   1. RequestId      — generate / validate X-Request-ID, inject into Log context
+        //   2. LogContext     — inject service/env/release/user_id into Log context
+        //   3. DbReplicaLogger — attach DB::listen() to track primary vs replica usage
         $middleware->prependToGroup('api', \App\Http\Middleware\RequestId::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogContext::class);
+        $middleware->appendToGroup('api', \App\Http\Middleware\DbReplicaLogger::class);
     })
     ->withProviders([
         // Rate limiters are defined in AppServiceProvider::boot()

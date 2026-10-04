@@ -78,7 +78,10 @@ return [
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
             'username' => env('LOG_SLACK_USERNAME', env('APP_NAME', 'Laravel')),
             'emoji' => env('LOG_SLACK_EMOJI', ':boom:'),
-            'level' => env('LOG_LEVEL', 'critical'),
+            // LOG_SLACK_LEVEL is intentionally separate from LOG_LEVEL.
+            // LOG_LEVEL controls file/stderr verbosity (can be debug in dev).
+            // Slack should ONLY receive critical/error — never info or debug.
+            'level' => env('LOG_SLACK_LEVEL', 'critical'),
             'replace_placeholders' => true,
         ],
 

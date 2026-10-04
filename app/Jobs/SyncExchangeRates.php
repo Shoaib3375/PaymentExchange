@@ -13,6 +13,9 @@ class SyncExchangeRates implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries   = 1;    // Don't retry — next schedule tick will re-run
+    public int $timeout = 120;  // 2 minutes max; provider HTTP calls use shorter per-request timeouts
+
     /**
      * Create a new job instance.
      */

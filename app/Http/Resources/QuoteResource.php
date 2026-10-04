@@ -42,6 +42,7 @@ class QuoteResource extends JsonResource
             'receive_amount'  => $this->buy_amount,
             'fee'             => $this->fee_amount,
             'fee_percent'     => $this->fee_percent,
+            'platform_fee'    => $this->platform_fee ?? '0.00000000',
             'rate'            => $this->rate,
 
             // Cost breakdown (transparent pricing per 01_business_model.md)

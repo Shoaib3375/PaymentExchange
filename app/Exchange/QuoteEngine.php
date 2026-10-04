@@ -49,10 +49,10 @@ class QuoteEngine
     private const PROVIDER_TIMEOUT_S = 8;
 
     /**
-     * Platform fee in percent (applied on top of provider output).
-     * This is the spread the platform earns. Adjust via config.
+     * Platform fee percent — set to 0 for growth phase (no platform spread charged).
+     * Re-enable via config('exchange.platform_fee_percent') when ready.
      */
-    private const PLATFORM_FEE_PERCENT = '0.5';
+    private const PLATFORM_FEE_PERCENT = '0';
 
     public function __construct(
         private readonly ProviderAdapterFactory $adapterFactory,
@@ -533,25 +533,22 @@ class QuoteEngine
         $toAmount   = (string) $normalized['to_amount'];
         $networkFee = (string) $normalized['network_fee'];
 
-        // Platform fee: % of the provider's gross output
+        // Platform fee: disabled for growth phase — pass through full provider output.
+        // To re-enable, set PLATFORM_FEE_PERCENT in .env and restore clamping logic.
         $platformFeePercent = (string) config(
             'exchange.platform_fee_percent',
             self::PLATFORM_FEE_PERCENT,
         );
-        $platformFee = bcmul(
-            $toAmount,
-            bcdiv($platformFeePercent, '100', 10),
-            8,
-        );
 
-        // Note: provider_fee is NOT subtracted here because all three live
-        // providers embed their fee in the rate. If a provider ever returns
-        // a non-zero provider_fee that is additive, this must change.
-        $netOutput = bcsub(
-            bcsub($toAmount, $networkFee, 8),
-            $platformFee,
-            8,
-        );
+        $platformFee = bccomp($platformFeePercent, '0', 10) > 0
+            ? bcmul($toAmount, bcdiv($platformFeePercent, '100', 10), 8)
+            : '0.00000000';
+
+        $netOutput = bcsub($toAmount, $networkFee, 8);
+
+        if (bccomp($platformFee, '0', 8) > 0) {
+            $netOutput = bcsub($netOutput, $platformFee, 8);
+        }
 
         // Floor to 0 — never return a negative output
         if (bccomp($netOutput, '0', 8) < 0) {

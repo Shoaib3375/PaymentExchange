@@ -257,8 +257,10 @@ class FixedFloatProvider implements LiquidityProviderInterface
             'provider_quote_id' => $providerQuoteId,
             'sell_amount'       => $sellAmount,
             'buy_amount'        => $buyAmount,
-            'provider_fee'      => '0.00000000',  // fee baked into rate (spread)
-            'network_cost'      => (string) ($data['to']['rate'] ?? '0'),
+            'provider_fee'      => '0.00000000',  // fee baked into rate (spread model)
+            'network_cost'      => '0.00000000',  // FixedFloat embeds network cost in quoted amount;
+                                                  // to.rate is the inverse exchange rate (ETH→BTC),
+                                                  // NOT a network fee — do not subtract it
             'rate'              => $rate,
             'expires_at'        => now()->addSeconds($ttl),
             'raw'               => array_merge($data, [

@@ -118,6 +118,10 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('exchange/{reference}/proof', [GuestExchangeController::class, 'uploadProof']);
         });
 
+        // SSE stream — authenticated via short-lived stream token, NOT the Sanctum PAT
+        // Must be outside auth:sanctum so the stream.token middleware handles auth instead
+        Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
+
         // Authenticated user
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('auth/logout', [AuthController::class, 'logout']);
@@ -160,8 +164,6 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
             // Issue a 90s one-time stream token (Sanctum-authenticated)
             Route::post('orders/{order}/stream-token', \App\Http\Controllers\Api\OrderStreamTokenController::class)->middleware('throttle:sse');
-            // SSE stream — authenticated via short-lived stream token, NOT the Sanctum PAT
-            Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);

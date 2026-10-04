@@ -19,7 +19,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::job(new SyncExchangeRates)->everyFiveMinutes();
+Schedule::job(new SyncExchangeRates)->everyFiveMinutes()->withoutOverlapping(5);
 Schedule::job(new ExpireGuestAccount)->hourly();
 Schedule::job(new ExpireQuotes)->everyMinute();
 Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00');
@@ -31,7 +31,8 @@ Schedule::job(new SyncChangeNowCurrencies)->everySixHours();
 Schedule::job(new SyncFixedFloatCurrencies)->everySixHours();
 
 // Probe provider pair availability daily at 03:00 (low-traffic window)
-Schedule::job(new SyncExchangePairs)->dailyAt('03:00');
+// withoutOverlapping(70) — job can run up to 70 min; prevents double-dispatch on container restart
+Schedule::job(new SyncExchangePairs)->dailyAt('03:00')->withoutOverlapping(70);
 
 // M10 — Poll active orders against provider APIs every minute.
 // Handles provider_hold, reconciliation_required, and payout-pending detection.

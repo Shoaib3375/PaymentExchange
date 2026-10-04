@@ -628,36 +628,20 @@ class ChangeNowProvider implements LiquidityProviderInterface
     }
 
     /**
-     * Fetch the true market exchange rate by querying with a safe amount (100 units),
-     * then dividing by 100 to get per-unit rate.
+     * Derive the display exchange rate from the actual quote response.
      *
-     * Uses 100 instead of 1 because many pairs have a minimum amount above 1 unit,
-     * which causes the API to return 0 or an error for fromAmount=1.
+     * We use the real sell_amount and buy_amount already returned by the quote
+     * call — no extra API round-trip needed. The separate fromAmount=100 call
+     * was unreliable because ChangeNOW prices large amounts differently
+     * (volume tiers), producing a display rate inconsistent with the actual quote.
      *
-     * Falls back to safeRate(sell_amount, buy_amount) if the extra call fails.
+     * Falls back to safeRate() which is the same calculation.
      */
     private function fetchMarketRate(
         array  $baseQuery,
         string $sellAmount,
         string $buyAmount,
     ): string {
-        try {
-            $rateQuery               = $baseQuery;
-            $rateQuery['fromAmount'] = '100';
-
-            $response = $this->get('/exchange/estimated-amount', $rateQuery);
-            $data     = $response->json();
-
-            $amount100 = (string) ($data['toAmount'] ?? $data['estimatedAmount'] ?? '');
-
-            if ($amount100 !== '' && is_numeric($amount100) && bccomp($amount100, '0', 8) > 0) {
-                // per-unit rate = amount for 100 units / 100
-                return bcdiv($amount100, '100', 8);
-            }
-        } catch (\Throwable) {
-            // Non-fatal — fall through to ratio fallback
-        }
-
         return $this->safeRate($sellAmount, $buyAmount);
     }
 }

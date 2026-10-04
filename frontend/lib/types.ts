@@ -102,6 +102,8 @@ export interface Quote {
   receive_amount: string
   fee: string
   fee_percent: string
+  /** Platform fee deducted from the buy asset output (e.g. "0.15659335" ETH). Denominated in buy_asset. */
+  platform_fee: string | null
   rate: string
   network_cost: string
   /** Which liquidity provider was selected (e.g. 'changenow', 'changelly', 'simpleswap'). Null for classic/platform-priced quotes. */

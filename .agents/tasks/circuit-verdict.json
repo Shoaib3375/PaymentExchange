@@ -1,0 +1,13 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "label": "Optimistic update / cache shape contract",
+      "summary": "qc.setQueryData<Provider[]> assumes the cache holds a bare Provider[], but the queryFn resolves r.data.data ?? r.data with no shared type enforcing that contract. If old is an envelope object, (old ?? []).map silently no-ops; if it is a non-array value, it throws at runtime. Fix: share a concrete return type between the queryFn and setQueryData call sites, or add an Array.isArray(old) runtime guard in onMutate.",
+      "confidence": "confirmed",
+      "severity": "blocking"
+    }
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\.agents\\tasks\\circuit-review.md"
+}

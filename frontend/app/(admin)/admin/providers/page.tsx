@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AdminProviderApi } from '@/lib/api/admin'
@@ -16,6 +16,72 @@ type Provider = {
 const STATUS_COLOR: Record<string, string> = {
   candidate: 'bg-gray-100 text-gray-600', approved: 'bg-blue-100 text-blue-700',
   production: 'bg-emerald-100 text-emerald-700', suspended: 'bg-red-100 text-red-700',
+}
+
+// ── Circuit status badge with live countdown ──────────────────────────────────
+function CircuitBadge({
+  circuit_open,
+  circuit_open_until,
+  consecutive_failures,
+  degraded,
+}: {
+  circuit_open: boolean
+  circuit_open_until: string | null
+  consecutive_failures: number
+  degraded: boolean
+}) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!circuit_open || !circuit_open_until) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [circuit_open, circuit_open_until])
+
+  if (circuit_open) {
+    let countdown: string | null = null
+    if (circuit_open_until) {
+      const remaining = Math.max(0, Math.floor((new Date(circuit_open_until).getTime() - now) / 1000))
+      const h = Math.floor(remaining / 3600)
+      const m = Math.floor((remaining % 3600) / 60)
+      const s = remaining % 60
+      const mm = String(m).padStart(2, '0')
+      const ss = String(s).padStart(2, '0')
+      countdown = h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
+        <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+        Circuit Open{countdown ? ` · ${countdown}` : ''}
+      </span>
+    )
+  }
+
+  if (degraded) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-50 text-yellow-700">
+        <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block" />
+        Degraded
+      </span>
+    )
+  }
+
+  if (consecutive_failures === 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+        Healthy
+      </span>
+    )
+  }
+
+  // consecutive_failures > 0 but not degraded and not circuit_open
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-orange-50 text-orange-700">
+      <span className="w-1.5 h-1.5 rounded-full bg-orange-400 inline-block" />
+      {consecutive_failures} failure{consecutive_failures !== 1 ? 's' : ''}
+    </span>
+  )
 }
 
 export default function AdminProvidersPage() {
@@ -42,7 +108,43 @@ export default function AdminProvidersPage() {
   })
   const activate   = useMutation({ mutationFn: (id: number) => AdminProviderApi.activate(id),     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); toast.success('Activated') } })
   const deactivate = useMutation({ mutationFn: (id: number) => AdminProviderApi.deactivate(id),   onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); toast.success('Deactivated') } })
-  const resetCircuit = useMutation({ mutationFn: (id: number) => AdminProviderApi.resetCircuit(id), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); toast.success('Circuit reset') } })
+
+  const resetCircuit = useMutation({
+    mutationFn: (id: number) => AdminProviderApi.resetCircuit(id),
+    onMutate: async (id: number) => {
+      await qc.cancelQueries({ queryKey: ['admin-providers'] })
+      const previous = qc.getQueryData(['admin-providers'])
+
+      // The cache may hold a bare Provider[] or an envelope { data: Provider[] }.
+      // Normalise to array, patch, then put it back in the same shape.
+      qc.setQueryData(['admin-providers'], (old: unknown) => {
+        const patch = (arr: Provider[]) =>
+          arr.map((p) =>
+            p.id === id
+              ? { ...p, circuit_open: false, consecutive_failures: 0, degraded: false, circuit_open_until: null }
+              : p
+          )
+        if (Array.isArray(old)) return patch(old)
+        if (old && typeof old === 'object' && 'data' in old && Array.isArray((old as { data: unknown }).data)) {
+          return { ...(old as object), data: patch((old as { data: Provider[] }).data) }
+        }
+        return old // unknown shape — leave untouched, invalidate will refresh
+      })
+
+      return { previous }
+    },
+    onError: (_err: unknown, _id: number, context: { previous: unknown } | undefined) => {
+      if (context?.previous !== undefined) {
+        qc.setQueryData(['admin-providers'], context.previous)
+      }
+      toast.error('Reset failed')
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-providers'] })
+      toast.success('Circuit reset — provider is healthy again')
+    },
+  })
+
   const addAccount = useMutation({
     mutationFn: () => AdminProviderApi.addAccount(selected!.id, accountForm as Record<string, unknown>),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-providers'] }); setShowAccount(false); toast.success('Account added') },
@@ -97,8 +199,12 @@ export default function AdminProvidersPage() {
                     <code className="text-xs bg-paper px-2 py-0.5 rounded font-mono text-muted">{p.identifier}</code>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[p.status] ?? 'bg-gray-100 text-gray-600'}`}>{p.status}</span>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{p.active ? 'Active' : 'Inactive'}</span>
-                    {p.circuit_open && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Circuit Open</span>}
-                    {p.degraded && !p.circuit_open && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Degraded</span>}
+                    <CircuitBadge
+                      circuit_open={p.circuit_open}
+                      circuit_open_until={p.circuit_open_until}
+                      consecutive_failures={p.consecutive_failures}
+                      degraded={p.degraded}
+                    />
                     {p.is_routable && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">Routable</span>}
                     {p.circuit_open && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-50 text-yellow-700" title="Existing transactions are still monitored even when circuit is open">Monitoring Active</span>}
                   </div>
@@ -116,7 +222,23 @@ export default function AdminProvidersPage() {
                     ? <button onClick={() => deactivate.mutate(p.id)} className="px-3 py-1.5 bg-gray-100 text-gray-700 text-xs rounded-lg hover:bg-gray-200">Deactivate</button>
                     : <button onClick={() => activate.mutate(p.id)} disabled={!['approved','production'].includes(p.status)} className="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-lg hover:bg-emerald-700 disabled:opacity-40">Activate</button>
                   }
-                  {p.circuit_open && <button onClick={() => resetCircuit.mutate(p.id)} className="px-3 py-1.5 bg-yellow-500 text-white text-xs rounded-lg hover:bg-yellow-600">Reset Circuit</button>}
+                  {(p.circuit_open || p.consecutive_failures > 0) && (
+                    <button
+                      onClick={() => resetCircuit.mutate(p.id)}
+                      disabled={resetCircuit.isPending && resetCircuit.variables === p.id}
+                      className="px-3 py-1.5 bg-yellow-500 text-white text-xs rounded-lg hover:bg-yellow-600 disabled:opacity-60 inline-flex items-center gap-1.5"
+                    >
+                      {resetCircuit.isPending && resetCircuit.variables === p.id ? (
+                        <>
+                          <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                          </svg>
+                          Resetting…
+                        </>
+                      ) : 'Reset Circuit'}
+                    </button>
+                  )}
                   <button onClick={() => {
                     if (editingId === p.id) { setEditingId(null); return }
                     setEditingId(p.id)

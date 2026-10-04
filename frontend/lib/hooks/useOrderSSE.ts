@@ -2,7 +2,7 @@
 /**
  * useOrderSSE
  *
- * Connects to GET /v1/orders/{orderId}/stream (Server-Sent Events).
+ * Connects to GET /orders/{orderId}/stream (Server-Sent Events).
  * Calls onUpdate whenever the server pushes a status or confirmations event.
  * Calls onTerminal when the order reaches a terminal status (done event).
  *
@@ -93,7 +93,7 @@ export function useOrderSSE({
 
     statusRef.current = reconnectCount.current === 0 ? 'connecting' : 'reconnecting'
 
-    const url = `${baseUrl}/v1/orders/${orderId}/stream?stream_token=${encodeURIComponent(streamToken)}`
+    const url = `${baseUrl}/orders/${orderId}/stream?stream_token=${encodeURIComponent(streamToken)}`
     const es = new EventSource(url, { withCredentials: false })
     esRef.current = es
 

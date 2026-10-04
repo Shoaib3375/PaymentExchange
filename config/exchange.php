@@ -36,9 +36,9 @@ return [
     | 1 bps = 0.01 %.  These are fallback values; per-currency fee config
     | on the Currency model takes precedence when set.
     */
-    'default_fee_bps'   => (int) env('DEFAULT_PLATFORM_FEE_BPS', 20),   // 0.20 %
-    'min_platform_fee'  => env('MIN_PLATFORM_FEE', '0.50'),
-    'max_platform_fee'  => env('MAX_PLATFORM_FEE', '50.00'),
+    'default_fee_bps'       => (int) env('DEFAULT_PLATFORM_FEE_BPS', 20),   // 0.20 %
+    'min_platform_fee_pct'  => env('MIN_PLATFORM_FEE_PCT', '0.09'),          // 0.09 %
+    'max_platform_fee_pct'  => env('MAX_PLATFORM_FEE_PCT', '0.40'),          // 0.40 %
 
     /*
     |--------------------------------------------------------------------------
@@ -69,8 +69,10 @@ return [
     |--------------------------------------------------------------------------
     | Platform spread charged on top of the provider output.
     | Expressed as a percentage (e.g. 0.5 = 0.5 %).
+    | Set to 0 during growth phase — no fee charged to customers.
+    | The computed fee is only applied when this value is > 0.
     */
-    'platform_fee_percent' => env('PLATFORM_FEE_PERCENT', '0.5'),
+    'platform_fee_percent' => env('PLATFORM_FEE_PERCENT', '0'),
 
     /*
     |--------------------------------------------------------------------------
