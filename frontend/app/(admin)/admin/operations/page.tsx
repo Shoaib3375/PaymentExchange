@@ -140,14 +140,17 @@ export default function OperationsPage() {
           {healthLoading ? (
             <div className="space-y-3">{[1,2,3,4].map(i => <div key={i} className="h-10 bg-paper2 rounded-lg animate-pulse" />)}</div>
           ) : health?.checks.providers ? (
-            Object.entries(health.checks.providers).map(([id, p]) => (
-              <CheckRow
-                key={id}
-                label={id.charAt(0).toUpperCase() + id.slice(1)}
-                status={p.status}
-                detail={p.failures ? `${p.failures} failures` : p.open_until ? `until ${new Date(p.open_until).toLocaleTimeString()}` : undefined}
-              />
-            ))
+            <>
+              {Object.entries(health.checks.providers).map(([id, p]) => (
+                <CheckRow
+                  key={id}
+                  label={id.charAt(0).toUpperCase() + id.slice(1)}
+                  status={p.status}
+                  detail={p.failures ? `${p.failures} failures` : p.open_until ? `until ${new Date(p.open_until).toLocaleTimeString()}` : undefined}
+                />
+              ))}
+              <Link href="/admin/providers" className="text-xs text-gold hover:underline mt-3 block">Manage providers & reset circuits →</Link>
+            </>
           ) : (
             <p className="text-sm text-muted py-4 text-center">No provider data</p>
           )}
