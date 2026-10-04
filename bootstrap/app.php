@@ -15,6 +15,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Return null for API requests so unauthenticated responses are 401 JSON,
+        // not a redirect to a non-existent 'login' route.
+        $middleware->redirectGuestsTo(function (Request $request): ?string {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+            return route('login');
+        });
+
         $middleware->alias([
             'admin'            => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'api.maintenance'  => \App\Http\Middleware\CheckMaintenanceMode::class,
