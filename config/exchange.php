@@ -69,10 +69,10 @@ return [
     |--------------------------------------------------------------------------
     | Platform spread charged on top of the provider output.
     | Expressed as a percentage (e.g. 0.5 = 0.5 %).
-    | The computed fee is clamped between min_platform_fee_pct and
-    | max_platform_fee_pct defined above.
+    | Set to 0 during growth phase — no fee charged to customers.
+    | The computed fee is only applied when this value is > 0.
     */
-    'platform_fee_percent' => env('PLATFORM_FEE_PERCENT', '0.20'),
+    'platform_fee_percent' => env('PLATFORM_FEE_PERCENT', '0'),
 
     /*
     |--------------------------------------------------------------------------

@@ -600,33 +600,14 @@ class SimpleSwapProvider implements LiquidityProviderInterface
     }
 
     /**
-     * Fetch the true market exchange rate by querying with amount=100,
-     * then dividing by 100 to get the per-unit rate.
-     *
-     * Uses 100 instead of 1 because many pairs have minimum amounts above 1 unit.
-     * Falls back to safeRate(sell_amount, buy_amount) if the call fails.
+     * Derive the display exchange rate directly from the actual quote response.
+     * No extra API call needed — avoids volume-tier pricing discrepancies.
      */
     private function fetchMarketRate(
         array  $baseParams,
         string $sellAmount,
         string $buyAmount,
     ): string {
-        try {
-            $rateParams           = $baseParams;
-            $rateParams['amount'] = '100';
-
-            $response  = $this->get('/estimates', $rateParams);
-            $result    = $response->json('result');
-            $amount100 = is_array($result) ? ($result['estimatedAmount'] ?? '') : '';
-
-            if ($amount100 !== '' && is_numeric($amount100) && bccomp((string) $amount100, '0', 8) > 0) {
-                // per-unit rate = amount for 100 units / 100
-                return bcdiv((string) $amount100, '100', 8);
-            }
-        } catch (\Throwable) {
-            // Non-fatal — fall through to ratio fallback
-        }
-
         return $this->safeRate($sellAmount, $buyAmount);
     }
 }
