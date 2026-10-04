@@ -113,25 +113,35 @@ export default function AdminProvidersPage() {
     mutationFn: (id: number) => AdminProviderApi.resetCircuit(id),
     onMutate: async (id: number) => {
       await qc.cancelQueries({ queryKey: ['admin-providers'] })
-      const previous = qc.getQueryData<Provider[]>(['admin-providers'])
-      qc.setQueryData<Provider[]>(['admin-providers'], (old) =>
-        (old ?? []).map((p) =>
-          p.id === id
-            ? { ...p, circuit_open: false, consecutive_failures: 0, degraded: false, circuit_open_until: null }
-            : p
-        )
-      )
+      const previous = qc.getQueryData(['admin-providers'])
+
+      // The cache may hold a bare Provider[] or an envelope { data: Provider[] }.
+      // Normalise to array, patch, then put it back in the same shape.
+      qc.setQueryData(['admin-providers'], (old: unknown) => {
+        const patch = (arr: Provider[]) =>
+          arr.map((p) =>
+            p.id === id
+              ? { ...p, circuit_open: false, consecutive_failures: 0, degraded: false, circuit_open_until: null }
+              : p
+          )
+        if (Array.isArray(old)) return patch(old)
+        if (old && typeof old === 'object' && 'data' in old && Array.isArray((old as { data: unknown }).data)) {
+          return { ...(old as object), data: patch((old as { data: Provider[] }).data) }
+        }
+        return old // unknown shape — leave untouched, invalidate will refresh
+      })
+
       return { previous }
     },
-    onError: (_err, _id, context) => {
-      if (context?.previous) {
+    onError: (_err: unknown, _id: number, context: { previous: unknown } | undefined) => {
+      if (context?.previous !== undefined) {
         qc.setQueryData(['admin-providers'], context.previous)
       }
       toast.error('Reset failed')
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-providers'] })
-      toast.success('Circuit reset')
+      toast.success('Circuit reset — provider is healthy again')
     },
   })
 

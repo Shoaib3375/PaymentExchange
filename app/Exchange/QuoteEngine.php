@@ -52,7 +52,7 @@ class QuoteEngine
      * Platform fee in percent (applied on top of provider output).
      * This is the spread the platform earns. Adjust via config.
      */
-    private const PLATFORM_FEE_PERCENT = '0.5';
+    private const PLATFORM_FEE_PERCENT = '0.20';
 
     public function __construct(
         private readonly ProviderAdapterFactory $adapterFactory,
@@ -533,11 +533,21 @@ class QuoteEngine
         $toAmount   = (string) $normalized['to_amount'];
         $networkFee = (string) $normalized['network_fee'];
 
-        // Platform fee: % of the provider's gross output
+        // Platform fee: % of the provider's gross output, clamped to [min, max] percent bounds
         $platformFeePercent = (string) config(
             'exchange.platform_fee_percent',
             self::PLATFORM_FEE_PERCENT,
         );
+        $minFeePct = (string) config('exchange.min_platform_fee_pct', '0.09');
+        $maxFeePct = (string) config('exchange.max_platform_fee_pct', '0.40');
+
+        // Clamp the configured percent between the allowed min and max
+        if (bccomp($platformFeePercent, $minFeePct, 10) < 0) {
+            $platformFeePercent = $minFeePct;
+        } elseif (bccomp($platformFeePercent, $maxFeePct, 10) > 0) {
+            $platformFeePercent = $maxFeePct;
+        }
+
         $platformFee = bcmul(
             $toAmount,
             bcdiv($platformFeePercent, '100', 10),

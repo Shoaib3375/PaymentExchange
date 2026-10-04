@@ -58,9 +58,13 @@ php artisan config:clear || echo "Could not clear config cache"
 php artisan cache:clear || echo "Could not clear application cache"
 php artisan view:clear || echo "Could not clear view cache"
 
-# Generate application key if not set
-echo "Generating application key..."
-php artisan key:generate --force
+# Generate application key only if not already set
+if [ -z "${APP_KEY}" ] || [ "${APP_KEY}" = "SomeRandomStringOf32CharsMinimum!!" ]; then
+    echo "Generating application key..."
+    php artisan key:generate --force
+else
+    echo "APP_KEY already set, skipping key:generate."
+fi
 
 # Run database migrations (only if database is available)
 if getent hosts db >/dev/null 2>&1; then
@@ -72,9 +76,13 @@ else
     echo "Skipping migrations (no database service available)"
 fi
 
-# Create storage symlink
-echo "Creating storage symlink..."
-php artisan storage:link || echo "Could not create storage symlink"
+# Create storage symlink only if it doesn't already exist
+if [ ! -L "/app/public/storage" ]; then
+    echo "Creating storage symlink..."
+    php artisan storage:link || echo "Could not create storage symlink"
+else
+    echo "Storage symlink already exists, skipping."
+fi
 
 # Set correct permissions
 echo "Setting file permissions..."

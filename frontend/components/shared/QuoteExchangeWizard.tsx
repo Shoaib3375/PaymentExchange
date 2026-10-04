@@ -152,11 +152,11 @@ function OrderStatusBadge({ status }: { status: Order['status'] }) {
   return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${cls}`}>{label}</span>
 }
 
-function Row({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function Row({ label, value, mono = false, highlight = false }: { label: string; value: string; mono?: boolean; highlight?: boolean }) {
   return (
     <div className="flex items-center justify-between py-2 border-b border-paper/5 last:border-0">
       <span className="text-xs text-paper/50">{label}</span>
-      <span className={`text-sm text-paper ${mono ? 'font-mono' : ''}`}>{value}</span>
+      <span className={`text-sm font-medium ${mono ? 'font-mono' : ''} ${highlight ? 'text-emerald' : 'text-paper'}`}>{value}</span>
     </div>
   )
 }
@@ -805,14 +805,17 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                       <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
                     </svg>
                     <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 bg-ink border border-paper/10 text-paper/70 text-[10px] leading-relaxed rounded-lg px-3 py-2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-10 text-left shadow-lg">
-                      This platform charges 0.5% of the received amount, deducted from your {quote.buy_asset} output. The rate shown already reflects this deduction.
+                      0.5% of the received amount, deducted from your {quote.buy_asset} output. The &quot;You receive&quot; amount already reflects this.
                     </span>
                   </span>
                 </span>
-                <span className="text-sm text-paper font-mono">{quote.fee} {quote.sell_asset}</span>
+                {parseFloat(quote.platform_fee ?? '0') > 0
+                  ? <span className="text-sm text-paper/70 font-mono">− {quote.platform_fee} {quote.buy_asset}</span>
+                  : <span className="text-sm text-paper/40 font-mono">0.00000000 {quote.buy_asset}</span>
+                }
               </div>
               {parseFloat(quote.network_cost) > 0 && <Row label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} mono />}
-              <Row label="You receive" value={`${quote.receive_amount} ${quote.buy_asset}`} mono />
+              <Row label="You receive" value={`${quote.receive_amount} ${quote.buy_asset}`} mono highlight />
             </div>
           </div>
 

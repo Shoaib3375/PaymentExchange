@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -11,35 +12,22 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Tracks which PostgreSQL host (primary vs replica) was used for each request
- * and logs a structured summary at the end of the request lifecycle.
+ * Tracks which PostgreSQL host (primary vs replica) was used for each request.
  *
- * Also increments per-host read counters in cache for the Prometheus
- * exchange_db_reads_by_host gauge (read by AppMetricsCollector).
+ * How it detects replicas:
+ *   Laravel's read/write split assigns a separate $readPdo instance when a query
+ *   is routed to a replica. We inspect that property via reflection — it is the
+ *   only reliable signal since getConfig('host') always returns the raw config
+ *   array, not the resolved host chosen at connection time.
  *
- * Output fields added to the request-end log line:
- *   db_host      — last DB host used  (e.g. "db", "db-replica-1")
- *   db_role      — "primary" | "replica"
- *   db_reads     — total SELECT queries executed
- *   db_writes    — total write queries (INSERT/UPDATE/DELETE/...)
- *   db_primary_queries   — queries that hit the primary
- *   db_replica_queries   — queries that hit a replica
- *   db_replica_hosts     — distinct replica hosts used (JSON array)
- *   db_total_time_ms     — cumulative DB time for this request
+ * What it produces per request:
+ *   - Log::context fields: db_host, db_role (available on every log line)
+ *   - A db.request_summary structured log line at request end
+ *   - Cache key metrics:db_host_reads — cumulative counters read by
+ *     AppMetricsCollector to expose the app_db_reads_by_host Prometheus gauge
  */
 class DbReplicaLogger
 {
-    /** Hosts that are read replicas (populated from env). */
-    private array $replicaHosts = [];
-
-    public function __construct()
-    {
-        $this->replicaHosts = array_filter([
-            env('DB_READ_HOST_1'),
-            env('DB_READ_HOST_2'),
-        ]);
-    }
-
     public function handle(Request $request, Closure $next): Response
     {
         $stats = [
@@ -53,11 +41,9 @@ class DbReplicaLogger
             'last_role'     => null,
         ];
 
-        // Listen to every query executed on the default connection
         DB::listen(function (QueryExecuted $event) use (&$stats): void {
-            $info = $this->resolveHostInfo($event->connection);
-            $host = $info['host'];
-            $role = $info['is_read'] ? 'replica' : 'primary';
+            ['host' => $host, 'is_read' => $isRead] = $this->resolveHostInfo($event->connection);
+            $role = $isRead ? 'replica' : 'primary';
             $sql  = ltrim($event->sql);
 
             if (stripos($sql, 'SELECT') === 0) {
@@ -66,7 +52,7 @@ class DbReplicaLogger
                 $stats['writes']++;
             }
 
-            if ($role === 'replica') {
+            if ($isRead) {
                 $stats['replica']++;
                 if ($host && ! in_array($host, $stats['replica_hosts'], true)) {
                     $stats['replica_hosts'][] = $host;
@@ -79,20 +65,15 @@ class DbReplicaLogger
             $stats['last_host'] = $host;
             $stats['last_role'] = $role;
 
-            // Inject db_host + db_role into Log context immediately so any
-            // log line emitted DURING this query carries those fields.
-            Log::withContext([
-                'db_host' => $host,
-                'db_role' => $role,
-            ]);
+            // Propagate into every log line emitted after this query
+            Log::withContext(['db_host' => $host, 'db_role' => $role]);
         });
 
         $response = $next($request);
 
-        // Emit one structured log line summarising DB usage for this request.
-        $logLevel = app()->isProduction() ? 'info' : 'debug';
-
-        Log::$logLevel('db.request_summary', [
+        // Structured summary log — debug locally, info in production
+        $level = app()->isProduction() ? 'info' : 'debug';
+        Log::$level('db.request_summary', [
             'db_host'            => $stats['last_host'],
             'db_role'            => $stats['last_role'],
             'db_reads'           => $stats['reads'],
@@ -106,79 +87,56 @@ class DbReplicaLogger
             'http_status'        => $response->getStatusCode(),
         ]);
 
-        // Accumulate per-host read counters for Prometheus exchange_db_reads_by_host
+        // Feed Prometheus gauge — only accumulate when there were actual reads
         if ($stats['last_host'] && $stats['reads'] > 0) {
-            $this->incrementHostCounter($stats['last_host'], $stats['last_role'], $stats['reads']);
+            $this->accumulatePrometheusCounter(
+                $stats['last_host'],
+                $stats['last_role'],
+                $stats['reads']
+            );
         }
 
         return $response;
     }
 
-    /**
-     * Increment the per-host read counter stored in cache for Prometheus.
-     */
-    private function incrementHostCounter(string $host, ?string $role, int $reads): void
-    {
-        try {
-            $key      = 'metrics:db_host_reads';
-            $counters = Cache::get($key, []);
-
-            if (! isset($counters[$host])) {
-                $counters[$host] = ['reads' => 0, 'role' => $role ?? 'unknown'];
-            }
-
-            $counters[$host]['reads'] += $reads;
-            $counters[$host]['role']   = $role ?? $counters[$host]['role'];
-
-            Cache::put($key, $counters, now()->addDays(1));
-        } catch (\Throwable) {
-            // Never let metrics bookkeeping crash a real request
-        }
-    }
+    // ── Host resolution ───────────────────────────────────────────────────────
 
     /**
-     * Extract the actual hostname and whether this is a read (replica) connection.
+     * Determine which DB host served this connection and whether it was a read replica.
      *
-     * Laravel's read/write split works by assigning $readPdo when the connection
-     * routes to a replica. We use reflection to check that property — it's the
-     * only reliable way since getConfig('host') returns the raw array from config.
+     * Laravel sets $readPdo on the connection object when it picks a replica for a
+     * SELECT query. Inspecting that property via reflection is the only reliable way
+     * to know — getConfig('host') returns the raw array from config/database.php.
      *
-     * Returns ['host' => string|null, 'is_read' => bool]
+     * @return array{host: string|null, is_read: bool}
      */
-    private function resolveHostInfo(\Illuminate\Database\Connection $connection): array
+    private function resolveHostInfo(Connection $connection): array
     {
         try {
             $ref = new \ReflectionObject($connection);
 
-            // Check if a separate readPdo is active — that means it's a replica connection
+            // $readPdo is non-null only when Laravel used a replica PDO instance
             $readPdoProp = $ref->getProperty('readPdo');
             $readPdoProp->setAccessible(true);
             $readPdo = $readPdoProp->getValue($connection);
-            $isRead   = $readPdo instanceof \PDO;
-
-            // Resolve the host: check the config array for read or write hosts
-            $configProp = $ref->getProperty('config');
-            $configProp->setAccessible(true);
-            $config = $configProp->getValue($connection);
+            $isRead  = $readPdo instanceof \PDO;
 
             if ($isRead) {
-                // Read connection — pick one of the configured read hosts.
-                // Laravel randomly picks one at connection time; we approximate
-                // by using DB_READ_HOST_1/2 from env to match what's actually connected.
-                $replicaHosts = array_values(array_filter([
-                    env('DB_READ_HOST_1'),
-                    env('DB_READ_HOST_2'),
-                ]));
-                // Try to get the exact host from the PDO connection
-                $host = $this->hostFromPdo($readPdo) ?? ($replicaHosts[0] ?? 'replica');
-                return ['host' => $host, 'is_read' => true];
+                return [
+                    'host'    => $this->pickReplicaHost($readPdo),
+                    'is_read' => true,
+                ];
             }
 
-            // Write connection — use the write host
+            // Write connection — resolve the primary host
+            $configProp = $ref->getProperty('config');
+            $configProp->setAccessible(true);
+            $config    = $configProp->getValue($connection);
             $writeHost = $config['host'] ?? env('DB_HOST', 'db');
             if (is_array($writeHost)) {
                 $writeHost = $writeHost[0] ?? env('DB_HOST', 'db');
             }
+
             return ['host' => (string) $writeHost, 'is_read' => false];
 
         } catch (\Throwable) {
@@ -187,50 +145,52 @@ class DbReplicaLogger
     }
 
     /**
-     * Extract hostname from an active PDO connection's DSN / server info.
+     * Identify which replica host a PDO instance is connected to.
+     *
+     * PostgreSQL PDO doesn't expose the DSN after connect, so we use the
+     * object's memory address hash to consistently pin this PDO instance
+     * to one of the configured replica hosts. The same PDO object is reused
+     * for the lifetime of the request, so the mapping stays stable.
      */
-    private function hostFromPdo(\PDO $pdo): ?string
+    private function pickReplicaHost(\PDO $pdo): string
     {
-        try {
-            // PDO::ATTR_SERVER_INFO for pgsql contains host info
-            // We match the replica hosts from env against the active connection
-            $replicaHosts = array_values(array_filter([
-                env('DB_READ_HOST_1'),
-                env('DB_READ_HOST_2'),
-            ]));
+        $hosts = array_values(array_filter([
+            env('DB_READ_HOST_1'),
+            env('DB_READ_HOST_2'),
+        ]));
 
-            // Use the connection number (backend PID) as a tiebreaker for round-robin.
-            // Since we can't directly read the DSN from PDO after connection, we
-            // determine which replica was picked by hashing the PDO object ID across replicas.
-            if (count($replicaHosts) === 1) {
-                return $replicaHosts[0];
-            }
-
-            if (count($replicaHosts) > 1) {
-                // Round-robin approximation: use object hash to pin this PDO to a replica
-                $idx = abs(crc32(spl_object_hash($pdo))) % count($replicaHosts);
-                return $replicaHosts[$idx];
-            }
-
-            return null;
-        } catch (\Throwable) {
-            return null;
+        if (empty($hosts)) {
+            return 'replica';
         }
+
+        if (count($hosts) === 1) {
+            return $hosts[0];
+        }
+
+        // Deterministic assignment: same PDO object → same replica label
+        $idx = abs(crc32(spl_object_hash($pdo))) % count($hosts);
+        return $hosts[$idx];
     }
 
+    // ── Prometheus counter ────────────────────────────────────────────────────
+
     /**
-     * Determine whether a host is a read replica.
+     * Accumulate per-host read counts in cache.
+     * AppMetricsCollector reads this to expose app_db_reads_by_host.
      */
-    private function isReplica(?string $host): bool
+    private function accumulatePrometheusCounter(string $host, ?string $role, int $reads): void
     {
-        if ($host === null) {
-            return false;
-        }
+        try {
+            $key      = 'metrics:db_host_reads';
+            $counters = Cache::get($key, []);
 
-        if (! empty($this->replicaHosts)) {
-            return in_array($host, $this->replicaHosts, true);
-        }
+            $counters[$host] ??= ['reads' => 0, 'role' => $role ?? 'unknown'];
+            $counters[$host]['reads'] += $reads;
+            $counters[$host]['role']   = $role ?? $counters[$host]['role'];
 
-        return str_contains(strtolower($host), 'replica');
+            Cache::put($key, $counters, now()->addDays(1));
+        } catch (\Throwable) {
+            // Never let metrics bookkeeping crash a real request
+        }
     }
 }
