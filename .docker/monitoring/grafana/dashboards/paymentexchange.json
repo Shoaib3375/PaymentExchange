@@ -1,598 +1,572 @@
 {
-  "__inputs": [],
-  "__requires": [
-    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
-    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
-    { "type": "datasource", "id": "loki", "name": "Loki", "version": "1.0.0" }
-  ],
-  "annotations": { "list": [] },
-  "description": "PaymentExchange — Laravel API, PostgreSQL primary/replicas, Redis",
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
-  "id": null,
-  "links": [],
-  "panels": [
-
-    {
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
-      "id": 100,
-      "title": "🌐 HTTP Traffic",
-      "type": "row"
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 100 },
-              { "color": "red", "value": 500 }
-            ]
-          },
-          "unit": "reqps"
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
-      "id": 1,
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
-      "title": "Request Rate",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(laravel_requests_total[2m]))",
-          "legendFormat": "req/s"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 0.01 },
-              { "color": "red", "value": 0.05 }
-            ]
-          },
-          "unit": "percentunit"
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
-      "id": 2,
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
-      "title": "Error Rate (5xx)",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(laravel_requests_total{status_code=~\"5..\"}[2m])) / sum(rate(laravel_requests_total[2m]))",
-          "legendFormat": "error %"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 300 },
-              { "color": "red", "value": 1000 }
-            ]
-          },
-          "unit": "ms"
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
-      "id": 3,
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
-      "title": "p95 Latency",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(laravel_request_duration_milliseconds_bucket[5m]))) ",
-          "legendFormat": "p95 ms"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": { "unit": "reqps" },
-        "overrides": []
-      },
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 5 },
-      "id": 4,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Request Rate by Status",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by(status_code) (rate(laravel_requests_total[2m]))",
-          "legendFormat": "HTTP {{status_code}}"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": { "unit": "ms" },
-        "overrides": []
-      },
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 5 },
-      "id": 5,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Request Latency Percentiles",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.50, sum by(le) (rate(laravel_request_duration_milliseconds_bucket[5m])))",
-          "legendFormat": "p50"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(laravel_request_duration_milliseconds_bucket[5m])))",
-          "legendFormat": "p95"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.99, sum by(le) (rate(laravel_request_duration_milliseconds_bucket[5m])))",
-          "legendFormat": "p99"
-        }
-      ]
-    },
-
-    {
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
-      "id": 101,
-      "title": "🗄️ Database — Replica Routing",
-      "type": "row"
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [{ "color": "blue", "value": null }]
-          }
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 13 },
-      "id": 10,
-      "options": { "reduceOptions": { "calcs": ["sum"] }, "colorMode": "background", "textMode": "auto" },
-      "title": "Reads → Replica",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum(count_over_time({service=\"exchange-api\"} | json | message=\"db.request_summary\" | db_role=\"replica\" [$__range]))",
-          "legendFormat": "replica reads"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [{ "color": "orange", "value": null }]
-          }
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 13 },
-      "id": 11,
-      "options": { "reduceOptions": { "calcs": ["sum"] }, "colorMode": "background", "textMode": "auto" },
-      "title": "Reads → Primary (sticky)",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum(count_over_time({service=\"exchange-api\"} | json | message=\"db.request_summary\" | db_role=\"primary\" | db_reads > 0 [$__range]))",
-          "legendFormat": "primary reads"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 13 },
-      "id": 12,
-      "options": {
-        "pieType": "pie",
-        "tooltip": { "mode": "single" },
-        "legend": { "displayMode": "list", "placement": "right" }
-      },
-      "title": "DB Read Distribution (primary vs replicas)",
-      "type": "piechart",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum by(db_host) (count_over_time({service=\"exchange-api\"} | json | message=\"db.request_summary\" [$__range]))",
-          "legendFormat": "{{db_host}}"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 13 },
-      "id": 13,
-      "options": {
-        "pieType": "donut",
-        "tooltip": { "mode": "single" },
-        "legend": { "displayMode": "list", "placement": "right" }
-      },
-      "title": "Replica Read Balance (replica-1 vs replica-2)",
-      "type": "piechart",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum by(db_host) (count_over_time({service=\"exchange-api\"} | json | message=\"db.request_summary\" | db_role=\"replica\" [$__range]))",
-          "legendFormat": "{{db_host}}"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 21 },
-      "id": 14,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "DB Reads per Host over Time",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum by(db_host) (rate({service=\"exchange-api\"} | json | message=\"db.request_summary\" | unwrap db_reads [$__rate_interval]))",
-          "legendFormat": "{{db_host}}"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": { "defaults": { "unit": "ms" } },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 21 },
-      "id": 15,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Avg DB Time per Request by Host",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum by(db_host) (rate({service=\"exchange-api\"} | json | message=\"db.request_summary\" | unwrap db_total_time_ms [$__rate_interval])) / sum by(db_host) (rate({service=\"exchange-api\"} | json | message=\"db.request_summary\" [$__rate_interval]))",
-          "legendFormat": "{{db_host}} avg ms"
-        }
-      ]
-    },
-
-    {
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 },
-      "id": 102,
-      "title": "🐘 PostgreSQL — Per Node",
-      "type": "row"
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 28 },
-      "id": 20,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Active Connections per DB Node",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "pg_stat_activity_count{datname=\"paymentexchange\"}",
-          "legendFormat": "{{db_host}} ({{db_role}})"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 28 },
-      "id": 21,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Transactions per Second per Node",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "rate(pg_stat_database_xact_commit{datname=\"paymentexchange\"}[1m]) + rate(pg_stat_database_xact_rollback{datname=\"paymentexchange\"}[1m])",
-          "legendFormat": "{{db_host}} ({{db_role}})"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "bytes" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 34 },
-      "id": 22,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Replication Lag (bytes behind primary)",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "pg_replication_lag",
-          "legendFormat": "{{db_host}}"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 34 },
-      "id": 23,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Cache Hit Ratio per Node",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "pg_stat_database_blks_hit{datname=\"paymentexchange\"} / (pg_stat_database_blks_hit{datname=\"paymentexchange\"} + pg_stat_database_blks_read{datname=\"paymentexchange\"} + 1)",
-          "legendFormat": "{{db_host}} ({{db_role}})"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 40 },
-      "id": 24,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Deadlocks & Conflicts",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "rate(pg_stat_database_deadlocks{datname=\"paymentexchange\"}[5m])",
-          "legendFormat": "{{db_host}} deadlocks/s"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "rate(pg_stat_database_conflicts{datname=\"paymentexchange\"}[5m])",
-          "legendFormat": "{{db_host}} conflicts/s"
-        }
-      ]
-    },
-
-    {
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 46 },
-      "id": 103,
-      "title": "⚡ Redis",
-      "type": "row"
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
-          "unit": "short"
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 47 },
-      "id": 30,
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
-      "title": "Redis Connected Clients",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "redis_connected_clients",
-          "legendFormat": "clients"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "ops" } },
-      "gridPos": { "h": 6, "w": 10, "x": 4, "y": 47 },
-      "id": 31,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Redis Commands/s",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "rate(redis_commands_processed_total[1m])",
-          "legendFormat": "cmds/s"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "bytes" } },
-      "gridPos": { "h": 6, "w": 10, "x": 14, "y": 47 },
-      "id": 32,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Redis Memory Used",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "redis_memory_used_bytes",
-          "legendFormat": "used"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "redis_memory_max_bytes",
-          "legendFormat": "max"
-        }
-      ]
-    },
-
-    {
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 53 },
-      "id": 104,
-      "title": "📋 Laravel Queues & Jobs",
-      "type": "row"
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 10 }, { "color": "red", "value": 50 }] },
-          "unit": "short"
-        }
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 54 },
-      "id": 40,
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
-      "title": "Failed Jobs",
-      "type": "stat",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "laravel_failed_jobs_total",
-          "legendFormat": "failed"
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 20, "x": 4, "y": 54 },
-      "id": 41,
-      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
-      "title": "Queue Throughput by Queue Name",
-      "type": "timeseries",
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by(queue) (rate(laravel_jobs_processed_total[1m]))",
-          "legendFormat": "{{queue}}"
-        }
-      ]
-    },
-
-    {
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 60 },
-      "id": 105,
-      "title": "📜 Logs — DB Replica Requests",
-      "type": "row"
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 61 },
-      "id": 50,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showLabels": false,
-        "showTime": true,
-        "wrapLogMessage": true
-      },
-      "title": "DB Request Summary Logs (replica reads)",
-      "type": "logs",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "{service=\"exchange-api\"} | json | message=\"db.request_summary\" | db_role=\"replica\"",
-          "legendFormat": ""
-        }
-      ]
-    },
-
-    {
-      "datasource": { "type": "loki", "uid": "loki" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 71 },
-      "id": 51,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showLabels": false,
-        "showTime": true,
-        "wrapLogMessage": true
-      },
-      "title": "Error Logs",
-      "type": "logs",
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "{service=\"exchange-api\"} | json | level=~\"error|critical|emergency\"",
-          "legendFormat": ""
-        }
-      ]
-    }
-
-  ],
-  "refresh": "30s",
+  "title": "PaymentExchange — Full Stack",
+  "uid": "paymentexchange-full",
   "schemaVersion": 38,
+  "version": 2,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "browser",
   "tags": ["paymentexchange", "laravel", "postgres", "redis"],
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "links": [],
   "templating": {
     "list": [
       {
-        "current": {},
+        "name": "db_host",
+        "label": "DB Host",
+        "type": "query",
         "datasource": { "type": "prometheus", "uid": "prometheus" },
         "definition": "label_values(pg_stat_activity_count, db_host)",
-        "hide": 0,
+        "query": { "query": "label_values(pg_stat_activity_count, db_host)", "refId": "A" },
         "includeAll": true,
         "multi": true,
-        "name": "db_host",
-        "options": [],
-        "query": { "query": "label_values(pg_stat_activity_count, db_host)", "refId": "A" },
         "refresh": 2,
         "sort": 1,
+        "current": {},
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "provider",
+        "label": "Provider",
         "type": "query",
-        "label": "DB Host"
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(app_provider_active, provider)",
+        "query": { "query": "label_values(app_provider_active, provider)", "refId": "A" },
+        "includeAll": true,
+        "multi": true,
+        "refresh": 2,
+        "sort": 1,
+        "current": {},
+        "options": [],
+        "hide": 0
       }
     ]
   },
-  "time": { "from": "now-1h", "to": "now" },
-  "timepicker": {},
-  "timezone": "browser",
-  "title": "PaymentExchange — Full Stack",
-  "uid": "paymentexchange-full",
-  "version": 1
+  "panels": [
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "id": 100, "title": "🟢 System Health", "type": "row" },
+
+    {
+      "type": "stat", "id": 1, "title": "Laravel App",
+      "gridPos": { "h": 3, "w": 3, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }], "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "up{job=\"laravel\"}", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 2, "title": "DB Primary",
+      "gridPos": { "h": 3, "w": 3, "x": 3, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }], "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_up{job=\"postgres-primary\"}", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 3, "title": "DB Replica-1",
+      "gridPos": { "h": 3, "w": 3, "x": 6, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }], "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_up{job=\"postgres-replica-1\"}", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 4, "title": "DB Replica-2",
+      "gridPos": { "h": 3, "w": 3, "x": 9, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }], "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_up{job=\"postgres-replica-2\"}", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 5, "title": "Redis",
+      "gridPos": { "h": 3, "w": 3, "x": 12, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }], "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_up", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 6, "title": "Active Orders",
+      "gridPos": { "h": 3, "w": 3, "x": 15, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 200 }] }, "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_orders_active", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 7, "title": "Failed Jobs",
+      "gridPos": { "h": 3, "w": 3, "x": 18, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] }, "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_queue_failed_jobs", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 8, "title": "Replication Lag",
+      "gridPos": { "h": 3, "w": 3, "x": 21, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "unit": "s", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 30 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "max(pg_replication_lag_seconds)", "legendFormat": "max lag" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 4 }, "id": 101, "title": "📊 Business — Orders & Quotes", "type": "row" },
+
+    {
+      "type": "timeseries", "id": 10, "title": "Orders by Status",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_orders_by_status", "legendFormat": "{{status}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 11, "title": "Orders Created (rate)",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_orders_last_1h", "legendFormat": "last 1h" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_orders_last_24h", "legendFormat": "last 24h" }
+      ]
+    },
+
+    {
+      "type": "piechart", "id": 12, "title": "Orders by Provider (24h)",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "pieType": "pie", "tooltip": { "mode": "single" }, "legend": { "displayMode": "list", "placement": "right" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_orders_by_provider_24h", "legendFormat": "{{provider}}" }]
+    },
+
+    {
+      "type": "stat", "id": 13, "title": "Quote Acceptance Rate (1h)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.3 }, { "color": "green", "value": 0.6 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_quote_acceptance_rate_1h", "legendFormat": "" }]
+    },
+
+    {
+      "type": "timeseries", "id": 14, "title": "Quotes by Status",
+      "gridPos": { "h": 4, "w": 10, "x": 4, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_quotes_by_status", "legendFormat": "{{status}}" }]
+    },
+
+    {
+      "type": "piechart", "id": 15, "title": "Quotes Won by Provider (24h)",
+      "gridPos": { "h": 4, "w": 10, "x": 14, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "pieType": "donut", "tooltip": { "mode": "single" }, "legend": { "displayMode": "list", "placement": "right" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_quotes_by_provider_24h", "legendFormat": "{{provider}}" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 16 }, "id": 102, "title": "🔌 Liquidity Providers", "type": "row" },
+
+    {
+      "type": "stat", "id": 20, "title": "Provider Status",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "HEALTHY", "color": "green" }, "0": { "text": "DOWN/CIRCUIT", "color": "red" } } }], "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto", "orientation": "horizontal" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_provider_active", "legendFormat": "{{provider}} ({{status}})" }]
+    },
+
+    {
+      "type": "bargauge", "id": 21, "title": "Consecutive Failures per Provider",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 5, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 2 }, { "color": "red", "value": 4 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_provider_consecutive_failures", "legendFormat": "{{provider}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 22, "title": "Circuit Breaker State over Time",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 20 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_provider_circuit_open", "legendFormat": "{{provider}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 23, "title": "Orders per Provider over Time (24h)",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_orders_by_provider_24h", "legendFormat": "{{provider}}" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 }, "id": 103, "title": "🗄️ PostgreSQL — Primary & Replicas", "type": "row" },
+
+    {
+      "type": "timeseries", "id": 30, "title": "Active Connections per Node",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 28 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_stat_activity_count{datname=\"paymentexchange\",db_host=~\"$db_host\"}", "legendFormat": "{{db_host}} ({{db_role}})" }]
+    },
+
+    {
+      "type": "timeseries", "id": 31, "title": "Transactions per Second",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 28 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_database_xact_commit{datname=\"paymentexchange\",db_host=~\"$db_host\"}[1m]) + rate(pg_stat_database_xact_rollback{datname=\"paymentexchange\",db_host=~\"$db_host\"}[1m])", "legendFormat": "{{db_host}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 32, "title": "Replication Lag (seconds)",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 28 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "lineWidth": 2 }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 30 }] } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_replication_lag_seconds", "legendFormat": "{{db_host}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 33, "title": "Cache Hit Ratio",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 34 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_stat_database_blks_hit{datname=\"paymentexchange\",db_host=~\"$db_host\"} / (pg_stat_database_blks_hit{datname=\"paymentexchange\",db_host=~\"$db_host\"} + pg_stat_database_blks_read{datname=\"paymentexchange\",db_host=~\"$db_host\"} + 1)", "legendFormat": "{{db_host}} ({{db_role}})" }]
+    },
+
+    {
+      "type": "timeseries", "id": 34, "title": "Tuple Operations/s (inserts/updates/deletes)",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 34 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_database_tup_inserted{datname=\"paymentexchange\",db_host=~\"$db_host\"}[1m])", "legendFormat": "{{db_host}} inserts/s" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_database_tup_updated{datname=\"paymentexchange\",db_host=~\"$db_host\"}[1m])", "legendFormat": "{{db_host}} updates/s" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_database_tup_deleted{datname=\"paymentexchange\",db_host=~\"$db_host\"}[1m])", "legendFormat": "{{db_host}} deletes/s" }
+      ]
+    },
+
+    {
+      "type": "timeseries", "id": 35, "title": "Deadlocks & Conflicts",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 34 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_database_deadlocks{datname=\"paymentexchange\",db_host=~\"$db_host\"}[5m])", "legendFormat": "{{db_host}} deadlocks/s" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_database_conflicts{datname=\"paymentexchange\",db_host=~\"$db_host\"}[5m])", "legendFormat": "{{db_host}} conflicts/s" }
+      ]
+    },
+
+    {
+      "type": "timeseries", "id": 36, "title": "DB Size (bytes)",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_database_size_bytes{datname=\"paymentexchange\",db_host=~\"$db_host\"}", "legendFormat": "{{db_host}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 37, "title": "Locks Count by Type",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_locks_count{datname=\"paymentexchange\",db_host=~\"$db_host\"}", "legendFormat": "{{db_host}} {{mode}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 38, "title": "WAL Size",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "pg_wal_size_bytes{db_host=~\"$db_host\"}", "legendFormat": "{{db_host}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 39, "title": "Checkpoints",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 45 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_bgwriter_checkpoints_timed_total{db_host=~\"$db_host\"}[5m])", "legendFormat": "{{db_host}} timed/s" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_bgwriter_checkpoints_req_total{db_host=~\"$db_host\"}[5m])", "legendFormat": "{{db_host}} requested/s" }
+      ]
+    },
+
+    {
+      "type": "timeseries", "id": 40, "title": "Autovacuum Activity",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 45 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_user_tables_autovacuum_count{db_host=~\"$db_host\"}[5m])", "legendFormat": "{{db_host}} {{relname}} autovacuum" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(pg_stat_user_tables_autoanalyze_count{db_host=~\"$db_host\"}[5m])", "legendFormat": "{{db_host}} {{relname}} autoanalyze" }
+      ]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 50 }, "id": 104, "title": "🔀 DB Replica Routing (Laravel)", "type": "row" },
+
+    {
+      "type": "piechart", "id": 50, "title": "Read Distribution: Primary vs Replicas",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 51 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "pieType": "pie", "tooltip": { "mode": "single" }, "legend": { "displayMode": "list", "placement": "right" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_db_reads_by_host", "legendFormat": "{{db_host}} ({{db_role}})" }]
+    },
+
+    {
+      "type": "piechart", "id": 51, "title": "Replica Read Balance (replica-1 vs replica-2)",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 51 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "pieType": "donut", "tooltip": { "mode": "single" }, "legend": { "displayMode": "list", "placement": "right" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_db_reads_by_host{db_role=\"replica\"}", "legendFormat": "{{db_host}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 52, "title": "DB Reads by Host over Time",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 51 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_db_reads_by_host", "legendFormat": "{{db_host}} ({{db_role}})" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 58 }, "id": 105, "title": "⚡ Redis", "type": "row" },
+
+    {
+      "type": "stat", "id": 60, "title": "Connected Clients",
+      "gridPos": { "h": 3, "w": 4, "x": 0, "y": 59 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 100 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_connected_clients", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 61, "title": "Keyspace Hits",
+      "gridPos": { "h": 3, "w": 4, "x": 4, "y": 59 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_keyspace_hits_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 62, "title": "Memory Used",
+      "gridPos": { "h": 3, "w": 4, "x": 8, "y": 59 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 104857600 }, { "color": "red", "value": 524288000 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_memory_used_bytes", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 63, "title": "Blocked Clients",
+      "gridPos": { "h": 3, "w": 4, "x": 12, "y": 59 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_blocked_clients", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 64, "title": "Evicted Keys",
+      "gridPos": { "h": 3, "w": 4, "x": 16, "y": 59 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_evicted_keys_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 65, "title": "Uptime",
+      "gridPos": { "h": 3, "w": 4, "x": 20, "y": 59 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_uptime_in_seconds", "legendFormat": "" }]
+    },
+
+    {
+      "type": "timeseries", "id": 66, "title": "Commands/s",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 62 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(redis_commands_processed_total[1m])", "legendFormat": "cmds/s" }]
+    },
+
+    {
+      "type": "timeseries", "id": 67, "title": "Memory Used vs Peak",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 62 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_memory_used_bytes", "legendFormat": "used" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_memory_used_peak_bytes", "legendFormat": "peak" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_memory_used_rss_bytes", "legendFormat": "rss" }
+      ]
+    },
+
+    {
+      "type": "timeseries", "id": 68,
+      "title": "Keyspace Hit/Miss Rate — App Cache (db1) only",
+      "description": "db0 = Horizon queue (always high misses — normal). db1 = Laravel app cache (Cache::remember). Only db1 misses indicate a real caching problem.",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 62 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(redis_keyspace_hits_total[1m])",
+          "legendFormat": "hits/s (all dbs)"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(redis_keyspace_misses_total[1m])",
+          "legendFormat": "misses/s (all dbs — includes Horizon db0)"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(redis_db_keys{db=\"1\"}[1m])",
+          "legendFormat": "app cache (db1) key count"
+        }
+      ]
+    },
+
+    {
+      "type": "timeseries", "id": 69, "title": "Network I/O",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 68 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(redis_net_input_bytes_total[1m])", "legendFormat": "in" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(redis_net_output_bytes_total[1m])", "legendFormat": "out" }
+      ]
+    },
+
+    {
+      "type": "timeseries", "id": 70, "title": "DB Keys by Database",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 68 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "redis_db_keys", "legendFormat": "db{{db}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 71, "title": "Expired & Evicted Keys",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 68 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(redis_expired_keys_total[1m])", "legendFormat": "expired/s" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "rate(redis_evicted_keys_total[1m])", "legendFormat": "evicted/s" }
+      ]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 73 }, "id": 106, "title": "👥 Users & Queue", "type": "row" },
+
+    {
+      "type": "stat", "id": 80, "title": "Total Users",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 74 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_users_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 81, "title": "Active Users (24h)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 74 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_users_active_24h", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 82, "title": "New Registrations (24h)",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 74 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_users_registered_24h", "legendFormat": "" }]
+    },
+
+    {
+      "type": "timeseries", "id": 83, "title": "User Registrations over Time",
+      "gridPos": { "h": 4, "w": 12, "x": 12, "y": 74 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_users_registered_24h", "legendFormat": "new 24h" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_users_active_24h", "legendFormat": "active 24h" }
+      ]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 78 }, "id": 107, "title": "📜 Logs (Loki)", "type": "row" },
+
+    {
+      "type": "logs", "id": 90, "title": "DB Replica Request Logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 79 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "wrapLogMessage": true },
+      "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "expr": "{service=\"exchange-api\"} | json | db_role != \"\"", "legendFormat": "" }]
+    },
+
+    {
+      "type": "logs", "id": 91, "title": "Error & Critical Logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 89 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "wrapLogMessage": true },
+      "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "expr": "{service=\"exchange-api\"} | json | level=~\"error|critical|emergency\"", "legendFormat": "" }]
+    },
+
+    {
+      "type": "logs", "id": 92, "title": "All App Logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 99 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": false, "showLabels": true, "showTime": true, "wrapLogMessage": false },
+      "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "expr": "{service=\"exchange-api\"}", "legendFormat": "" }]
+    }
+
+  ]
 }

@@ -52,6 +52,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // ── Prometheus metrics collector ──────────────────────────────────────
+        if (class_exists(\Spatie\Prometheus\Facades\Prometheus::class)) {
+            \Spatie\Prometheus\Facades\Prometheus::registerCollectorClasses([
+                \App\Metrics\AppMetricsCollector::class,
+            ]);
+        }
+
         // ── API rate limits ───────────────────────────────────────────────────
         // Authenticated users get a higher bucket (keyed by user ID).
         // Unauthenticated requests are keyed by IP.
