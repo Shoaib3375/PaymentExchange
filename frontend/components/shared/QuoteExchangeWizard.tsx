@@ -217,6 +217,37 @@ function TxLink({ txid, network, label }: { txid: string; network?: string | nul
   )
 }
 
+// ── Network helpers (shared with CurrencyPicker) ─────────────────────────────
+const KNOWN_NETWORKS_QW = [
+  { key: 'all',       label: 'All' },
+  { key: 'ETH',       label: 'Ethereum' },
+  { key: 'BTC',       label: 'Bitcoin' },
+  { key: 'BNB',       label: 'BNB Chain' },
+  { key: 'TRC20',     label: 'Tron' },
+  { key: 'SOL',       label: 'Solana' },
+  { key: 'AVAXC',     label: 'Avalanche' },
+  { key: 'MATIC',     label: 'Polygon' },
+  { key: 'ARBITRUM',  label: 'Arbitrum' },
+  { key: 'BASE',      label: 'Base' },
+  { key: 'ADA',       label: 'Cardano' },
+  { key: 'XRP',       label: 'XRP' },
+  { key: 'DOGE',      label: 'Dogecoin' },
+  { key: 'LTC',       label: 'Litecoin' },
+] as const
+
+function extractNetworkQW(instruction: string | null | undefined): string | null {
+  if (!instruction) return null
+  const m = instruction.match(/\(([^)]+)\)$/)
+  return m ? m[1].toUpperCase() : null
+}
+
+const TYPE_TABS_QW = [
+  { key: 'all',        label: 'All' },
+  { key: 'crypto',     label: 'Crypto' },
+  { key: 'stablecoin', label: 'Stable' },
+  { key: 'fiat',       label: 'Fiat' },
+] as const
+
 // ── Currency Panel — with scroll-to-load (batch 30, more on scroll) ──────────
 function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
   title: string; currencies: Currency[]; selected: string | null
@@ -224,24 +255,61 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
 }) {
   const BATCH = 30
   const [search, setSearch]       = useState('')
+  const [typeFilter, setTypeFilter] = useState<string>('all')
+  const [network, setNetwork]     = useState<string>('all')
   const [visibleCount, setVisibleCount] = useState(BATCH)
   const listRef    = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const netScrollRef = useRef<HTMLDivElement>(null)
+
+  // Networks actually present in this panel's currency list
+  const availableNetworks = useMemo(() => {
+    const seen = new Set<string>()
+    currencies.forEach(c => {
+      const n = extractNetworkQW((c as any).instruction)
+      if (n) seen.add(n)
+    })
+    return KNOWN_NETWORKS_QW.filter(n => n.key === 'all' || seen.has(n.key))
+  }, [currencies])
 
   // Filter + sort: selected floats to top, excluded hidden
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const base = currencies.filter(c => c.status === 'active' && c.code !== excluded)
-    const matched = q
-      ? base.filter(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
-      : base
-    // Float selected to top
-    if (!selected) return matched
-    return [...matched.filter(c => c.code === selected), ...matched.filter(c => c.code !== selected)]
-  }, [currencies, excluded, search, selected])
+    const base = currencies.filter(c => {
+      if (c.status !== 'active') return false
+      if (c.code === excluded) return false
+      if (typeFilter !== 'all' && c.type !== typeFilter) return false
+      if (network !== 'all') {
+        const n = extractNetworkQW((c as any).instruction)
+        if (n !== network) return false
+      }
+      if (q && !c.code.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false
+      return true
+    })
 
-  // Reset batch when search changes
-  useEffect(() => { setVisibleCount(BATCH) }, [search])
+    // Rank by relevance when searching
+    const ranked = q
+      ? [...base].sort((a, b) => {
+          const ac = a.code.toLowerCase(), bc = b.code.toLowerCase()
+          const an = a.name.toLowerCase(), bn = b.name.toLowerCase()
+          const score = (code: string, name: string) => {
+            if (code === q)            return 0   // exact code match
+            if (code.startsWith(q))    return 1   // code prefix
+            if (name.startsWith(q))    return 2   // name prefix
+            if (code.includes(q))      return 3   // code contains
+            return 4                               // name contains
+          }
+          return score(ac, an) - score(bc, bn)
+        })
+      : base
+
+    // Float selected to top
+    if (!selected) return ranked
+    return [...ranked.filter(c => c.code === selected), ...ranked.filter(c => c.code !== selected)]
+  }, [currencies, excluded, search, selected, typeFilter, network])
+
+  // Reset batch when filters change
+  useEffect(() => { setVisibleCount(BATCH) }, [search, typeFilter, network])
 
   // Scroll selected into view on mount / selection change
   useEffect(() => {
@@ -264,17 +332,73 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
 
   const visible = filtered.slice(0, visibleCount)
 
+  const scrollNets = (dir: 'l' | 'r') => {
+    netScrollRef.current?.scrollBy({ left: dir === 'r' ? 120 : -120, behavior: 'smooth' })
+  }
+
   return (
     <div className="flex-1 min-w-0 bg-ink2 rounded-xl p-4 space-y-3">
       <p className="text-xs font-mono text-paper/50 uppercase tracking-widest">{title}</p>
+
+      {/* Search */}
       <input type="search" placeholder="Search currency…" value={search}
         onChange={e => setSearch(e.target.value)}
         className="w-full bg-ink rounded-lg px-3 py-2.5 text-sm text-paper placeholder-paper/30 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
-      <div ref={listRef} className="h-72 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
+
+      {/* Type tabs */}
+      <div className="flex gap-1.5">
+        {TYPE_TABS_QW.map(t => (
+          <button key={t.key} type="button" onClick={() => { setTypeFilter(t.key); setNetwork('all') }}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+              typeFilter === t.key
+                ? 'bg-gold text-ink border-gold'
+                : 'bg-transparent text-paper/45 border-paper/12 hover:border-paper/28 hover:text-paper/70'
+            }`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Network chips — hidden for fiat */}
+      {typeFilter !== 'fiat' && availableNetworks.length > 1 && (
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => scrollNets('l')}
+            className="shrink-0 w-5 h-5 rounded-full bg-ink/60 flex items-center justify-center text-paper/40 hover:text-paper/80 transition-colors">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div ref={netScrollRef}
+            className="flex gap-1.5 overflow-x-auto flex-1"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            {availableNetworks.map(n => (
+              <button key={n.key} type="button" onClick={() => setNetwork(n.key)}
+                className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors whitespace-nowrap ${
+                  network === n.key
+                    ? 'bg-ink text-emerald border-emerald/50'
+                    : 'bg-transparent text-paper/35 border-paper/10 hover:border-paper/25 hover:text-paper/65'
+                }`}>
+                {n.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => scrollNets('r')}
+            className="shrink-0 w-5 h-5 rounded-full bg-ink/60 flex items-center justify-center text-paper/40 hover:text-paper/80 transition-colors">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      )}
+
+      {/* Count */}
+      <p className="text-[10px] text-paper/25 font-mono -mt-1">
+        {filtered.length} {filtered.length === 1 ? 'coin' : 'coins'}
+      </p>
+
+      <div ref={listRef} className="h-64 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
         {filtered.length === 0 && (
           <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>
         )}
-        {visible.map(c => (
+        {visible.map(c => {
+          const net = extractNetworkQW((c as any).instruction)
+          return (
           <button key={c.code} type="button" onClick={() => onSelect(c.code)}
             data-selected={selected === c.code ? 'true' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left ${
@@ -285,7 +409,10 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
             <CurrencyAvatar currency={c} size={26} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-mono font-semibold leading-tight">{c.code}</p>
-              <p className="text-[11px] text-paper/40 truncate leading-tight">{c.name}</p>
+              <p className="text-[11px] text-paper/40 truncate leading-tight">
+                {c.name}
+                {net && net !== c.code && <span className="ml-1 text-paper/25">· {net}</span>}
+              </p>
             </div>
             {selected === c.code && (
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" strokeWidth="3">
@@ -293,7 +420,8 @@ function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
               </svg>
             )}
           </button>
-        ))}
+          )
+        })}
         {/* Sentinel — triggers next batch load */}
         {visibleCount < filtered.length && (
           <div ref={sentinelRef} className="flex items-center justify-center py-3">
