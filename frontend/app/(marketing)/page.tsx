@@ -22,8 +22,9 @@ export const metadata: Metadata = {
 }
 
 async function getCurrencies(): Promise<Currency[]> {
+  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
   try {
-    const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/currencies`, {
+    const res = await fetch(`${base}/currencies`, {
       // No Next.js data cache — Laravel already caches this response.
       // Using Next.js cache on top caused images to show as null after
       // the backfill ran because the stale cached response was served.
@@ -33,14 +34,16 @@ async function getCurrencies(): Promise<Currency[]> {
     const json = await res.json()
     const data = json.data ?? json
     return Array.isArray(data) ? (data as Currency[]) : []
-  } catch {
+  } catch (e) {
+    console.error('[getCurrencies] failed:', e)
     return []
   }
 }
 
 async function getPopularPairs(): Promise<ExchangePair[]> {
+  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
   try {
-    const res = await fetch(`${process.env.API_BASE_URL_INTERNAL}/exchange-pairs/popular`, {
+    const res = await fetch(`${base}/exchange-pairs/popular`, {
       next: { revalidate: 300 },
     })
     if (!res.ok) return []
@@ -449,6 +452,41 @@ export default async function LandingPage() {
               <p className="text-xs text-muted">Network fees are charged at cost and vary by blockchain. All fees shown in the quote before you confirm.</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ── PROMO VIDEO ─────────────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-xl mb-10">
+          <span className="stamp text-gold">Platform overview</span>
+          <h2 className="font-display text-3xl font-bold tracking-tight mt-3">See AGIO in action</h2>
+          <p className="text-muted mt-3 leading-relaxed">
+            35 seconds. Live quote engine, circuit-breaker routing, order lifecycle,
+            subscription payments and the full observability stack.
+          </p>
+        </div>
+
+        {/* 16:9 video stage */}
+        <div
+          className="relative w-full rounded-2xl overflow-hidden border border-paper2 shadow-2xl bg-[#0D1B2A]"
+          style={{ aspectRatio: '16/9' }}
+        >
+          {/* live badge */}
+          <div className="absolute top-3 left-4 z-10 flex items-center gap-2 pointer-events-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+            <span className="text-[10px] font-mono text-gold/70 uppercase tracking-widest select-none">
+              Platform demo
+            </span>
+          </div>
+
+          <iframe
+            src="/promo.html"
+            title="AGIO platform overview"
+            className="w-full h-full border-0 block"
+            loading="lazy"
+            allow="autoplay"
+            scrolling="no"
+          />
         </div>
       </section>
 
