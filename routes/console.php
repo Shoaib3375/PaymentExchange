@@ -20,6 +20,13 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::job(new SyncExchangeRates)->everyFiveMinutes()->withoutOverlapping(5);
+
+// Prune exchange_rate_history — keep only last 48 hours to prevent table bloat
+Schedule::call(function () {
+    \Illuminate\Support\Facades\DB::table('exchange_rate_history')
+        ->where('recorded_at', '<', now()->subHours(48))
+        ->delete();
+})->daily()->name('prune-exchange-rate-history')->withoutOverlapping();
 Schedule::job(new ExpireGuestAccount)->hourly();
 Schedule::job(new ExpireQuotes)->everyMinute();
 Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00');

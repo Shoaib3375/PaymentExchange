@@ -88,7 +88,14 @@ class ExchangeRateService
                 'conversion_rate' => $newRate,
             ]);
 
-            $this->ledger->snapshotRate($currency, $newRate);
+            // Only snapshot when rate actually changed by more than dust (0.001%)
+            $oldRate = (string) $currency->getOriginal('rate_to_base');
+            $changed = bccomp($oldRate, '0', 8) === 0
+                || bcdiv(abs((float)$newRate - (float)$oldRate), (float)$oldRate + PHP_FLOAT_EPSILON > 0 ? (float)$oldRate : 1, 10) > '0.00001';
+
+            if ($changed) {
+                $this->ledger->snapshotRate($currency, $newRate);
+            }
         }
     }
 
@@ -203,7 +210,7 @@ class ExchangeRateService
                             }
 
                             $r = Http::withHeaders(['x-changenow-api-key' => $apiKey])
-                                ->timeout(8)
+                                ->timeout(5)
                                 ->get('https://api.changenow.io/v2/exchange/estimated-amount', $params);
 
                             if ($r->successful()) {
