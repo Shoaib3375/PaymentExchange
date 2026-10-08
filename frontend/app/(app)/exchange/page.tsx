@@ -136,6 +136,7 @@ function ExchangePageInner() {
   const initialSell = searchParams.get('sell')
   const initialBuy = searchParams.get('buy')
   const [tab, setTab] = useState<Tab>('exchange')
+  const [wizardStep, setWizardStep] = useState<string>('select')
 
   const { data: currenciesRaw, isLoading: currenciesLoading } = useQuery<Currency[]>({
     queryKey: ['currencies'],
@@ -196,7 +197,13 @@ function ExchangePageInner() {
       </div>
 
       {/* Tab content */}
-      <div className={tab === 'exchange' ? 'max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
+      <div className={
+        tab === 'exchange' && wizardStep === 'quote'
+          ? 'max-w-7xl mx-auto'
+          : tab === 'exchange'
+            ? 'max-w-lg mx-auto'
+            : 'max-w-2xl mx-auto'
+      }>
         {tab === 'exchange' && (
           currenciesLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -205,7 +212,12 @@ function ExchangePageInner() {
               ))}
             </div>
           ) : (
-            <QuoteExchangeWizard currencies={liveCurrencies} initialSell={initialSell} initialBuy={initialBuy} />
+            <QuoteExchangeWizard
+                currencies={liveCurrencies}
+                initialSell={initialSell}
+                initialBuy={initialBuy}
+                onStepChange={setWizardStep}
+              />
           )
         )}
 

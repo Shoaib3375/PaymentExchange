@@ -19,10 +19,9 @@ import { getCurrencyImage } from '@/lib/utils'
 type WizardStep = 'select' | 'quote' | 'accept' | 'order' | 'deposit' | 'done'
 interface Props {
   currencies: Currency[]
-  /** Pre-select "You send" from a pair deep-link (`?sell=`). May include a network suffix, e.g. USDT-TRC20. */
   initialSell?: string | null
-  /** Pre-select "You receive" from a pair deep-link (`?buy=`). */
   initialBuy?: string | null
+  onStepChange?: (step: WizardStep) => void
 }
 
 function splitAsset(raw: string): { ticker: string; network: string } {
@@ -35,10 +34,8 @@ function splitAsset(raw: string): { ticker: string; network: string } {
 function matchCurrency(currencies: Currency[], raw: string | null | undefined): Currency | null {
   if (!raw) return null
   const normalized = raw.trim().toUpperCase()
-  // 1. Exact code match ("USDT-TRC20" → finds "USDT-TRC20")
   const exact = currencies.find(c => c.code.toUpperCase() === normalized)
   if (exact) return exact
-  // 2. Ticker-only match ("BTC" → finds "BTC", "ETH" → finds "ETH-ERC20" etc.)
   const { ticker } = splitAsset(raw)
   const t = ticker.toUpperCase()
   return currencies.find(c => c.code.toUpperCase() === t)
@@ -46,27 +43,73 @@ function matchCurrency(currencies: Currency[], raw: string | null | undefined): 
     ?? null
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-function CurrencyAvatar({ currency, size = 30 }: { currency: Currency; size?: number }) {
+// ── CSS vars (matches SwapDesk palette, applied via inline style on wrapper) ──
+// We inject a style block once rather than polluting Tailwind class lists.
+const SWAPDESK_VARS = `
+  --sd-bg:#0f1b26; --sd-bg2:#142433; --sd-card:#182b3c; --sd-field:#0f1d2a; --sd-line:#27415a;
+  --sd-text:#f2f6fa; --sd-muted:#a7b8c8; --sd-faint:#7f93a6;
+  --sd-gold:#e8b830; --sd-gold-ink:#1b1500; --sd-gold-soft:rgba(232,184,48,.14);
+  --sd-ok:#4cc38a; --sd-err:#ff7b72;
+  --sd-shadow:0 20px 60px rgba(0,0,0,.45);
+`
+
+// ── Small helpers ─────────────────────────────────────────────────────────────
+function esc(s: string) {
+  return s.replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m] ?? m))
+}
+
+function fmt(n: number, max?: number): string {
+  if (!isFinite(n)) return '—'
+  const d = max !== undefined ? max : n >= 1000 ? 2 : n >= 1 ? 4 : n >= 0.01 ? 6 : 8
+  return n.toLocaleString('en-US', { maximumFractionDigits: d })
+}
+
+function formatRate(rateStr: string): string {
+  const n = parseFloat(rateStr)
+  if (!isFinite(n) || n === 0) return '0'
+  if (n >= 1) return n.toPrecision(6).replace(/\.?0+$/, '')
+  return n.toFixed(8).replace(/\.?0+$/, '')
+}
+
+function explorerUrl(txid: string, network?: string | null): string | null {
+  if (!txid) return null
+  const n = (network ?? '').toUpperCase()
+  if (n.includes('TRC') || n === 'TRX')  return `https://tronscan.org/#/transaction/${txid}`
+  if (n.includes('BEP') || n === 'BSC')  return `https://bscscan.com/tx/${txid}`
+  if (n.includes('SOL'))                 return `https://solscan.io/tx/${txid}`
+  if (n === 'BTC')                        return `https://mempool.space/tx/${txid}`
+  return `https://etherscan.io/tx/${txid}`
+}
+
+// ── Currency avatar ───────────────────────────────────────────────────────────
+function CurrencyAvatar({ currency, size = 32 }: { currency: Currency; size?: number }) {
   const [failed, setFailed] = useState(false)
   const showImg = currency.image_path && !failed
+  const ticker = currency.code.split('-')[0].slice(0, 3)
+  // Simple deterministic color per ticker
+  const hue = ticker.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 360
   return (
-    <span className="rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 overflow-hidden"
-      style={{ width: size, height: size, background: showImg ? 'transparent' : '#1B323F' }}>
+    <span
+      className="rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 overflow-hidden text-white"
+      style={{ width: size, height: size, background: showImg ? 'transparent' : `hsl(${hue},60%,35%)` }}
+    >
       {showImg
         ? <img src={getCurrencyImage(currency) ?? ''} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
-        : currency.symbol}
+        : ticker}
     </span>
   )
 }
 
+// ── Copy button ───────────────────────────────────────────────────────────────
 function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <button type="button" onClick={async () => { await navigator.clipboard.writeText(value); setCopied(true); toast.success(`${label} copied`); setTimeout(() => setCopied(false), 1800) }}
-      className="shrink-0 w-8 h-8 rounded-md flex items-center justify-center text-paper/50 hover:text-gold hover:bg-ink2 transition-colors">
+    <button type="button"
+      onClick={async () => { await navigator.clipboard.writeText(value); setCopied(true); toast.success(`${label} copied`); setTimeout(() => setCopied(false), 1800) }}
+      style={{ color: 'var(--sd-muted)' }}
+      className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:opacity-80">
       {copied
-        ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+        ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sd-ok)" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
         : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>}
     </button>
   )
@@ -74,41 +117,63 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
 
 function CopyBox({ label, value }: { label: string; value: string }) {
   return (
-    <div className="space-y-1">
-      <p className="text-xs text-paper/50 font-mono">{label}</p>
-      <div className="bg-ink rounded-lg px-3 py-2.5 border border-paper/10 flex items-center gap-2">
-        <p className="font-mono text-sm text-paper break-all flex-1">{value || '—'}</p>
+    <div className="space-y-1.5">
+      <p style={{ color: 'var(--sd-muted)', fontSize: 13, fontWeight: 600 }}>{label}</p>
+      <div style={{ background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '11px 14px' }} className="flex items-center gap-2">
+        <p style={{ fontFamily: 'monospace', fontSize: 14, color: 'var(--sd-text)', wordBreak: 'break-all', flex: 1 }}>{value || '—'}</p>
         {value && <CopyButton value={value} label={label} />}
       </div>
     </div>
   )
 }
 
+// ── Step progress bar (SwapDesk style) ────────────────────────────────────────
+const STEP_LIST: WizardStep[] = ['select', 'quote', 'accept', 'order', 'deposit']
+const STEP_LABELS = ['Select', 'Quote', 'Confirm', 'Order', 'Deposit']
+
 function StepDots({ step }: { step: WizardStep }) {
-  const steps: WizardStep[] = ['select', 'quote', 'accept', 'order', 'deposit']
-  const labels = ['Select', 'Quote', 'Confirm', 'Order', 'Deposit']
-  const idx = steps.indexOf(step)
+  const idx = STEP_LIST.indexOf(step)
   return (
-    <div className="flex items-center gap-1 mb-2" aria-label={`Step ${idx + 1} of ${steps.length}`}>
-      {steps.map((s, i) => {
-        const done = i < idx; const active = i === idx
+    <nav className="flex items-center" style={{ margin: '8px 4px 22px' }} aria-label="Progress">
+      {STEP_LIST.map((s, i) => {
+        const done = i < idx
+        const active = i === idx
         return (
-          <div key={s} className="flex items-center flex-1 last:flex-none">
-            <div className="flex items-center gap-1.5">
-              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${done ? 'bg-emerald text-white' : active ? 'bg-gold text-ink' : 'bg-ink2 text-paper/30'}`}>
-                {done ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg> : i + 1}
+          <div key={s} className="flex items-center" style={{ flex: i < STEP_LIST.length - 1 ? 1 : 'none' }}>
+            <div
+              className="flex items-center gap-2"
+              style={{ color: active ? 'var(--sd-text)' : done ? 'var(--sd-muted)' : 'var(--sd-faint)', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}
+              {...(active ? { 'aria-current': 'step' } : {})}
+            >
+              <span style={{
+                width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center',
+                fontSize: 12, fontWeight: 800, flexShrink: 0,
+                background: done ? 'var(--sd-ok)' : active ? 'var(--sd-gold)' : 'transparent',
+                border: `1.5px solid ${done ? 'var(--sd-ok)' : active ? 'var(--sd-gold)' : 'var(--sd-line)'}`,
+                color: done ? '#06210f' : active ? 'var(--sd-gold-ink)' : 'var(--sd-faint)',
+              }}>
+                {done
+                  ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+                  : i + 1}
               </span>
-              <span className={`text-xs font-medium hidden sm:inline ${active ? 'text-paper' : 'text-paper/30'}`}>{labels[i]}</span>
+              <span className="hidden sm:inline">{STEP_LABELS[i]}</span>
             </div>
-            {i < steps.length - 1 && <div className={`h-px flex-1 mx-2 ${done ? 'bg-emerald/40' : 'bg-paper/10'}`} />}
+            {i < STEP_LIST.length - 1 && (
+              <span style={{
+                flex: 1, height: 2, margin: '0 8px', borderRadius: 2,
+                background: i < idx ? 'var(--sd-ok)' : 'var(--sd-line)',
+                minWidth: 10,
+              }} />
+            )}
           </div>
         )
       })}
-    </div>
+    </nav>
   )
 }
 
-function CountdownBadge({ seconds, totalSeconds }: { seconds: number; totalSeconds: number }) {
+// ── Countdown bar ─────────────────────────────────────────────────────────────
+function CountdownBar({ seconds, totalSeconds }: { seconds: number; totalSeconds: number }) {
   const [remaining, setRemaining] = useState(seconds)
   useEffect(() => { setRemaining(seconds) }, [seconds])
   useEffect(() => {
@@ -116,98 +181,401 @@ function CountdownBadge({ seconds, totalSeconds }: { seconds: number; totalSecon
     const t = setInterval(() => setRemaining(r => Math.max(0, r - 1)), 1000)
     return () => clearInterval(t)
   }, [remaining])
-  const divisor = totalSeconds > 0 ? totalSeconds : 30
+  const divisor = totalSeconds > 0 ? totalSeconds : 120
   const pct = Math.max(0, (remaining / divisor) * 100)
   return (
-    <div className="flex items-center gap-2 text-xs">
-      <div className="w-20 h-1.5 bg-ink2 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${remaining > 10 ? 'bg-emerald' : 'bg-gold'}`} style={{ width: `${pct}%` }} />
+    <div className="flex items-center gap-3" style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600 }}>
+      <span style={{ color: remaining <= 10 ? 'var(--sd-err)' : 'var(--sd-muted)' }}>
+        Rate locked for {remaining}s
+      </span>
+      <div style={{ flex: 1, height: 5, background: 'var(--sd-line)', borderRadius: 5, overflow: 'hidden' }}>
+        <div style={{
+          height: '100%', background: remaining <= 10 ? 'var(--sd-err)' : 'var(--sd-gold)',
+          width: `${pct}%`, transition: 'width 1s linear', borderRadius: 5,
+        }} />
       </div>
-      <span className={`font-mono font-bold ${remaining <= 5 ? 'text-brick' : 'text-paper/50'}`}>{remaining}s</span>
     </div>
   )
 }
 
+// ── Order status badge ────────────────────────────────────────────────────────
 function OrderStatusBadge({ status }: { status: Order['status'] }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    awaiting_deposit: { label: 'Awaiting deposit', cls: 'text-gold bg-gold/10 border-gold/20' },
-    deposit_detected: { label: 'Deposit detected', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
-    deposit_confirmed: { label: 'Deposit confirmed', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
-    risk_review: { label: 'Under review', cls: 'text-gold bg-gold/10 border-gold/20' },
-    provider_execution_pending: { label: 'Processing', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
-    provider_executed: { label: 'Executing', cls: 'text-sky-400 bg-sky-400/10 border-sky-400/20' },
-    settlement_pending: { label: 'Sending funds', cls: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
-    payout_pending: { label: 'Verifying payout', cls: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
-    payout_verified: { label: 'Payout confirmed', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
-    completed: { label: 'Completed', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
-    failed: { label: 'Failed', cls: 'text-brick bg-brick/10 border-brick/20' },
-    cancelled: { label: 'Cancelled', cls: 'text-paper/40 bg-paper/5 border-paper/10' },
-    refund_pending: { label: 'Refund pending', cls: 'text-gold bg-gold/10 border-gold/20' },
-    refunded: { label: 'Refunded', cls: 'text-emerald bg-emerald/10 border-emerald/20' },
-    provider_hold: { label: 'Temporarily held', cls: 'text-gold bg-gold/10 border-gold/20' },
-    amount_mismatch: { label: 'Payment amount issue', cls: 'text-brick bg-brick/10 border-brick/20' },
-    reconciliation_required: { label: 'Under review', cls: 'text-gold bg-gold/10 border-gold/20' },
+  const map: Record<string, { label: string; color: string; bg: string }> = {
+    awaiting_deposit:            { label: 'Awaiting deposit',   color: 'var(--sd-gold)', bg: 'var(--sd-gold-soft)' },
+    deposit_detected:            { label: 'Deposit detected',   color: '#60c8f5',        bg: 'rgba(96,200,245,.12)' },
+    deposit_confirmed:           { label: 'Deposit confirmed',  color: '#60c8f5',        bg: 'rgba(96,200,245,.12)' },
+    provider_execution_pending:  { label: 'Processing',         color: '#60c8f5',        bg: 'rgba(96,200,245,.12)' },
+    provider_executed:           { label: 'Executing',          color: '#60c8f5',        bg: 'rgba(96,200,245,.12)' },
+    settlement_pending:          { label: 'Sending funds',      color: '#b89bff',        bg: 'rgba(184,155,255,.12)' },
+    payout_pending:              { label: 'Verifying payout',   color: '#b89bff',        bg: 'rgba(184,155,255,.12)' },
+    payout_verified:             { label: 'Payout confirmed',   color: 'var(--sd-ok)',   bg: 'rgba(76,195,138,.12)' },
+    completed:                   { label: 'Completed',          color: 'var(--sd-ok)',   bg: 'rgba(76,195,138,.12)' },
+    failed:                      { label: 'Failed',             color: 'var(--sd-err)',  bg: 'rgba(255,123,114,.12)' },
+    cancelled:                   { label: 'Cancelled',          color: 'var(--sd-muted)', bg: 'rgba(167,184,200,.08)' },
+    refunded:                    { label: 'Refunded',           color: 'var(--sd-ok)',   bg: 'rgba(76,195,138,.12)' },
+    provider_hold:               { label: 'Temporarily held',   color: 'var(--sd-gold)', bg: 'var(--sd-gold-soft)' },
+    amount_mismatch:             { label: 'Amount mismatch',    color: 'var(--sd-err)',  bg: 'rgba(255,123,114,.12)' },
+    reconciliation_required:     { label: 'Under review',       color: 'var(--sd-gold)', bg: 'var(--sd-gold-soft)' },
   }
-  const { label, cls } = map[status] ?? { label: status, cls: 'text-paper/50 bg-paper/5 border-paper/10' }
-  return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${cls}`}>{label}</span>
+  const { label, color, bg } = map[status] ?? { label: status, color: 'var(--sd-muted)', bg: 'rgba(167,184,200,.08)' }
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', padding: '2px 10px', borderRadius: 999,
+      border: `1px solid ${color}40`, background: bg, color, fontSize: 11, fontFamily: 'monospace', fontWeight: 700,
+    }}>{label}</span>
+  )
 }
 
-function Row({ label, value, mono = false, highlight = false }: { label: string; value: string; mono?: boolean; highlight?: boolean }) {
+// ── Provider meta ─────────────────────────────────────────────────────────────
+const PROVIDER_META: Record<string, { label: string; color: string }> = {
+  changenow:  { label: 'ChangeNOW',  color: '#3B82F6' },
+  changelly:  { label: 'Changelly',  color: '#F59E0B' },
+  simpleswap: { label: 'SimpleSwap', color: '#10B981' },
+  fixedfloat: { label: 'FixedFloat', color: '#A855F7' },
+  sandbox:    { label: 'Sandbox',    color: '#6B7280' },
+}
+
+function ProviderBadge({ identifier }: { identifier: string | null | undefined }) {
+  if (!identifier) return null
+  const meta = PROVIDER_META[identifier] ?? { label: identifier, color: '#6B7280' }
   return (
-    <div className="flex items-center justify-between py-2 border-b border-paper/5 last:border-0">
-      <span className="text-xs text-paper/50">{label}</span>
-      <span className={`text-sm font-medium ${mono ? 'font-mono' : ''} ${highlight ? 'text-emerald' : 'text-paper'}`}>{value}</span>
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 6, padding: '2px 10px',
+      borderRadius: 999, border: `1px solid ${meta.color}40`, background: `${meta.color}12`,
+      color: meta.color, fontSize: 11, fontFamily: 'monospace', fontWeight: 700,
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: meta.color, flexShrink: 0 }} />
+      via {meta.label}
+    </span>
+  )
+}
+
+// ── Currency picker modal (SwapDesk style) ────────────────────────────────────
+const TYPE_TABS = [
+  { key: 'all',        label: 'All'        },
+  { key: 'crypto',     label: 'Crypto'     },
+  { key: 'stablecoin', label: 'Stablecoins'},
+  { key: 'fiat',       label: 'Fiat'       },
+]
+
+const KNOWN_NETWORKS = [
+  { key: 'all',      label: 'All networks' },
+  { key: 'ETH',      label: 'Ethereum'  },
+  { key: 'BTC',      label: 'Bitcoin'   },
+  { key: 'BNB',      label: 'BNB Chain' },
+  { key: 'TRC20',    label: 'Tron'      },
+  { key: 'SOL',      label: 'Solana'    },
+  { key: 'AVAXC',    label: 'Avalanche' },
+  { key: 'MATIC',    label: 'Polygon'   },
+  { key: 'ARBITRUM', label: 'Arbitrum'  },
+  { key: 'BASE',     label: 'Base'      },
+  { key: 'XRP',      label: 'XRP'       },
+]
+
+function extractNetworkQW(instruction: string | null | undefined): string | null {
+  if (!instruction) return null
+  const m = instruction.match(/\(([^)]+)\)$/)
+  return m ? m[1].toUpperCase() : null
+}
+
+interface PickerProps {
+  open: boolean
+  title: string
+  currencies: Currency[]
+  selected: string | null
+  excluded: string | null
+  onSelect: (code: string) => void
+  onClose: () => void
+}
+
+function CurrencyPickerModal({ open, title, currencies, selected, excluded, onSelect, onClose }: PickerProps) {
+  const [search, setSearch]     = useState('')
+  const [typeTab, setTypeTab]   = useState('all')
+  const [network, setNetwork]   = useState('all')
+  const BATCH = 30
+  const [visible, setVisible]   = useState(BATCH)
+  const listRef                 = useRef<HTMLDivElement>(null)
+  const sentinelRef             = useRef<HTMLDivElement>(null)
+  const searchRef               = useRef<HTMLInputElement>(null)
+
+  // Reset on open
+  useEffect(() => {
+    if (open) {
+      setSearch(''); setTypeTab('all'); setNetwork('all'); setVisible(BATCH)
+      setTimeout(() => searchRef.current?.focus(), 30)
+    }
+  }, [open])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const base = currencies.filter(c => {
+      if (c.status !== 'active') return false
+      if (c.code === excluded) return false
+      if (typeTab !== 'all' && c.type !== typeTab) return false
+      if (network !== 'all') {
+        const n = extractNetworkQW((c as any).instruction)
+        if (n !== network) return false
+      }
+      if (q && !c.code.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false
+      return true
+    })
+    const sorted = q
+      ? [...base].sort((a, b) => {
+          const score = (c: Currency) => {
+            const code = c.code.toLowerCase()
+            if (code === q)           return 0
+            if (code.startsWith(q))   return 1
+            if (c.name.toLowerCase().startsWith(q)) return 2
+            return 3
+          }
+          return score(a) - score(b)
+        })
+      : base
+    return selected ? [...sorted.filter(c => c.code === selected), ...sorted.filter(c => c.code !== selected)] : sorted
+  }, [currencies, excluded, search, selected, typeTab, network])
+
+  useEffect(() => { setVisible(BATCH) }, [search, typeTab, network])
+
+  useEffect(() => {
+    if (visible >= filtered.length) return
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setVisible(v => Math.min(v + BATCH, filtered.length)) },
+      { root: listRef.current, rootMargin: '120px' }
+    )
+    obs.observe(sentinel)
+    return () => obs.disconnect()
+  }, [visible, filtered.length])
+
+  const visibleItems = filtered.slice(0, visible)
+
+  if (!open) return null
+
+  return (
+    <div
+      role="dialog" aria-modal="true" aria-labelledby="picker-title"
+      style={{ position: 'fixed', inset: 0, background: 'rgba(4,10,16,.65)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <style>{`
+        @media (max-width: 560px) {
+          .sd-picker-modal { border-radius: 22px 22px 0 0 !important; max-width: none !important; max-height: 86% !important; }
+          .sd-picker-scrim { align-items: flex-end !important; padding: 0 !important; }
+        }
+      `}</style>
+      <div className="sd-picker-modal" style={{
+        width: '100%', maxWidth: 460, maxHeight: 'min(680px, calc(100% - 8px))',
+        background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22,
+        display: 'flex', flexDirection: 'column', boxShadow: 'var(--sd-shadow)', overflow: 'hidden',
+        animation: 'sd-pop .18s ease-out',
+      }}>
+        <style>{`@keyframes sd-pop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}`}</style>
+
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px 8px', flexShrink: 0 }}>
+          <h2 id="picker-title" style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--sd-text)' }}>{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close"
+            style={{ background: 'transparent', border: 0, width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', color: 'var(--sd-muted)', cursor: 'pointer' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        {/* Search */}
+        <div style={{ margin: '6px 20px 0', position: 'relative', flexShrink: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sd-faint)" strokeWidth="2" strokeLinecap="round"
+            style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)' }}>
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input ref={searchRef} type="search" placeholder="Search by name or ticker" autoComplete="off"
+            value={search} onChange={e => setSearch(e.target.value)}
+            style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '12px 14px 12px 40px', color: 'var(--sd-text)', fontSize: 15, fontWeight: 600, outline: 'none' }}
+            onFocus={e => (e.target.style.borderColor = 'var(--sd-gold)')}
+            onBlur={e => (e.target.style.borderColor = 'var(--sd-line)')}
+          />
+        </div>
+
+        {/* Type tabs */}
+        <div style={{ display: 'flex', gap: 6, padding: '12px 20px 0', flexShrink: 0, flexWrap: 'wrap' }}>
+          {TYPE_TABS.map(t => (
+            <button key={t.key} type="button" onClick={() => { setTypeTab(t.key); setNetwork('all') }}
+              style={{
+                border: `1px solid ${typeTab === t.key ? 'var(--sd-gold)' : 'var(--sd-line)'}`,
+                background: typeTab === t.key ? 'var(--sd-gold-soft)' : 'transparent',
+                borderRadius: 999, padding: '5px 12px', fontSize: 13, fontWeight: 700,
+                color: typeTab === t.key ? 'var(--sd-gold)' : 'var(--sd-muted)', cursor: 'pointer',
+              }}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Network chips — always visible */}
+        <div style={{ display: 'flex', gap: 6, padding: '10px 20px 0', overflowX: 'auto', scrollbarWidth: 'none', flexShrink: 0, minHeight: 40 }}>
+          <style>{`.sd-nets::-webkit-scrollbar{display:none}`}</style>
+          {KNOWN_NETWORKS.map(n => (
+            <button key={n.key} type="button" onClick={() => setNetwork(n.key)}
+              style={{
+                flexShrink: 0, border: `1px solid ${network === n.key ? 'var(--sd-gold)' : 'var(--sd-line)'}`,
+                background: network === n.key ? 'var(--sd-gold-soft)' : 'transparent',
+                borderRadius: 999, padding: '4px 11px', fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap',
+                color: network === n.key ? 'var(--sd-gold)' : 'var(--sd-muted)', cursor: 'pointer',
+              }}>
+              {n.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Count */}
+        <p style={{ padding: '10px 20px 4px', fontSize: 12.5, color: 'var(--sd-faint)', fontWeight: 600, flexShrink: 0, margin: 0 }}>
+          {filtered.length} {filtered.length === 1 ? 'coin' : 'coins'}
+        </p>
+
+        {/* List */}
+        <div ref={listRef} style={{ overflowY: 'auto', padding: '0 10px 12px', flex: 1, minHeight: 160, overscrollBehavior: 'contain' }}>
+          {filtered.length === 0 && (
+            <p style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--sd-muted)' }}>
+              No coins match &ldquo;{search}&rdquo;
+            </p>
+          )}
+          {visibleItems.map(c => {
+            const net = extractNetworkQW((c as any).instruction)
+            const isSel = c.code === selected
+            return (
+              <button key={c.code} type="button" onClick={() => { onSelect(c.code); onClose() }}
+                data-selected={isSel ? 'true' : undefined}
+                style={{
+                  width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: 10,
+                  border: 0, background: isSel ? 'var(--sd-gold-soft)' : 'transparent',
+                  borderRadius: 12, textAlign: 'left', cursor: 'pointer',
+                }}
+                onMouseEnter={e => { if (!isSel) (e.currentTarget as HTMLButtonElement).style.background = 'var(--sd-field)' }}
+                onMouseLeave={e => { if (!isSel) (e.currentTarget as HTMLButtonElement).style.background = 'transparent' }}
+              >
+                <CurrencyAvatar currency={c} size={38} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--sd-text)', margin: 0 }}>{c.code}</p>
+                  <p style={{ fontSize: 12.5, color: 'var(--sd-faint)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {c.name}{net && net !== c.code ? ` · ${net}` : ''}
+                  </p>
+                </div>
+                {net && (
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--sd-muted)', border: '1px solid var(--sd-line)', borderRadius: 6, padding: '2px 7px', flexShrink: 0 }}>
+                    {net}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+          {visible < filtered.length && (
+            <div ref={sentinelRef} style={{ padding: '12px 0', textAlign: 'center', fontSize: 12, color: 'var(--sd-faint)' }}>
+              {filtered.length - visible} more…
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
-// ── Rate formatter ────────────────────────────────────────────────────────────
-// Shows enough significant figures without unnecessary trailing zeros.
-// e.g. 763.01 → "763.01"   0.00001234 → "0.00001234"   1.000000 → "1"
-function formatRate(rateStr: string): string {
-  const n = parseFloat(rateStr)
-  if (!isFinite(n) || n === 0) return '0'
-  // For large rates (≥ 1), show up to 6 significant digits
-  if (n >= 1) {
-    const s = n.toPrecision(6)
-    // Strip trailing zeros after decimal point
-    return s.includes('.') ? s.replace(/\.?0+$/, '') : s
-  }
-  // For small rates (< 1), show up to 8 decimal places, strip trailing zeros
-  return n.toFixed(8).replace(/\.?0+$/, '')
+// ── Network Select ────────────────────────────────────────────────────────────
+function NetworkSelect({ label, networks, value, onChange }: {
+  label: string; networks: Network[]; value: string; onChange: (v: string) => void
+}) {
+  if (networks.length === 0) return null
+  return (
+    <div style={{ marginTop: 10 }}>
+      <p style={{ fontSize: 12, color: 'var(--sd-faint)', fontWeight: 600, marginBottom: 6 }}>{label}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {networks.map(n => (
+          <button key={n.identifier} type="button" onClick={() => onChange(n.identifier)}
+            style={{
+              fontSize: 12, fontFamily: 'monospace', fontWeight: 700, padding: '4px 12px', borderRadius: 999,
+              border: `1px solid ${value === n.identifier ? 'var(--sd-gold)' : 'var(--sd-line)'}`,
+              background: value === n.identifier ? 'var(--sd-gold-soft)' : 'transparent',
+              color: value === n.identifier ? 'var(--sd-gold)' : 'var(--sd-muted)', cursor: 'pointer',
+            }}>
+            {n.identifier}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
-// ── Block Explorer Link ───────────────────────────────────────────────────────
-function explorerUrl(txid: string, network?: string | null): string | null {
-  if (!txid) return null
-  const n = (network ?? '').toUpperCase()
-  if (n.includes('TRC') || n === 'TRX')  return `https://tronscan.org/#/transaction/${txid}`
-  if (n.includes('BEP') || n === 'BSC')  return `https://bscscan.com/tx/${txid}`
-  if (n.includes('SOL'))                 return `https://solscan.io/tx/${txid}`
-  if (n.includes('MATIC') || n === 'POLYGON') return `https://polygonscan.com/tx/${txid}`
-  if (n.includes('ARB') || n === 'ARBITRUM')  return `https://arbiscan.io/tx/${txid}`
-  if (n.includes('OP') || n === 'OPTIMISM')   return `https://optimistic.etherscan.io/tx/${txid}`
-  if (n === 'BTC')                        return `https://mempool.space/tx/${txid}`
-  if (n === 'XRP')                        return `https://xrpscan.com/tx/${txid}`
-  if (n === 'LTC')                        return `https://litecoinspace.org/tx/${txid}`
-  // Default to Etherscan for ERC20 / ETH / unknown
-  return `https://etherscan.io/tx/${txid}`
+// ── Compare Providers (collapsible) ───────────────────────────────────────────
+type ProviderSnapshot = Record<string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string }>
+
+function CompareProviders({ snapshot, selected, buyAsset }: {
+  snapshot: ProviderSnapshot; selected: string | null; buyAsset: string
+}) {
+  const [open, setOpen] = useState(false)
+  const rows = Object.entries(snapshot).sort(([, a], [, b]) => parseFloat(b.buy_amount) - parseFloat(a.buy_amount))
+
+  return (
+    <div style={{ background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 14 }}>
+      <button type="button" onClick={() => setOpen(o => !o)}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: 'transparent', border: 0, cursor: 'pointer' }}>
+        <span style={{ fontSize: 12.5, color: 'var(--sd-faint)', fontWeight: 600 }}>
+          Compare all {rows.length} provider quotes
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--sd-faint)" strokeWidth="2"
+          style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+      {open && (
+        <div style={{ borderTop: '1px solid var(--sd-line)' }}>
+          {rows.map(([id, q]) => {
+            const meta = PROVIDER_META[id] ?? { label: id, color: '#6B7280' }
+            const isWinner = id === selected
+            return (
+              <div key={id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', borderBottom: '1px solid var(--sd-line)', background: isWinner ? 'var(--sd-gold-soft)' : 'transparent' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color, flexShrink: 0 }} />
+                  <span style={{ fontSize: 13, color: 'var(--sd-muted)', fontFamily: 'monospace', fontWeight: 700 }}>{meta.label}</span>
+                  {isWinner && <span style={{ fontSize: 10, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', padding: '1px 7px', borderRadius: 6, fontWeight: 800 }}>Best ★</span>}
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <p style={{ margin: 0, fontSize: 14, fontFamily: 'monospace', fontWeight: 700, color: isWinner ? 'var(--sd-ok)' : 'var(--sd-text)' }}>
+                    {parseFloat(q.buy_amount).toFixed(8).replace(/\.?0+$/, '')} {buyAsset}
+                  </p>
+                  <p style={{ margin: 0, fontSize: 11, color: 'var(--sd-faint)', fontFamily: 'monospace' }}>fee {parseFloat(q.provider_fee).toFixed(6).replace(/\.?0+$/, '')}</p>
+                </div>
+              </div>
+            )
+          })}
+          <p style={{ padding: '8px 14px', fontSize: 10.5, color: 'var(--sd-faint)', fontFamily: 'monospace', borderTop: '1px solid var(--sd-line)' }}>
+            Amounts shown before platform fee deduction. Best rate selected automatically.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Info row ──────────────────────────────────────────────────────────────────
+function InfoRow({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--sd-line)', fontSize: 14 }}>
+      <span style={{ color: 'var(--sd-muted)' }}>{label}</span>
+      <b style={{ color: highlight ? 'var(--sd-ok)' : 'var(--sd-text)', fontVariantNumeric: 'tabular-nums', textAlign: 'right', fontWeight: 700 }}>{value}</b>
+    </div>
+  )
 }
 
 function TxLink({ txid, network, label }: { txid: string; network?: string | null; label: string }) {
   const url = explorerUrl(txid, network)
   return (
-    <div className="flex items-center justify-between py-2 border-b border-paper/5 last:border-0">
-      <span className="text-xs text-paper/50">{label}</span>
-      <div className="flex items-center gap-1.5">
-        <span className="font-mono text-xs text-paper">{txid.slice(0, 14)}…</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0', borderBottom: '1px solid var(--sd-line)' }}>
+      <span style={{ fontSize: 13, color: 'var(--sd-muted)' }}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--sd-text)' }}>{txid.slice(0, 14)}…</span>
         {url && (
-          <a href={url} target="_blank" rel="noopener noreferrer"
-            className="text-gold/70 hover:text-gold transition-colors shrink-0" title="View on block explorer">
+          <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--sd-gold)' }} title="View on block explorer">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
+              <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
             </svg>
           </a>
         )}
@@ -217,360 +585,51 @@ function TxLink({ txid, network, label }: { txid: string; network?: string | nul
   )
 }
 
-// ── Network helpers (shared with CurrencyPicker) ─────────────────────────────
-const KNOWN_NETWORKS_QW = [
-  { key: 'all',       label: 'All' },
-  { key: 'ETH',       label: 'Ethereum' },
-  { key: 'BTC',       label: 'Bitcoin' },
-  { key: 'BNB',       label: 'BNB Chain' },
-  { key: 'TRC20',     label: 'Tron' },
-  { key: 'SOL',       label: 'Solana' },
-  { key: 'AVAXC',     label: 'Avalanche' },
-  { key: 'MATIC',     label: 'Polygon' },
-  { key: 'ARBITRUM',  label: 'Arbitrum' },
-  { key: 'BASE',      label: 'Base' },
-  { key: 'ADA',       label: 'Cardano' },
-  { key: 'XRP',       label: 'XRP' },
-  { key: 'DOGE',      label: 'Dogecoin' },
-  { key: 'LTC',       label: 'Litecoin' },
-] as const
-
-function extractNetworkQW(instruction: string | null | undefined): string | null {
-  if (!instruction) return null
-  const m = instruction.match(/\(([^)]+)\)$/)
-  return m ? m[1].toUpperCase() : null
-}
-
-const TYPE_TABS_QW = [
-  { key: 'all',        label: 'All' },
-  { key: 'crypto',     label: 'Crypto' },
-  { key: 'stablecoin', label: 'Stable' },
-  { key: 'fiat',       label: 'Fiat' },
-] as const
-
-// ── Currency Panel — with scroll-to-load (batch 30, more on scroll) ──────────
-function CurrencyPanel({ title, currencies, selected, onSelect, excluded }: {
-  title: string; currencies: Currency[]; selected: string | null
-  onSelect: (code: string) => void; excluded: string | null
-}) {
-  const BATCH = 30
-  const [search, setSearch]       = useState('')
-  const [typeFilter, setTypeFilter] = useState<string>('all')
-  const [network, setNetwork]     = useState<string>('all')
-  const [visibleCount, setVisibleCount] = useState(BATCH)
-  const listRef    = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  const netScrollRef = useRef<HTMLDivElement>(null)
-
-  // Networks actually present in this panel's currency list
-  const availableNetworks = useMemo(() => {
-    const seen = new Set<string>()
-    currencies.forEach(c => {
-      const n = extractNetworkQW((c as any).instruction)
-      if (n) seen.add(n)
-    })
-    return KNOWN_NETWORKS_QW.filter(n => n.key === 'all' || seen.has(n.key))
-  }, [currencies])
-
-  // Filter + sort: selected floats to top, excluded hidden
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const base = currencies.filter(c => {
-      if (c.status !== 'active') return false
-      if (c.code === excluded) return false
-      if (typeFilter !== 'all' && c.type !== typeFilter) return false
-      if (network !== 'all') {
-        const n = extractNetworkQW((c as any).instruction)
-        if (n !== network) return false
-      }
-      if (q && !c.code.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false
-      return true
-    })
-
-    // Rank by relevance when searching
-    const ranked = q
-      ? [...base].sort((a, b) => {
-          const ac = a.code.toLowerCase(), bc = b.code.toLowerCase()
-          const an = a.name.toLowerCase(), bn = b.name.toLowerCase()
-          const score = (code: string, name: string) => {
-            if (code === q)            return 0   // exact code match
-            if (code.startsWith(q))    return 1   // code prefix
-            if (name.startsWith(q))    return 2   // name prefix
-            if (code.includes(q))      return 3   // code contains
-            return 4                               // name contains
-          }
-          return score(ac, an) - score(bc, bn)
-        })
-      : base
-
-    // Float selected to top
-    if (!selected) return ranked
-    return [...ranked.filter(c => c.code === selected), ...ranked.filter(c => c.code !== selected)]
-  }, [currencies, excluded, search, selected, typeFilter, network])
-
-  // Reset batch when filters change
-  useEffect(() => { setVisibleCount(BATCH) }, [search, typeFilter, network])
-
-  // Scroll selected into view on mount / selection change
-  useEffect(() => {
-    const el = listRef.current?.querySelector('[data-selected="true"]')
-    el?.scrollIntoView({ block: 'nearest' })
-  }, [selected])
-
-  // IntersectionObserver — load next batch when sentinel scrolls into view
-  useEffect(() => {
-    if (visibleCount >= filtered.length) return
-    const sentinel = sentinelRef.current
-    if (!sentinel) return
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setVisibleCount(v => Math.min(v + BATCH, filtered.length)) },
-      { root: listRef.current, rootMargin: '120px' }
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [visibleCount, filtered.length])
-
-  const visible = filtered.slice(0, visibleCount)
-
-  const scrollNets = (dir: 'l' | 'r') => {
-    netScrollRef.current?.scrollBy({ left: dir === 'r' ? 120 : -120, behavior: 'smooth' })
-  }
-
-  return (
-    <div className="flex-1 min-w-0 bg-ink2 rounded-xl p-4 space-y-3">
-      <p className="text-xs font-mono text-paper/50 uppercase tracking-widest">{title}</p>
-
-      {/* Search */}
-      <input type="search" placeholder="Search currency…" value={search}
-        onChange={e => setSearch(e.target.value)}
-        className="w-full bg-ink rounded-lg px-3 py-2.5 text-sm text-paper placeholder-paper/30 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
-
-      {/* Type tabs */}
-      <div className="flex gap-1.5">
-        {TYPE_TABS_QW.map(t => (
-          <button key={t.key} type="button" onClick={() => { setTypeFilter(t.key); setNetwork('all') }}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-              typeFilter === t.key
-                ? 'bg-gold text-ink border-gold'
-                : 'bg-transparent text-paper/45 border-paper/12 hover:border-paper/28 hover:text-paper/70'
-            }`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Network chips — hidden for fiat */}
-      {typeFilter !== 'fiat' && availableNetworks.length > 1 && (
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => scrollNets('l')}
-            className="shrink-0 w-5 h-5 rounded-full bg-ink/60 flex items-center justify-center text-paper/40 hover:text-paper/80 transition-colors">
-            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <div ref={netScrollRef}
-            className="flex gap-1.5 overflow-x-auto flex-1"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-            {availableNetworks.map(n => (
-              <button key={n.key} type="button" onClick={() => setNetwork(n.key)}
-                className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors whitespace-nowrap ${
-                  network === n.key
-                    ? 'bg-ink text-emerald border-emerald/50'
-                    : 'bg-transparent text-paper/35 border-paper/10 hover:border-paper/25 hover:text-paper/65'
-                }`}>
-                {n.label}
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => scrollNets('r')}
-            className="shrink-0 w-5 h-5 rounded-full bg-ink/60 flex items-center justify-center text-paper/40 hover:text-paper/80 transition-colors">
-            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
-        </div>
-      )}
-
-      {/* Count */}
-      <p className="text-[10px] text-paper/25 font-mono -mt-1">
-        {filtered.length} {filtered.length === 1 ? 'coin' : 'coins'}
-      </p>
-
-      <div ref={listRef} className="h-64 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
-        {filtered.length === 0 && (
-          <p className="text-xs text-paper/30 text-center py-8">No currencies found</p>
-        )}
-        {visible.map(c => {
-          const net = extractNetworkQW((c as any).instruction)
-          return (
-          <button key={c.code} type="button" onClick={() => onSelect(c.code)}
-            data-selected={selected === c.code ? 'true' : undefined}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left ${
-              selected === c.code
-                ? 'bg-gold/10 border border-gold/30 text-paper'
-                : 'hover:bg-ink border border-transparent text-paper/70 hover:text-paper'
-            }`}>
-            <CurrencyAvatar currency={c} size={26} />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-mono font-semibold leading-tight">{c.code}</p>
-              <p className="text-[11px] text-paper/40 truncate leading-tight">
-                {c.name}
-                {net && net !== c.code && <span className="ml-1 text-paper/25">· {net}</span>}
-              </p>
-            </div>
-            {selected === c.code && (
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" strokeWidth="3">
-                <path d="M20 6L9 17l-5-5"/>
-              </svg>
-            )}
-          </button>
-          )
-        })}
-        {/* Sentinel — triggers next batch load */}
-        {visibleCount < filtered.length && (
-          <div ref={sentinelRef} className="flex items-center justify-center py-3">
-            <span className="text-[10px] text-paper/20 font-mono">
-              {filtered.length - visibleCount} more…
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ── Network Selector ──────────────────────────────────────────────────────────
-function NetworkSelect({ label, networks, value, onChange }: {
-  label: string; networks: Network[]; value: string; onChange: (v: string) => void
-}) {
-  if (networks.length === 0) return null
-  return (
-    <div className="space-y-2">
-      <label className="text-xs font-mono text-paper/50">{label}</label>
-      <div className="flex flex-wrap gap-2">
-        {networks.map(n => (
-          <button key={n.identifier} type="button" onClick={() => onChange(n.identifier)}
-            className={`text-xs font-mono px-3 py-1.5 rounded-lg border transition-all ${
-              value === n.identifier ? 'bg-gold text-ink border-gold' : 'bg-ink2 text-paper/60 border-paper/10 hover:border-paper/30'
-            }`}>
-            {n.identifier}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// ── Provider Badge ────────────────────────────────────────────────────────────
-const PROVIDER_META: Record<string, { label: string; color: string }> = {
-  changenow:   { label: 'ChangeNOW',   color: '#3B82F6' },
-  changelly:   { label: 'Changelly',   color: '#F59E0B' },
-  simpleswap:  { label: 'SimpleSwap',  color: '#10B981' },
-  fixedfloat:  { label: 'FixedFloat',  color: '#A855F7' },
-  sandbox:     { label: 'Sandbox',     color: '#6B7280' },
-}
-
-function ProviderBadge({ identifier }: { identifier: string | null | undefined }) {
-  if (!identifier) return null
-  const meta = PROVIDER_META[identifier] ?? { label: identifier, color: '#6B7280' }
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono font-semibold"
-      style={{ color: meta.color, borderColor: meta.color + '40', background: meta.color + '12' }}
-      title={`Liquidity via ${meta.label}`}
-    >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
-      via {meta.label}
-    </span>
-  )
-}
-
-// ── Compare Providers ─────────────────────────────────────────────────────────
-type ProviderSnapshot = Record<string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string }>
-
-function CompareProviders({ snapshot, selected, buyAsset }: {
-  snapshot: ProviderSnapshot
-  selected: string | null
-  buyAsset: string
-}) {
-  const [open, setOpen] = useState(false)
-
-  const rows = Object.entries(snapshot).sort(([, a], [, b]) =>
-    parseFloat(b.buy_amount) - parseFloat(a.buy_amount)
-  )
-
-  return (
-    <div className="bg-ink2 rounded-xl overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-ink transition-colors"
-      >
-        <span className="text-xs font-mono text-paper/50">
-          Compare all {rows.length} provider quotes
-        </span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          className={`text-paper/30 transition-transform ${open ? 'rotate-180' : ''}`}>
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
-      </button>
-
-      {open && (
-        <div className="border-t border-paper/5 divide-y divide-paper/5">
-          {rows.map(([identifier, q]) => {
-            const meta = PROVIDER_META[identifier] ?? { label: identifier, color: '#6B7280' }
-            const isWinner = identifier === selected
-            return (
-              <div key={identifier}
-                className={`px-4 py-3 flex items-center justify-between gap-3 ${isWinner ? 'bg-gold/5' : ''}`}>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: meta.color }} />
-                  <span className="text-xs font-mono text-paper/70">{meta.label}</span>
-                  {isWinner && (
-                    <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full shrink-0">
-                      Best ★
-                    </span>
-                  )}
-                </div>
-                <div className="text-right shrink-0">
-                  <p className={`text-sm font-mono font-semibold ${isWinner ? 'text-emerald' : 'text-paper/60'}`}>
-                    {parseFloat(q.buy_amount).toFixed(8).replace(/\.?0+$/, '')} {buyAsset}
-                  </p>
-                  <p className="text-[10px] text-paper/30 font-mono">
-                    fee {parseFloat(q.provider_fee).toFixed(6).replace(/\.?0+$/, '')}
-                  </p>
-                </div>
-              </div>
-            )
-          })}
-          <p className="px-4 py-2 text-[10px] text-paper/20 font-mono">
-            Amounts shown before platform fee deduction. Best rate selected automatically.
-          </p>
-        </div>
-      )}
-    </div>
-  )
-}
+// ── POPULAR COINS ─────────────────────────────────────────────────────────────
+const POPULAR = ['BTC', 'ETH', 'USDT', 'USDC', 'SOL', 'BNB']
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
-export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy }: Props) {
+export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy, onStepChange }: Props) {
   const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
 
-  const [step, setStep]               = useState<WizardStep>('select')
-  const [sellCode, setSellCode]        = useState<string | null>(() => matchCurrency(liveCurrencies, initialSell)?.code ?? null)
-  const [buyCode, setBuyCode]          = useState<string | null>(() => {
-    const buy = matchCurrency(liveCurrencies, initialBuy)?.code ?? null
-    const sell = matchCurrency(liveCurrencies, initialSell)?.code ?? null
-    return buy && buy !== sell ? buy : null
+  const [step, setStep]             = useState<WizardStep>('select')
+
+  const goStep = useCallback((s: WizardStep) => {
+    setStep(s)
+    onStepChange?.(s)
+  }, [onStepChange])
+  const [sellCode, setSellCode]     = useState<string | null>(() => {
+    const fromUrl = matchCurrency(liveCurrencies, initialSell)?.code ?? null
+    if (fromUrl) return fromUrl
+    // Default to BTC
+    return matchCurrency(liveCurrencies, 'BTC')?.code ?? null
   })
-  const [amount, setAmount]            = useState('')
-  // Network state: only pre-populate from URL if the currency code does NOT already
-  // embed the network. E.g. sell=ETH-ERC20 → ETH-ERC20 is the full code, network=''.
-  // sell=ETH → ETH is just the ticker, network from URL hint is used.
-  // This prevents sending sell_network=ERC20 with sell_asset=ETH-ERC20, which the
-  // backend rejects as "Deposits not supported" (the network is already in the code).
-  const [sellNetwork, setSellNetwork]  = useState('')
-  const [buyNetwork, setBuyNetwork]    = useState('')
-  const [quote, setQuote]              = useState<Quote | null>(null)
-  const [order, setOrderState]         = useState<Order | null>(null)
-  const [destination, setDestination]  = useState('')
+  const [buyCode, setBuyCode]       = useState<string | null>(() => {
+    const buy  = matchCurrency(liveCurrencies, initialBuy)?.code ?? null
+    const sell = matchCurrency(liveCurrencies, initialSell)?.code
+      ?? matchCurrency(liveCurrencies, 'BTC')?.code ?? null
+    if (buy && buy !== sell) return buy
+    // Default to ETH, fallback to USDT
+    const eth = matchCurrency(liveCurrencies, 'ETH')?.code ?? null
+    if (eth && eth !== sell) return eth
+    return matchCurrency(liveCurrencies, 'USDT')?.code ?? null
+  })
+  const [amount, setAmount]         = useState('')
+  const [sellNetwork, setSellNetwork] = useState('')
+  const [buyNetwork, setBuyNetwork]   = useState('')
+  const [quote, setQuote]           = useState<Quote | null>(null)
+  const [order, setOrderState]      = useState<Order | null>(null)
+  const [destination, setDestination] = useState('')
   const [destinationMemo, setDestinationMemo] = useState('')
+
+  // Picker state
+  const [pickerOpen, setPickerOpen]   = useState(false)
+  const [pickerSide, setPickerSide]   = useState<'sell' | 'buy'>('sell')
+  const [flipSpin, setFlipSpin]       = useState(false)
+
+  // Quote step: selected provider + sort order
+  const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
+  const [providerSort, setProviderSort]         = useState<'best' | 'fast'>('best')
 
   const sellCurr = liveCurrencies.find(c => c.code === sellCode)
   const buyCurr  = liveCurrencies.find(c => c.code === buyCode)
@@ -583,76 +642,52 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   useEffect(() => {
     if (appliedPair.current || liveCurrencies.length === 0) return
     if (!initialSell && !initialBuy) { appliedPair.current = true; return }
-
-    // Match the full code first (e.g. "ETH-ERC20" → exact), then fallback to ticker
     const sell = matchCurrency(liveCurrencies, initialSell)
     const buy  = matchCurrency(liveCurrencies, initialBuy)
-
     if (sell) setSellCode(sell.code)
     if (buy && buy.code !== sell?.code) setBuyCode(buy.code)
-
     appliedPair.current = true
-  }, [liveCurrencies]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [liveCurrencies]) // eslint-disable-line
 
-  // ── Network auto-selection ────────────────────────────────────────────────
-  // When pairNetworks arrives, pick the best default network.
-  // Priority: (1) URL hint, (2) currently selected if still valid, (3) first option.
-  // Never force a network that isn't in the available list — that causes
-  // "Deposits not supported" errors from the backend.
-  const appliedSellNetwork = useRef(false)
-  const appliedBuyNetwork  = useRef(false)
+  const appliedSellNet = useRef(false)
+  const appliedBuyNet  = useRef(false)
 
   useEffect(() => {
     if (sellNetworkOptions.length === 0) return
-
-    // If the currently selected network is still valid, keep it
     if (sellNetwork && sellNetworkOptions.some(n => n.identifier === sellNetwork)) return
-
-    // Try the URL-supplied network hint (only on first apply)
-    if (!appliedSellNetwork.current) {
-      appliedSellNetwork.current = true
+    if (!appliedSellNet.current) {
+      appliedSellNet.current = true
       const pref = initialSell ? splitAsset(initialSell).network : ''
       if (pref) {
-        const match = sellNetworkOptions.find(
-          n => n.identifier.toUpperCase() === pref.toUpperCase()
-        )
+        const match = sellNetworkOptions.find(n => n.identifier.toUpperCase() === pref.toUpperCase())
         if (match) { setSellNetwork(match.identifier); return }
       }
     }
-
-    // Fall back to first available network
     setSellNetwork(sellNetworkOptions[0].identifier)
-  }, [sellNetworkOptions])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sellNetworkOptions]) // eslint-disable-line
 
   useEffect(() => {
     if (buyNetworkOptions.length === 0) return
-
     if (buyNetwork && buyNetworkOptions.some(n => n.identifier === buyNetwork)) return
-
-    if (!appliedBuyNetwork.current) {
-      appliedBuyNetwork.current = true
+    if (!appliedBuyNet.current) {
+      appliedBuyNet.current = true
       const pref = initialBuy ? splitAsset(initialBuy).network : ''
       if (pref) {
-        const match = buyNetworkOptions.find(
-          n => n.identifier.toUpperCase() === pref.toUpperCase()
-        )
+        const match = buyNetworkOptions.find(n => n.identifier.toUpperCase() === pref.toUpperCase())
         if (match) { setBuyNetwork(match.identifier); return }
       }
     }
-
     setBuyNetwork(buyNetworkOptions[0].identifier)
-  }, [buyNetworkOptions])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buyNetworkOptions]) // eslint-disable-line
 
   const requestQuote = useRequestQuote()
   const acceptQuote  = useAcceptQuote()
   const createOrder  = useCreateOrder()
   const cancelOrder  = useCancelOrder()
 
-  // Fetch real minimum amount from ChangeNOW for the selected pair
   const { data: minAmountData } = useQuery({
     queryKey: ['min-amount', sellCode, buyCode, sellNetwork, buyNetwork],
-    queryFn: () => NetworkApi.minAmount(sellCode!, buyCode!, sellNetwork || undefined, buyNetwork || undefined)
-      .then(r => r.data),
+    queryFn: () => NetworkApi.minAmount(sellCode!, buyCode!, sellNetwork || undefined, buyNetwork || undefined).then(r => r.data),
     enabled: !!sellCode && !!buyCode,
     staleTime: 5 * 60_000,
   })
@@ -661,31 +696,13 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   const debouncedAmount = useDebouncedValue(amount, 400)
 
   const isBelowMin =
-    minAmount !== null &&
-    !!amount &&
-    parseFloat(amount) > 0 &&
-    parseFloat(amount) < parseFloat(minAmount)
+    minAmount !== null && !!amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount)
 
-  const canEstimate =
-    !!sellCode &&
-    !!buyCode &&
-    !!debouncedAmount &&
-    parseFloat(debouncedAmount) > 0 &&
-    !isBelowMin
+  const canEstimate = !!sellCode && !!buyCode && !!debouncedAmount && parseFloat(debouncedAmount) > 0 && !isBelowMin
 
-  const {
-    data: estimateData,
-    isFetching: estimateLoading,
-  } = useQuery({
+  const { data: estimateData, isFetching: estimateLoading } = useQuery({
     queryKey: ['exchange-estimate', sellCode, buyCode, debouncedAmount, sellNetwork, buyNetwork],
-    queryFn: () =>
-      NetworkApi.estimate(
-        sellCode!,
-        buyCode!,
-        debouncedAmount,
-        sellNetwork || undefined,
-        buyNetwork || undefined
-      ).then(r => r.data),
+    queryFn: () => NetworkApi.estimate(sellCode!, buyCode!, debouncedAmount, sellNetwork || undefined, buyNetwork || undefined).then(r => r.data),
     enabled: canEstimate,
     staleTime: 30_000,
   })
@@ -696,531 +713,672 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   const swap = useCallback(() => {
     const tmp = sellCode; setSellCode(buyCode); setBuyCode(tmp)
     setSellNetwork(''); setBuyNetwork(''); setAmount('')
+    setFlipSpin(s => !s)
   }, [sellCode, buyCode])
 
-  const isTerminal = order && ['completed','refunded','cancelled'].includes(order.status)
-  // M11/M12: payout_verified and done transitions
-  useEffect(() => { if (isTerminal && step === 'deposit') setStep('done') }, [isTerminal, step])
-  // Also move to done when payout is verified and we're still on deposit
-  useEffect(() => {
-    if (order?.status === 'payout_verified' && step === 'deposit') setStep('done')
-  }, [order?.status, step])
+  const isTerminal = order && ['completed', 'refunded', 'cancelled'].includes(order.status)
+  useEffect(() => { if (isTerminal && step === 'deposit') goStep('done') }, [isTerminal, step])
+  useEffect(() => { if (order?.status === 'payout_verified' && step === 'deposit') goStep('done') }, [order?.status, step])
 
   const handleRequestQuote = async () => {
     if (!sellCode || !buyCode || !amount || parseFloat(amount) <= 0) { toast.error('Select currencies and enter an amount'); return }
-
-    // Only send sell_network / buy_network when explicitly available from pairNetworks.
-    // Never send a network that's embedded in the currency code (e.g. ETH-ERC20 → no separate ERC20).
-    const confirmedSellNetwork = sellNetworkOptions.length > 0 && sellNetwork &&
-      sellNetworkOptions.some(n => n.identifier === sellNetwork) ? sellNetwork : undefined
-    const confirmedBuyNetwork  = buyNetworkOptions.length > 0 && buyNetwork &&
-      buyNetworkOptions.some(n => n.identifier === buyNetwork)   ? buyNetwork  : undefined
-
-    const result = await requestQuote.mutateAsync({
-      sell_asset:   sellCode,
-      buy_asset:    buyCode,
-      sell_amount:  amount,
-      sell_network: confirmedSellNetwork,
-      buy_network:  confirmedBuyNetwork,
-    })
-    setQuote(result); setStep('quote')
+    const confirmedSellNetwork = sellNetworkOptions.length > 0 && sellNetwork && sellNetworkOptions.some(n => n.identifier === sellNetwork) ? sellNetwork : undefined
+    const confirmedBuyNetwork  = buyNetworkOptions.length > 0 && buyNetwork && buyNetworkOptions.some(n => n.identifier === buyNetwork) ? buyNetwork : undefined
+    const result = await requestQuote.mutateAsync({ sell_asset: sellCode, buy_asset: buyCode, sell_amount: amount, sell_network: confirmedSellNetwork, buy_network: confirmedBuyNetwork })
+    setQuote(result); setSelectedProvider(result.selected_provider_identifier ?? null); goStep('quote')
   }
+
   const handleAccept = async () => {
     if (!quote) return
     const accepted = await acceptQuote.mutateAsync(quote.quote_id)
-    setQuote(accepted); setStep('accept')
+    setQuote(accepted); goStep('accept')
   }
+
   const handleCreateOrder = async () => {
     if (!quote || !destination.trim()) { toast.error('Enter your destination wallet address'); return }
     const newOrder = await createOrder.mutateAsync({ quote_id: quote.quote_id, destination_address: destination.trim(), destination_memo: destinationMemo.trim() || undefined, idempotency_key: `order-${quote.quote_id}` })
-    setOrderState(newOrder); setStep('deposit')
+    setOrderState(newOrder); goStep('deposit')
   }
+
   const handleCancel = async () => {
     if (!order) return
     await cancelOrder.mutateAsync({ orderId: order.order_id, reason: 'Cancelled by customer' })
-    setOrderState(prev => prev ? { ...prev, status: 'cancelled' } : null); setStep('done')
+    setOrderState(prev => prev ? { ...prev, status: 'cancelled' } : null); goStep('done')
   }
+
   const reset = () => {
-    setStep('select'); setSellCode(null); setBuyCode(null); setAmount('')
+    goStep('select')
+    setSellCode(matchCurrency(liveCurrencies, 'BTC')?.code ?? null)
+    setBuyCode(matchCurrency(liveCurrencies, 'ETH')?.code ?? null)
+    setAmount('')
     setSellNetwork(''); setBuyNetwork(''); setQuote(null); setOrderState(null)
     setDestination(''); setDestinationMemo('')
   }
 
+  // ── CTA disabled state ────────────────────────────────────────────────────
+  const ctaDisabled = !sellCode || !buyCode || !amount || requestQuote.isPending ||
+    (minAmount !== null && !!amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount))
+
+  // ── Coin button renderer ──────────────────────────────────────────────────
+  const CoinBtn = ({ side }: { side: 'sell' | 'buy' }) => {
+    const c = side === 'sell' ? sellCurr : buyCurr
+    const code = side === 'sell' ? sellCode : buyCode
+    const net  = side === 'sell' ? sellNetwork : buyNetwork
+    if (!c || !code) {
+      return (
+        <button type="button" onClick={() => { setPickerSide(side); setPickerOpen(true) }}
+          style={{ background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 15, cursor: 'pointer', flexShrink: 0 }}>
+          Select coin
+        </button>
+      )
+    }
+    return (
+      <button type="button" onClick={() => { setPickerSide(side); setPickerOpen(true) }}
+        aria-label={`Choose ${side === 'sell' ? 'coin to send' : 'coin to receive'}`}
+        style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 999, padding: '6px 12px 6px 6px', fontWeight: 700, fontSize: 16, flexShrink: 0, cursor: 'pointer', transition: 'border-color .15s' }}
+        onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--sd-gold)')}
+        onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--sd-line)')}>
+        <CurrencyAvatar currency={c} size={32} />
+        <span style={{ lineHeight: 1.1, textAlign: 'left', color: 'var(--sd-text)' }}>
+          {code.split('-')[0]}
+          {net && <span style={{ display: 'block', fontSize: 11, color: 'var(--sd-faint)', fontWeight: 600, lineHeight: 1 }}>{net}</span>}
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-muted)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    )
+  }
+
   return (
-    <div className="w-full space-y-5">
+    <div style={{ fontFamily: 'Manrope, system-ui, sans-serif' } as React.CSSProperties}>
+      {/* CSS vars */}
+      <style>{`:root{${SWAPDESK_VARS}}`}</style>
+
+      {/* Picker modal */}
+      <CurrencyPickerModal
+        open={pickerOpen}
+        title={pickerSide === 'sell' ? 'You send' : 'You receive'}
+        currencies={liveCurrencies}
+        selected={pickerSide === 'sell' ? sellCode : buyCode}
+        excluded={pickerSide === 'sell' ? buyCode : sellCode}
+        onSelect={code => {
+          if (pickerSide === 'sell') {
+            if (code === buyCode) setBuyCode(sellCode)
+            setSellCode(code)
+          } else {
+            if (code === sellCode) setSellCode(buyCode)
+            setBuyCode(code)
+          }
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
+
       {/* Step progress */}
       {step !== 'done' && <StepDots step={step} />}
 
-      {/* ── SELECT ────────────────────────────────────────────────────── */}
+      {/* ── SELECT ─────────────────────────────────────────────────────── */}
       {step === 'select' && (
-        <div className="space-y-5">
-          {/* Header */}
-          <div className="flex items-center gap-2">
-            <h2 className="font-semibold text-paper">Select assets &amp; amount</h2>
-            <span className="inline-flex items-center gap-1 bg-gold/10 border border-gold/20 text-gold px-2 py-0.5 rounded-full text-[10px] font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />System: live
+        <div>
+          <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>Swap crypto</h1>
+          <p style={{ margin: '0 0 18px', color: 'var(--sd-muted)', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--sd-ok)', fontWeight: 700 }}>
+              <i style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--sd-ok)', display: 'block', flexShrink: 0 }} />
+              Rates live
             </span>
-          </div>
+            <span>Pick a pair, enter an amount, get a quote.</span>
+          </p>
 
-          {/* Two currency panels side-by-side on sm+, stacked on mobile */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <CurrencyPanel title="You send" currencies={liveCurrencies} selected={sellCode} onSelect={setSellCode} excluded={buyCode} />
-            <CurrencyPanel title="You receive" currencies={liveCurrencies} selected={buyCode} onSelect={setBuyCode} excluded={sellCode} />
-          </div>
+          {/* Swap card */}
+          <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
 
-          {/* Swap + Network row */}
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={swap} disabled={!sellCode || !buyCode} aria-label="Swap"
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-ink2 border border-paper/10 text-paper/60 hover:text-gold hover:border-gold/30 transition-colors disabled:opacity-30 text-sm font-medium">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
-              Swap
-            </button>
-            {sellCode && buyCode && (
-              <div className="flex-1 grid grid-cols-2 gap-3">
+            {/* Send box */}
+            <div id="box-from" style={{ background: 'var(--sd-field)', border: `1px solid ${isBelowMin ? 'var(--sd-err)' : 'transparent'}`, borderRadius: 16, padding: '14px 16px 12px', transition: 'border-color .15s' }}
+              onFocusCapture={e => { const el = document.getElementById('box-from'); if (el) el.style.borderColor = 'var(--sd-gold)' }}
+              onBlurCapture={e => { const el = document.getElementById('box-from'); if (el) el.style.borderColor = isBelowMin ? 'var(--sd-err)' : 'transparent' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--sd-muted)', fontSize: 13, fontWeight: 600 }}>
+                <span>You send</span>
+                <span style={{ color: 'var(--sd-faint)' }}>{sellCurr?.name ?? ''}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+                <input
+                  type="number" inputMode="decimal" min="0" step="any" placeholder="0.00"
+                  value={amount} onChange={e => setAmount(e.target.value)}
+                  aria-label="Amount to send"
+                  style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, outline: 'none', color: 'var(--sd-text)', font: '700 32px/1.2 Manrope,sans-serif', letterSpacing: '-.02em', fontVariantNumeric: 'tabular-nums', padding: 0, width: '100%' }}
+                />
+                <CoinBtn side="sell" />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13, color: 'var(--sd-faint)', minHeight: 20 }}>
+                <span>
+                  {isBelowMin
+                    ? <span style={{ color: 'var(--sd-err)', fontWeight: 600 }}>Minimum: {minAmount} {sellCode}</span>
+                    : sellCode && amount ? `≈ $${(parseFloat(amount) * (sellCurr ? 1 : 0)).toFixed(2)}` : ''}
+                </span>
+                <span>
+                  {minAmount && !isBelowMin && (
+                    <button type="button" onClick={() => setAmount(minAmount)}
+                      style={{ color: 'var(--sd-gold)', fontSize: 12, fontWeight: 600, background: 'none', border: 0, cursor: 'pointer' }}>
+                      Min: {minAmount}
+                    </button>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Flip button — inline between boxes, always correctly centred */}
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 0, position: 'relative', zIndex: 2, margin: 0 }}>
+              <button type="button" onClick={swap} aria-label="Swap send and receive coins"
+                style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--sd-card)', border: '4px solid var(--sd-card)', outline: '1px solid var(--sd-line)', display: 'grid', placeItems: 'center', color: 'var(--sd-gold)', cursor: 'pointer', transition: 'transform .25s, background .15s', transform: `rotate(${flipSpin ? 180 : 0}deg)`, position: 'absolute' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--sd-gold)'; (e.currentTarget as HTMLButtonElement).style.color = 'var(--sd-gold-ink)' }}
+                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--sd-card)'; (e.currentTarget as HTMLButtonElement).style.color = 'var(--sd-gold)' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3"/></svg>
+              </button>
+            </div>
+
+            {/* Receive box */}
+            <div style={{ background: 'var(--sd-field)', border: '1px solid transparent', borderRadius: 16, padding: '14px 16px 12px', marginTop: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--sd-muted)', fontSize: 13, fontWeight: 600 }}>
+                <span>You receive (estimated)</span>
+                <span style={{ color: 'var(--sd-faint)' }}>{buyCurr?.name ?? ''}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+                <div style={{ flex: 1, minWidth: 0, color: 'var(--sd-text)', font: '700 32px/1.2 Manrope,sans-serif', letterSpacing: '-.02em', fontVariantNumeric: 'tabular-nums', padding: 0 }}>
+                  {estimateLoading
+                    ? <span style={{ fontSize: 18, color: 'var(--sd-faint)', fontWeight: 500 }}>Estimating…</span>
+                    : estimateData?.estimated_amount
+                      ? <span style={{ color: 'var(--sd-ok)' }}>{estimateData.estimated_amount}</span>
+                      : <span style={{ color: 'var(--sd-faint)' }}>0.00</span>}
+                </div>
+                <CoinBtn side="buy" />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13, color: 'var(--sd-faint)', minHeight: 20 }}>
+                <span>
+                  {estimateData?.rate ? `1 ${sellCode} ≈ ${formatRate(estimateData.rate)} ${buyCode}` : ''}
+                </span>
+                <span>
+                  {estimateData?.provider && (
+                    <span style={{ fontSize: 11, color: 'var(--sd-faint)' }}>via {estimateData.provider}</span>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Popular chips */}
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '12px 6px 4px', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, color: 'var(--sd-faint)', marginRight: 2, fontWeight: 600 }}>Popular</span>
+              {POPULAR.map(id => {
+                const on = id === sellCode?.split('-')[0]
+                return (
+                  <button key={id} type="button"
+                    onClick={() => {
+                      const c = liveCurrencies.find(x => x.code === id || x.code.startsWith(id + '-'))
+                      if (c) { if (c.code === buyCode) setBuyCode(sellCode); setSellCode(c.code) }
+                    }}
+                    style={{ border: `1px solid ${on ? 'var(--sd-gold)' : 'var(--sd-line)'}`, background: on ? 'var(--sd-gold-soft)' : 'transparent', borderRadius: 999, padding: '5px 12px', fontSize: 13, fontWeight: 700, color: on ? 'var(--sd-gold)' : 'var(--sd-muted)', cursor: 'pointer' }}>
+                    {id}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Info panel */}
+            <div style={{ margin: '10px 6px 6px', padding: '12px 14px', border: '1px dashed var(--sd-line)', borderRadius: 14, display: 'grid', gap: 8, fontSize: 14, opacity: canEstimate ? 1 : .55 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--sd-muted)' }}>
+                <span>Rate</span>
+                <b style={{ color: 'var(--sd-text)', fontVariantNumeric: 'tabular-nums' }}>
+                  {estimateData?.rate && sellCode && buyCode ? `1 ${sellCode.split('-')[0]} ≈ ${formatRate(estimateData.rate)} ${buyCode.split('-')[0]}` : '—'}
+                </b>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--sd-muted)' }}>
+                <span>Platform fee</span>
+                <b style={{ color: 'var(--sd-text)', fontVariantNumeric: 'tabular-nums' }}>0%</b>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--sd-muted)' }}>
+                <span>Estimated time</span>
+                <b style={{ color: 'var(--sd-text)' }}>5–15 min</b>
+              </div>
+            </div>
+
+            {/* Network selectors */}
+            {(sellNetworkOptions.length > 0 || buyNetworkOptions.length > 0) && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, margin: '6px 6px 0' }}>
                 <NetworkSelect label="Send network" networks={sellNetworkOptions} value={sellNetwork} onChange={setSellNetwork} />
                 <NetworkSelect label="Receive network" networks={buyNetworkOptions} value={buyNetwork} onChange={setBuyNetwork} />
               </div>
             )}
-          </div>
 
-          {/* Amount input & Estimated receive — responsive 2-column layout */}
-          {sellCode && buyCode && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Left: Amount to send */}
-              <div className="bg-ink2 rounded-xl p-5 space-y-3 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-semibold text-paper">Amount to send</label>
-                    {sellNetwork && (
-                      <span className="text-[10px] font-mono text-paper/40 uppercase tracking-wider">{sellNetwork}</span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="any"
-                      placeholder="0.00"
-                      value={amount}
-                      onChange={e => setAmount(e.target.value)}
-                      className="w-full bg-ink rounded-xl px-4 py-3.5 text-xl font-mono font-bold text-paper placeholder-paper/20 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors pr-24"
-                    />
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-ink2/80 px-2 py-1 rounded-lg border border-paper/5">
-                      {sellCurr && <CurrencyAvatar currency={sellCurr} size={20} />}
-                      <span className="text-xs font-mono font-bold text-paper/70">{sellCode}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Min amount info & warnings */}
-                <div className="flex items-center justify-between text-xs text-paper/30 font-mono pt-1">
-                  {minAmount !== null ? (
-                    <span>
-                      Min <button type="button" onClick={() => setAmount(minAmount)}
-                        className="text-gold hover:underline font-semibold">{minAmount}</button> {sellCode}
-                      {minAmountData?.source === 'changenow' && <span className="ml-1 text-paper/20">· via ChangeNOW</span>}
-                    </span>
-                  ) : (
-                    sellCurr && <span>Min {sellCurr.min_sell} · Max {sellCurr.max_sell} {sellCode}</span>
-                  )}
-                  {isBelowMin && (
-                    <span className="text-brick font-semibold">↑ Below min</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Right: You receive (estimated) */}
-              <div className="bg-ink2 rounded-xl p-5 space-y-3 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-semibold text-paper">You receive (estimated)</label>
-                    {buyNetwork && (
-                      <span className="text-[10px] font-mono text-paper/40 uppercase tracking-wider">{buyNetwork}</span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <div className="w-full bg-ink rounded-xl px-4 py-3.5 text-xl font-mono font-bold border border-paper/10 flex items-center pr-24 overflow-hidden min-h-[58px]">
-                      {isBelowMin ? (
-                        <span className="text-paper/20 text-base font-normal font-sans">Enter min amount</span>
-                      ) : (estimateLoading || (amount && debouncedAmount !== amount)) ? (
-                        <span className="text-paper/40 text-sm font-sans font-normal flex items-center gap-2">
-                          <svg className="animate-spin h-4 w-4 text-gold" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                          Estimating…
-                        </span>
-                      ) : estimateData?.estimated_amount ? (
-                        <span className="text-emerald truncate" title={estimateData.estimated_amount}>
-                          {estimateData.estimated_amount}
-                        </span>
-                      ) : (
-                        <span className="text-paper/20">0.00</span>
-                      )}
-                    </div>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-ink2/80 px-2 py-1 rounded-lg border border-paper/5">
-                      {buyCurr && <CurrencyAvatar currency={buyCurr} size={20} />}
-                      <span className="text-xs font-mono font-bold text-paper/70">{buyCode}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live rate & provider info */}
-                <div className="flex items-center justify-between text-xs text-paper/40 font-mono pt-1">
-                  {estimateData?.rate ? (
-                    <span className="truncate">
-                      1 {sellCode} ≈ {formatRate(estimateData.rate)} {buyCode}
-                    </span>
-                  ) : (
-                    <span>Live market rate</span>
-                  )}
-                  {estimateData?.provider && (
-                    <span className="text-[10px] text-paper/30 shrink-0">via {estimateData.provider}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <button type="button" onClick={handleRequestQuote}
-            disabled={!sellCode || !buyCode || !amount || requestQuote.isPending ||
-              (minAmount !== null && !!amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount))
-            }
-            className="w-full py-4 rounded-xl bg-gold text-ink font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-40">
-            {requestQuote.isPending ? 'Getting live quote…' : 'Get live quote →'}
-          </button>
-        </div>
-      )}
-
-      {/* ── QUOTE ─────────────────────────────────────────────────────── */}
-      {step === 'quote' && quote && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="font-semibold text-paper">Live quote</h2>
-              <ProviderBadge identifier={quote.selected_provider_identifier} />
-            </div>
-            <CountdownBadge seconds={quote.seconds_until_expiry} totalSeconds={quote.seconds_until_expiry} />
-          </div>
-
-          {/* Quote card */}
-          <div className="bg-ink2 rounded-xl p-5">
-            <div className="flex items-center justify-between mb-5">
-              <div className="flex items-center gap-3">
-                {sellCurr && <CurrencyAvatar currency={sellCurr} size={40} />}
-                <div>
-                  <p className="text-xl font-mono font-bold text-paper">{quote.sell_amount}</p>
-                  <p className="text-sm text-paper/40">{quote.sell_asset}{quote.sell_network && ` · ${quote.sell_network}`}</p>
-                </div>
-              </div>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-paper/30"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-              <div className="flex items-center gap-3 text-right">
-                <div>
-                  <p className="text-xl font-mono font-bold text-emerald">{quote.receive_amount}</p>
-                  <p className="text-sm text-paper/40">{quote.buy_asset}{quote.buy_network && ` · ${quote.buy_network}`}</p>
-                </div>
-                {buyCurr && <CurrencyAvatar currency={buyCurr} size={40} />}
-              </div>
-            </div>
-            <div className="border-t border-paper/5 pt-3 space-y-0">
-              <Row label="Rate" value={`1 ${quote.sell_asset} = ${formatRate(quote.rate)} ${quote.buy_asset}`} mono />
-              <div className="flex items-center justify-between py-2 border-b border-paper/5">
-                <span className="flex items-center gap-1.5 text-xs text-paper/50">
-                  Platform fee
-                  <span className="relative group cursor-default">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-paper/30 hover:text-paper/60 transition-colors">
-                      <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
-                    </svg>
-                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 bg-ink border border-paper/10 text-paper/70 text-[10px] leading-relaxed rounded-lg px-3 py-2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-10 text-left shadow-lg">
-                      0.5% of the received amount, deducted from your {quote.buy_asset} output. The &quot;You receive&quot; amount already reflects this.
-                    </span>
-                  </span>
-                </span>
-                {parseFloat(quote.platform_fee ?? '0') > 0
-                  ? <span className="text-sm text-paper/70 font-mono">− {quote.platform_fee} {quote.buy_asset}</span>
-                  : <span className="text-sm text-paper/40 font-mono">0.00000000 {quote.buy_asset}</span>
-                }
-              </div>
-              {parseFloat(quote.network_cost) > 0 && <Row label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} mono />}
-              <Row label="You receive" value={`${quote.receive_amount} ${quote.buy_asset}`} mono highlight />
-            </div>
-          </div>
-
-          <p className="text-xs text-paper/30 text-center">Rate locks for 30s after you accept. No re-pricing after acceptance.</p>
-
-          {/* Compare Providers — collapsible */}
-          {quote.provider_quotes_snapshot && Object.keys(quote.provider_quotes_snapshot).length > 1 && (
-            <CompareProviders
-              snapshot={quote.provider_quotes_snapshot}
-              selected={quote.selected_provider_identifier}
-              buyAsset={quote.buy_asset}
-            />
-          )}
-
-          <div className="flex gap-3">
-            <button type="button" onClick={() => setStep('select')} className="flex-1 py-3.5 rounded-xl bg-ink2 text-paper/70 font-medium hover:text-paper transition-colors">← Back</button>
-            <button type="button" onClick={handleAccept} disabled={acceptQuote.isPending || quote.seconds_until_expiry <= 0}
-              className="flex-[2] py-3.5 rounded-xl bg-gold text-ink font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-40">
-              {acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Expired — get new quote' : 'Accept & lock rate →'}
+            {/* CTA */}
+            <button type="button" onClick={handleRequestQuote} disabled={ctaDisabled}
+              style={{ width: 'calc(100% - 12px)', margin: '10px 6px 6px', padding: 16, borderRadius: 14, border: 0, fontWeight: 800, fontSize: 16, background: ctaDisabled ? 'var(--sd-line)' : 'var(--sd-gold)', color: ctaDisabled ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', cursor: ctaDisabled ? 'not-allowed' : 'pointer', transition: 'filter .15s' }}>
+              {requestQuote.isPending ? 'Getting live quote…' : ctaDisabled ? 'Enter an amount' : 'Get live quote →'}
             </button>
           </div>
-          {quote.seconds_until_expiry <= 0 && (
-            <button type="button" onClick={handleRequestQuote} className="w-full text-xs text-gold/80 hover:text-gold underline text-center">Get a new quote</button>
-          )}
+
+          <p style={{ textAlign: 'center', color: 'var(--sd-faint)', fontSize: 12.5, marginTop: 14 }}>
+            Rates sourced live from provider APIs. Final rate locked at acceptance.
+          </p>
         </div>
       )}
 
-      {/* ── ACCEPT (destination) ──────────────────────────────────────── */}
+      {/* ── QUOTE ──────────────────────────────────────────────────────── */}
+      {step === 'quote' && quote && (() => {
+        const snapshot = quote.provider_quotes_snapshot ?? {}
+        const snapshotEntries = Object.entries(snapshot) as [string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string; provider_id?: number }][]
+
+        // Active provider: user's pick or best from quote
+        const activeId = selectedProvider ?? quote.selected_provider_identifier
+        const activeSnap = snapshot[activeId ?? ''] ?? snapshotEntries[0]?.[1]
+
+        // Displayed amounts from selected provider snapshot
+        const displayReceive = activeSnap
+          ? parseFloat(activeSnap.buy_amount).toFixed(8).replace(/\.?0+$/, '')
+          : quote.receive_amount
+        const displayRate = activeSnap
+          ? `1 ${quote.sell_asset} ≈ ${formatRate(activeSnap.rate)} ${quote.buy_asset}`
+          : `1 ${quote.sell_asset} ≈ ${formatRate(quote.rate)} ${quote.buy_asset}`
+
+        // Sort provider rows
+        const bestId = snapshotEntries.sort((a, b) => parseFloat(b[1].buy_amount) - parseFloat(a[1].buy_amount))[0]?.[0]
+        const sortedEntries = [...snapshotEntries].sort((a, b) => {
+          if (providerSort === 'best') return parseFloat(b[1].buy_amount) - parseFloat(a[1].buy_amount)
+          // 'fast' — we don't have eta data from snapshot, fall back to best
+          return parseFloat(b[1].buy_amount) - parseFloat(a[1].buy_amount)
+        })
+        const bestAmount = parseFloat(snapshotEntries[0]?.[1]?.buy_amount ?? '0')
+
+        return (
+          <div>
+            <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>Choose your provider</h1>
+            <p style={{ margin: '0 0 16px', color: 'var(--sd-muted)', fontSize: 14 }}>
+              {snapshotEntries.length} provider{snapshotEntries.length !== 1 ? 's' : ''} quoted{' '}
+              {quote.sell_amount} {quote.sell_asset} → {quote.buy_asset}. We pre-selected the best rate.
+            </p>
+
+            {/* Responsive split: summary left, provider list right */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,5fr) minmax(0,6fr)', gap: 14, alignItems: 'start' }}
+              className="sd-split">
+              <style>{`@media(max-width:860px){.sd-split{grid-template-columns:1fr!important}.sd-prov{order:-1}.sd-sum{position:static!important}}`}</style>
+
+              {/* ── Summary card (sticky) ── */}
+              <div className="sd-sum" style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)', position: 'sticky', top: 16 }}>
+
+                {/* Amount summary */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, background: 'var(--sd-field)', borderRadius: 16, marginBottom: 4 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <small style={{ color: 'var(--sd-faint)', fontSize: 12.5, fontWeight: 600, display: 'block' }}>You send</small>
+                    <strong style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', display: 'block', color: 'var(--sd-text)' }}>{quote.sell_amount}</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, color: 'var(--sd-muted)', fontSize: 13, fontWeight: 700 }}>
+                      {sellCurr && <CurrencyAvatar currency={sellCurr} size={22} />}
+                      {quote.sell_asset}
+                    </div>
+                  </div>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+                    <small style={{ color: 'var(--sd-faint)', fontSize: 12.5, fontWeight: 600, display: 'block' }}>You receive</small>
+                    <strong style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', display: 'block', color: 'var(--sd-ok)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayReceive}</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, color: 'var(--sd-muted)', fontSize: 13, fontWeight: 700, justifyContent: 'flex-end' }}>
+                      {quote.buy_asset}
+                      {buyCurr && <CurrencyAvatar currency={buyCurr} size={22} />}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Breakdown */}
+                <div style={{ margin: '8px 4px 4px', padding: '10px 14px', border: '1px dashed var(--sd-line)', borderRadius: 14 }}>
+                  {activeId && <InfoRow label="Provider" value={PROVIDER_META[activeId]?.label ?? activeId} />}
+                  <InfoRow label="Rate" value={displayRate} />
+                  <InfoRow label="Rate type" value="Floating" />
+                  {activeSnap && parseFloat(activeSnap.provider_fee) > 0 && (
+                    <InfoRow label="Provider fee" value={`${parseFloat(activeSnap.provider_fee).toFixed(8).replace(/\.?0+$/, '')} ${quote.buy_asset}`} />
+                  )}
+                  <InfoRow label="Platform fee" value={parseFloat(quote.platform_fee ?? '0') > 0 ? `− ${quote.platform_fee} ${quote.buy_asset}` : '0 (free)'} />
+                  {parseFloat(quote.network_cost) > 0 && <InfoRow label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} />}
+                  <InfoRow label="You receive" value={`${displayReceive} ${quote.buy_asset}`} highlight />
+                </div>
+
+                {/* Countdown */}
+                <div style={{ margin: '4px 4px 0' }}>
+                  <CountdownBar seconds={quote.seconds_until_expiry} totalSeconds={quote.seconds_until_expiry} />
+                </div>
+
+                {/* Buttons */}
+                <div style={{ display: 'flex', gap: 8, margin: '12px 4px 4px' }}>
+                  <button type="button" onClick={() => goStep('select')}
+                    style={{ flex: 1, padding: '14px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+                    Change amount
+                  </button>
+                  <button type="button" onClick={handleAccept} disabled={acceptQuote.isPending || quote.seconds_until_expiry <= 0}
+                    style={{ flex: 2, padding: '14px 0', borderRadius: 14, border: 0, background: (acceptQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-line)' : 'var(--sd-gold)', color: (acceptQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: (acceptQuote.isPending || quote.seconds_until_expiry <= 0) ? 'not-allowed' : 'pointer' }}>
+                    {acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Quote expired' : `Continue with ${activeId ? (PROVIDER_META[activeId]?.label ?? activeId) : '…'}`}
+                  </button>
+                </div>
+
+                {quote.seconds_until_expiry <= 0 && (
+                  <button type="button" onClick={handleRequestQuote}
+                    style={{ width: '100%', padding: '6px 0', background: 'transparent', border: 0, color: 'var(--sd-gold)', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
+                    Get a new quote
+                  </button>
+                )}
+              </div>
+
+              {/* ── Provider list ── */}
+              <div className="sd-prov" style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
+                {/* Header + sort */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 6px 10px' }}>
+                  <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--sd-text)' }}>Providers</h2>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {(['best', 'fast'] as const).map(s => (
+                      <button key={s} type="button" onClick={() => setProviderSort(s)}
+                        style={{ border: `1px solid ${providerSort === s ? 'var(--sd-gold)' : 'var(--sd-line)'}`, background: providerSort === s ? 'var(--sd-gold-soft)' : 'transparent', borderRadius: 999, padding: '5px 12px', fontSize: 13, fontWeight: 700, color: providerSort === s ? 'var(--sd-gold)' : 'var(--sd-muted)', cursor: 'pointer' }}>
+                        {s === 'best' ? 'Best rate' : 'Fastest'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Provider rows */}
+                <div style={{ display: 'grid', gap: 6 }} role="radiogroup" aria-label="Select provider">
+                  {sortedEntries.map(([id, snap]) => {
+                    const meta = PROVIDER_META[id] ?? { label: id, color: '#6B7280' }
+                    const isSelected = (selectedProvider ?? quote.selected_provider_identifier) === id
+                    const isBest = id === bestId
+                    const amount = parseFloat(snap.buy_amount)
+                    const diffPct = bestAmount > 0 ? ((amount / bestAmount) - 1) * 100 : 0
+                    const ticker = meta.label.slice(0, 1).toUpperCase()
+                    return (
+                      <button key={id} type="button" role="radio" aria-checked={isSelected}
+                        onClick={() => setSelectedProvider(id)}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
+                          background: isSelected ? 'var(--sd-gold-soft)' : 'var(--sd-field)',
+                          border: `1.5px solid ${isSelected ? 'var(--sd-gold)' : 'transparent'}`,
+                          borderRadius: 14, padding: '12px 14px', cursor: 'pointer', transition: 'border-color .12s, background .12s',
+                        }}
+                        onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--sd-faint)' }}
+                        onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLButtonElement).style.borderColor = 'transparent' }}
+                      >
+                        {/* Radio dot */}
+                        <span style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${isSelected ? 'var(--sd-gold)' : 'var(--sd-faint)'}`, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
+                          {isSelected && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--sd-gold)' }} />}
+                        </span>
+
+                        {/* Provider icon */}
+                        <span style={{ width: 38, height: 38, borderRadius: 12, background: meta.color, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: 16, flexShrink: 0 }}>
+                          {ticker}
+                        </span>
+
+                        {/* Name + badges + subtitle */}
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <b style={{ fontSize: 15, color: 'var(--sd-text)' }}>{meta.label}</b>
+                            {isBest && (
+                              <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', padding: '2px 7px', borderRadius: 6 }}>Best rate</span>
+                            )}
+                          </span>
+                          <small style={{ display: 'block', color: 'var(--sd-faint)', fontSize: 12.5, marginTop: 2 }}>
+                            Floating rate · fee {parseFloat(snap.provider_fee) > 0 ? `${(parseFloat(snap.provider_fee) / amount * 100).toFixed(2)}%` : '0%'}
+                          </small>
+                        </span>
+
+                        {/* Amount + rate + diff */}
+                        <span style={{ textAlign: 'right', flexShrink: 0, maxWidth: '48%' }}>
+                          <b style={{ display: 'block', fontVariantNumeric: 'tabular-nums', fontSize: 15, color: 'var(--sd-text)' }}>
+                            {amount.toFixed(6).replace(/\.?0+$/, '')} {quote.buy_asset}
+                          </b>
+                          <small style={{ display: 'block', fontSize: 12, color: 'var(--sd-faint)' }}>
+                            1 {quote.sell_asset} ≈ {formatRate(snap.rate)} {quote.buy_asset}
+                          </small>
+                          {!isBest && diffPct < 0 && (
+                            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--sd-err)', fontWeight: 700 }}>
+                              {diffPct.toFixed(2)}% vs best
+                            </small>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+
+                  {/* If no snapshot, show single provider */}
+                  {snapshotEntries.length === 0 && (
+                    <div style={{ padding: '20px 14px', color: 'var(--sd-muted)', fontSize: 13, textAlign: 'center' }}>
+                      Quote via <ProviderBadge identifier={quote.selected_provider_identifier} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* ── ACCEPT (destination) ───────────────────────────────────────── */}
       {step === 'accept' && quote && (
-        <div className="space-y-4">
-          <h2 className="font-semibold text-paper">Where should we send your {quote.buy_asset}?</h2>
+        <div>
+          <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>Where should we send it?</h1>
+          <p style={{ margin: '0 0 18px', color: 'var(--sd-muted)', fontSize: 14 }}>
+            You will receive about <b style={{ color: 'var(--sd-text)' }}>{quote.receive_amount} {quote.buy_asset}</b>
+            {quote.buy_network && ` on ${quote.buy_network}`}.
+          </p>
 
-          {/* Accepted summary pill */}
-          <div className="bg-ink2 rounded-xl p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3 text-sm">
-              <span className="font-mono font-bold text-paper">{quote.sell_amount} {quote.sell_asset}</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-paper/30"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-              <span className="font-mono font-bold text-emerald">{quote.receive_amount} {quote.buy_asset}</span>
+          <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
+            {/* Locked rate summary */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', background: 'var(--sd-field)', borderRadius: 14, marginBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)' }}>
+                <span>{quote.sell_amount} {quote.sell_asset}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span style={{ color: 'var(--sd-ok)' }}>{quote.receive_amount} {quote.buy_asset}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <ProviderBadge identifier={quote.selected_provider_identifier} />
+                <span style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--sd-ok)', border: '1px solid rgba(76,195,138,.3)', borderRadius: 999, padding: '2px 8px' }}>Rate locked</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <ProviderBadge identifier={quote.selected_provider_identifier} />
-              <span className="text-[10px] font-mono text-emerald border border-emerald/30 rounded-full px-2 py-0.5 bg-emerald/5">Rate locked</span>
-            </div>
-          </div>
 
-          <div className="bg-ink2 rounded-xl p-5 space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-paper">Your {quote.buy_asset} wallet address{quote.buy_network && ` (${quote.buy_network})`}</label>
-              <input type="text" placeholder={`Paste your ${quote.buy_asset} address here…`}
+            {/* Address input */}
+            <div style={{ margin: '10px 6px 0' }}>
+              <label style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                Your {quote.buy_asset} address{quote.buy_network ? ` (${quote.buy_network})` : ''}
+              </label>
+              <input type="text" placeholder={`Paste your ${quote.buy_asset} address…`}
                 value={destination} onChange={e => setDestination(e.target.value)}
-                className="w-full bg-ink rounded-xl px-4 py-3.5 text-sm font-mono text-paper placeholder-paper/20 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
+                style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '13px 14px', color: 'var(--sd-text)', font: '600 15px Manrope,sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                onFocus={e => (e.target.style.borderColor = 'var(--sd-gold)')}
+                onBlur={e => (e.target.style.borderColor = 'var(--sd-line)')}
+              />
             </div>
-            <div className="space-y-2">
-              <label className="text-sm text-paper/60">Memo / Tag <span className="text-paper/30 text-xs">(optional — only if required by your wallet)</span></label>
-              <input type="text" placeholder="Optional" value={destinationMemo} onChange={e => setDestinationMemo(e.target.value)}
-                className="w-full bg-ink rounded-xl px-4 py-3 text-sm font-mono text-paper placeholder-paper/20 border border-paper/10 focus:outline-none focus:border-gold/50 transition-colors" />
+
+            {/* Memo */}
+            <div style={{ margin: '10px 6px 0' }}>
+              <label style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                Memo / Tag <span style={{ color: 'var(--sd-faint)', fontWeight: 400 }}>(optional)</span>
+              </label>
+              <input type="text" placeholder="Optional — only if required by your wallet"
+                value={destinationMemo} onChange={e => setDestinationMemo(e.target.value)}
+                style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '11px 14px', color: 'var(--sd-text)', font: '600 14px Manrope,sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                onFocus={e => (e.target.style.borderColor = 'var(--sd-gold)')}
+                onBlur={e => (e.target.style.borderColor = 'var(--sd-line)')}
+              />
             </div>
-          </div>
 
-          <div className="bg-gold/5 border border-gold/20 rounded-xl p-3 text-xs text-paper/50">
-            ⚠ Double-check your address and network. Funds sent to the wrong address cannot be recovered.
-          </div>
+            <p style={{ textAlign: 'left', margin: '10px 6px 4px', color: 'var(--sd-faint)', fontSize: 12.5 }}>
+              ⚠ Double-check the address and network. Crypto transfers cannot be reversed.
+            </p>
 
-          <div className="flex gap-3">
-            <button type="button" onClick={() => setStep('quote')} className="flex-1 py-3.5 rounded-xl bg-ink2 text-paper/70 font-medium hover:text-paper transition-colors">← Back</button>
-            <button type="button" onClick={handleCreateOrder} disabled={!destination.trim() || createOrder.isPending}
-              className="flex-[2] py-3.5 rounded-xl bg-gold text-ink font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-40">
-              {createOrder.isPending ? 'Creating order…' : 'Create order →'}
-            </button>
+            <div style={{ display: 'flex', gap: 8, margin: '8px 6px 6px' }}>
+              <button type="button" onClick={() => goStep('quote')}
+                style={{ flex: 1, padding: '14px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                ← Back
+              </button>
+              <button type="button" onClick={handleCreateOrder} disabled={!destination.trim() || createOrder.isPending}
+                style={{ flex: 2, padding: '14px 0', borderRadius: 14, border: 0, background: (!destination.trim() || createOrder.isPending) ? 'var(--sd-line)' : 'var(--sd-gold)', color: (!destination.trim() || createOrder.isPending) ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 16, cursor: (!destination.trim() || createOrder.isPending) ? 'not-allowed' : 'pointer' }}>
+                {createOrder.isPending ? 'Creating order…' : 'Create order →'}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ── DEPOSIT ───────────────────────────────────────────────────── */}
+      {/* ── DEPOSIT ────────────────────────────────────────────────────── */}
       {step === 'deposit' && order && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-paper">Send your funds</h2>
-            <div className="flex items-center gap-2">
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <h1 style={{ fontSize: 22, letterSpacing: '-.02em', margin: 0, fontWeight: 800, color: 'var(--sd-text)' }}>Send your funds</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {quote && <ProviderBadge identifier={quote.selected_provider_identifier} />}
               <OrderStatusBadge status={order.status} />
             </div>
           </div>
 
-          {order.status === 'failed' ? (
-            // Provisioning failed — show reason from latest event
-            <div className="bg-brick/10 border border-brick/30 rounded-xl p-5 space-y-2">
-              <div className="flex items-center gap-2 text-brick font-semibold text-sm">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                Order could not be provisioned
-              </div>
-              <p className="text-sm text-paper/70">
-                {order.events?.slice(-1)[0]?.reason ?? 'The provider rejected this order. Please create a new order with a valid wallet address.'}
-              </p>
-              <button type="button" onClick={reset}
-                className="mt-2 w-full py-2.5 rounded-xl bg-gold text-ink text-sm font-bold hover:opacity-90 transition-opacity">
-                Try again
-              </button>
-            </div>
-          ) : order.deposit_instructions ? (            <div className="bg-ink2 rounded-xl p-5 space-y-4">
-              <div className="flex items-center gap-2 text-sm text-gold font-semibold">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-                Send exactly <span className="font-mono">{order.sell_amount} {order.sell_asset}</span> to this address
-              </div>
-              <CopyBox label="Deposit address" value={order.deposit_instructions.address} />
-              {order.deposit_instructions.memo && <CopyBox label="Memo / Tag (required)" value={order.deposit_instructions.memo} />}
-              <div className="grid grid-cols-3 gap-3 text-xs">
-                {[['Asset', order.deposit_instructions.asset], ['Network', order.deposit_instructions.network], ['Amount', order.deposit_instructions.amount]].map(([k, v]) => (
-                  <div key={k} className="bg-ink rounded-lg p-3">
-                    <p className="text-paper/30 mb-1">{k}</p>
-                    <p className="font-mono font-semibold text-paper">{v}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="bg-ink2 rounded-xl p-6 flex items-center gap-4">
-              <div className="w-6 h-6 border-2 border-paper/20 border-t-gold rounded-full animate-spin shrink-0" />
-              <div>
-                <p className="font-medium text-paper">Generating your deposit address…</p>
-                <p className="text-sm text-paper/40 mt-0.5">
-                  {quote?.selected_provider_identifier
-                    ? `Connecting to ${PROVIDER_META[quote.selected_provider_identifier]?.label ?? quote.selected_provider_identifier} — usually under 10 seconds`
-                    : 'Connecting to liquidity provider — usually under 10 seconds'}
+          <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
+            {order.status === 'failed' ? (
+              <div style={{ margin: '6px', padding: 16, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.3)', borderRadius: 14 }}>
+                <p style={{ color: 'var(--sd-err)', fontWeight: 700, fontSize: 14, margin: '0 0 8px' }}>Order could not be provisioned</p>
+                <p style={{ color: 'var(--sd-muted)', fontSize: 13, margin: '0 0 12px' }}>
+                  {order.events?.slice(-1)[0]?.reason ?? 'The provider rejected this order. Please try again.'}
                 </p>
+                <button type="button" onClick={reset}
+                  style={{ width: '100%', padding: '12px 0', borderRadius: 12, border: 0, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+                  Try again
+                </button>
               </div>
-            </div>
-          )}
+            ) : order.deposit_instructions ? (
+              <div style={{ margin: '6px', padding: 16, background: 'var(--sd-field)', borderRadius: 14 }}>
+                <p style={{ color: 'var(--sd-gold)', fontWeight: 700, fontSize: 14, margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                  Send exactly <span style={{ fontFamily: 'monospace' }}>{order.sell_amount} {order.sell_asset}</span> to this address
+                </p>
+                <CopyBox label="Deposit address" value={order.deposit_instructions.address} />
+                {order.deposit_instructions.memo && (
+                  <div style={{ marginTop: 10 }}>
+                    <CopyBox label="Memo / Tag (required)" value={order.deposit_instructions.memo} />
+                  </div>
+                )}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 12 }}>
+                  {[['Asset', order.deposit_instructions.asset], ['Network', order.deposit_instructions.network], ['Amount', order.sell_amount]].map(([k, v]) => (
+                    <div key={k} style={{ background: 'var(--sd-bg)', borderRadius: 10, padding: '10px 12px' }}>
+                      <p style={{ margin: 0, fontSize: 11, color: 'var(--sd-faint)' }}>{k}</p>
+                      <p style={{ margin: 0, fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)', fontSize: 13 }}>{v}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div style={{ margin: '6px', padding: 20, background: 'var(--sd-field)', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div style={{ width: 24, height: 24, border: '2px solid var(--sd-line)', borderTopColor: 'var(--sd-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite', flexShrink: 0 }} />
+                <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+                <div>
+                  <p style={{ margin: 0, fontWeight: 600, color: 'var(--sd-text)' }}>Generating your deposit address…</p>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--sd-faint)', marginTop: 2 }}>Usually under 10 seconds</p>
+                </div>
+              </div>
+            )}
 
-          {/* Order summary */}
-          <div className="bg-ink2 rounded-xl p-4 space-y-0">
-            <p className="text-xs font-mono text-paper/40 mb-3 uppercase tracking-widest">Order summary</p>
-            <Row label="Order ID" value={order.order_id.slice(0, 8) + '…'} mono />
-            <Row label="You send" value={`${order.sell_amount} ${order.sell_asset}`} mono />
-            <Row label="You receive" value={`${order.buy_amount} ${order.buy_asset}`} mono />
-            {order.deposit_txid && <TxLink txid={order.deposit_txid} network={order.sell_network} label="Deposit TX" />}
-            {order.settlement_txid && <TxLink txid={order.settlement_txid} network={order.buy_network} label="Settlement TX" />}
+            {/* Order summary */}
+            <div style={{ margin: '8px 6px 0', padding: '12px 14px', border: '1px dashed var(--sd-line)', borderRadius: 14 }}>
+              <p style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--sd-faint)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 8px' }}>Order summary</p>
+              <InfoRow label="Order ID" value={order.order_id.slice(0, 8) + '…'} />
+              <InfoRow label="You send" value={`${order.sell_amount} ${order.sell_asset}`} />
+              <InfoRow label="You receive" value={`${order.buy_amount} ${order.buy_asset}`} />
+              {order.deposit_txid && <TxLink txid={order.deposit_txid} network={order.sell_network} label="Deposit TX" />}
+              {order.settlement_txid && <TxLink txid={order.settlement_txid} network={order.buy_network} label="Settlement TX" />}
+            </div>
+
+            {/* Watching spinner */}
+            {order.status === 'awaiting_deposit' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', margin: '10px 0 4px', fontSize: 12, color: 'var(--sd-faint)' }}>
+                <div style={{ width: 12, height: 12, border: '1.5px solid var(--sd-line)', borderTopColor: 'var(--sd-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                Watching for your deposit on-chain…
+              </div>
+            )}
+
+            {/* Special states */}
+            {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
+              <div style={{ margin: '8px 6px 0', padding: 14, background: 'rgba(184,155,255,.08)', border: '1px solid rgba(184,155,255,.2)', borderRadius: 14 }}>
+                <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: '#b89bff', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ width: 14, height: 14, border: '2px solid rgba(184,155,255,.3)', borderTopColor: '#b89bff', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                  Verifying payout
+                </p>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--sd-muted)' }}>Your funds have been sent. Confirming on-chain — usually 1–3 minutes.</p>
+              </div>
+            )}
+
+            {order.status === 'provider_hold' && (
+              <div style={{ margin: '8px 6px 0', padding: 14, background: 'var(--sd-gold-soft)', border: '1px solid rgba(232,184,48,.3)', borderRadius: 14 }}>
+                <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: 'var(--sd-gold)' }}>Transaction temporarily held</p>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--sd-muted)' }}>Your funds are safe — provider is running a security check.</p>
+              </div>
+            )}
+
+            {order.status === 'amount_mismatch' && (
+              <div style={{ margin: '8px 6px 0', padding: 14, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.2)', borderRadius: 14 }}>
+                <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: 'var(--sd-err)' }}>Payment amount issue</p>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--sd-muted)' }}>On-chain amount differs from expected. Contact support: {order.order_id.slice(0, 8)}</p>
+              </div>
+            )}
+
+            {order.status === 'awaiting_deposit' && (
+              <button type="button" onClick={handleCancel} disabled={cancelOrder.isPending}
+                style={{ width: 'calc(100% - 12px)', margin: '8px 6px 6px', padding: '11px 0', borderRadius: 14, border: '1px solid rgba(255,123,114,.25)', background: 'transparent', color: 'var(--sd-err)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+                {cancelOrder.isPending ? 'Cancelling…' : 'Cancel this order'}
+              </button>
+            )}
           </div>
-
-          {order.status === 'awaiting_deposit' && (
-            <div className="flex items-center gap-2 justify-center text-xs text-paper/40">
-              <div className="w-3 h-3 border border-paper/20 border-t-gold rounded-full animate-spin" />
-              Watching for your deposit on-chain…
-            </div>
-          )}
-          {order.status === 'awaiting_deposit' && (
-            <button type="button" onClick={handleCancel} disabled={cancelOrder.isPending}
-              className="w-full py-2.5 rounded-xl bg-ink2 text-brick text-sm font-medium border border-brick/20 hover:bg-brick/5 transition-colors">
-              {cancelOrder.isPending ? 'Cancelling…' : 'Cancel this order'}
-            </button>
-          )}
-
-          {/* M11: Payout verification in progress */}
-          {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
-            <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-purple-300">
-                <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin shrink-0" />
-                Verifying payout
-              </div>
-              <p className="text-xs text-paper/50 leading-relaxed">
-                Your payment has been received. We are confirming that your {order.buy_asset} reached the destination address. This usually takes 1–3 minutes.
-              </p>
-              <p className="text-[10px] text-paper/30">You don&apos;t need to do anything — do not send the payment again.</p>
-            </div>
-          )}
-
-          {/* M6: Provider hold */}
-          {order.status === 'provider_hold' && (
-            <div className="bg-gold/10 border border-gold/20 rounded-xl p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
-                Transaction temporarily held
-              </div>
-              <p className="text-xs text-paper/50 leading-relaxed">
-                Your transaction is undergoing an additional security check. Your funds are safe. This is usually resolved within a few hours.
-              </p>
-              <p className="text-[10px] text-paper/30">Reference: {order.order_id.slice(0, 8)}</p>
-            </div>
-          )}
-
-          {/* M9: Amount mismatch */}
-          {order.status === 'amount_mismatch' && (
-            <div className="bg-brick/10 border border-brick/20 rounded-xl p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-brick">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                Payment amount issue
-              </div>
-              <p className="text-xs text-paper/50 leading-relaxed">
-                The amount we detected on-chain is different from the expected amount. Your funds have been received and our team is reviewing this.
-              </p>
-              <p className="text-[10px] text-paper/30">Do not send another payment. Contact support with reference: {order.order_id.slice(0, 8)}</p>
-            </div>
-          )}
-
-          {/* M12: Reconciliation required */}
-          {order.status === 'reconciliation_required' && (
-            <div className="bg-gold/10 border border-gold/20 rounded-xl p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
-                We&apos;re verifying your transaction
-              </div>
-              <p className="text-xs text-paper/50 leading-relaxed">
-                Your payment has been received. We are currently confirming the final payout with the liquidity provider.
-              </p>
-              <p className="text-[10px] text-paper/30">You don&apos;t need to send the payment again. Reference: {order.order_id.slice(0, 8)}</p>
-            </div>
-          )}
         </div>
       )}
 
-      {/* ── DONE ──────────────────────────────────────────────────────── */}
+      {/* ── DONE ───────────────────────────────────────────────────────── */}
       {step === 'done' && order && (
-        <div className="space-y-5 text-center py-6">
-          {order.status === 'completed' ? (
-            <>
-              <div className="w-16 h-16 rounded-full bg-emerald/10 border border-emerald/30 flex items-center justify-center mx-auto">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
-              </div>
-              <h2 className="text-xl font-bold text-paper">Exchange complete!</h2>
-              <p className="text-paper/50"><span className="font-mono font-bold text-paper">{order.buy_amount} {order.buy_asset}</span> sent to your wallet.</p>
-              {order.settlement_txid && (
-                <div className="bg-ink2 rounded-xl p-4 text-left space-y-3">
-                  <CopyBox label="Settlement TX" value={order.settlement_txid} />
-                  {explorerUrl(order.settlement_txid, order.buy_network) && (
-                    <a href={explorerUrl(order.settlement_txid, order.buy_network)!}
-                      target="_blank" rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-2 text-xs text-gold hover:underline">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
-                        <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
-                      </svg>
-                      View on block explorer
-                    </a>
-                  )}
+        <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
+          <div style={{ textAlign: 'center', padding: '28px 18px' }}>
+            {order.status === 'completed' ? (
+              <>
+                <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--sd-ok)', color: '#06210f', display: 'grid', placeItems: 'center', margin: '0 auto 14px' }}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>
                 </div>
-              )}
-              <div className="flex gap-3">
-                <a href={`/orders/${order.order_id}`}
-                  className="flex-1 py-3 rounded-xl bg-ink2 text-paper/70 text-sm font-medium hover:text-paper transition-colors text-center">
-                  View order →
-                </a>
-                <button type="button" onClick={reset}
-                  className="flex-1 py-3 rounded-xl bg-gold text-ink font-bold text-sm hover:opacity-90 transition-opacity">
-                  New exchange
-                </button>
-              </div>
-            </>
-          ) : order.status === 'cancelled' ? (
-            <>
-              <div className="w-16 h-16 rounded-full bg-ink2 border border-paper/10 flex items-center justify-center mx-auto">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-paper/40"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </div>
-              <h2 className="text-xl font-bold text-paper/70">Order cancelled</h2>
-              <p className="text-paper/40">No funds were moved.</p>
-              <button type="button" onClick={reset} className="mt-2 px-8 py-3 rounded-xl bg-gold text-ink font-bold text-base hover:opacity-90 transition-opacity">
+                <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--sd-text)', margin: '0 0 8px' }}>Exchange complete!</h2>
+                <p style={{ color: 'var(--sd-muted)', fontSize: 14, margin: '0 0 16px' }}>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)' }}>{order.buy_amount} {order.buy_asset}</span> sent to your wallet.
+                </p>
+                {order.settlement_txid && (
+                  <div style={{ marginBottom: 16 }}>
+                    <CopyBox label="Settlement TX" value={order.settlement_txid} />
+                    {explorerUrl(order.settlement_txid, order.buy_network) && (
+                      <a href={explorerUrl(order.settlement_txid, order.buy_network)!} target="_blank" rel="noopener noreferrer"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--sd-gold)', textDecoration: 'none', marginTop: 8 }}>
+                        View on block explorer →
+                      </a>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : order.status === 'cancelled' ? (
+              <>
+                <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', display: 'grid', placeItems: 'center', margin: '0 auto 14px' }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sd-muted)" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </div>
+                <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--sd-muted)', margin: '0 0 8px' }}>Order cancelled</h2>
+                <p style={{ color: 'var(--sd-faint)', fontSize: 14, margin: '0 0 16px' }}>No funds were moved.</p>
+              </>
+            ) : (
+              <>
+                <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(255,123,114,.1)', border: '1px solid rgba(255,123,114,.3)', display: 'grid', placeItems: 'center', margin: '0 auto 14px' }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sd-err)" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--sd-text)', margin: '0 0 8px' }}>Something went wrong</h2>
+                <p style={{ color: 'var(--sd-faint)', fontSize: 13, margin: '0 0 16px' }}>Contact support: <span style={{ fontFamily: 'monospace' }}>{order.order_id.slice(0, 8)}</span></p>
+              </>
+            )}
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <a href={`/orders/${order.order_id}`}
+                style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontSize: 14, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                View order →
+              </a>
+              <button type="button" onClick={reset}
+                style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: 0, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
                 New exchange
               </button>
-            </>
-          ) : (
-            <>
-              <div className="w-16 h-16 rounded-full bg-brick/10 border border-brick/30 flex items-center justify-center mx-auto">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E05252" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              </div>
-              <h2 className="text-xl font-bold text-paper">Something went wrong</h2>
-              <p className="text-paper/40 text-sm">Contact support with order ID: <span className="font-mono">{order.order_id.slice(0, 8)}</span></p>
-              <div className="flex gap-3">
-                <a href={`/orders/${order.order_id}`}
-                  className="flex-1 py-3 rounded-xl bg-ink2 text-paper/70 text-sm font-medium hover:text-paper transition-colors text-center">
-                  View order →
-                </a>
-                <button type="button" onClick={reset}
-                  className="flex-1 py-3 rounded-xl bg-gold text-ink font-bold text-sm hover:opacity-90 transition-opacity">
-                  New exchange
-                </button>
-              </div>
-            </>
-          )}
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -81,7 +81,8 @@ class OperatorAlert
         // Slack — with deduplication
         $fingerprint = $context['fingerprint'] ?? $event;
         $dedupKey    = self::DEDUP_PREFIX . md5($fingerprint);
-        $dedupTtl    = (int) config('services.alerts.dedup_ttl', env('ALERT_DEDUP_TTL_SECONDS', 300));
+        // Allow per-alert TTL override via context['dedup_ttl'], fallback to global config
+        $dedupTtl    = (int) ($context['dedup_ttl'] ?? config('services.alerts.dedup_ttl', env('ALERT_DEDUP_TTL_SECONDS', 300)));
 
         if (! Cache::has($dedupKey)) {
             Cache::put($dedupKey, true, $dedupTtl);
@@ -104,6 +105,7 @@ class OperatorAlert
         $fields = [];
         foreach ($context as $key => $value) {
             if ($key === 'fingerprint') continue;
+            if ($key === 'dedup_ttl') continue;
             if (is_scalar($value)) {
                 $fields[] = "*{$key}:* " . htmlspecialchars((string) $value, ENT_QUOTES);
             }
