@@ -2,7 +2,7 @@
   "title": "PaymentExchange — Full Stack",
   "uid": "paymentexchange-full",
   "schemaVersion": 38,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": { "from": "now-1h", "to": "now" },
   "timezone": "browser",
@@ -542,11 +542,207 @@
       ]
     },
 
-    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 78 }, "id": 107, "title": "📜 Logs (Loki)", "type": "row" },
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 78 }, "id": 110, "title": "📨 Queue — Message Lifecycle", "type": "row" },
+
+    {
+      "type": "bargauge", "id": 111, "title": "Queue Depth (pending jobs)",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 79 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 200 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_queue_depth", "legendFormat": "{{queue}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 112, "title": "Queue Throughput (jobs/min)",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 79 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_queue_throughput_per_minute", "legendFormat": "{{queue}}" }]
+    },
+
+    {
+      "type": "bargauge", "id": 113, "title": "Jobs Processing Now",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 79 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 10 }, { "color": "red", "value": 30 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_queue_processing", "legendFormat": "{{queue}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 114, "title": "Failed Jobs per Queue",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 85 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 }, "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_queue_failed_per_queue", "legendFormat": "{{queue}}" }]
+    },
+
+    {
+      "type": "stat", "id": 115, "title": "Total Failed Jobs",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 85 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "textMode": "auto" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_queue_failed_jobs", "legendFormat": "" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 91 }, "id": 120, "title": "🌐 HTTP — Request Lifecycle", "type": "row" },
+
+    {
+      "type": "stat", "id": 121, "title": "Total Requests",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 92 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_http_requests_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 122, "title": "Avg Latency (ms)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 92 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 300 }, { "color": "red", "value": 1000 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_http_latency_avg_ms", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 123, "title": "4xx Errors",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 92 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 10 }, { "color": "red", "value": 50 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_http_errors_4xx_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 124, "title": "5xx Errors",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 92 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 5 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_http_errors_5xx_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "timeseries", "id": 125, "title": "Requests by Method & Status",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 92 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_http_requests_by_method_status", "legendFormat": "{{method}} {{status_group}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 126, "title": "Latency Histogram (cumulative buckets)",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 96 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_http_latency_bucket", "legendFormat": "≤{{le}}" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 102 }, "id": 130, "title": "🔄 Reconciliation", "type": "row" },
+
+    {
+      "type": "stat", "id": 131, "title": "Total Open Cases",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 103 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_reconciliation_open_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "bargauge", "id": 132, "title": "Open Cases by Type",
+      "gridPos": { "h": 8, "w": 10, "x": 4, "y": 103 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_reconciliation_open_cases", "legendFormat": "{{case_type}}" }]
+    },
+
+    {
+      "type": "piechart", "id": 133, "title": "Open Cases by Severity",
+      "gridPos": { "h": 8, "w": 5, "x": 14, "y": 103 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [
+        { "matcher": { "id": "byName", "options": "critical" }, "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }] },
+        { "matcher": { "id": "byName", "options": "high" }, "properties": [{ "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }] },
+        { "matcher": { "id": "byName", "options": "medium" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+        { "matcher": { "id": "byName", "options": "low" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] }
+      ] },
+      "options": { "pieType": "donut", "tooltip": { "mode": "single" }, "legend": { "displayMode": "list", "placement": "right" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_reconciliation_open_by_severity", "legendFormat": "{{severity}}" }]
+    },
+
+    {
+      "type": "timeseries", "id": 134, "title": "Reconciliation Breaks (24h by scope)",
+      "gridPos": { "h": 8, "w": 5, "x": 19, "y": 103 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_reconciliation_breaks_24h", "legendFormat": "{{scope}}" }]
+    },
+
+    {
+      "type": "stat", "id": 135, "title": "Critical Open Cases",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 107 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_reconciliation_open_by_severity{severity=\"critical\"}", "legendFormat": "" }]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 111 }, "id": 140, "title": "🔑 Idempotency", "type": "row" },
+
+    {
+      "type": "stat", "id": 141, "title": "Duplicate Requests Caught",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 112 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_idempotency_replays_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 142, "title": "In-Flight Locks Now",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 112 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_idempotency_in_flight", "legendFormat": "" }]
+    },
+
+    {
+      "type": "stat", "id": 143, "title": "409 Conflicts (in-flight collisions)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 112 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 }] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_idempotency_conflicts_total", "legendFormat": "" }]
+    },
+
+    {
+      "type": "timeseries", "id": 144, "title": "Idempotency Replays over Time",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 112 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }, "overrides": [] },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_idempotency_replays_total", "legendFormat": "replays" },
+        { "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "app_idempotency_conflicts_total", "legendFormat": "conflicts" }
+      ]
+    },
+
+    { "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 116 }, "id": 107, "title": "📜 Logs (Loki)", "type": "row" },
 
     {
       "type": "logs", "id": 90, "title": "DB Replica Request Logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 79 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 117 },
       "datasource": { "type": "loki", "uid": "loki" },
       "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "wrapLogMessage": true },
       "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "expr": "{service=\"exchange-api\"} | json | db_role != \"\"", "legendFormat": "" }]
@@ -554,7 +750,7 @@
 
     {
       "type": "logs", "id": 91, "title": "Error & Critical Logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 89 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 127 },
       "datasource": { "type": "loki", "uid": "loki" },
       "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "wrapLogMessage": true },
       "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "expr": "{service=\"exchange-api\"} | json | level=~\"error|critical|emergency\"", "legendFormat": "" }]
@@ -562,7 +758,7 @@
 
     {
       "type": "logs", "id": 92, "title": "All App Logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 99 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 137 },
       "datasource": { "type": "loki", "uid": "loki" },
       "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": false, "showLabels": true, "showTime": true, "wrapLogMessage": false },
       "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "expr": "{service=\"exchange-api\"}", "legendFormat": "" }]

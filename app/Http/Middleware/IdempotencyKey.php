@@ -51,6 +51,7 @@ class IdempotencyKey
         $cached = Cache::get($cacheKey);
 
         if ($cached !== null) {
+            Cache::increment('metrics:idempotency:replays');
             return response()->json(
                 $cached['body'],
                 $cached['status'],
@@ -62,6 +63,7 @@ class IdempotencyKey
         // Cache::add() uses SET NX under Redis, so only one concurrent request
         // can acquire the lock. A plain has()+put() sequence is not atomic.
         if (! Cache::add($lockKey, true, self::LOCK_TTL_SECONDS)) {
+            Cache::increment('metrics:idempotency:conflicts');
             return response()->json([
                 'code'    => 'IDEMPOTENCY_IN_FLIGHT',
                 'message' => 'A request with this idempotency key is currently being processed. Please wait and retry.',
