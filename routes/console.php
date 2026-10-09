@@ -29,7 +29,7 @@ Schedule::call(function () {
 })->daily()->name('prune-exchange-rate-history')->withoutOverlapping();
 Schedule::job(new ExpireGuestAccount)->hourly();
 Schedule::job(new ExpireQuotes)->everyMinute();
-Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00');
+Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00')->withoutOverlapping(300);
 
 // Sync ChangeNOW currency catalogue every 6 hours
 Schedule::job(new SyncChangeNowCurrencies)->everySixHours();

@@ -67,8 +67,11 @@ class ReconciliationService
             $totalBreaks += $run->total_breaks;
         }
 
+        // Alerting is handled by the calling job (ReconcileWalletBalances)
+        // via OperatorAlert with deduplication. Do not Log::critical() here
+        // as it bypasses dedup and sends raw Slack messages on every run.
         if ($totalBreaks > 0) {
-            Log::critical("ReconciliationService: {$totalBreaks} break(s) found across all scopes for {$date->toDateString()}.");
+            Log::warning("ReconciliationService: {$totalBreaks} break(s) found across all scopes for {$date->toDateString()}.");
         } else {
             Log::info("ReconciliationService: all scopes clean for {$date->toDateString()}.");
         }

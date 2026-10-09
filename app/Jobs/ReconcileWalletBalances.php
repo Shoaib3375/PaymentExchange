@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Services\ReconciliationService;
+use App\Services\OperatorAlert;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -37,7 +38,7 @@ class ReconcileWalletBalances implements ShouldQueue
         private readonly ?Carbon $date = null,
     ) {}
 
-    public function handle(ReconciliationService $reconciliation): void
+    public function handle(ReconciliationService $reconciliation, OperatorAlert $alert): void
     {
         $date = $this->date ?? Carbon::yesterday();
 
@@ -51,11 +52,16 @@ class ReconcileWalletBalances implements ShouldQueue
 
             Log::info("ReconcileWalletBalances: completed {$runCount} scope(s), {$totalBreaks} break(s) found.");
 
+            // Use OperatorAlert (with dedup) instead of Log::critical() directly.
+            // Log::critical() bypasses dedup and sends raw Slack messages every run.
             if ($totalBreaks > 0) {
-                Log::critical(
-                    "ReconcileWalletBalances: {$totalBreaks} reconciliation break(s) require attention. " .
-                    "Check reconciliation_runs and reconciliation_items tables."
-                );
+                $alert->critical('reconciliation.breaks_found', [
+                    'total_breaks' => $totalBreaks,
+                    'date'         => $date->toDateString(),
+                    'run_count'    => $runCount,
+                    'fingerprint'  => "reconciliation_breaks:{$date->toDateString()}",
+                    'dedup_ttl'    => 3600, // once per hour max
+                ]);
             }
         } catch (\Throwable $e) {
             Log::error("ReconcileWalletBalances: unhandled exception — {$e->getMessage()}");
