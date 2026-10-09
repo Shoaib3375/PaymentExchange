@@ -27,7 +27,12 @@ services:
     restart: always
     mem_limit: 512m
     cpus: 1
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password}
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD:-redis_password}
+      --maxmemory 400mb
+      --maxmemory-policy allkeys-lru
 
   # Remove frontend from production (serve built Next.js from app)
   # Uncomment if using separate frontend server

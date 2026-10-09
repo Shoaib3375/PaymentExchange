@@ -76,6 +76,15 @@ services:
   redis:
     image: redis:7-alpine
     container_name: payment-exchange-redis
+    # maxmemory-policy allkeys-lru: evict least-recently-used keys under memory
+    # pressure instead of returning errors (default noeviction is wrong for a cache).
+    # maxmemory 256mb: cap Redis memory — adjust to suit your server.
+    # appendonly yes: persist data to disk across restarts.
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
     ports:
       - "${REDIS_PORT:-6379}:6379"
     volumes:

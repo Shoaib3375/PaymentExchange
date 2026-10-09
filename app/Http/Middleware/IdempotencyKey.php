@@ -43,7 +43,7 @@ class IdempotencyKey
             return $next($request); // No idempotency key — pass through
         }
 
-        $userId    = $request->user()?->id ?? 'guest';
+        $userId    = (string) $request->user()->id; // always set — middleware only on auth routes
         $cacheKey  = self::RESPONSE_PREFIX . $userId . ':' . hash('sha256', $key);
         $lockKey   = self::LOCK_PREFIX    . $userId . ':' . hash('sha256', $key);
 
@@ -58,16 +58,15 @@ class IdempotencyKey
             );
         }
 
-        // ── Check for in-flight lock ───────────────────────────────────────────
-        if (Cache::has($lockKey)) {
+        // ── Check for in-flight lock (atomic add — prevents race condition) ─────
+        // Cache::add() uses SET NX under Redis, so only one concurrent request
+        // can acquire the lock. A plain has()+put() sequence is not atomic.
+        if (! Cache::add($lockKey, true, self::LOCK_TTL_SECONDS)) {
             return response()->json([
                 'code'    => 'IDEMPOTENCY_IN_FLIGHT',
                 'message' => 'A request with this idempotency key is currently being processed. Please wait and retry.',
             ], 409, ['Retry-After' => self::LOCK_TTL_SECONDS]);
         }
-
-        // ── Acquire lock ──────────────────────────────────────────────────────
-        Cache::put($lockKey, true, self::LOCK_TTL_SECONDS);
 
         try {
             $response = $next($request);
@@ -76,6 +75,9 @@ class IdempotencyKey
         }
 
         // ── Cache the response for successful/created outcomes ────────────────
+        // Only 2xx responses are cached. 4xx/5xx failures are NOT cached so
+        // clients can retry after a failure without hitting a stale error.
+        // This means idempotency protects duplicate successes, not duplicate failures.
         $status = $response->getStatusCode();
 
         if ($status >= 200 && $status < 300) {

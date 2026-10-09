@@ -23,7 +23,7 @@ class CurrencyController extends Controller
         $cacheKey = $isAdmin ? null : CacheService::KEY_CURRENCIES.($type ? '.'.$type : '');
 
         $payload = $cacheKey
-            ? Cache::rememberForever($cacheKey, fn () => $this->buildIndex($isAdmin, $type))
+            ? Cache::remember($cacheKey, 3600, fn () => $this->buildIndex($isAdmin, $type))
             : $this->buildIndex($isAdmin, $type);
 
         return response()->json($payload);
@@ -88,7 +88,7 @@ class CurrencyController extends Controller
 
     public function feeTiers(): JsonResponse
     {
-        $data = Cache::rememberForever(CacheService::KEY_FEE_TIERS, fn () => FeeTier::orderBy('min_volume_usd')->get());
+        $data = Cache::remember(CacheService::KEY_FEE_TIERS, 3600, fn () => FeeTier::orderBy('min_volume_usd')->get());
 
         return response()->json(['data' => $data]);
     }

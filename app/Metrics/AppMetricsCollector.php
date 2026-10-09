@@ -217,17 +217,18 @@ class AppMetricsCollector implements Collector
             ->label('db_role')
             ->helpText('Cumulative read queries routed to each DB host (fed by DbReplicaLogger middleware)')
             ->value(function () {
-                $counters = Cache::get('metrics:db_host_reads', []);
-                if (empty($counters)) {
-                    return [[0, ['db_host' => 'none', 'db_role' => 'unknown']]];
+                // Read from per-host atomic-increment keys (new pattern)
+                // Keys: metrics:db_reads:{host} and metrics:db_role:{host}
+                $hosts = ['db', 'db-replica-1', 'db-replica-2'];
+                $result = [];
+                foreach ($hosts as $host) {
+                    $reads = (int) Cache::get(\App\Services\CacheService::dbReadsKey($host), 0);
+                    $role  = Cache::get(\App\Services\CacheService::dbRoleKey($host), 'unknown');
+                    if ($reads > 0) {
+                        $result[] = [$reads, ['db_host' => $host, 'db_role' => $role]];
+                    }
                 }
-                return collect($counters)
-                    ->map(fn ($data, $host) => [
-                        (int) ($data['reads'] ?? 0),
-                        ['db_host' => $host, 'db_role' => $data['role'] ?? 'unknown'],
-                    ])
-                    ->values()
-                    ->toArray();
+                return $result ?: [[0, ['db_host' => 'none', 'db_role' => 'unknown']]];
             });
     }
 }

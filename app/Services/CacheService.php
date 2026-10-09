@@ -42,6 +42,17 @@ class CacheService
         return "idempotency.{$key}";
     }
 
+    // ── DB replica metrics keys (atomic-increment pattern) ────────────────────
+    public static function dbReadsKey(string $host): string
+    {
+        return "metrics:db_reads:{$host}";
+    }
+
+    public static function dbRoleKey(string $host): string
+    {
+        return "metrics:db_role:{$host}";
+    }
+
     public static function flushRefData(): void
     {
         Cache::forget(self::KEY_CURRENCIES);
