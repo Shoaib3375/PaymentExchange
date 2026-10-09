@@ -67,10 +67,12 @@ class CacheService
     public static function flushCurrencies(): void
     {
         Cache::forget(self::KEY_CURRENCIES);
+        Cache::forget(self::KEY_CURRENCIES . '.json');
         Cache::forget(self::KEY_FEE_TIERS);
         // Clear all type-filtered currency cache variants
         foreach (self::KEY_CURRENCIES_TYPES as $type) {
             Cache::forget(self::KEY_CURRENCIES . '.' . $type);
+            Cache::forget(self::KEY_CURRENCIES . '.' . $type . '.json');
         }
     }
 
