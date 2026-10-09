@@ -87,7 +87,12 @@ class ReconciliationController
         $async = $data['async'] ?? false;
 
         if ($async) {
-            ReconcileWalletBalances::dispatch($date);
+            $swapScopes = ['payout_missing', 'provider_status_mismatch', 'deposit_mismatch', 'settlement_pending_too_long'];
+            if ($scope && in_array($scope, $swapScopes, true)) {
+                \App\Jobs\RunSwapReconciliation::dispatch();
+            } else {
+                ReconcileWalletBalances::dispatch($date);
+            }
             return response()->json(['message' => 'Reconciliation queued.'], 202);
         }
 

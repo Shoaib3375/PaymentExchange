@@ -200,9 +200,10 @@ class ReconciliationService
 
     private function reconcileOrderLedger(ReconciliationRun $run, Carbon $date): void
     {
-        // Check orders completed on the given date
+        // Check orders completed in the last 7 days (rolling window) so breaks
+        // from previous days aren't silently missed by single-date runs.
         $orders = Order::where('status', 'completed')
-            ->whereDate('completed_at', $date->toDateString())
+            ->whereBetween('completed_at', [$date->copy()->subDays(7)->startOfDay(), $date->copy()->endOfDay()])
             ->get();
 
         $checked = $matched = $breaks = 0;

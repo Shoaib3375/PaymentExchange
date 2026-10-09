@@ -215,23 +215,27 @@ class ReconciliationCase extends Model
         string $caseType,
         array $attributes = [],
     ): array {
-        // Look for an existing open case
-        $existing = static::where('order_id', $orderId)
-            ->where('case_type', $caseType)
-            ->whereIn('status', self::OPEN_STATUSES)
-            ->first();
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($orderId, $caseType, $attributes) {
+            // lockForUpdate prevents two concurrent workers from both passing
+            // the existence check and creating duplicate open cases.
+            $existing = static::where('order_id', $orderId)
+                ->where('case_type', $caseType)
+                ->whereIn('status', self::OPEN_STATUSES)
+                ->lockForUpdate()
+                ->first();
 
-        if ($existing) {
-            return ['case' => $existing, 'created' => false];
-        }
+            if ($existing) {
+                return ['case' => $existing, 'created' => false];
+            }
 
-        $case = static::create(array_merge([
-            'order_id'  => $orderId,
-            'case_type' => $caseType,
-            'status'    => self::STATUS_OPEN,
-        ], $attributes));
+            $case = static::create(array_merge([
+                'order_id'  => $orderId,
+                'case_type' => $caseType,
+                'status'    => self::STATUS_OPEN,
+            ], $attributes));
 
-        return ['case' => $case, 'created' => true];
+            return ['case' => $case, 'created' => true];
+        });
     }
 
     // ── Scopes ────────────────────────────────────────────────────────────────
