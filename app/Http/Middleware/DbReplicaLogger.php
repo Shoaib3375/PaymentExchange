@@ -188,12 +188,10 @@ class DbReplicaLogger
             $roleKey  = CacheService::dbRoleKey($host);
 
             Cache::increment($readsKey, $reads);
-            // Store role alongside — set with a long TTL if not already present
-            if (! Cache::has($roleKey)) {
-                Cache::put($roleKey, $role ?? 'unknown', now()->addDays(1));
-            }
-        } catch (\Throwable) {
-            // Never let metrics bookkeeping crash a real request
+            // Always overwrite the role — cheap string write, ensures it stays current
+            Cache::put($roleKey, $role ?? 'unknown', now()->addDays(7));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::debug('DbReplicaLogger: accumulatePrometheusCounter failed — ' . $e->getMessage());
         }
     }
 }

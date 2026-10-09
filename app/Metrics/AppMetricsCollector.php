@@ -315,11 +315,10 @@ class AppMetricsCollector implements Collector
                 foreach ($hosts as $host) {
                     $reads = (int) Cache::get(\App\Services\CacheService::dbReadsKey($host), 0);
                     $role  = Cache::get(\App\Services\CacheService::dbRoleKey($host), 'unknown');
-                    if ($reads > 0) {
-                        $result[] = [$reads, ['db_host' => $host, 'db_role' => $role]];
-                    }
+                    // Always emit all hosts so Prometheus has a complete series
+                    $result[] = [$reads, ['db_host' => $host, 'db_role' => $role]];
                 }
-                return $result ?: [[0, ['db_host' => 'none', 'db_role' => 'unknown']]];
+                return $result;
             });
     }
 
@@ -382,17 +381,27 @@ class AppMetricsCollector implements Collector
                 }
             });
 
-        // Latency histogram buckets
+        // Latency histogram buckets — le label must be numeric for histogram_quantile()
+        // Prometheus convention: le=50 means "requests completed in ≤50ms"
+        // Must include +Inf bucket (total request count) for histogram_quantile to work
         Prometheus::addGauge('HTTP latency histogram')
             ->name('http_latency_bucket')
             ->label('le')
-            ->helpText('Cumulative request count per latency bucket (histogram)')
+            ->helpText('Cumulative request count per latency bucket — use histogram_quantile() in Grafana')
             ->value(function () {
                 $buckets = [50, 100, 250, 500, 1000, 2500, 5000];
-                return array_map(fn ($b) => [
-                    (int) Cache::get("metrics:http:duration_bucket:{$b}ms", 0),
-                    ['le' => "{$b}ms"],
-                ], $buckets);
+                $result  = [];
+                $total   = 0;
+                foreach ($buckets as $b) {
+                    $count = (int) Cache::get("metrics:http:duration_bucket:{$b}ms", 0);
+                    $total = max($total, $count); // buckets are cumulative — highest = total
+                    // le label must be a plain number string, not "50ms"
+                    $result[] = [$count, ['le' => (string) $b]];
+                }
+                // +Inf bucket = total requests (required by histogram_quantile spec)
+                $totalRequests = (int) Cache::get('metrics:http:requests_total', 0);
+                $result[] = [$totalRequests, ['le' => '+Inf']];
+                return $result;
             });
     }
 
