@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AGIO — promo video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #0D1B2A;
+    --ink:  #F2F4EF;
+    --soft: #6B7A8D;
+    --btn:  #C9A227;
+    --btn-text: #0D1B2A;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #0D1B2A;
+    display: block;
+    padding: 0;
+  }
+  .stage {
+    width: 100vw; height: 100vh;
+    background: #0D1B2A;
+    overflow: hidden;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage"><canvas id="c" width="1920" height="1080" aria-label="AGIO animated promo video"></canvas></div>
+
+<script>
+/* =====================================================================
+   Platform palette — matches the PaymentExchange/AGIO codebase exactly
+   ===================================================================== */
+const C = {
+  ink:     '#0D1B2A',   // deep navy — primary bg
+  ink2:    '#152435',   // slightly lighter surface
+  gold:    '#C9A227',   // primary accent
+  goldLt:  '#F5C518',   // lighter gold for highlights
+  emerald: '#34d399',   // success / positive
+  paper:   '#F2F4EF',   // off-white text
+  muted:   '#6B7A8D',   // secondary text
+  red:     '#EF4444',   // error / danger
+};
+
+/* =====================================================================
+   CONFIG — copy and numbers shown in the video
+   ===================================================================== */
+const CFG = {
+  brand:   'AGIO',
+  tagline: 'Swap at the best rate.',
+  url:     'agio.exchange',
+  quotes: [
+    { name: 'FixedFloat',  out: 3412.40, start: 2,   done: 2.3 },
+    { name: 'SimpleSwap',  out: 3409.85, start: 0,   done: 1.8 },
+    { name: 'ChangeNOW',   out: 3406.10, start: 3,   done: 2.7 },
+    { name: 'Changelly',   out: 3401.72, start: 1,   done: 2.1 },
+  ],
+  features: ['Multi-currency wallets', 'KYC & compliance', 'Two-factor security', 'Circuit-breaker routing', 'Full audit trail'],
+};
+
+const DISPLAY = "'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif";
+const BODY    = "'Instrument Sans', 'Helvetica Neue', Arial, sans-serif";
+const W = 1920, H = 1080, DUR = 35, TR = 0.7;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+/* ── helpers ──────────────────────────────────────────────────────── */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P     = (t, a, b) => clamp((t - a) / (b - a));
+const lerp  = (a, b, u) => a + (b - a) * u;
+const eo    = x => 1 - Math.pow(1 - x, 3);
+const eio   = x => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2;
+const back  = x => { const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); };
+const money = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function rr(x,y,w,h,r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function setFont(weight,size,family) {
+  ctx.font=`${weight} ${size}px ${family}`;
+  if('letterSpacing' in ctx) ctx.letterSpacing = family===DISPLAY ? (-size*.025)+'px' : '0px';
+}
+function text(str,x,y,size,color,o={}) {
+  ctx.save();
+  setFont(o.weight||700,size,o.font||DISPLAY);
+  ctx.fillStyle=color; ctx.textAlign=o.align||'left'; ctx.textBaseline='alphabetic';
+  ctx.fillText(str,x,y);
+  ctx.restore();
+}
+function rise(str,x,y,size,p,color,o={}) {
+  if(p<=0) return;
+  const e=eo(p);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,y-size*.92,W,size*1.2); ctx.clip();
+  text(str,x,y+(1-e)*size*1.15,size,color,o);
+  ctx.restore();
+}
+function bz(a,b,c,d,u) {
+  const m=1-u;
+  return { x:m*m*m*a.x+3*m*m*u*b.x+3*m*u*u*c.x+u*u*u*d.x, y:m*m*m*a.y+3*m*m*u*b.y+3*m*u*u*c.y+u*u*u*d.y };
+}
+function link(p0,p1) {
+  const dx=(p1.x-p0.x)*.55;
+  return [p0,{x:p0.x+dx,y:p0.y},{x:p1.x-dx,y:p1.y},p1];
+}
+function strokeCurve(c,u,width,color,dash) {
+  if(u<=0) return;
+  ctx.save();
+  ctx.lineWidth=width; ctx.strokeStyle=color; ctx.lineCap=dash?'butt':'round';
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath();
+  const N=48;
+  for(let i=0;i<=N*u;i++) {
+    const pt=bz(c[0],c[1],c[2],c[3],i/N);
+    i ? ctx.lineTo(pt.x,pt.y) : ctx.moveTo(pt.x,pt.y);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function dots(c,t,speed,n,radius,color,phase=0) {
+  for(let k=0;k<n;k++) {
+    let u=(t*speed+k/n+phase)%1; if(u<0)u+=1;
+    const p=bz(c[0],c[1],c[2],c[3],u);
+    ctx.beginPath(); ctx.arc(p.x,p.y,radius,0,6.283); ctx.fillStyle=color; ctx.fill();
+  }
+}
+function check(cx,cy,s,color,width) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(cx-s,cy); ctx.lineTo(cx-s*.3,cy+s*.7); ctx.lineTo(cx+s,cy-s*.7); ctx.stroke();
+  ctx.restore();
+}
+function node(cx,cy,w,h,a) {
+  ctx.translate(cx,cy);
+  const s=0.7+0.3*back(a); ctx.scale(s,s);
+  rr(-w/2,-h/2,w,h,h/2);
+}
+function fillBg(color) { ctx.fillStyle=color; ctx.fillRect(0,0,W,H); }
+
+/* ── dot-grid overlay (matches landing page grid) ──────────────────── */
+function dotGrid(opacity=0.035) {
+  ctx.save(); ctx.globalAlpha=opacity;
+  const sz=64;
+  for(let x=sz/2;x<W;x+=sz) for(let y=sz/2;y<H;y+=sz) {
+    ctx.beginPath(); ctx.arc(x,y,1.5,0,6.283); ctx.fillStyle=C.paper; ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   SCENE 1 (0–6s): four providers queried in parallel, best rate wins
+   Platform bg = deep navy. Gold highlight on winner. Emerald bar fill.
+   ────────────────────────────────────────────────────────────────────── */
+function scene0(t) {
+  fillBg(C.ink);
+  dotGrid(0.04);
+
+  // soft gold glow top-right
+  const g=ctx.createRadialGradient(1700,0,0,1700,0,700);
+  g.addColorStop(0,'rgba(201,162,39,.12)'); g.addColorStop(1,'transparent');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  rise('One swap.',     120, 340, 108, P(t,0.3,1.0), C.paper);
+  rise('Four providers.',120,460, 108, P(t,0.55,1.25),C.goldLt);
+  rise('Best rate wins.',120,700, 108, P(t,3.9,4.6),  C.paper);
+
+  const x0=1080,w=740,rowH=130,y0=300;
+  ctx.save(); ctx.globalAlpha=eo(P(t,0.3,0.9));
+  text('1 ETH → USDT, quoted in parallel',x0,250,32,'rgba(242,244,239,.6)',{font:BODY,weight:600});
+  ctx.restore();
+
+  const sort=eio(P(t,3.0,3.9));
+  const best=P(t,3.8,4.3);
+
+  CFG.quotes.forEach((q,k)=>{
+    const a=eo(P(t,0.4+q.start*.1,1.0+q.start*.1));
+    if(a<=0) return;
+    const h=rowH-18;
+    const y=y0+lerp(q.start,k,sort)*rowH;
+    const isBest=k===0;
+    const pop=isBest?1+0.03*Math.sin(Math.PI*best):1;
+    const onBest=isBest&&best>0.4;
+
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.translate(x0+w/2,y+h/2); ctx.scale(pop,pop);
+    rr(-w/2,-h/2,w,h,20);
+    ctx.fillStyle='rgba(21,36,53,.9)'; ctx.fill();
+
+    // gold border on winner
+    if(isBest) {
+      ctx.globalAlpha=a*eo(best);
+      ctx.strokeStyle=C.gold; ctx.lineWidth=2;
+      rr(-w/2,-h/2,w,h,20); ctx.stroke();
+      // gold tint fill
+      rr(-w/2,-h/2,w,h,20);
+      ctx.fillStyle='rgba(201,162,39,.10)'; ctx.fill();
+      ctx.globalAlpha=a;
+    }
+
+    const labelColor = onBest ? C.paper : 'rgba(242,244,239,.8)';
+    text(q.name,-w/2+32,12,36,labelColor,{font:BODY,weight:600});
+
+    if(t<q.done+0.3+q.start*.1) {
+      // progress bar — emerald fill
+      const bx=w/2-32-260;
+      rr(bx,-5,260,10,5); ctx.fillStyle='rgba(242,244,239,.1)'; ctx.fill();
+      rr(bx,-5,Math.max(10,260*eo(P(t,0.9,q.done))),10,5);
+      ctx.fillStyle=isBest?C.gold:C.emerald; ctx.fill();
+    } else {
+      ctx.globalAlpha=a*eo(P(t,q.done,q.done+0.3));
+      text(money(q.out)+' USDT',w/2-32,14,40,isBest?C.goldLt:C.paper,{align:'right',weight:700});
+      ctx.globalAlpha=a;
+    }
+
+    if(isBest) {
+      ctx.globalAlpha=eo(best);
+      rr(w/2-220,-h/2-22,190,42,21); ctx.fillStyle=C.gold; ctx.fill();
+      text('BEST ★',w/2-125,-h/2+9,23,C.ink,{font:BODY,weight:700,align:'center'});
+    }
+    ctx.restore();
+  });
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   SCENE 2 (6–12s): circuit breaker routes around a degraded provider
+   ────────────────────────────────────────────────────────────────────── */
+const PROV=['ChangeNOW','Changelly','SimpleSwap','FixedFloat'];
+const PY=[250,450,650,850];
+const SWAP={x:1030,y:550};
+const TRIP=2.8, TRIPPED=1;
+
+function scene1(t) {
+  fillBg(C.ink);
+  dotGrid(0.04);
+
+  // emerald glow left
+  const g=ctx.createRadialGradient(0,540,0,0,540,600);
+  g.addColorStop(0,'rgba(52,211,153,.08)'); g.addColorStop(1,'transparent');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  rise('A provider down?',   120,370,92,P(t,0.3,1.0),C.paper);
+  rise('We route around it.',120,490,92,P(t,0.55,1.25),C.goldLt);
+  rise('Each provider has its own', 120,590,38,P(t,1.3,1.9),'rgba(242,244,239,.55)',{font:BODY,weight:500});
+  rise('circuit breaker.',   120,640,38,P(t,1.45,2.05),'rgba(242,244,239,.55)',{font:BODY,weight:500});
+
+  const curves=PY.map(py=>link({x:SWAP.x+95,y:SWAP.y},{x:1400,y:py}));
+  PY.forEach((_,i)=>{
+    const u=eo(P(t,0.9+i*.2,1.7+i*.2));
+    const tripped=i===TRIPPED&&t>TRIP;
+    if(tripped) strokeCurve(curves[i],u,6,C.red,[14,12]);
+    else strokeCurve(curves[i],u,6,'rgba(242,244,239,.12)');
+    if(!tripped&&u>=1) dots(curves[i],t-1.7,.5,4,6,C.emerald,i*.17);
+  });
+  // winner route — gold thick line
+  strokeCurve(curves[0],eo(P(t,3.6,4.4)),12,C.gold);
+
+  // SWAP node
+  let a=P(t,0.7,1.3);
+  ctx.save(); node(SWAP.x,SWAP.y,190,92,a); ctx.globalAlpha=eo(a);
+  ctx.fillStyle=C.ink2; ctx.fill();
+  ctx.strokeStyle=C.gold; ctx.lineWidth=2; rr(-95,-46,190,92,46); ctx.stroke();
+  text('Swap',0,14,40,C.paper,{align:'center'});
+  ctx.restore();
+
+  PY.forEach((py,i)=>{
+    const a=P(t,1.2+i*.2,1.8+i*.2);
+    if(a<=0) return;
+    const tripped=i===TRIPPED&&t>TRIP;
+    ctx.save(); node(1560,py,320,92,a); ctx.globalAlpha=eo(a);
+    ctx.fillStyle=tripped?'rgba(239,68,68,.12)':'rgba(21,36,53,.9)'; ctx.fill();
+    ctx.strokeStyle=tripped?C.red:'rgba(242,244,239,.08)'; ctx.lineWidth=1.5;
+    rr(-160,-46,320,92,46); ctx.stroke();
+    text(PROV[i],-130,12,32,tripped?C.red:C.paper,{font:BODY,weight:600});
+    if(tripped) text('paused',140,11,26,C.red,{font:BODY,weight:600,align:'right'});
+    else { ctx.beginPath(); ctx.arc(130,0,10,0,6.283); ctx.fillStyle=C.emerald; ctx.fill(); }
+    ctx.restore();
+  });
+
+  const ta=P(t,TRIP+0.3,TRIP+0.8);
+  if(ta>0) {
+    ctx.save(); ctx.globalAlpha=eo(ta);
+    ctx.translate(1560,PY[TRIPPED]-74); ctx.scale(.8+.2*back(ta),.8+.2*back(ta));
+    rr(-90,-20,180,40,20); ctx.fillStyle=C.red; ctx.fill();
+    text('circuit open',0,8,24,C.paper,{font:BODY,weight:600,align:'center'});
+    ctx.restore();
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   SCENE 3 (12–19s): five-step wizard + live order tracking
+   ────────────────────────────────────────────────────────────────────── */
+const STEPS =['Pick a pair','Get a quote','Lock the rate','Add address','Send deposit'];
+const STATUS=['Waiting for deposit','Confirming on-chain','Exchanging','Sending to wallet','Complete ✓'];
+
+function scene2(t) {
+  fillBg(C.ink2);
+  dotGrid(0.035);
+
+  // gold glow
+  const g=ctx.createRadialGradient(960,0,0,960,0,800);
+  g.addColorStop(0,'rgba(201,162,39,.08)'); g.addColorStop(1,'transparent');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  rise('Five steps.',       120,300,108,P(t,0.3,1.0),C.paper);
+  rise('Then watch it live.',120,425,108,P(t,0.55,1.25),C.goldLt);
+
+  const x0=200,gap=380,y=640;
+  const prog=clamp((t-1.0)/(.5*4));
+  // track
+  rr(x0-2,y-5,gap*4+4,10,5); ctx.fillStyle='rgba(242,244,239,.08)'; ctx.fill();
+  // fill — emerald
+  if(prog>0) { rr(x0,y-4,gap*4*prog,8,4); ctx.fillStyle=C.emerald; ctx.fill(); }
+
+  STEPS.forEach((s,i)=>{
+    const at=1.0+i*.5;
+    const a=P(t,at-.2,at+.2);
+    const cx=x0+i*gap;
+    ctx.save(); ctx.translate(cx,y);
+    const sc=.6+.4*back(a); ctx.scale(sc,sc);
+    ctx.beginPath(); ctx.arc(0,0,34,0,6.283);
+    const done=a>0.5;
+    ctx.fillStyle=done?C.gold:'rgba(21,36,53,.8)'; ctx.fill();
+    ctx.strokeStyle=done?C.gold:'rgba(242,244,239,.2)'; ctx.lineWidth=3; ctx.stroke();
+    text(String(i+1),0,14,40,done?C.ink:'rgba(242,244,239,.4)',{align:'center'});
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha=.45+.55*eo(a);
+    text(s,cx,y+90,30,C.paper,{font:BODY,weight:600,align:'center'});
+    ctx.restore();
+  });
+
+  // live order status pill
+  const pa=P(t,3.3,3.9);
+  if(pa>0) {
+    const idx=clamp(Math.floor((t-3.8)/.55),0,4);
+    const done=idx===4;
+    const s0=3.8+idx*.55;
+    ctx.save(); ctx.globalAlpha=eo(pa);
+    ctx.translate(960,890); ctx.scale(.85+.15*eo(pa),.85+.15*eo(pa));
+    rr(-480,-55,960,110,55);
+    ctx.fillStyle=done?C.gold:C.paper; ctx.fill();
+    ctx.restore();
+    if(done) { check(960-410,890,18,C.ink,8); }
+    else { ctx.beginPath(); ctx.arc(960-410,890,13+4*Math.sin(t*7),0,6.283); ctx.fillStyle=C.emerald; ctx.fill(); }
+    rise(STATUS[idx],960-340,890+17,46,P(t,s0,s0+.3),done?C.ink:C.ink,{weight:700});
+    ctx.save(); ctx.globalAlpha=eo(P(t,4.3,4.9));
+    text('Order status streams via Server-Sent Events.',960,1010,30,'rgba(242,244,239,.55)',{font:BODY,weight:500,align:'center'});
+    ctx.restore();
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   SCENE 4 (19–25s): pay BDT → subscriptions
+   ────────────────────────────────────────────────────────────────────── */
+const SRCS=['bKash','Nagad','Bank'];
+const OUTS=['Netflix','Spotify','+ more'];
+
+function scene3(t) {
+  fillBg(C.ink);
+  dotGrid(0.04);
+
+  const g=ctx.createRadialGradient(1400,540,0,1400,540,700);
+  g.addColorStop(0,'rgba(52,211,153,.09)'); g.addColorStop(1,'transparent');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  rise('Pay in BDT.',         120,370,96,P(t,0.3,1.0),C.paper);
+  rise('Stream anywhere.',    120,485,96,P(t,0.55,1.25),C.goldLt);
+  rise('Netflix, Spotify and more,',120,585,38,P(t,1.3,1.9),'rgba(242,244,239,.6)',{font:BODY,weight:500});
+  rise('with bKash, Nagad or your bank.',120,635,38,P(t,1.45,2.05),'rgba(242,244,239,.6)',{font:BODY,weight:500});
+
+  const L=1060,CX=1400,R=1760,cy=540;
+  const ys=[330,540,750];
+  const left =ys.map(y=>link({x:L+110,y},{x:CX-84,y:cy}));
+  const right=ys.map(y=>link({x:CX+84,y:cy},{x:R-100,y}));
+
+  ys.forEach((_,i)=>{
+    const u1=eo(P(t,1.2+i*.2,2.0+i*.2));
+    const u2=eo(P(t,2.2+i*.2,3.0+i*.2));
+    strokeCurve(left[i],u1,8,'rgba(242,244,239,.12)');
+    strokeCurve(right[i],u2,8,'rgba(242,244,239,.12)');
+    if(u1>=1) dots(left[i],t-2.0,.5,4,7,C.gold,i*.2);
+    if(u2>=1) dots(right[i],t-3.0,.5,4,7,C.gold,i*.2);
+  });
+
+  ys.forEach((y,i)=>{
+    let a=P(t,.9+i*.2,1.5+i*.2);
+    if(a>0) {
+      ctx.save(); node(L,y,220,84,a); ctx.globalAlpha=eo(a);
+      ctx.fillStyle='rgba(21,36,53,.9)'; ctx.fill();
+      ctx.strokeStyle='rgba(242,244,239,.12)'; ctx.lineWidth=1.5; rr(-110,-42,220,84,42); ctx.stroke();
+      text(SRCS[i],0,13,36,C.paper,{font:BODY,weight:600,align:'center'});
+      ctx.restore();
+    }
+    a=P(t,2.6+i*.2,3.2+i*.2);
+    if(a>0) {
+      ctx.save(); node(R,y,200,84,a); ctx.globalAlpha=eo(a);
+      ctx.fillStyle='rgba(21,36,53,.9)'; ctx.fill();
+      ctx.strokeStyle='rgba(242,244,239,.12)'; ctx.lineWidth=1.5; rr(-100,-42,200,84,42); ctx.stroke();
+      text(OUTS[i],0,13,36,C.paper,{font:BODY,weight:600,align:'center'});
+      ctx.restore();
+    }
+  });
+
+  // AGIO centre hub — gold circle
+  const a=P(t,1.6,2.3);
+  if(a>0) {
+    ctx.save(); ctx.translate(CX,cy);
+    const s=.6+.4*back(a); ctx.scale(s,s); ctx.globalAlpha=eo(a);
+    ctx.beginPath(); ctx.arc(0,0,84,0,6.283);
+    // gold radial fill
+    const gr=ctx.createRadialGradient(0,0,10,0,0,84);
+    gr.addColorStop(0,C.goldLt); gr.addColorStop(1,C.gold);
+    ctx.fillStyle=gr; ctx.fill();
+    text(CFG.brand,0,19,52,C.ink,{align:'center',weight:800});
+    ctx.restore();
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   SCENE 5 (25–30s): feature checklist
+   ────────────────────────────────────────────────────────────────────── */
+function scene4(t) {
+  fillBg(C.ink2);
+  dotGrid(0.035);
+
+  CFG.features.forEach((f,i)=>{
+    const d=.3+i*.4;
+    const y=250+i*150;
+    // alternate paper / goldLt
+    rise(f,120,y,100,P(t,d,d+.7),i%2?C.goldLt:C.paper);
+    const a=P(t,d+.5,d+.95);
+    if(a>0) {
+      ctx.save(); ctx.translate(1740,y-34);
+      const s=.5+.5*back(a); ctx.scale(s,s);
+      // emerald check circle
+      const gr=ctx.createRadialGradient(0,0,5,0,0,44);
+      gr.addColorStop(0,'rgba(52,211,153,.9)'); gr.addColorStop(1,'rgba(34,170,110,.7)');
+      ctx.beginPath(); ctx.arc(0,0,44,0,6.283); ctx.fillStyle=gr; ctx.globalAlpha=eo(a); ctx.fill();
+      check(0,2,18,C.ink,9);
+      ctx.restore();
+    }
+  });
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   SCENE 6 (30–35s): brand + CTA
+   ────────────────────────────────────────────────────────────────────── */
+function logo(cx,cy,R,t) {
+  const draw=eo(P(t,.2,1.3));
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.lineWidth=16; ctx.strokeStyle=C.ink; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(0,0,R,0,6.283*draw); ctx.stroke();
+  const n=4;
+  for(let i=0;i<n;i++) {
+    const ang=-Math.PI/2+(i/n)*6.283+(1-draw)*1.2;
+    const r1=R*.78, r2=R*lerp(.78,.12,eo(P(t,.8+i*.07,1.7+i*.07)));
+    ctx.lineWidth=12;
+    ctx.beginPath(); ctx.moveTo(Math.cos(ang)*r1,Math.sin(ang)*r1); ctx.lineTo(Math.cos(ang)*r2,Math.sin(ang)*r2); ctx.stroke();
+  }
+  const dot=back(P(t,1.5,2.1));
+  ctx.beginPath(); ctx.arc(0,0,R*.2*dot,0,6.283); ctx.fillStyle=C.ink; ctx.fill();
+  ctx.restore();
+}
+
+function scene5(t) {
+  // CTA scene: gold bg — most impactful contrast on the platform
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,C.gold);
+  grad.addColorStop(1,'#e6b800');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+
+  // subtle dot grid in gold scene
+  ctx.save(); ctx.globalAlpha=.06;
+  const sz=64;
+  for(let x=sz/2;x<W;x+=sz) for(let y=sz/2;y<H;y+=sz) {
+    ctx.beginPath(); ctx.arc(x,y,1.5,0,6.283); ctx.fillStyle=C.ink; ctx.fill();
+  }
+  ctx.restore();
+
+  logo(260,420,120,t);
+  rise(CFG.brand,450,520,270,P(t,1.0,1.8),C.ink,{weight:800});
+  rise(CFG.tagline,450,650,82,P(t,1.7,2.4),'rgba(14,27,42,.65)',{weight:600});
+
+  const a=P(t,2.6,3.3);
+  if(a>0) {
+    setFont(600,52,BODY);
+    const label='Start at '+CFG.url;
+    const tw=ctx.measureText(label).width, w=tw+110, h=120;
+    ctx.save();
+    ctx.translate(450,770+h/2);
+    const s=.6+.4*back(a); ctx.scale(s,s);
+    ctx.globalAlpha=eo(a);
+    rr(0,-h/2,w,h,h/2); ctx.fillStyle=C.ink; ctx.fill();
+    text(label,55,18,52,C.paper,{font:BODY,weight:600});
+    ctx.restore();
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   Timeline + transitions (wipe in from the right)
+   ────────────────────────────────────────────────────────────────────── */
+const scenes=[scene0,scene1,scene2,scene3,scene4,scene5];
+const starts=[0,6,12,19,25,30];
+
+function render(t) {
+  let i=0;
+  for(let k=0;k<starts.length;k++) if(t>=starts[k]) i=k;
+  const local=t-starts[i];
+  if(i>0&&local<TR) {
+    scenes[i-1](t-starts[i-1]);
+    const p=eio(local/TR);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(W*(1-p),0,W*p,H); ctx.clip();
+    scenes[i](local);
+    ctx.restore();
+  } else {
+    scenes[i](local);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   Player
+   ────────────────────────────────────────────────────────────────────── */
+const playBtn=null; // controls removed
+const scrub=null;
+const timeEl=null;
+let t=0, playing=false, last=0, dragging=false;
+
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function ui() {
+  // no UI elements to update
+}
+function toggle() {
+  if(t>=DUR) t=0;
+  playing=!playing; last=performance.now();
+}
+function frame(now) {
+  if(playing) {
+    t+=(now-last)/1000;
+    if(t>=DUR){ t=0; } // loop
+  }
+  last=now;
+  render(Math.min(t,DUR-.001));
+  requestAnimationFrame(frame);
+}
+document.getElementById('stage').addEventListener('click',toggle);
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle();}});
+
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fontsReady=Promise.race([
+  Promise.all([
+    document.fonts.load("800 100px 'Bricolage Grotesque'"),
+    document.fonts.load("600 40px 'Instrument Sans'")
+  ]),
+  new Promise(r=>setTimeout(r,2500))
+]);
+fontsReady.then(()=>{
+  playing=!reduced; last=performance.now();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

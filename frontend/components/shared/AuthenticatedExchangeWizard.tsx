@@ -26,6 +26,32 @@ const STEPS: { n: 1 | 2 | 3; label: string }[] = [
     { n: 3, label: 'Proof' },
 ]
 
+// ── Known networks ────────────────────────────────────────────────────────────
+const KNOWN_NETWORKS = [
+  { key: 'all',       label: 'All' },
+  { key: 'ETH',       label: 'Ethereum' },
+  { key: 'BTC',       label: 'Bitcoin' },
+  { key: 'BNB',       label: 'BNB Chain' },
+  { key: 'TRC20',     label: 'Tron' },
+  { key: 'SOL',       label: 'Solana' },
+  { key: 'AVAXC',     label: 'Avalanche' },
+  { key: 'MATIC',     label: 'Polygon' },
+  { key: 'ARBITRUM',  label: 'Arbitrum' },
+  { key: 'BASE',      label: 'Base' },
+  { key: 'ADA',       label: 'Cardano' },
+  { key: 'ATOM',      label: 'Cosmos' },
+  { key: 'DOT',       label: 'Polkadot' },
+  { key: 'XRP',       label: 'XRP' },
+  { key: 'DOGE',      label: 'Dogecoin' },
+  { key: 'LTC',       label: 'Litecoin' },
+] as const
+
+function extractNetwork(instruction: string | null | undefined): string | null {
+  if (!instruction) return null
+  const m = instruction.match(/\(([^)]+)\)$/)
+  return m ? m[1].toUpperCase() : null
+}
+
 // --- small helpers -----------------------------------------------------
 
 function useDebounced<T>(value: T, delayMs: number): T {
@@ -109,6 +135,62 @@ function CategoryPills({
             ))}
         </div>
     )
+}
+
+function NetworkPills({
+  value,
+  onChange,
+  networks,
+}: {
+  value: string
+  onChange: (n: string) => void
+  networks: typeof KNOWN_NETWORKS[number][]
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollNets = (dir: 'l' | 'r') => {
+    if (scrollRef.current) scrollRef.current.scrollBy({ left: dir === 'r' ? 120 : -120, behavior: 'smooth' })
+  }
+  if (networks.length <= 1) return null
+  return (
+    <div className="relative flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => scrollNets('l')}
+        className="shrink-0 w-6 h-6 rounded-full bg-ink2 flex items-center justify-center text-paper/50 hover:text-paper transition-colors"
+        aria-label="Scroll left"
+      >
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div
+        ref={scrollRef}
+        className="flex gap-1.5 overflow-x-auto flex-1 scrollbar-hide"
+        style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}
+      >
+        {networks.map((n) => (
+          <button
+            key={n.key}
+            type="button"
+            onClick={() => onChange(n.key)}
+            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors whitespace-nowrap ${
+              value === n.key
+                ? 'bg-[#1B323F] text-emerald border-emerald/50'
+                : 'bg-transparent text-paper/40 border-paper/10 hover:border-paper/25 hover:text-paper/70'
+            }`}
+          >
+            {n.label}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => scrollNets('r')}
+        className="shrink-0 w-6 h-6 rounded-full bg-ink2 flex items-center justify-center text-paper/50 hover:text-paper transition-colors"
+        aria-label="Scroll right"
+      >
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+  )
 }
 
 // Numbered step progress — a real sequence, so numbering carries meaning here.
@@ -216,6 +298,15 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
             .map((c) => ({ ...c, wallet_fields: parseWalletFields((c as any).wallet_fields) }))
     }, [currenciesRaw, currenciesProp])
 
+    const availableNetworks = useMemo(() => {
+        const seen = new Set<string>()
+        activeCurrencies.forEach((c) => {
+            const n = extractNetwork((c as any).instruction)
+            if (n) seen.add(n)
+        })
+        return KNOWN_NETWORKS.filter((n) => n.key === 'all' || seen.has(n.key))
+    }, [activeCurrencies])
+
     const [step, setStep] = useState<Step>(1)
     const [fromCode, setFromCode] = useState<string | null>(null)
     const [toCode, setToCode] = useState<string | null>(null)
@@ -233,6 +324,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     const [receiveSearch, setReceiveSearch] = useState('')
     const [sendCategory, setSendCategory] = useState<CategoryFilter>('all')
     const [receiveCategory, setReceiveCategory] = useState<CategoryFilter>('all')
+    const [sendNetwork, setSendNetwork] = useState<string>('all')
+    const [receiveNetwork, setReceiveNetwork] = useState<string>('all')
 
     const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
     const toCurr = activeCurrencies.find((c) => c.code === toCode)
@@ -273,14 +366,19 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     const ACCEPTED_MIME = ['image/', 'application/pdf']
     const ACCEPTED_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.pdf']
 
-    const filterCurrencies = (list: Currency[], search: string, category: CategoryFilter) => {
+    const filterCurrencies = (list: Currency[], search: string, category: CategoryFilter, network: string = 'all') => {
         return list.filter((c) => {
             const matchCat =
                 category === 'all' ||
                 (category === 'fiat' ? c.type === 'fiat' : category === 'stable' ? c.type === 'stablecoin' : c.type === 'crypto')
             const q = search.trim().toLowerCase()
             const matchSearch = !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
-            return matchCat && matchSearch
+            if (!matchCat || !matchSearch) return false
+            if (network !== 'all') {
+                const n = extractNetwork((c as any).instruction)
+                if (n !== network) return false
+            }
+            return true
         })
     }
 
@@ -290,8 +388,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
         }
     }, [activeCurrencies.length, fromCode])
 
-    const sendCurrencies = filterCurrencies(activeCurrencies, sendSearch, sendCategory).filter((c) => c.code !== toCode)
-    const receiveCurrencies = filterCurrencies(activeCurrencies, receiveSearch, receiveCategory).filter(
+    const sendCurrencies = filterCurrencies(activeCurrencies, sendSearch, sendCategory, sendNetwork).filter((c) => c.code !== toCode)
+    const receiveCurrencies = filterCurrencies(activeCurrencies, receiveSearch, receiveCategory, receiveNetwork).filter(
         (c) => c.code !== fromCode
     )
 
@@ -384,6 +482,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
         setReceiveSearch('')
         setSendCategory('all')
         setReceiveCategory('all')
+        setSendNetwork('all')
+        setReceiveNetwork('all')
     }
 
     // Clear stale wallet input if the receiving currency changes.
@@ -541,6 +641,11 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                             <div className="mb-3">
                                 <CategoryPills value={sendCategory} onChange={setSendCategory} />
                             </div>
+                            {sendCategory !== 'fiat' && (
+                                <div className="mb-3">
+                                    <NetworkPills value={sendNetwork} onChange={setSendNetwork} networks={availableNetworks} />
+                                </div>
+                            )}
                             <div className="mb-4">
                                 <input
                                     type="text"
@@ -593,6 +698,11 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                             <div className="mb-3">
                                 <CategoryPills value={receiveCategory} onChange={setReceiveCategory} />
                             </div>
+                            {receiveCategory !== 'fiat' && (
+                                <div className="mb-3">
+                                    <NetworkPills value={receiveNetwork} onChange={setReceiveNetwork} networks={availableNetworks} />
+                                </div>
+                            )}
                             <div className="mb-4">
                                 <input
                                     type="text"

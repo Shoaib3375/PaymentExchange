@@ -64,6 +64,7 @@ services:
       - ./.docker/monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - promtail_positions:/tmp
     networks:
       - monitoring
     depends_on:
@@ -151,6 +152,8 @@ volumes:
   loki_data:
     driver: local
   grafana_data:
+    driver: local
+  promtail_positions:
     driver: local
 
 networks:

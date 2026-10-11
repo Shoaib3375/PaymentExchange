@@ -175,22 +175,23 @@ class DbReplicaLogger
     // ── Prometheus counter ────────────────────────────────────────────────────
 
     /**
-     * Accumulate per-host read counts in cache.
+     * Accumulate per-host read counts in cache using atomic increments.
      * AppMetricsCollector reads this to expose app_db_reads_by_host.
+     *
+     * Uses separate keys per host+role so concurrent requests don't race
+     * on a shared array (read-modify-write is not atomic on a single key).
      */
     private function accumulatePrometheusCounter(string $host, ?string $role, int $reads): void
     {
         try {
-            $key      = 'metrics:db_host_reads';
-            $counters = Cache::get($key, []);
+            $readsKey = CacheService::dbReadsKey($host);
+            $roleKey  = CacheService::dbRoleKey($host);
 
-            $counters[$host] ??= ['reads' => 0, 'role' => $role ?? 'unknown'];
-            $counters[$host]['reads'] += $reads;
-            $counters[$host]['role']   = $role ?? $counters[$host]['role'];
-
-            Cache::put($key, $counters, now()->addDays(1));
-        } catch (\Throwable) {
-            // Never let metrics bookkeeping crash a real request
+            Cache::increment($readsKey, $reads);
+            // Always overwrite the role — cheap string write, ensures it stays current
+            Cache::put($roleKey, $role ?? 'unknown', now()->addDays(7));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::debug('DbReplicaLogger: accumulatePrometheusCounter failed — ' . $e->getMessage());
         }
     }
 }

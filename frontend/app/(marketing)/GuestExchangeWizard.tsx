@@ -1,10 +1,11 @@
 'use client'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { GuestExchangeApi, ExchangeApi } from '@/lib/api'
 import type { Currency } from '@/lib/types'
 import CurrencyPicker from '@/components/shared/CurrencyPicker'
+import Link from 'next/link'
 
 interface Props { currencies: Currency[] }
 
@@ -21,106 +22,66 @@ interface CalcResult {
 export default function GuestExchangeWizard({ currencies }: Props) {
   const allCurrs = (Array.isArray(currencies) ? currencies : []).filter((c) => c.status === 'active')
 
-  const [step, setStep] = useState<Step>(1)
-  const [give, setGive] = useState<string | null>(null)
+  const [give, setGive]   = useState<string | null>(null)
   const [receive, setReceive] = useState<string | null>(null)
-  const [amount, setAmount] = useState('')
-  const [calc, setCalc] = useState<CalcResult | null>(null)
+  const [amount, setAmount]   = useState('')
+  const [calc, setCalc]       = useState<CalcResult | null>(null)
   const [calcLoading, setCalcLoading] = useState(false)
-  const [calcError, setCalcError] = useState<string | null>(null)
+  const [calcError, setCalcError]     = useState<string | null>(null)
+
+  // Classic KYC flow state (fiat only)
+  const [step, setStep]               = useState<Step>(1)
   const [receivingAccount, setReceivingAccount] = useState('')
-  const [holderName, setHolderName] = useState('')
-  const [fullName, setFullName] = useState('')
-  const [idNumber, setIdNumber] = useState('')
-  const [idFile, setIdFile] = useState<File | null>(null)
-  const [proofFile, setProofFile] = useState<File | null>(null)
-  const [email, setEmail] = useState('')
+  const [holderName, setHolderName]   = useState('')
+  const [fullName, setFullName]       = useState('')
+  const [idNumber, setIdNumber]       = useState('')
+  const [idFile, setIdFile]           = useState<File | null>(null)
+  const [proofFile, setProofFile]     = useState<File | null>(null)
+  const [email, setEmail]             = useState('')
   const [wantsAccount, setWantsAccount] = useState(false)
-  const [reference, setReference] = useState('')
-  const idRef = useRef<HTMLInputElement>(null)
+  const [reference, setReference]     = useState('')
+  const idRef   = useRef<HTMLInputElement>(null)
   const proofRef = useRef<HTMLInputElement>(null)
 
-  // Stable refs so the debounced callback always sees latest values
-  // without being listed in the effect dependency array
-  const giveRef    = useRef(give)
-  const receiveRef = useRef(receive)
-  const amountRef  = useRef(amount)
-  const currsRef   = useRef(allCurrs)
-
-  giveRef.current    = give
-  receiveRef.current = receive
-  amountRef.current  = amount
-  currsRef.current   = allCurrs
-
   const calcTimer   = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const calcVersion = useRef(0) // increments on each new request; stale responses are ignored
+  const calcVersion = useRef(0)
 
-  const isBdt = give === 'BDT' || receive === 'BDT'
-  const giveCurrency    = allCurrs.find((c) => c.code === give)
-  const receiveCurrency = allCurrs.find((c) => c.code === receive)
+  const giveCurr    = allCurrs.find((c) => c.code === give)
+  const receiveCurr = allCurrs.find((c) => c.code === receive)
 
-  // Single stable function — never recreated, always reads fresh values from refs
+  // ── Detect live (crypto) vs classic (fiat) pairs ──────────────────────────
+  const giveIsLive    = (giveCurr as any)?.source === 'live'
+  const receiveIsLive = (receiveCurr as any)?.source === 'live'
+  const isLivePair    = giveIsLive || receiveIsLive   // either crypto → redirect to auth
+  const isBdt         = give === 'BDT' || receive === 'BDT'
+
+  // ── Rate calculation (classic flow only) ─────────────────────────────────
   const runCalc = useCallback(() => {
-    const g   = giveRef.current
-    const r   = receiveRef.current
-    const amt = amountRef.current
-
-    // Guard: need both currencies, a valid amount, and no BDT restriction
-    if (!g || !r || g === 'BDT' || r === 'BDT') {
-      setCalc(null)
-      setCalcError(null)
-      return
-    }
-    const amtNum = parseFloat(amt)
-    if (!amt || isNaN(amtNum) || amtNum <= 0) {
-      setCalc(null)
-      setCalcError(null)
-      return
-    }
-
-    const fromCurr = currsRef.current.find((c) => c.code === g)
-    const toCurr   = currsRef.current.find((c) => c.code === r)
+    if (!give || !receive || isLivePair) { setCalc(null); setCalcError(null); return }
+    const amtNum = parseFloat(amount)
+    if (!amount || isNaN(amtNum) || amtNum <= 0) { setCalc(null); setCalcError(null); return }
+    const fromCurr = allCurrs.find((c) => c.code === give)
+    const toCurr   = allCurrs.find((c) => c.code === receive)
     if (!fromCurr || !toCurr) return
-
-    // Tag this request so we can discard stale responses
     const version = ++calcVersion.current
+    setCalcLoading(true); setCalcError(null)
+    ExchangeApi.calculate({ type: 'buy', from_currency_id: fromCurr.id, to_currency_id: toCurr.id, amount })
+      .then((res) => { if (version !== calcVersion.current) return; setCalc(res.data) })
+      .catch((e: any) => { if (version !== calcVersion.current) return; setCalcError(e?.response?.data?.message ?? 'Rate unavailable'); setCalc(null) })
+      .finally(() => { if (version !== calcVersion.current) return; setCalcLoading(false) })
+  }, [give, receive, amount, isLivePair, allCurrs])
 
-    setCalcLoading(true)
-    setCalcError(null)
-
-    ExchangeApi.calculate({
-      type: 'buy',
-      from_currency_id: fromCurr.id,
-      to_currency_id: toCurr.id,
-      amount: amt,
-    })
-      .then((res) => {
-        if (version !== calcVersion.current) return // stale — discard
-        setCalc(res.data)
-      })
-      .catch((e: any) => {
-        if (version !== calcVersion.current) return
-        setCalcError(e?.response?.data?.message ?? 'Rate unavailable')
-        setCalc(null)
-      })
-      .finally(() => {
-        if (version !== calcVersion.current) return
-        setCalcLoading(false)
-      })
-  }, []) // stable — no deps needed because we use refs
-
-  // Debounce: fire runCalc 600ms after the last change to give/receive/amount
-  useEffect(() => {
+  const triggerCalc = () => {
     if (calcTimer.current) clearTimeout(calcTimer.current)
     calcTimer.current = setTimeout(runCalc, 600)
-    return () => { if (calcTimer.current) clearTimeout(calcTimer.current) }
-  }, [give, receive, amount, runCalc])
+  }
 
+  // ── Classic KYC submission ────────────────────────────────────────────────
   const submit = useMutation({
     mutationFn: () => {
       const fd = new FormData()
-      fd.append('give_currency_id', String(giveCurrency?.id ?? ''))
-      fd.append('receive_currency_id', String(receiveCurrency?.id ?? ''))
+      fd.append('give_currency_id', String(giveCurr?.id ?? ''))
+      fd.append('receive_currency_id', String(receiveCurr?.id ?? ''))
       fd.append('amount', amount)
       fd.append('receiving_address', receivingAccount)
       fd.append('receiving_account_name', holderName)
@@ -128,17 +89,15 @@ export default function GuestExchangeWizard({ currencies }: Props) {
       fd.append('national_id_number', idNumber)
       fd.append('email', email)
       fd.append('wants_account', wantsAccount ? '1' : '0')
-      if (idFile) fd.append('id_document', idFile)
+      if (idFile)    fd.append('id_document', idFile)
       if (proofFile) fd.append('payment_proof', proofFile)
       return GuestExchangeApi.create(fd)
     },
-    onSuccess: (res) => {
-      setReference(res.data?.data?.reference ?? 'AGIO-GUEST-XXXX')
-      setStep('done')
-    },
+    onSuccess: (res) => { setReference(res.data?.data?.reference ?? 'AGIO-GUEST-XXXX'); setStep('done') },
     onError: () => toast.error('Submission failed. Please try again.'),
   })
 
+  // ── Step indicator ────────────────────────────────────────────────────────
   const Dot = ({ n }: { n: number }) => {
     const cur = step === 'done' ? 6 : (step as number)
     return (
@@ -155,12 +114,136 @@ export default function GuestExchangeWizard({ currencies }: Props) {
       <div className="flex items-center justify-between mb-5">
         <div>
           <p className="text-paper/50 text-xs tracking-[0.1em] uppercase">Exchange without an account</p>
-          <p className="text-paper text-sm font-medium mt-0.5">Verify by document instead of login</p>
+          <p className="text-paper text-sm font-medium mt-0.5">Instant crypto swap — no login required</p>
         </div>
-        {step !== 'done' && <span className="stamp text-gold shrink-0">Step {step} / 5</span>}
+        {step !== 'done' && !isLivePair && give && receive &&
+          <span className="stamp text-gold shrink-0">Step {step} / 5</span>
+        }
       </div>
 
-      {step !== 'done' && (
+      {/* ── STEP 1: Currency + amount selector (all pairs) ───────────────── */}
+      {step === 1 && (
+        <div>
+          <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
+            <CurrencyPicker currencies={allCurrs} value={give ?? ''} onChange={(c) => { setGive(c); setCalc(null); triggerCalc() }} label="You send" />
+            <span className="mb-2.5 text-paper/30">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <CurrencyPicker currencies={allCurrs} value={receive ?? ''} onChange={(c) => { setReceive(c); setCalc(null); triggerCalc() }} label="You receive" align="right" excluded={give ?? undefined} />
+          </div>
+
+          {/* ── Live pair → redirect to create account ──────────────────── */}
+          {isLivePair && give && receive && (
+            <div className="mt-5 rounded-xl overflow-hidden border border-gold/25">
+              {/* Header */}
+              <div className="bg-gold/10 px-4 py-3 flex items-center gap-2.5">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <p className="text-gold text-sm font-semibold">Live provider rates available</p>
+              </div>
+
+              {/* Rate preview */}
+              <div className="bg-ink2/60 px-4 py-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-paper/50 text-xs mb-1">Pair</p>
+                    <p className="text-paper font-mono font-bold text-lg">{give} → {receive}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-paper/50 text-xs mb-1">Routed via</p>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald animate-pulse" />
+                      <span className="text-emerald text-xs font-semibold">ChangeNOW · SimpleSwap · FixedFloat</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  {[
+                    { icon: '⚡', label: 'Live quote', sub: 'Best of 3 providers' },
+                    { icon: '🔒', label: 'Rate locked', sub: '30s after accept' },
+                    { icon: '⛓️', label: 'On-chain', sub: 'Direct to your wallet' },
+                  ].map(f => (
+                    <div key={f.label} className="bg-ink rounded-lg px-2 py-2.5">
+                      <p className="text-base mb-0.5">{f.icon}</p>
+                      <p className="text-paper text-[11px] font-semibold">{f.label}</p>
+                      <p className="text-paper/40 text-[10px]">{f.sub}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-paper/50 text-[11px] leading-relaxed">
+                  Live crypto swaps use real-time provider APIs. A free AGIO account takes under 60 seconds and lets you track your order, get notifications, and retry if anything goes wrong.
+                </p>
+              </div>
+
+              {/* CTAs */}
+              <div className="px-4 pb-4 pt-2 flex flex-col gap-2">
+                <Link href={`/auth?next=/exchange&sell=${give}&buy=${receive}`}
+                  className="w-full bg-gold text-ink font-bold text-sm py-3 rounded-lg hover:opacity-90 transition-opacity text-center block">
+                  Create free account → swap {give} to {receive}
+                </Link>
+                <Link href={`/auth?next=/exchange&sell=${give}&buy=${receive}`}
+                  className="w-full bg-transparent border border-paper/20 text-paper/70 text-sm py-2.5 rounded-lg hover:bg-ink2 transition-colors text-center block">
+                  Already have an account? Log in
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* ── Classic fiat pair → amount + rate ───────────────────────── */}
+          {!isLivePair && give && receive && (
+            <>
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <div>
+                  <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Amount to send</label>
+                  <input type="text" inputMode="decimal" value={amount}
+                    onChange={(e) => { setAmount(e.target.value); triggerCalc() }}
+                    placeholder="0.00" disabled={!give}
+                    className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 disabled:opacity-40" />
+                </div>
+                <div>
+                  <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">You&apos;ll receive</label>
+                  <input type="text" readOnly
+                    value={calcLoading ? '…' : calc?.you_receive ?? ''}
+                    placeholder={!give || !receive ? '—' : '0.00'}
+                    className="w-full bg-ink2/60 rounded-md px-3 py-2.5 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30" />
+                </div>
+              </div>
+
+              <div className="mt-1.5 min-h-[1.25rem]">
+                {calcLoading && <p className="text-paper/40 text-[11px] font-mono">Calculating…</p>}
+                {!calcLoading && calcError && <p className="text-brick text-[11px] font-mono">{calcError}</p>}
+                {!calcLoading && !calcError && calc && (
+                  <p className="text-paper/40 text-[11px] font-mono">
+                    1 {give} ≈ {calc.rate} {receive} · fee {calc.fee} {give} ({calc.fee_percent}%)
+                  </p>
+                )}
+              </div>
+
+              {isBdt && (
+                <div className="mt-3 bg-brick/15 border border-brick/40 rounded-md p-3 text-xs text-paper/80 leading-relaxed">
+                  BDT exchanges require a verified AGIO account.{' '}
+                  <Link href="/auth" className="text-gold underline">Log in or open an account</Link>
+                </div>
+              )}
+
+              <button disabled={!give || !receive || isBdt || calcLoading || !!calcError || !calc}
+                onClick={() => setStep(2)}
+                className="w-full mt-4 bg-gold text-ink font-semibold text-sm py-3 rounded-md hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">
+                Continue
+              </button>
+            </>
+          )}
+
+          {/* No currencies selected yet */}
+          {!give || !receive ? (
+            <p className="text-paper/40 text-[11px] font-mono mt-3 text-center">Select both currencies to continue</p>
+          ) : null}
+        </div>
+      )}
+
+      {/* ── Classic flow steps 2–done (fiat only from here) ──────────────── */}
+      {step !== 1 && step !== 'done' && (
         <div className="flex items-center mb-6">
           {[1,2,3,4,5].map((n, i) => (
             <span key={n} className="contents">
@@ -168,73 +251,6 @@ export default function GuestExchangeWizard({ currencies }: Props) {
               {i < 4 && <Line n={n} />}
             </span>
           ))}
-        </div>
-      )}
-
-      {/* STEP 1 */}
-      {step === 1 && (
-        <div>
-              <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
-            <CurrencyPicker currencies={allCurrs} value={give ?? ''} onChange={setGive} label="You send" />
-            <span className="mb-2.5 text-paper/30">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </span>
-            <CurrencyPicker currencies={allCurrs} value={receive ?? ''} onChange={setReceive} label="You receive" align="right" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 mt-3">
-            <div>
-              <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">Amount to send</label>
-              <input
-                type="text" inputMode="decimal" value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
-                disabled={!give}
-                className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30 disabled:opacity-40"
-              />
-            </div>
-            <div>
-              <label className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">You&apos;ll receive</label>
-              <input
-                type="text" readOnly
-                value={calcLoading ? '…' : calc?.you_receive ?? ''}
-                placeholder={!give || !receive ? '—' : '0.00'}
-                className="w-full bg-ink2/60 rounded-md px-3 py-2.5 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
-              />
-            </div>
-          </div>
-
-          {/* Rate / fee note */}
-          <div className="mt-1.5 min-h-[1.25rem]">
-            {calcLoading && <p className="text-paper/40 text-[11px] font-mono">Calculating…</p>}
-            {!calcLoading && calcError && <p className="text-brick text-[11px] font-mono">{calcError}</p>}
-            {!calcLoading && !calcError && calc && (
-              <p className="text-paper/40 text-[11px] font-mono">
-                1 {give} ≈ {calc.rate} {receive} · fee {calc.fee} {give} ({calc.fee_percent}%)
-              </p>
-            )}
-            {!calcLoading && !calcError && !calc && !isBdt && give && receive && amount && (
-              <p className="text-paper/40 text-[11px] font-mono">Enter a valid amount to see the rate</p>
-            )}
-            {!calcLoading && !calcError && !calc && (!give || !receive) && (
-              <p className="text-paper/40 text-[11px] font-mono">Select both currencies to continue</p>
-            )}
-          </div>
-
-          {isBdt && (
-            <div className="mt-3 bg-brick/15 border border-brick/40 rounded-md p-3 text-xs text-paper/80 leading-relaxed">
-              BDT exchanges require a verified AGIO account under local regulations.{' '}
-              <a href="/auth" className="text-gold underline">Log in or open an account</a> to continue with BDT.
-            </div>
-          )}
-
-          <button
-            disabled={!give || !receive || isBdt || calcLoading || !!calcError || !calc}
-            onClick={() => setStep(2)}
-            className="w-full mt-4 bg-gold text-ink font-semibold text-sm py-3 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Continue
-          </button>
         </div>
       )}
 
@@ -259,11 +275,8 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           </div>
           <div className="flex gap-2 mt-5">
             <button onClick={() => setStep(1)} className="border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">Back</button>
-            <button
-              disabled={!receivingAccount.trim() || !holderName.trim()}
-              onClick={() => setStep(3)}
-              className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >Continue</button>
+            <button disabled={!receivingAccount.trim() || !holderName.trim()} onClick={() => setStep(3)}
+              className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">Continue</button>
           </div>
         </div>
       )}
@@ -287,11 +300,8 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           </div>
           <div className="flex gap-2 mt-5">
             <button onClick={() => setStep(2)} className="border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">Back</button>
-            <button
-              disabled={!fullName.trim() || !idNumber.trim() || !idFile}
-              onClick={() => setStep(4)}
-              className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >Continue</button>
+            <button disabled={!fullName.trim() || !idNumber.trim() || !idFile} onClick={() => setStep(4)}
+              className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">Continue</button>
           </div>
         </div>
       )}
@@ -302,7 +312,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           <p className="text-paper text-sm font-medium mb-1">Send <span className="text-gold">{amount} {give}</span> to</p>
           <div className="bg-ink2 rounded-md p-3 mb-3 flex items-center justify-between">
             <div>
-              <p className="text-paper/40 text-[10px] uppercase tracking-wide">AGIO wallet / account</p>
+              <p className="text-paper/40 text-[10px] uppercase tracking-wide">AGIO account</p>
               <p className="text-sm font-mono text-paper">0021 4487 902</p>
             </div>
             <button onClick={() => navigator.clipboard.writeText('0021 4487 902')}
@@ -310,17 +320,10 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           </div>
           {calc && (
             <div className="bg-ink2/50 rounded-md p-3 mb-3 space-y-1 text-xs font-mono">
-              <div className="flex justify-between text-paper/60">
-                <span>Rate</span>
-                <span>1 {give} = {calc.rate} {receive}</span>
-              </div>
-              <div className="flex justify-between text-paper/60">
-                <span>Fee ({calc.fee_percent}%)</span>
-                <span>{calc.fee} {give}</span>
-              </div>
+              <div className="flex justify-between text-paper/60"><span>Rate</span><span>1 {give} = {calc.rate} {receive}</span></div>
+              <div className="flex justify-between text-paper/60"><span>Fee ({calc.fee_percent}%)</span><span>{calc.fee} {give}</span></div>
               <div className="flex justify-between text-paper font-semibold border-t border-ink2 pt-1 mt-1">
-                <span>You receive</span>
-                <span className="text-gold">{calc.receive_amount} {receive}</span>
+                <span>You receive</span><span className="text-gold">{calc.receive_amount} {receive}</span>
               </div>
             </div>
           )}
@@ -333,7 +336,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           </button>
           <div className="flex gap-2">
             <button onClick={() => setStep(3)} className="border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">Back</button>
-            <button onClick={() => setStep(5)} className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:bg-goldDark hover:text-white transition-colors">Continue</button>
+            <button onClick={() => setStep(5)} className="flex-1 bg-gold text-ink font-semibold text-sm py-2.5 rounded-md hover:opacity-90 transition-colors">Continue</button>
           </div>
         </div>
       )}
@@ -357,11 +360,8 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           </div>
           <div className="flex gap-2 mt-5">
             <button onClick={() => setStep(4)} className="border border-paper/20 text-paper/80 text-sm font-medium px-4 py-2.5 rounded-md hover:bg-ink2 transition-colors">Back</button>
-            <button
-              onClick={() => submit.mutate()}
-              disabled={submit.isPending || !email.trim()}
-              className="flex-1 bg-emerald text-white font-semibold text-sm py-2.5 rounded-md hover:bg-emerald/90 transition-colors disabled:opacity-60"
-            >
+            <button onClick={() => submit.mutate()} disabled={submit.isPending || !email.trim()}
+              className="flex-1 bg-emerald text-white font-semibold text-sm py-2.5 rounded-md hover:bg-emerald/90 transition-colors disabled:opacity-60">
               {submit.isPending ? 'Submitting…' : 'Submit exchange'}
             </button>
           </div>
@@ -377,7 +377,7 @@ export default function GuestExchangeWizard({ currencies }: Props) {
           <p className="text-paper font-display font-semibold text-lg">Request submitted</p>
           <p className="text-paper/50 text-sm mt-1">Reference <span className="font-mono text-gold">{reference}</span></p>
           {wantsAccount && (
-            <p className="text-xs text-paper/60 mt-4 bg-ink2 rounded-md p-3 leading-relaxed">Check your inbox for a temporary password. Sign in and set a new password within 12 hours to activate your account.</p>
+            <p className="text-xs text-paper/60 mt-4 bg-ink2 rounded-md p-3 leading-relaxed">Check your inbox for a temporary password. Sign in and set a new password within 12 hours.</p>
           )}
           <p className="text-xs text-paper/40 mt-4">We&apos;ll verify your payment and email you once it&apos;s complete.</p>
         </div>

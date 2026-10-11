@@ -65,7 +65,8 @@ class DetectStuckSwaps implements ShouldQueue
 
             foreach ($stuck as $order) {
                 $found++;
-                $minutesStuck = (int) Carbon::now()->diffInMinutes($order->updated_at);
+                // diffInMinutes with absolute=true always returns a positive value
+                $minutesStuck = (int) $order->updated_at->diffInMinutes(Carbon::now(), true);
 
                 $alert->critical('swap.stuck', [
                     'order_id'       => $order->uuid,
@@ -74,7 +75,10 @@ class DetectStuckSwaps implements ShouldQueue
                     'threshold_min'  => $minutes,
                     'user_id'        => $order->user_id,
                     // Deduplicate per order+status — only alert once per TTL window
+                    // TTL is set to 4× the job interval (20 min) to avoid the
+                    // race condition where the cache expires exactly when the job fires.
                     'fingerprint'    => "swap_stuck:{$order->uuid}:{$status}",
+                    'dedup_ttl'      => 1200,  // 20 minutes
                 ]);
             }
         }

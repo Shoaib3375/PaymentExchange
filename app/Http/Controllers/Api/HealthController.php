@@ -28,34 +28,35 @@ class HealthController
 
     public function __invoke(): JsonResponse
     {
-        $checks  = [];
-        $healthy = true;
+        // Cache health result for 5s — load balancers poll every 10–30s.
+        // Avoids running DB+Redis checks on every single poll.
+        $result = Cache::remember('health:check', 5, function () {
+            $checks  = [];
+            $healthy = true;
 
-        // ── Database ──────────────────────────────────────────────────────────
-        $checks['database'] = $this->checkDatabase();
-        if ($checks['database']['status'] !== 'ok') $healthy = false;
+            $checks['database'] = $this->checkDatabase();
+            if ($checks['database']['status'] !== 'ok') $healthy = false;
 
-        // ── Redis ─────────────────────────────────────────────────────────────
-        $checks['redis'] = $this->checkRedis();
-        if ($checks['redis']['status'] !== 'ok') $healthy = false;
+            $checks['redis'] = $this->checkRedis();
+            if ($checks['redis']['status'] !== 'ok') $healthy = false;
 
-        // ── Queue ─────────────────────────────────────────────────────────────
-        $checks['queue'] = $this->checkQueue();
-        // Queue degraded is a warning, not critical for readiness
+            $checks['queue']     = $this->checkQueue();
+            $checks['providers'] = $this->checkProviders();
 
-        // ── Providers (circuit-breaker state from DB) ─────────────────────────
-        $checks['providers'] = $this->checkProviders();
-
-        $status = $healthy ? 200 : 503;
+            return [
+                'healthy' => $healthy,
+                'checks'  => $checks,
+            ];
+        });
 
         return response()->json([
-            'status'      => $healthy ? 'ok' : 'degraded',
+            'status'      => $result['healthy'] ? 'ok' : 'degraded',
             'service'     => 'exchange-api',
             'environment' => app()->environment(),
             'release'     => env('APP_VERSION', 'unknown'),
             'timestamp'   => now()->toIso8601String(),
-            'checks'      => $checks,
-        ], $status);
+            'checks'      => $result['checks'],
+        ], $result['healthy'] ? 200 : 503);
     }
 
     // ── Individual checks ─────────────────────────────────────────────────────

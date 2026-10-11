@@ -42,6 +42,17 @@ class CacheService
         return "idempotency.{$key}";
     }
 
+    // ── DB replica metrics keys (atomic-increment pattern) ────────────────────
+    public static function dbReadsKey(string $host): string
+    {
+        return "metrics:db_reads:{$host}";
+    }
+
+    public static function dbRoleKey(string $host): string
+    {
+        return "metrics:db_role:{$host}";
+    }
+
     public static function flushRefData(): void
     {
         Cache::forget(self::KEY_CURRENCIES);
@@ -56,10 +67,12 @@ class CacheService
     public static function flushCurrencies(): void
     {
         Cache::forget(self::KEY_CURRENCIES);
+        Cache::forget(self::KEY_CURRENCIES . '.json');
         Cache::forget(self::KEY_FEE_TIERS);
         // Clear all type-filtered currency cache variants
         foreach (self::KEY_CURRENCIES_TYPES as $type) {
             Cache::forget(self::KEY_CURRENCIES . '.' . $type);
+            Cache::forget(self::KEY_CURRENCIES . '.' . $type . '.json');
         }
     }
 

@@ -32,6 +32,9 @@ class AppMetricsCollector implements Collector
         $this->users();
         $this->queues();
         $this->dbReplicas();
+        $this->httpRequests();
+        $this->reconciliation();
+        $this->idempotency();
     }
 
     // ── Orders ────────────────────────────────────────────────────────────────
@@ -205,6 +208,94 @@ class AppMetricsCollector implements Collector
                     return 0;
                 }
             });
+
+        // Queue depth per named queue (jobs waiting to be processed)
+        Prometheus::addGauge('Queue depth')
+            ->name('queue_depth')
+            ->label('queue')
+            ->helpText('Number of jobs currently pending in each queue')
+            ->value(function () {
+                $queues = ['default', 'critical', 'high', 'low'];
+                $result = [];
+                try {
+                    $redis = \Illuminate\Support\Facades\Redis::connection('default');
+                    $prefix = config('horizon.prefix', 'laravel_horizon:');
+                    foreach ($queues as $q) {
+                        $depth = (int) $redis->llen("{$prefix}queues:{$q}");
+                        $result[] = [$depth, ['queue' => $q]];
+                    }
+                } catch (\Throwable) {
+                    foreach ($queues as $q) {
+                        $result[] = [0, ['queue' => $q]];
+                    }
+                }
+                return $result;
+            });
+
+        // Jobs processed (throughput) — from Horizon Redis snapshots
+        Prometheus::addGauge('Queue throughput (jobs processed per minute)')
+            ->name('queue_throughput_per_minute')
+            ->label('queue')
+            ->helpText('Jobs processed per minute per queue (from Horizon metrics)')
+            ->value(function () {
+                $queues = ['default', 'critical', 'high', 'low'];
+                $result = [];
+                try {
+                    $redis  = \Illuminate\Support\Facades\Redis::connection('default');
+                    $prefix = config('horizon.prefix', 'laravel_horizon:');
+                    foreach ($queues as $q) {
+                        // Horizon stores per-minute throughput in a sorted set
+                        $throughput = $redis->hget("{$prefix}throughput", $q) ?? 0;
+                        $result[] = [(int) $throughput, ['queue' => $q]];
+                    }
+                } catch (\Throwable) {
+                    foreach ($queues as $q) {
+                        $result[] = [0, ['queue' => $q]];
+                    }
+                }
+                return $result;
+            });
+
+        // Failed jobs per queue (from Horizon)
+        Prometheus::addGauge('Failed jobs per queue')
+            ->name('queue_failed_per_queue')
+            ->label('queue')
+            ->helpText('Failed job count per queue (from failed_jobs table)')
+            ->value(function () {
+                try {
+                    return DB::table('failed_jobs')
+                        ->selectRaw('queue, COUNT(*) as cnt')
+                        ->groupBy('queue')
+                        ->get()
+                        ->map(fn ($r) => [(int) $r->cnt, ['queue' => $r->queue]])
+                        ->toArray() ?: [[0, ['queue' => 'none']]];
+                } catch (\Throwable) {
+                    return [[0, ['queue' => 'none']]];
+                }
+            });
+
+        // Jobs currently processing (reserved)
+        Prometheus::addGauge('Jobs processing now')
+            ->name('queue_processing')
+            ->label('queue')
+            ->helpText('Jobs currently being processed (reserved) per queue')
+            ->value(function () {
+                $queues = ['default', 'critical', 'high', 'low'];
+                $result = [];
+                try {
+                    $redis  = \Illuminate\Support\Facades\Redis::connection('default');
+                    $prefix = config('horizon.prefix', 'laravel_horizon:');
+                    foreach ($queues as $q) {
+                        $reserved = (int) $redis->llen("{$prefix}queues:{$q}:reserved");
+                        $result[] = [$reserved, ['queue' => $q]];
+                    }
+                } catch (\Throwable) {
+                    foreach ($queues as $q) {
+                        $result[] = [0, ['queue' => $q]];
+                    }
+                }
+                return $result;
+            });
     }
 
     // ── DB Replica tracking ───────────────────────────────────────────────────
@@ -217,17 +308,205 @@ class AppMetricsCollector implements Collector
             ->label('db_role')
             ->helpText('Cumulative read queries routed to each DB host (fed by DbReplicaLogger middleware)')
             ->value(function () {
-                $counters = Cache::get('metrics:db_host_reads', []);
-                if (empty($counters)) {
-                    return [[0, ['db_host' => 'none', 'db_role' => 'unknown']]];
+                // Read from per-host atomic-increment keys (new pattern)
+                // Keys: metrics:db_reads:{host} and metrics:db_role:{host}
+                $hosts = ['db', 'db-replica-1', 'db-replica-2'];
+                $result = [];
+                foreach ($hosts as $host) {
+                    $reads = (int) Cache::get(\App\Services\CacheService::dbReadsKey($host), 0);
+                    $role  = Cache::get(\App\Services\CacheService::dbRoleKey($host), 'unknown');
+                    // Always emit all hosts so Prometheus has a complete series
+                    $result[] = [$reads, ['db_host' => $host, 'db_role' => $role]];
                 }
-                return collect($counters)
-                    ->map(fn ($data, $host) => [
-                        (int) ($data['reads'] ?? 0),
-                        ['db_host' => $host, 'db_role' => $data['role'] ?? 'unknown'],
-                    ])
-                    ->values()
-                    ->toArray();
+                return $result;
             });
+    }
+
+    // ── HTTP request lifecycle ────────────────────────────────────────────────
+
+    private function httpRequests(): void
+    {
+        // Total requests
+        Prometheus::addGauge('HTTP requests total')
+            ->name('http_requests_total')
+            ->helpText('Cumulative HTTP requests handled by the application')
+            ->value(fn () => (int) Cache::get('metrics:http:requests_total', 0));
+
+        // Requests by method + status group (200/400/500)
+        Prometheus::addGauge('HTTP requests by method and status')
+            ->name('http_requests_by_method_status')
+            ->label('method')
+            ->label('status_group')
+            ->helpText('HTTP requests grouped by HTTP method and status class (200/400/500)')
+            ->value(function () {
+                $methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+                $groups  = ['200', '400', '500'];
+                $result  = [];
+                foreach ($methods as $m) {
+                    foreach ($groups as $g) {
+                        $count = (int) Cache::get("metrics:http:requests:{$m}:{$g}", 0);
+                        if ($count > 0) {
+                            $result[] = [$count, ['method' => $m, 'status_group' => $g]];
+                        }
+                    }
+                }
+                return $result ?: [[0, ['method' => 'none', 'status_group' => 'none']]];
+            });
+
+        // 4xx errors
+        Prometheus::addGauge('HTTP 4xx errors total')
+            ->name('http_errors_4xx_total')
+            ->helpText('Cumulative 4xx (client error) responses')
+            ->value(fn () => (int) Cache::get('metrics:http:errors_4xx', 0));
+
+        // 5xx errors
+        Prometheus::addGauge('HTTP 5xx errors total')
+            ->name('http_errors_5xx_total')
+            ->helpText('Cumulative 5xx (server error) responses')
+            ->value(fn () => (int) Cache::get('metrics:http:errors_5xx', 0));
+
+        // Average latency — computed from rolling window of last 500 samples
+        Prometheus::addGauge('HTTP average latency ms')
+            ->name('http_latency_avg_ms')
+            ->helpText('Average HTTP response time (ms) over last ~500 requests — excludes /prometheus and /up')
+            ->value(function () {
+                try {
+                    $redis   = \Illuminate\Support\Facades\Redis::connection('default');
+                    $samples = $redis->lrange('metrics:http:latency_samples', 0, -1);
+                    if (empty($samples)) return 0;
+                    $sum = array_sum(array_map('intval', $samples));
+                    return round($sum / count($samples), 1);
+                } catch (\Throwable) {
+                    return 0;
+                }
+            });
+
+        // Latency histogram buckets — le label must be numeric for histogram_quantile()
+        // Prometheus convention: le=50 means "requests completed in ≤50ms"
+        // Must include +Inf bucket (total request count) for histogram_quantile to work
+        Prometheus::addGauge('HTTP latency histogram')
+            ->name('http_latency_bucket')
+            ->label('le')
+            ->helpText('Cumulative request count per latency bucket — use histogram_quantile() in Grafana')
+            ->value(function () {
+                $buckets = [50, 100, 250, 500, 1000, 2500, 5000];
+                $result  = [];
+                $total   = 0;
+                foreach ($buckets as $b) {
+                    $count = (int) Cache::get("metrics:http:duration_bucket:{$b}ms", 0);
+                    $total = max($total, $count); // buckets are cumulative — highest = total
+                    // le label must be a plain number string, not "50ms"
+                    $result[] = [$count, ['le' => (string) $b]];
+                }
+                // +Inf bucket = total requests (required by histogram_quantile spec)
+                $totalRequests = (int) Cache::get('metrics:http:requests_total', 0);
+                $result[] = [$totalRequests, ['le' => '+Inf']];
+                return $result;
+            });
+    }
+
+    // ── Reconciliation ────────────────────────────────────────────────────────
+
+    private function reconciliation(): void
+    {
+        // Open reconciliation cases by type
+        Prometheus::addGauge('Open reconciliation cases by type')
+            ->name('reconciliation_open_cases')
+            ->label('case_type')
+            ->helpText('Number of open reconciliation cases grouped by case type')
+            ->value(function () {
+                try {
+                    return \App\Models\ReconciliationCase::whereIn('status', \App\Models\ReconciliationCase::OPEN_STATUSES)
+                        ->selectRaw('case_type, COUNT(*) as cnt')
+                        ->groupBy('case_type')
+                        ->get()
+                        ->map(fn ($r) => [(int) $r->cnt, ['case_type' => $r->case_type]])
+                        ->toArray() ?: [[0, ['case_type' => 'none']]];
+                } catch (\Throwable) {
+                    return [[0, ['case_type' => 'none']]];
+                }
+            });
+
+        // Open cases by severity
+        Prometheus::addGauge('Open reconciliation cases by severity')
+            ->name('reconciliation_open_by_severity')
+            ->label('severity')
+            ->helpText('Open reconciliation cases grouped by severity')
+            ->value(function () {
+                try {
+                    return \App\Models\ReconciliationCase::whereIn('status', \App\Models\ReconciliationCase::OPEN_STATUSES)
+                        ->selectRaw('severity, COUNT(*) as cnt')
+                        ->groupBy('severity')
+                        ->get()
+                        ->map(fn ($r) => [(int) $r->cnt, ['severity' => $r->severity]])
+                        ->toArray() ?: [[0, ['severity' => 'none']]];
+                } catch (\Throwable) {
+                    return [[0, ['severity' => 'none']]];
+                }
+            });
+
+        // Total open cases (single stat)
+        Prometheus::addGauge('Total open reconciliation cases')
+            ->name('reconciliation_open_total')
+            ->helpText('Total number of open reconciliation cases')
+            ->value(function () {
+                try {
+                    return \App\Models\ReconciliationCase::whereIn('status', \App\Models\ReconciliationCase::OPEN_STATUSES)->count();
+                } catch (\Throwable) {
+                    return 0;
+                }
+            });
+
+        // Reconciliation run breaks in last 24h
+        Prometheus::addGauge('Reconciliation breaks last 24h')
+            ->name('reconciliation_breaks_24h')
+            ->label('scope')
+            ->helpText('Total breaks found per reconciliation scope in the last 24 hours')
+            ->value(function () {
+                try {
+                    return \App\Models\ReconciliationRun::where('started_at', '>=', now()->subDay())
+                        ->where('status', 'completed')
+                        ->selectRaw('scope, SUM(total_breaks) as breaks')
+                        ->groupBy('scope')
+                        ->get()
+                        ->map(fn ($r) => [(int) $r->breaks, ['scope' => $r->scope]])
+                        ->toArray() ?: [[0, ['scope' => 'none']]];
+                } catch (\Throwable) {
+                    return [[0, ['scope' => 'none']]];
+                }
+            });
+    }
+
+    // ── Idempotency ───────────────────────────────────────────────────────────
+
+    private function idempotency(): void
+    {
+        // Replay count — how often a duplicate request was caught and served from cache
+        Prometheus::addGauge('Idempotency replays total')
+            ->name('idempotency_replays_total')
+            ->helpText('Cumulative count of idempotent requests served from cache (duplicates caught)')
+            ->value(fn () => (int) Cache::get('metrics:idempotency:replays', 0));
+
+        // In-flight locks — requests currently being processed with a lock held
+        Prometheus::addGauge('Idempotency in-flight locks')
+            ->name('idempotency_in_flight')
+            ->helpText('Number of idempotency locks currently held (requests in-flight)')
+            ->value(function () {
+                try {
+                    $redis  = \Illuminate\Support\Facades\Redis::connection('default');
+                    $prefix = config('cache.prefix', '');
+                    // Count all active idempotency lock keys
+                    $keys = $redis->keys("{$prefix}idempotency:lock:*");
+                    return count($keys);
+                } catch (\Throwable) {
+                    return 0;
+                }
+            });
+
+        // 409 conflicts — in-flight collision responses
+        Prometheus::addGauge('Idempotency 409 conflicts total')
+            ->name('idempotency_conflicts_total')
+            ->helpText('Cumulative 409 responses from idempotency in-flight collisions')
+            ->value(fn () => (int) Cache::get('metrics:idempotency:conflicts', 0));
     }
 }

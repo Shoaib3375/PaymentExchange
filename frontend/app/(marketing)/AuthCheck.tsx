@@ -25,6 +25,38 @@ interface Props {
  *   Just the QuoteExchangeWizard, centered, max-width constrained.
  *   No marketing copy — user already knows what the product does.
  */
+function LoggedInWizard({ user, currencies }: { user: any; currencies: Currency[] }) {
+  const [wizardStep, setWizardStep] = useState<string>('select')
+  const isWide = wizardStep === 'quote'
+
+  return (
+    <div className={`mx-auto w-full space-y-3 py-4 transition-all duration-300 ${isWide ? 'max-w-6xl' : 'max-w-2xl'}`}>
+      {/* Greeting bar */}
+      <div className="flex items-center justify-between bg-ink2/80 border border-paper/10 rounded-xl px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-full bg-gold flex items-center justify-center text-ink text-xs font-bold shrink-0">
+            {user.name?.[0]?.toUpperCase() ?? 'U'}
+          </div>
+          <div className="leading-tight">
+            <p className="text-paper text-xs font-semibold">{user.name}</p>
+            <p className="text-paper/40 text-[10px]">{user.email}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link href="/orders" className="text-[11px] font-mono text-paper/50 hover:text-paper px-2 py-1 border border-paper/10 rounded hover:border-paper/30 transition-colors">
+            My Orders
+          </Link>
+          <Link href="/dashboard" className="text-[11px] font-semibold bg-gold text-ink px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
+            Dashboard →
+          </Link>
+        </div>
+      </div>
+
+      <QuoteExchangeWizard currencies={currencies} onStepChange={setWizardStep} />
+    </div>
+  )
+}
+
 export default function AuthCheck({ guestContent, currencies }: Props) {
   const { user, setUser } = useAuthStore()
   const [mounted, setMounted] = useState(false)
@@ -63,33 +95,7 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
 
   // ── Logged-in: just the form, centered ───────────────────────────────────
   if (user) {
-    return (
-      <div className="max-w-2xl mx-auto w-full space-y-3 py-4">
-        {/* Greeting bar */}
-        <div className="flex items-center justify-between bg-ink2/80 border border-paper/10 rounded-xl px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-gold flex items-center justify-center text-ink text-xs font-bold shrink-0">
-              {user.name?.[0]?.toUpperCase() ?? 'U'}
-            </div>
-            <div className="leading-tight">
-              <p className="text-paper text-xs font-semibold">{user.name}</p>
-              <p className="text-paper/40 text-[10px]">{user.email}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/orders" className="text-[11px] font-mono text-paper/50 hover:text-paper px-2 py-1 border border-paper/10 rounded hover:border-paper/30 transition-colors">
-              My Orders
-            </Link>
-            <Link href="/dashboard" className="text-[11px] font-semibold bg-gold text-ink px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
-              Dashboard →
-            </Link>
-          </div>
-        </div>
-
-        {/* The exchange form — dark theme, fits the hero */}
-        <QuoteExchangeWizard currencies={freshCurrencies ?? currencies} />
-      </div>
-    )
+    return <LoggedInWizard user={user} currencies={freshCurrencies ?? currencies} />
   }
 
   // ── Guest: full two-column hero ───────────────────────────────────────────

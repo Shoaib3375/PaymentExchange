@@ -203,6 +203,10 @@ class QuoteEngine
                 $adapter = $this->adapterFactory->makeForProvider($provider);
                 $raw     = $adapter->getQuote($request);
                 $provider->recordSuccess();
+            } catch (ProviderFatalException $e) {
+                // Unsupported pair — expected, skip without penalising provider
+                Log::info("QuoteEngine estimate: [{$provider->identifier}] unsupported — {$e->getMessage()}");
+                continue;
             } catch (\Throwable $e) {
                 $this->handleProviderError($provider, $e);
                 continue;
@@ -599,15 +603,20 @@ class QuoteEngine
     }
 
     /**
-     * Log a provider error and record the failure on the provider model.
+     * Log a provider error and optionally record the failure on the provider model.
+     *
+     * Only ProviderException (transient: 5xx, timeout, 429, network error) counts
+     * as a circuit-breaker failure. ProviderFatalException means the pair/params
+     * are unsupported — that is an expected outcome, not a health signal.
      */
     private function handleProviderError(LiquidityProvider $provider, \Throwable $e): void
     {
-        $provider->recordFailure();
-
         if ($e instanceof ProviderFatalException) {
-            Log::info("QuoteEngine: [{$provider->identifier}] fatal — {$e->getMessage()}");
+            // Unsupported pair, invalid params — expected, do not penalise the provider
+            Log::info("QuoteEngine: [{$provider->identifier}] unsupported — {$e->getMessage()}");
         } else {
+            // Transient/network error — counts against the circuit breaker
+            $provider->recordFailure();
             Log::warning("QuoteEngine: [{$provider->identifier}] error — {$e->getMessage()}");
         }
     }

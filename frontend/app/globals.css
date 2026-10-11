@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
 @layer base {
   html { scroll-behavior: smooth; }
   body { font-family: var(--font-ibm-plex-sans), 'IBM Plex Sans', sans-serif; background: #F2F4EF; }
