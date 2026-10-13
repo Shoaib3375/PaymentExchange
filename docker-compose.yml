@@ -203,13 +203,16 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
+      # Keep Next's build cache on fast container storage, not the slow
+      # Windows→Docker bind mount. Huge win for dev compile/HMR speed.
+      - /app/.next
     ports:
       - "3000:3000"
     depends_on:
       - app
     networks:
       - payment-exchange
-    command: npm run dev
+    command: npm run dev -- --turbo
 
 volumes:
   db_primary_data:
