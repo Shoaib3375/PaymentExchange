@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Currency, ExchangePair } from '@/lib/types'
 import GuestExchangeWizard from './GuestExchangeWizard'
 import LandingNav from './LandingNav'
+import LandingFooter from './LandingFooter'
 import AuthCheck from './AuthCheck'
 import CurrencyChip from '@/components/shared/CurrencyChip'
 import PairCard from '@/components/shared/PairCard'
@@ -519,69 +520,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
-      <footer className="border-t border-paper2 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-2 sm:grid-cols-4 gap-8">
-          <div className="col-span-2 sm:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-7 h-7 rounded-sm bg-ink flex items-center justify-center">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
-              </span>
-              <span className="font-display font-bold text-ink">PaymentExchange</span>
-            </div>
-            <p className="text-xs text-muted leading-relaxed">Instant USDT & USDC conversion via ChangeNOW. On-chain settlement, transparent fees.</p>
-            <div className="flex gap-2 mt-4">
-              {['TRC20', 'ERC20', 'BEP20'].map(n => (
-                <span key={n} className="text-[10px] font-mono bg-paper border border-paper2 px-2 py-0.5 rounded text-muted">{n}</span>
-              ))}
-            </div>
-          </div>
-          {[
-            {
-              title: 'Platform',
-              links: [
-                { label: 'Exchange', href: '/exchange' },
-                { label: 'My Orders', href: '/orders' },
-                { label: 'Wallets', href: '/wallets' },
-                { label: 'Fund Wallet', href: '/funding' },
-              ],
-            },
-            {
-              title: 'Resources',
-              links: [
-                { label: 'How it works', href: '#how-it-works' },
-                { label: 'Pricing', href: '#pricing' },
-                { label: 'Compliance', href: '#compliance' },
-                { label: 'Support', href: '/support' },
-              ],
-            },
-            {
-              title: 'Legal',
-              links: [
-                { label: 'Terms', href: '#' },
-                { label: 'Privacy', href: '#' },
-                { label: 'AML Policy', href: '#' },
-                { label: 'KYC Policy', href: '#' },
-              ],
-            },
-          ].map(col => (
-            <div key={col.title}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink mb-3">{col.title}</p>
-              <ul className="space-y-2 text-sm text-muted">
-                {col.links.map(l => (
-                  <li key={l.label}>
-                    <Link href={l.href} className="hover:text-ink transition-colors">{l.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <div className="border-t border-paper2 py-5">
-          <p className="text-center text-xs text-muted font-mono">
-            © 2026 PaymentExchange. · Powered by ChangeNOW liquidity · Not financial advice.
-          </p>
-        </div>
-      </footer>
+      <LandingFooter />
     </div>
   )
 }

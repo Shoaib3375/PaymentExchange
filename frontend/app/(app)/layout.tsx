@@ -8,8 +8,16 @@ import { getToken, clearToken } from '@/lib/api/http'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  // Avoid an SSR/CSR hydration mismatch: useProfile's query is gated on a
+  // browser-only token, so `isLoading` is false on the server but true on the
+  // client's first render. Render the same placeholder on both until mounted.
+  const [mounted, setMounted] = useState(false)
   const router = useRouter()
   const { isError, isLoading, error } = useProfile()
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     if (!getToken()) {
@@ -20,7 +28,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isError, error, router])
 
-  if (isLoading) {
+  if (!mounted || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-paper">
         <div className="w-8 h-8 rounded-sm bg-ink flex items-center justify-center animate-pulse">

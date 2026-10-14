@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CurrencyApi } from '@/lib/api'
 import type { Currency } from '@/lib/types'
 import LandingNav from '../LandingNav'
+import LandingFooter from '../LandingFooter'
 import { getCurrencyImage } from '@/lib/utils'
 
 const BATCH_SIZE = 60
@@ -251,6 +252,7 @@ export default function CurrenciesPage() {
           </div>
         </div>
       </div>
+      <LandingFooter />
     </div>
   )
 }

@@ -220,6 +220,12 @@ export default function AuthPage() {
                   className="w-full bg-emerald text-white font-medium text-sm py-3 rounded-md hover:bg-emerald/90 transition-colors disabled:opacity-60">
                   {register.isPending ? 'Creating account…' : 'Create account'}
                 </button>
+                <p className="text-[11px] text-muted text-center leading-relaxed">
+                  By creating an account, you agree to our{' '}
+                  <Link href="/terms" target="_blank" className="text-emerald hover:underline font-medium">Terms &amp; Conditions</Link>
+                  {' '}and{' '}
+                  <Link href="/privacy" target="_blank" className="text-emerald hover:underline font-medium">Privacy Policy</Link>.
+                </p>
               </form>
               <p className="text-center text-sm text-muted mt-6">Already have an account? <button onClick={() => setView('login')} className="text-emerald font-medium hover:underline">Log in</button></p>
             </div>
