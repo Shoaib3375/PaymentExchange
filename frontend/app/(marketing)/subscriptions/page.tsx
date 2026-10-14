@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import LandingFooter from '../LandingFooter'
 
 export const revalidate = 300
 
@@ -102,6 +103,7 @@ export default function SubscriptionsPage() {
           AGIO is an independent payment facilitator and is not affiliated with, endorsed by, or sponsored by OpenAI, Anthropic, Netflix, Spotify, Microsoft, or any other provider listed. Brand names are used for identification purposes only.
         </p>
       </div>
+      <LandingFooter />
     </div>
   )
 }

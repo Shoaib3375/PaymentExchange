@@ -5,11 +5,11 @@ import { useAuthStore } from '@/lib/stores/authStore'
 import { useLogout, useProfile } from '@/lib/hooks'
 
 const NAV_LINKS = [
-  { href: '#how-it-works', label: 'How it works' },
-  { href: '/currencies',   label: 'Currencies'   },
-  { href: '/pairs',        label: 'Pairs'        },
-  { href: '#features',     label: 'Features'     },
-  { href: '#pricing',      label: 'Pricing'      },
+  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/currencies',    label: 'Currencies'   },
+  { href: '/pairs',         label: 'Pairs'        },
+  { href: '/#features',      label: 'Features'     },
+  { href: '/#pricing',       label: 'Pricing'      },
 ]
 
 export default function LandingNav() {

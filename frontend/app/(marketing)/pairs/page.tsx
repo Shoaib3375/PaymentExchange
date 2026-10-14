@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ExchangePairApi } from '@/lib/api'
 import type { ExchangePair } from '@/lib/types'
 import LandingNav from '../LandingNav'
+import LandingFooter from '../LandingFooter'
 import PairCard from '@/components/shared/PairCard'
 
 // ── Provider meta ─────────────────────────────────────────────────────────────
@@ -274,6 +275,7 @@ export default function PairsPage() {
           </Link>
         </div>
       </div>
+      <LandingFooter />
     </div>
   )
 }
