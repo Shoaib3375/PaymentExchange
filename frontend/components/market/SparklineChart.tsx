@@ -41,7 +41,11 @@ export default function SparklineChart({
     pathD += ` C ${cpX} ${curr.y}, ${cpX} ${next.y}, ${next.x} ${next.y}`
   }
 
-  const strokeColor = isPositive ? '#1F7A5C' : '#B14634'
+  const strokeColor = isPositive ? '#10B981' : '#F43F5E'
+  const gradId = `spark-grad-${Math.random().toString(36).slice(2, 7)}`
+
+  // Build closed area path for subtle gradient fill
+  const areaD = `${pathD} L ${points[points.length - 1].x} ${height} L ${points[0].x} ${height} Z`
 
   return (
     <svg
@@ -50,11 +54,18 @@ export default function SparklineChart({
       viewBox={`0 0 ${width} ${height}`}
       className="overflow-visible"
     >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={strokeColor} stopOpacity="0.25" />
+          <stop offset="100%" stopColor={strokeColor} stopOpacity="0.0" />
+        </linearGradient>
+      </defs>
+      <path d={areaD} fill={`url(#${gradId})`} />
       <path
         d={pathD}
         fill="none"
         stroke={strokeColor}
-        strokeWidth="1.8"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

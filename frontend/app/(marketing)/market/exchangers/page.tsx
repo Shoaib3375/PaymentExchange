@@ -40,24 +40,24 @@ export default async function ExchangersPage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-muted">
-        <Link href="/" className="hover:text-ink dark:hover:text-paper transition-colors">
+      <nav className="flex items-center gap-2 text-xs text-[#8FA3AD]">
+        <Link href="/" className="hover:text-[#F3F6F4] transition-colors">
           Home
         </Link>
         <span>/</span>
-        <Link href="/market" className="hover:text-ink dark:hover:text-paper transition-colors">
+        <Link href="/market" className="hover:text-[#F3F6F4] transition-colors">
           Market
         </Link>
         <span>/</span>
-        <span className="text-ink dark:text-paper font-medium">Exchangers</span>
+        <span className="text-[#F3F6F4] font-medium">Exchangers</span>
       </nav>
 
       {/* Hero header */}
       <div>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-ink dark:text-paper">
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F3F6F4]">
           Crypto exchangers: side-by-side comparison
         </h1>
-        <p className="text-sm sm:text-base text-muted mt-2 max-w-2xl leading-relaxed">
+        <p className="text-sm sm:text-base text-[#8FA3AD] mt-2 max-w-2xl leading-relaxed">
           Payout amount, speed and rate type across exchangers, shown on a 0.1 BTC to ETH swap. An exchanger&apos;s position depends on the pair and the amount.
         </p>
       </div>

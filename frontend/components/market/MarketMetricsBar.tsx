@@ -61,41 +61,44 @@ export default function MarketMetricsBar({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {/* Card 1: Exchangers compared */}
-        <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-          <p className="text-xs font-medium text-muted">Exchangers compared</p>
-          <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
+        <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">Exchangers compared</p>
+          <div className="mt-2 text-2xl font-bold font-mono text-[#F3F6F4]">
             {exchangerSummary.exchangers_compared}
           </div>
-          <p className="text-xs text-muted mt-1">We request every rate at once</p>
+          <p className="text-xs text-muted mt-1.5 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+            We request every rate at once
+          </p>
         </div>
 
         {/* Card 2: Offers on pair */}
-        <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-          <p className="text-xs font-medium text-muted">Offers on {pairText}</p>
-          <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
-            {exchangerSummary.active_offers} of {exchangerSummary.exchangers_compared}
+        <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">Offers on {pairText}</p>
+          <div className="mt-2 text-2xl font-bold font-mono text-[#F3F6F4]">
+            {exchangerSummary.active_offers} <span className="text-base text-muted font-normal font-sans">of {exchangerSummary.exchangers_compared}</span>
           </div>
-          <p className="text-xs text-muted mt-1 truncate">
+          <p className="text-xs text-muted mt-1.5 truncate">
             {amountText} · {formatUtcTimestamp(exchangerSummary.benchmark?.timestamp)}
           </p>
         </div>
 
         {/* Card 3: Best to worst gap */}
-        <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-          <p className="text-xs font-medium text-muted">Best to worst gap</p>
-          <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
+        <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">Best to worst gap</p>
+          <div className="mt-2 text-2xl font-bold font-mono text-gold">
             ${exchangerSummary.best_to_worst_gap_usd.toFixed(2)}
           </div>
-          <p className="text-xs text-muted mt-1 truncate">ChangeHero against lowest quote</p>
+          <p className="text-xs text-muted mt-1.5 truncate">ChangeHero against lowest quote</p>
         </div>
 
         {/* Card 4: Fastest */}
-        <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-          <p className="text-xs font-medium text-muted">Fastest</p>
-          <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
+        <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">Fastest</p>
+          <div className="mt-2 text-2xl font-bold font-mono text-emerald">
             ≈ {exchangerSummary.fastest_exchanger?.time_minutes ?? 10} min
           </div>
-          <p className="text-xs text-muted mt-1 truncate">
+          <p className="text-xs text-muted mt-1.5 truncate">
             {exchangerSummary.fastest_exchanger?.name ?? 'FixedFloat'} on {pairText}
           </p>
         </div>
@@ -111,49 +114,58 @@ export default function MarketMetricsBar({
   const usdtCap = overview?.usdt_market_cap_usd ?? 184030000000
   const fgScore = overview?.fear_and_greed?.score ?? 62
   const fgClass = overview?.fear_and_greed?.classification ?? 'Greed'
+  const isGreed = fgClass.toLowerCase().includes('greed')
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       {/* 1. Crypto Market Cap */}
-      <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-        <p className="text-xs font-medium text-muted">Crypto market cap</p>
-        <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
+      <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">Crypto market cap</p>
+        <div className="mt-2 text-2xl font-bold font-mono text-[#F3F6F4]">
           {formatCurrencyBillionsOrTrillions(cap)}
         </div>
-        <p className={`text-xs font-mono font-medium mt-1 ${isCapPositive ? 'text-emerald' : 'text-brick'}`}>
-          {isCapPositive ? '+' : ''}{capChange.toFixed(2)} % in 24h
+        <p className={`text-xs font-mono font-medium mt-1.5 flex items-center gap-1 ${isCapPositive ? 'text-emerald' : 'text-rose-500'}`}>
+          <span>{isCapPositive ? '▲' : '▼'}</span>
+          <span>{isCapPositive ? '+' : ''}{capChange.toFixed(2)} % in 24h</span>
         </p>
       </div>
 
       {/* 2. BTC Dominance */}
-      <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-        <p className="text-xs font-medium text-muted">BTC dominance</p>
-        <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
+      <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">BTC dominance</p>
+        <div className="mt-2 text-2xl font-bold font-mono text-gold">
           {btcDom.toFixed(2)} %
         </div>
-        <p className="text-[11px] text-muted mt-1 truncate">
+        <p className="text-[11px] text-muted mt-1.5 truncate">
           {formatUtcTimestamp(overview?.btc_dominance_updated_at)}
         </p>
       </div>
 
       {/* 3. USDT Market Cap */}
-      <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-        <p className="text-xs font-medium text-muted">USDT market cap</p>
-        <div className="mt-2 text-2xl font-bold font-mono text-ink dark:text-paper">
+      <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">USDT market cap</p>
+        <div className="mt-2 text-2xl font-bold font-mono text-[#F3F6F4]">
           {formatCurrencyBillionsOrTrillions(usdtCap)}
         </div>
-        <p className="text-[11px] text-muted mt-1 truncate">
+        <p className="text-[11px] text-muted mt-1.5 truncate">
           {formatUtcTimestamp(overview?.usdt_market_cap_updated_at)}
         </p>
       </div>
 
       {/* 4. Fear and Greed Index */}
-      <div className="bg-white/80 dark:bg-ink2/70 border border-paper2 dark:border-paper2/10 rounded-2xl p-5 shadow-sm">
-        <p className="text-xs font-medium text-muted">Fear and greed index</p>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-bold font-mono text-ink dark:text-paper">{fgScore}</span>
+      <div className="bg-[#13222C]/90 backdrop-blur-md border border-gold/15 hover:border-gold/30 rounded-2xl p-5 shadow-lg transition-all group">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted group-hover:text-gold transition-colors">Fear and greed index</p>
+        <div className="mt-2 flex items-baseline gap-2.5">
+          <span className="text-2xl font-bold font-mono text-[#F3F6F4]">{fgScore}</span>
+          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+            isGreed
+              ? 'bg-emerald/15 text-emerald border-emerald/30'
+              : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+          }`}>
+            {fgClass}
+          </span>
         </div>
-        <p className="text-xs font-medium text-muted mt-1">{fgClass}</p>
+        <p className="text-[11px] text-muted mt-1.5">Market Sentiment Gauge</p>
       </div>
     </div>
   )

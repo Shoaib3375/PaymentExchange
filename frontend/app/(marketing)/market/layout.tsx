@@ -18,9 +18,11 @@ export const metadata: Metadata = {
 
 export default function MarketLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-paper dark:bg-ink text-ink dark:text-paper antialiased flex flex-col">
+    <div className="min-h-screen bg-[#0B1319] text-[#F3F6F4] antialiased flex flex-col relative selection:bg-gold selection:text-ink">
+      {/* Subtle luxury ambient glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl h-80 bg-gradient-to-b from-gold/5 via-emerald/5 to-transparent blur-3xl pointer-events-none" />
       <LandingNav />
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {children}
       </main>
       <LandingFooter />

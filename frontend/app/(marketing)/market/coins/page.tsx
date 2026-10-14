@@ -1,5 +1,1 @@
-import { redirect } from 'next/navigation'
-
-export default function CoinsRedirectPage() {
-  redirect('/market')
-}
+export { default, revalidate } from '../page'

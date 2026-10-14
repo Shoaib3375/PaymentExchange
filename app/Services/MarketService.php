@@ -83,13 +83,14 @@ class MarketService
 
     /**
      * Top ranked cryptocurrency coins with prices, volume, and 30-day sparklines.
+     * Enriched with live real-time market data from Binance public API.
      */
     public function getCoins(string $period = '30d'): array
     {
         $cacheKey = 'market:coins:list:' . $period;
 
-        return Cache::remember($cacheKey, self::CACHE_TTL_COINS, function () {
-            // Curated realistic crypto market list
+        return Cache::remember($cacheKey, self::CACHE_TTL_COINS, function () use ($period) {
+            // Curated baseline crypto market list
             $coins = [
                 [
                     'rank'           => 1,
@@ -259,10 +260,189 @@ class MarketService
                     'sparkline_30d'  => [6.9, 7.1, 7.3, 7.0, 7.12],
                     'swap_supported' => true,
                 ],
+                [
+                    'rank'           => 13,
+                    'name'           => 'Chainlink',
+                    'symbol'         => 'LINK',
+                    'code'           => 'LINK',
+                    'image_url'      => 'https://assets.coingecko.com/coins/images/877/small/chainlink-new-logo.png',
+                    'price_usdt'     => 17.85,
+                    'change_24h'     => 1.45,
+                    'change_7d'      => 4.20,
+                    'change_30d'     => 15.60,
+                    'volume_24h_usd' => 380000000,
+                    'sparkline_30d'  => [15.2, 15.8, 16.4, 16.1, 17.2, 17.85],
+                    'swap_supported' => true,
+                ],
+                [
+                    'rank'           => 14,
+                    'name'           => 'NEAR Protocol',
+                    'symbol'         => 'NEAR',
+                    'code'           => 'NEAR',
+                    'image_url'      => 'https://assets.coingecko.com/coins/images/10365/small/near.png',
+                    'price_usdt'     => 4.65,
+                    'change_24h'     => 2.80,
+                    'change_7d'      => 6.10,
+                    'change_30d'     => 19.40,
+                    'volume_24h_usd' => 310000000,
+                    'sparkline_30d'  => [3.9, 4.1, 4.3, 4.2, 4.5, 4.65],
+                    'swap_supported' => true,
+                ],
+                [
+                    'rank'           => 15,
+                    'name'           => 'Litecoin',
+                    'symbol'         => 'LTC',
+                    'code'           => 'LTC',
+                    'image_url'      => 'https://assets.coingecko.com/coins/images/2/small/litecoin.png',
+                    'price_usdt'     => 88.40,
+                    'change_24h'     => 0.75,
+                    'change_7d'      => 1.80,
+                    'change_30d'     => 11.20,
+                    'volume_24h_usd' => 450000000,
+                    'sparkline_30d'  => [82.0, 84.5, 83.2, 86.1, 87.5, 88.4],
+                    'swap_supported' => true,
+                ],
+                [
+                    'rank'           => 16,
+                    'name'           => 'Sui',
+                    'symbol'         => 'SUI',
+                    'code'           => 'SUI',
+                    'image_url'      => 'https://assets.coingecko.com/coins/images/26375/small/sui-ocean-square.png',
+                    'price_usdt'     => 2.15,
+                    'change_24h'     => 4.20,
+                    'change_7d'      => 14.50,
+                    'change_30d'     => 45.80,
+                    'volume_24h_usd' => 520000000,
+                    'sparkline_30d'  => [1.5, 1.65, 1.82, 1.95, 2.05, 2.15],
+                    'swap_supported' => true,
+                ],
+                [
+                    'rank'           => 17,
+                    'name'           => 'Uniswap',
+                    'symbol'         => 'UNI',
+                    'code'           => 'UNI',
+                    'image_url'      => 'https://assets.coingecko.com/coins/images/12504/small/uniswap-uni.png',
+                    'price_usdt'     => 8.92,
+                    'change_24h'     => -0.60,
+                    'change_7d'      => 3.10,
+                    'change_30d'     => 14.20,
+                    'volume_24h_usd' => 240000000,
+                    'sparkline_30d'  => [7.8, 8.1, 8.4, 8.3, 8.8, 8.92],
+                    'swap_supported' => true,
+                ],
+                [
+                    'rank'           => 18,
+                    'name'           => 'Shiba Inu',
+                    'symbol'         => 'SHIB',
+                    'code'           => 'SHIB',
+                    'image_url'      => 'https://assets.coingecko.com/coins/images/11939/small/shiba.png',
+                    'price_usdt'     => 0.0000185,
+                    'change_24h'     => 1.90,
+                    'change_7d'      => 5.40,
+                    'change_30d'     => 22.10,
+                    'volume_24h_usd' => 390000000,
+                    'sparkline_30d'  => [0.000015, 0.000016, 0.000017, 0.000018, 0.0000185],
+                    'swap_supported' => true,
+                ],
             ];
 
-            return $coins;
+            return $this->enrichCoinsWithBinance($coins);
         });
+    }
+
+    /**
+     * Enrich coins list with real-time data from Binance public API.
+     */
+    private function enrichCoinsWithBinance(array $coins): array
+    {
+        $symbolMap = [
+            'BTC'   => 'BTCUSDT',
+            'ETH'   => 'ETHUSDT',
+            'BNB'   => 'BNBUSDT',
+            'SOL'   => 'SOLUSDT',
+            'XRP'   => 'XRPUSDT',
+            'USDC'  => 'USDCUSDT',
+            'ADA'   => 'ADAUSDT',
+            'AVAX'  => 'AVAXUSDT',
+            'DOGE'  => 'DOGEUSDT',
+            'TRX'   => 'TRXUSDT',
+            'DOT'   => 'DOTUSDT',
+            'LINK'  => 'LINKUSDT',
+            'NEAR'  => 'NEARUSDT',
+            'LTC'   => 'LTCUSDT',
+            'SUI'   => 'SUIUSDT',
+            'UNI'   => 'UNIUSDT',
+            'SHIB'  => 'SHIBUSDT',
+        ];
+
+        try {
+            $binanceSymbols = array_values($symbolMap);
+            $response = Http::timeout(4)->get('https://api.binance.com/api/v3/ticker/24hr', [
+                'symbols' => json_encode($binanceSymbols),
+            ]);
+
+            if ($response->successful() && is_array($response->json())) {
+                $tickers = collect($response->json())->keyBy('symbol');
+
+                foreach ($coins as &$coin) {
+                    $sym = $coin['symbol'] ?? '';
+                    $bSym = $symbolMap[$sym] ?? null;
+
+                    if ($bSym && $tickers->has($bSym)) {
+                        $t = $tickers[$bSym];
+                        $coin['price_usdt']     = (float) $t['lastPrice'];
+                        $coin['change_24h']     = round((float) $t['priceChangePercent'], 2);
+                        if (!empty($t['quoteVolume']) && (float) $t['quoteVolume'] > 0) {
+                            $coin['volume_24h_usd'] = (float) $t['quoteVolume'];
+                        }
+                    }
+                }
+                unset($coin);
+            }
+        } catch (\Throwable $e) {
+            Log::debug('Binance 24hr ticker fetch failed, keeping fallback: ' . $e->getMessage());
+        }
+
+        // Fetch Binance daily klines for top coins to generate live sparkline charts & 7d/30d changes
+        foreach ($coins as &$coin) {
+            $sym = $coin['symbol'] ?? '';
+            $bSym = $symbolMap[$sym] ?? null;
+            if (!$bSym) continue;
+
+            $klinesKey = "market:binance:klines:{$bSym}";
+            $candles = Cache::remember($klinesKey, 600, function () use ($bSym) {
+                try {
+                    $res = Http::timeout(3)->get('https://api.binance.com/api/v3/klines', [
+                        'symbol'   => $bSym,
+                        'interval' => '1d',
+                        'limit'    => 14,
+                    ]);
+                    if ($res->successful() && is_array($res->json())) {
+                        return array_map(fn($c) => round((float) $c[4], 4), $res->json());
+                    }
+                } catch (\Throwable $e) {
+                    // silently fall back
+                }
+                return null;
+            });
+
+            if (!empty($candles) && count($candles) >= 7) {
+                $coin['sparkline_30d'] = $candles;
+                $first = $candles[0];
+                $mid = $candles[max(0, count($candles) - 8)];
+                $latest = end($candles);
+
+                if ($mid > 0) {
+                    $coin['change_7d'] = round((($latest - $mid) / $mid) * 100, 2);
+                }
+                if ($first > 0) {
+                    $coin['change_30d'] = round((($latest - $first) / $first) * 100, 2);
+                }
+            }
+        }
+        unset($coin);
+
+        return $coins;
     }
 
     /**
