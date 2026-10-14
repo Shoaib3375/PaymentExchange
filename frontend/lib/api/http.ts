@@ -68,7 +68,7 @@ http.interceptors.request.use((config) => {
   return config
 })
 
-const MARKETING_PATHS = ['/', '/pairs', '/currencies', '/subscriptions', '/auth']
+const MARKETING_PATHS = ['/', '/pairs', '/currencies', '/subscriptions', '/auth', '/market', '/exchangers']
 
 http.interceptors.response.use(
   (r) => r,

@@ -46,6 +46,16 @@ class LiquidityProvider extends Model
         'consecutive_failures',
         'active',
         'notes',
+        'logo_url',
+        'website_url',
+        'founded_year',
+        'headquarters',
+        'avg_speed_minutes',
+        'on_time_rate',
+        'kyc_policy_summary',
+        'no_kyc_limit_usd',
+        'restricted_countries',
+        'supported_rate_types',
     ];
 
     protected function casts(): array
@@ -58,10 +68,21 @@ class LiquidityProvider extends Model
             'degraded'               => 'boolean',
             'consecutive_failures'   => 'integer',
             'active'                 => 'boolean',
+            'founded_year'           => 'integer',
+            'avg_speed_minutes'      => 'integer',
+            'on_time_rate'           => 'decimal:2',
+            'no_kyc_limit_usd'       => 'decimal:2',
+            'restricted_countries'   => 'array',
+            'supported_rate_types'   => 'array',
         ];
     }
 
     // ── Relationships ─────────────────────────────────────────────────────────
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProviderReview::class, 'liquidity_provider_id');
+    }
 
     public function accounts(): HasMany
     {

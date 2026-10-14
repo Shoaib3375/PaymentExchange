@@ -6,6 +6,7 @@ import { useLogout, useProfile } from '@/lib/hooks'
 
 const NAV_LINKS = [
   { href: '/#how-it-works', label: 'How it works' },
+  { href: '/market',        label: 'Market'       },
   { href: '/currencies',    label: 'Currencies'   },
   { href: '/pairs',         label: 'Pairs'        },
   { href: '/#features',      label: 'Features'     },

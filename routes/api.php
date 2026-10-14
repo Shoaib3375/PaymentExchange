@@ -50,6 +50,8 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WalletFundingController;
+use App\Http\Controllers\Api\MarketController;
+use App\Http\Controllers\Api\MarketReviewController;
 use App\Http\Controllers\Api\WalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
@@ -92,6 +94,15 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
             Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
             Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
+
+            // ── Market Module — Crypto Market, Pairs & Exchangers ────────────────
+            Route::get('market/overview', [MarketController::class, 'overview']);
+            Route::get('market/coins', [MarketController::class, 'coins']);
+            Route::get('market/pairs', [MarketController::class, 'pairs']);
+            Route::get('market/exchangers', [MarketController::class, 'exchangers']);
+            Route::get('market/exchangers/{identifier}', [MarketController::class, 'exchangerProfile']);
+            Route::get('market/exchangers/{identifier}/reviews', [MarketReviewController::class, 'index']);
+            Route::post('market/reviews/{review}/helpful', [MarketReviewController::class, 'voteHelpful']);
         });
 
         // ── Currency images — highest burst allowance (ETag/304 mostly) ──────
@@ -164,6 +175,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
             // Issue a 90s one-time stream token (Sanctum-authenticated)
             Route::post('orders/{order}/stream-token', \App\Http\Controllers\Api\OrderStreamTokenController::class)->middleware('throttle:sse');
+
+            // ── Market Reviews (authenticated user review submission) ───────────────
+            Route::post('market/exchangers/{identifier}/reviews', [MarketReviewController::class, 'store']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);

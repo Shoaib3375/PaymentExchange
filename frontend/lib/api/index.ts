@@ -202,3 +202,16 @@ export const ExchangePairApi = {
 export const ReferralApi = {
   stats: () => http.get('/me/referrals'),
 }
+
+export const MarketApi = {
+  overview: () => http.get('/market/overview'),
+  coins: (period?: string) => http.get('/market/coins', { params: { period } }),
+  pairs: () => http.get('/market/pairs'),
+  exchangers: (params?: { sell?: string; buy?: string; amount?: number }) => http.get('/market/exchangers', { params }),
+  exchangerProfile: (identifier: string) => http.get(`/market/exchangers/${identifier}`),
+  reviews: (identifier: string, rating?: number) => http.get(`/market/exchangers/${identifier}/reviews`, { params: { rating } }),
+  submitReview: (identifier: string, data: { order_id?: string; rating: number; speed_rating?: number; rate_accuracy_rating?: number; reliability_rating?: number; title: string; review_text: string }) =>
+    http.post(`/market/exchangers/${identifier}/reviews`, data),
+  voteHelpful: (reviewId: number) => http.post(`/market/reviews/${reviewId}/helpful`),
+}
+

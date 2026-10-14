@@ -212,7 +212,7 @@ services:
       - app
     networks:
       - payment-exchange
-    command: npm run dev -- --turbo
+    command: npm run dev
 
 volumes:
   db_primary_data:
