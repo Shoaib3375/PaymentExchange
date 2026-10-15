@@ -141,26 +141,8 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
       </div>
 
       {/* Right — guest exchange wizard */}
-      <div className="relative">
+      <div className="w-full">
         {guestContent}
-
-        {/* Floating trust badge */}
-        <div className="hidden sm:flex absolute -bottom-4 -left-4 bg-white border border-paper2 rounded-xl p-3.5 items-center gap-3 shadow-xl">
-          <span className="w-9 h-9 rounded-full bg-emerald/10 flex items-center justify-center text-emerald shrink-0">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M20 6L9 17l-5-5"/></svg>
-          </span>
-          <div>
-            <p className="text-xs font-semibold text-ink">Provider-backed rate</p>
-            <p className="text-[10px] text-muted font-mono">ChangeNOW liquidity</p>
-          </div>
-        </div>
-
-        {/* Network badge */}
-        <div className="hidden sm:flex absolute -top-4 -right-4 bg-ink2 border border-paper/10 rounded-xl p-3 items-center gap-2 shadow-lg">
-          {['TRC20', 'ERC20', 'BEP20'].map(n => (
-            <span key={n} className="text-[10px] font-mono text-gold bg-gold/10 px-2 py-1 rounded">{n}</span>
-          ))}
-        </div>
       </div>
     </div>
   )
