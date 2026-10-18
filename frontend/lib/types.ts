@@ -794,3 +794,18 @@ export interface ProviderReview {
   created_at: string
 }
 
+export interface PartnerProvider {
+  id: number
+  identifier: string
+  legal_name: string
+  logo_url: string | null
+  logo_svg: string | null
+  website_url: string | null
+  sort_order: number
+  is_partner_featured?: boolean
+  active?: boolean
+  avg_speed_minutes?: number
+  on_time_rate?: number
+  notes?: string | null
+}
+

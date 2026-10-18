@@ -24,6 +24,13 @@ class LiquidityProviderResource extends JsonResource
             'circuit_open_until'     => $this->circuit_open_until?->toIso8601String(),
             'consecutive_failures'   => $this->consecutive_failures,
             'is_routable'            => $this->isRoutable(),
+            'logo_url'               => $this->logo_url,
+            'logo_svg'               => $this->logo_svg,
+            'website_url'            => $this->website_url,
+            'sort_order'             => $this->sort_order ?? 0,
+            'is_partner_featured'    => $this->is_partner_featured ?? true,
+            'avg_speed_minutes'      => $this->avg_speed_minutes,
+            'on_time_rate'           => $this->on_time_rate,
             'accounts'               => $this->whenLoaded('accounts', fn () =>
                 $this->accounts->map(fn ($a) => [
                     'id'          => $a->id,

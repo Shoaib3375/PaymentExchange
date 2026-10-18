@@ -213,5 +213,6 @@ export const MarketApi = {
   submitReview: (identifier: string, data: { order_id?: string; rating: number; speed_rating?: number; rate_accuracy_rating?: number; reliability_rating?: number; title: string; review_text: string }) =>
     http.post(`/market/exchangers/${identifier}/reviews`, data),
   voteHelpful: (reviewId: number) => http.post(`/market/reviews/${reviewId}/helpful`),
+  partners: () => http.get('/partners'),
 }
 

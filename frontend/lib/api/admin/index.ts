@@ -205,6 +205,7 @@ export const AdminProviderApi = {
   addAccount: (id: number, p: Record<string, unknown>) => http.post(`/admin/liquidity-providers/${id}/accounts`, p),
   updateAccount: (providerId: number, accountId: number, p: Record<string, unknown>) =>
     http.patch(`/admin/liquidity-providers/${providerId}/accounts/${accountId}`, p),
+  reorder: (order: number[]) => http.post('/admin/liquidity-providers/reorder', { order }),
 }
 
 // ── Exchange Platform — Webhook Events ────────────────────────────────────────

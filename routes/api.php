@@ -103,6 +103,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('market/exchangers/{identifier}', [MarketController::class, 'exchangerProfile']);
             Route::get('market/exchangers/{identifier}/reviews', [MarketReviewController::class, 'index']);
             Route::post('market/reviews/{review}/helpful', [MarketReviewController::class, 'voteHelpful']);
+            Route::get('partners', [MarketController::class, 'partners']);
         });
 
         // ── Currency images — highest burst allowance (ETag/304 mostly) ──────
@@ -257,6 +258,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             // ── Admin: Liquidity Providers ────────────────────────────────────────
             Route::get('liquidity-providers', [AdminLiquidityProviderController::class, 'index']);
             Route::post('liquidity-providers', [AdminLiquidityProviderController::class, 'store']);
+            Route::post('liquidity-providers/reorder', [AdminLiquidityProviderController::class, 'reorder']);
             Route::get('liquidity-providers/{liquidityProvider}', [AdminLiquidityProviderController::class, 'show']);
             Route::patch('liquidity-providers/{liquidityProvider}', [AdminLiquidityProviderController::class, 'update']);
             Route::post('liquidity-providers/{liquidityProvider}/activate', [AdminLiquidityProviderController::class, 'activate']);

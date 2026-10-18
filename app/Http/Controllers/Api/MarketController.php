@@ -75,4 +75,37 @@ class MarketController
 
         return response()->json(['data' => $data]);
     }
+
+    /**
+     * GET /v1/partners
+     * Return list of active providers / partners for the landing page ticker / showcase.
+     */
+    public function partners(): JsonResponse
+    {
+        $partners = \Illuminate\Support\Facades\Cache::remember('public_landing_partners', 300, function () {
+            return \App\Models\LiquidityProvider::where('status', 'production')
+                ->where('identifier', '!=', 'sandbox')
+                ->where('active', true)
+                ->where('is_partner_featured', true)
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('legal_name', 'asc')
+                ->get([
+                    'id',
+                    'identifier',
+                    'legal_name',
+                    'logo_url',
+                    'logo_svg',
+                    'website_url',
+                    'avg_speed_minutes',
+                    'on_time_rate',
+                    'sort_order',
+                    'notes',
+                ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'data'    => $partners,
+        ]);
+    }
 }

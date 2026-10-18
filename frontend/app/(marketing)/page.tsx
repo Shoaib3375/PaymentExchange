@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import type { Currency, ExchangePair } from '@/lib/types'
+import type { Currency, ExchangePair, PartnerProvider } from '@/lib/types'
 import GuestExchangeWizard from './GuestExchangeWizard'
 import LandingNav from './LandingNav'
 import LandingFooter from './LandingFooter'
 import AuthCheck from './AuthCheck'
 import CurrencyChip from '@/components/shared/CurrencyChip'
 import PairCard from '@/components/shared/PairCard'
+import { PartnerTicker, PartnershipCta } from '@/components/landing/PartnerStrip'
 
 export const revalidate = 300
 
@@ -20,6 +21,21 @@ export const metadata: Metadata = {
     url: 'https://paymentexchange.io/',
     images: ['/og/landing.png'],
   },
+}
+
+async function getPartners(): Promise<PartnerProvider[]> {
+  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  try {
+    const res = await fetch(`${base}/partners`, {
+      next: { revalidate: 60 },
+    })
+    if (!res.ok) return []
+    const json = await res.json()
+    return (json.data ?? []) as PartnerProvider[]
+  } catch (e) {
+    console.error('[getPartners] failed:', e)
+    return []
+  }
 }
 
 async function getCurrencies(): Promise<Currency[]> {
@@ -58,6 +74,7 @@ async function getPopularPairs(): Promise<ExchangePair[]> {
 export default async function LandingPage() {
   const currencies = await getCurrencies()
   const popularPairs = await getPopularPairs()
+  const partners = await getPartners()
 
   // Show only stablecoins + top cryptos prominently; cap at 12
   const featured = currencies
@@ -86,19 +103,14 @@ export default async function LandingPage() {
         />
       </div>
 
-        {/* Live rate ticker */}
-        {stablecoins.length > 0 && (
-          <div className="border-t border-ink2 overflow-hidden">
-            <div className="ticker-track py-2.5">
-              {[...stablecoins, ...stablecoins].map((c, i) => (
-                <span key={i} className="tick">
-                  {c.code} <b className="text-gold">${Number(c.rate_to_base).toFixed(4)}</b>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* Live Partner Liquidity Providers Ticker (replaces rate ticker at bottom of hero) */}
+        <div className="border-t border-ink2 overflow-hidden bg-ink">
+          <PartnerTicker initialPartners={partners} />
+        </div>
       </section>
+
+      {/* ── PARTNERSHIP SECTION (Separate section below) ─────────────────────── */}
+      <PartnershipCta />
 
       {/* ── STATS ─────────────────────────────────────────────────────────── */}
       <section className="border-b border-paper2 bg-white">
