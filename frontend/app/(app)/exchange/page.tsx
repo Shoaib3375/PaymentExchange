@@ -200,9 +200,7 @@ function ExchangePageInner() {
       <div className={
         tab === 'exchange' && wizardStep === 'quote'
           ? 'max-w-7xl mx-auto'
-          : tab === 'exchange'
-            ? 'max-w-lg mx-auto'
-            : 'max-w-2xl mx-auto'
+          : 'max-w-2xl mx-auto'
       }>
         {tab === 'exchange' && (
           currenciesLoading ? (

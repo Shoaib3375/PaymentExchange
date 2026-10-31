@@ -590,7 +590,9 @@ const POPULAR = ['BTC', 'ETH', 'USDT', 'USDC', 'SOL', 'BNB']
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy, onStepChange }: Props) {
-  const liveCurrencies = currencies.filter(c => (c as any).source === 'live')
+  // Accept currencies already filtered by the caller, or fall back to all active ones.
+  // Do NOT re-filter by source here — the caller decides which currencies to pass.
+  const liveCurrencies = currencies.filter(c => c.status === 'active')
 
   const [step, setStep]             = useState<WizardStep>('select')
 
