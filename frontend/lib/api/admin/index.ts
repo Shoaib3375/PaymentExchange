@@ -60,6 +60,7 @@ export const AdminKycApi = {
   list: (params?: Record<string, unknown>) => http.get('/admin/kyc', { params }),
   approve: (id: string) => http.post(`/admin/kyc/${id}/approve`),
   reject: (id: string, reason?: string) => http.post(`/admin/kyc/${id}/reject`, { reason }),
+  guestDocuments: (params?: Record<string, unknown>) => http.get('/admin/kyc/guest-documents', { params }),
 }
 
 export const AdminReportApi = {

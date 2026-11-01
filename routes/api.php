@@ -223,6 +223,10 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             });
         });
 
+        // Admin — OPTIONS preflight for file serve (must be outside auth middleware)
+        Route::options('admin/files/{disk}/{path}', fn() => response('', 204))
+            ->where('path', '.+');
+
         // Admin
         Route::prefix('admin')->middleware(['auth:sanctum', 'admin', 'throttle:admin'])->group(function () {
             Route::get('dashboard/stats', [DashboardController::class, 'stats']);
@@ -328,6 +332,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 ->parameters(['subscription-payment-methods' => 'subscriptionPaymentMethod']);
 
             Route::get('kyc', [AdminKycController::class, 'index']);
+            Route::get('kyc/guest-documents', [AdminKycController::class, 'guestDocuments']);
             Route::post('kyc/{kycDocument}/approve', [AdminKycController::class, 'approve']);
             Route::post('kyc/{kycDocument}/reject', [AdminKycController::class, 'reject']);
 

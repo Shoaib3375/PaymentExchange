@@ -24,6 +24,47 @@ class KycController extends Controller
         return response()->json(KycDocumentResource::collection($documents)->response()->getData(true));
     }
 
+    /** Guest exchange ID documents (separate from user KYC) */
+    public function guestDocuments(Request $request): JsonResponse
+    {
+        $query = \App\Models\GuestExchange::with(['giveCurrency', 'receiveCurrency'])
+            ->whereNotNull('id_document_path')
+            ->orderByDesc('created_at');
+
+        if ($status = $request->query('status')) {
+            $query->where('status', $status);
+        }
+
+        $guests = $query->paginate($request->integer('per_page', 20));
+
+        $data = $guests->getCollection()->map(fn ($g) => [
+            'id'             => $g->id,
+            'reference'      => $g->reference ?? ('GUEST-' . $g->id),
+            'full_name'      => $g->full_name,
+            'email'          => $g->email,
+            'status'         => $g->status,
+            'give_currency'  => $g->giveCurrency?->code,
+            'receive_currency' => $g->receiveCurrency?->code,
+            'amount'         => $g->amount,
+            'submitted_at'   => $g->created_at,
+            'id_document_url' => $g->id_document_path
+                ? url('/api/v1/admin/files/local/' . base64_encode($g->id_document_path))
+                : null,
+            'payment_proof_url' => $g->payment_proof_path
+                ? url('/api/v1/admin/files/local/' . base64_encode($g->payment_proof_path))
+                : null,
+        ]);
+
+        return response()->json([
+            'data' => $data,
+            'meta' => [
+                'current_page' => $guests->currentPage(),
+                'last_page'    => $guests->lastPage(),
+                'total'        => $guests->total(),
+            ],
+        ]);
+    }
+
     public function approve(Request $request, KycDocument $kycDocument): JsonResponse
     {
         $kycDocument->update([
