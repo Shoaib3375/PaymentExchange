@@ -110,7 +110,7 @@ services:
       APP_ENV: ${APP_ENV:-local}
       APP_KEY: ${APP_KEY}
       APP_NAME: ${APP_NAME:-PaymentExchange}
-      APP_URL: ${APP_URL:-http://localhost:8000}
+      APP_URL: ${APP_URL:-https://digitinervate-meltable-bernarda.ngrok-free.dev}
 
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -152,7 +152,7 @@ services:
 
       EXCHANGE_ENABLED: "true"
       DEFAULT_QUOTE_TTL_SECONDS: "120"
-      DEFAULT_PLATFORM_FEE_BPS: "0"
+      DEFAULT_PLATFORM_FEE_BPS: ${DEFAULT_PLATFORM_FEE_BPS:-20}
       PROVIDER_TIMEOUT_MS: "10000"
       PROVIDER_FAILURE_THRESHOLD: "10"
       PROVIDER_CIRCUIT_OPEN_SECONDS: "300"
@@ -161,6 +161,16 @@ services:
       # CORS — allow browser requests from Next.js frontend
       FRONTEND_URL: "http://localhost:3000"
       SANCTUM_STATEFUL_DOMAINS: "localhost:3000,localhost,127.0.0.1"
+
+      # ── Tatum blockchain scanner ──────────────────────────────────────────
+      TATUM_API_KEY: ${TATUM_API_KEY}
+      TATUM_WEBHOOK_SECRET: ${TATUM_WEBHOOK_SECRET:-}
+      TATUM_TIMEOUT_SECONDS: ${TATUM_TIMEOUT_SECONDS:-10}
+      TATUM_TESTNET: ${TATUM_TESTNET:-true}
+
+      # ── Healthchecks dead-man's switches ─────────────────────────────────
+      HEALTHCHECKS_SYNC_PROVIDER_URL: ${HEALTHCHECKS_SYNC_PROVIDER_URL:-}
+      HEALTHCHECKS_SCAN_DEPOSITS_URL: ${HEALTHCHECKS_SCAN_DEPOSITS_URL:-}
     volumes:
       - ./:/app
       - app_storage:/app/storage

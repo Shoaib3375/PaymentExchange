@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderStreamController;
 use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Webhooks\TatumWebhookController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
 use App\Http\Controllers\Api\SubscriptionPaymentMethodController;
 use App\Http\Controllers\Api\SubscriptionServiceController;
@@ -70,6 +71,17 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         'webhooks/providers/{provider}',
         [WebhookController::class, 'receive']
     )->middleware('webhook.provider');
+
+    // ── Tatum blockchain webhooks ──────────────────────────────────────────────
+    // Tatum pushes ADDRESS_TRANSACTION events here when a deposit is detected.
+    // Protected by HMAC-SHA256 signature verified inside the controller.
+    // Must be outside auth:sanctum — Tatum has no user token.
+    Route::post(
+        'webhooks/tatum/{network}',
+        [TatumWebhookController::class, 'receive']
+    )->middleware('throttle:tatum-webhook');
+    // Also respond to OPTIONS preflight for the Tatum webhook route
+    Route::options('webhooks/tatum/{network}', fn () => response('', 204));
 
     Route::middleware('api.maintenance')->group(function () {
         // Public

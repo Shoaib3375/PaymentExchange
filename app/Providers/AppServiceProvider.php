@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\Blockchain\BlockchainScannerInterface;
 use App\Exchange\LiquidityRouter;
 use App\Exchange\ProviderAdapterFactory;
+use App\Services\Blockchain\BlockchainScannerManager;
+use App\Services\Blockchain\TatumBlockchainScanner;
 use App\Services\LedgerService;
 use App\Services\WalletLedgerService;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -45,6 +48,22 @@ class AppServiceProvider extends ServiceProvider
         // Compliance services
         $this->app->singleton(\App\Services\JurisdictionService::class);
         $this->app->singleton(\App\Services\ScreeningService::class);
+
+        // ── Blockchain scanner (Tatum adapter) ────────────────────────────────
+        // Bind the interface to the Tatum implementation.
+        // To swap scanners: change this binding — nothing else needs changing.
+        $this->app->singleton(BlockchainScannerInterface::class, function () {
+            return new TatumBlockchainScanner(
+                apiKey:         config('tatum.api_key', ''),
+                timeoutSeconds: (int) config('tatum.timeout_seconds', 10),
+            );
+        });
+
+        $this->app->singleton(BlockchainScannerManager::class, function ($app) {
+            return new BlockchainScannerManager(
+                $app->make(BlockchainScannerInterface::class),
+            );
+        });
     }
 
     /**
@@ -113,6 +132,13 @@ class AppServiceProvider extends ServiceProvider
         // Each open EventSource holds one connection; 10/min prevents flooding.
         RateLimiter::for('sse', fn (Request $request) =>
             Limit::perMinute(10)->by('sse:' . ($request->user()?->id ?: $request->ip()))
+        );
+
+        // Tatum blockchain webhooks — Tatum sends from known IPs, high throughput OK.
+        // Keyed by IP so individual IPs can't abuse. 300/min covers bursts during
+        // periods of high on-chain activity.
+        RateLimiter::for('tatum-webhook', fn (Request $request) =>
+            Limit::perMinute(300)->by('tatum:' . $request->ip())
         );
     }
 }

@@ -13,6 +13,8 @@ use App\Jobs\SyncProviderStatuses;
 use App\Jobs\RunSwapReconciliation;
 use App\Jobs\SyncFixedFloatCurrencies;
 use App\Jobs\DetectStuckSwaps;
+use App\Jobs\Blockchain\ScanPendingBlockchainDeposits;
+use App\Jobs\Blockchain\ReconcileBlockchainDeposits;
 use Illuminate\Support\Facades\Http;
 
 Artisan::command('inspire', function () {
@@ -57,3 +59,22 @@ Schedule::job(new RunSwapReconciliation)->everyFiveMinutes()->withoutOverlapping
 
 // Observability — detect swaps stuck past state-specific time thresholds
 Schedule::job(new DetectStuckSwaps)->everyFiveMinutes()->withoutOverlapping(2);
+
+// ── Blockchain deposit scanner (Tatum) ────────────────────────────────────────
+// M_BLOCKCHAIN: Subscribe new deposit addresses + bootstrap poll every 2 minutes.
+// Catches deposits that arrive before or instead of Tatum webhooks.
+Schedule::job(new ScanPendingBlockchainDeposits)
+    ->everyTwoMinutes()
+    ->withoutOverlapping(3)
+    ->then(function () {
+        $url = env('HEALTHCHECKS_SCAN_DEPOSITS_URL');
+        if ($url) {
+            rescue(fn() => Http::timeout(5)->get($url), report: false);
+        }
+    });
+
+// M_BLOCKCHAIN: Deep reconciliation every 10 minutes.
+// Recovers missed webhooks, checks stuck orders, guards against chain reorgs.
+Schedule::job(new ReconcileBlockchainDeposits)
+    ->everyTenMinutes()
+    ->withoutOverlapping(9);
