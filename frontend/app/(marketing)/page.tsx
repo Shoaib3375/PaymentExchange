@@ -503,6 +503,65 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* ── SUBSCRIPTIONS ────────────────────────────────────────────── */}
+      <section id="subscriptions" className="bg-white border-b border-paper2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <span className="stamp text-gold">Global subscriptions</span>
+              <h2 className="font-display text-3xl font-bold tracking-tight mt-3">
+                Pay for ChatGPT, Netflix & more in BDT
+              </h2>
+              <p className="text-muted mt-2 max-w-xl">
+                No foreign card needed. Pay via bKash, Nagad, or bank transfer — we settle in USD on your behalf, usually within 30 minutes.
+              </p>
+            </div>
+            <Link href="/subscriptions" className="shrink-0 text-sm font-medium text-emerald hover:underline flex items-center gap-1.5">
+              See all services
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[
+              { abbr: 'GPT', name: 'ChatGPT Plus',     price: '$20 / ৳2,200',  bg: 'bg-emerald/10 text-emerald' },
+              { abbr: 'C',   name: 'Claude Pro',        price: '$20 / ৳2,200',  bg: 'bg-gold/10 text-goldDark'   },
+              { abbr: 'N',   name: 'Netflix',           price: 'from ৳1,700',   bg: 'bg-brick/10 text-brick'     },
+              { abbr: 'S',   name: 'Spotify',           price: '$10.99 / ৳1,210', bg: 'bg-emerald/10 text-emerald' },
+              { abbr: 'M365',name: 'Microsoft 365',     price: 'from ৳1,100',   bg: 'bg-ink/5 text-ink'          },
+              { abbr: 'YT',  name: 'YouTube Premium',   price: '$13.99 / ৳1,540', bg: 'bg-brick/10 text-brick'   },
+              { abbr: 'MJ',  name: 'Midjourney',        price: 'from ৳1,100',   bg: 'bg-ink/5 text-ink'          },
+              { abbr: 'GH',  name: 'GitHub Copilot',    price: '$10 / ৳1,100',  bg: 'bg-emerald/10 text-emerald' },
+            ].map((s) => (
+              <Link
+                key={s.name}
+                href="/subscriptions"
+                className="bg-white border border-paper2 rounded-xl p-4 hover:border-gold/40 hover:shadow-sm transition-all group"
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <span className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center font-display font-bold text-xs shrink-0`}>
+                    {s.abbr}
+                  </span>
+                  <p className="font-semibold text-sm text-ink leading-tight">{s.name}</p>
+                </div>
+                <p className="text-xs font-mono text-muted">{s.price}</p>
+                <p className="text-[11px] text-emerald font-medium mt-2 group-hover:underline">Pay in BDT →</p>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap gap-3 items-center">
+            <span className="text-xs text-muted">Accepted payment:</span>
+            {['bKash', 'Nagad', 'Bank Transfer'].map((m) => (
+              <span key={m} className="text-xs font-medium bg-paper border border-paper2 px-3 py-1 rounded-full text-ink">
+                {m}
+              </span>
+            ))}
+            <span className="text-xs text-muted ml-2">· Usually activated within 30 minutes</span>
+          </div>
+        </div>
+      </section>
+
       {/* ── CTA ──────────────────────────────────────────────────────────── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         <div className="bg-ink rounded-2xl px-6 sm:px-14 py-14 text-center relative overflow-hidden">
