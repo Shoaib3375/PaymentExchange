@@ -152,8 +152,8 @@ class ScanPendingBlockchainDeposits implements ShouldQueue
                 $tx->txHash,
                 $tx->amount,
                 $tx->confirmations,
-                $tx->networkIdentifier,
-                $tx->currencyCode,
+                $tx->network,
+                $tx->assetSymbol,
                 $tx->rawData,
             );
         }

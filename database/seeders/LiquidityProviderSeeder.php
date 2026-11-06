@@ -439,9 +439,12 @@ class LiquidityProviderSeeder extends Seeder
         if (!$user) {
             $user = User::create([
                 'name'              => 'PaymentExchange Verified Trader',
+                'username'          => 'verified_trader',
                 'email'             => 'trader@paymentexchange.io',
                 'password'          => bcrypt('password123'),
                 'email_verified_at' => now(),
+                'status'            => 'active',
+                'country'           => 'US',
             ]);
         }
 

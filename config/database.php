@@ -35,7 +35,10 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            // When testing, always use in-memory SQLite regardless of DB_DATABASE env var.
+            // This prevents the docker-compose DB_DATABASE=paymentexchange from being
+            // interpreted as a SQLite file path.
+            'database' => env('APP_ENV') === 'testing' ? ':memory:' : env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
             'busy_timeout' => null,

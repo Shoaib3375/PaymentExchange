@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Log;
 class TatumWebhookController extends Controller
 {
     /** Networks we accept webhooks for. Lower-cased to match route parameter. */
-    private const SUPPORTED_NETWORKS = ['btc', 'eth', 'trc20', 'trx', 'bsc', 'bep20', 'matic', 'sol'];
+    private const SUPPORTED_NETWORKS = ['btc', 'eth', 'trc20', 'trx', 'tron', 'bsc', 'bep20', 'matic', 'polygon', 'sol', 'solana'];
 
     public function receive(
         Request                $request,
@@ -81,7 +81,7 @@ class TatumWebhookController extends Controller
             return response()->json(['message' => 'OK — not a relevant transfer.'], 200);
         }
 
-        Log::info("[TatumWebhook] received tx={$tx->txHash} amount={$tx->amount} {$tx->currencyCode} on {$networkIdentifier} to={$tx->toAddress}");
+        Log::info("[TatumWebhook] received tx={$tx->txHash} amount={$tx->amount} {$tx->assetSymbol} on {$tx->network} to={$tx->toAddress}");
 
         // ── 4. Find the order by deposit address ──────────────────────────────
         $order = Order::where('deposit_address', $tx->toAddress)
@@ -94,7 +94,13 @@ class TatumWebhookController extends Controller
             return response()->json(['message' => 'OK — no matching order.'], 200);
         }
 
-        // ── 5. Deduplication guard ────────────────────────────────────────────
+        // ── 5. Skip failed transactions ───────────────────────────────────────
+        if (! $tx->isSuccessful) {
+            Log::info("[TatumWebhook] tx={$tx->txHash} is marked failed — ignoring.");
+            return response()->json(['message' => 'OK — failed transaction ignored.'], 200);
+        }
+
+        // ── 6. Deduplication guard ────────────────────────────────────────────
         $existingDeposit = BlockchainDeposit::where('tx_hash', $tx->txHash)
             ->where('network_identifier', $networkIdentifier)
             ->where('status', 'confirmed')
@@ -105,14 +111,14 @@ class TatumWebhookController extends Controller
             return response()->json(['message' => 'OK — already processed.'], 200);
         }
 
-        // ── 6. Dispatch RecordBlockchainDeposit ───────────────────────────────
+        // ── 7. Dispatch RecordBlockchainDeposit ───────────────────────────────
         RecordBlockchainDeposit::dispatch(
             $order->id,
             $tx->txHash,
             $tx->amount,
             $tx->confirmations,
-            $tx->networkIdentifier,
-            $tx->currencyCode,
+            $tx->network,
+            $tx->assetSymbol,
             $tx->rawData,
         );
 
@@ -169,13 +175,13 @@ class TatumWebhookController extends Controller
     private function normalizeNetworkIdentifier(string $routeParam): string
     {
         return match ($routeParam) {
-            'eth'   => 'ETH',
-            'trc20', 'trx' => 'TRC20',
-            'bsc', 'bep20' => 'BSC',
-            'btc'   => 'BTC',
-            'matic' => 'MATIC',
-            'sol'   => 'SOL',
-            default => strtoupper($routeParam),
+            'eth'                  => 'ETH',
+            'trc20', 'trx', 'tron' => 'TRON',
+            'bsc', 'bep20'         => 'BSC',
+            'btc'                  => 'BTC',
+            'matic', 'polygon'     => 'POLYGON',
+            'sol', 'solana'        => 'SOLANA',
+            default                => strtoupper($routeParam),
         };
     }
 }

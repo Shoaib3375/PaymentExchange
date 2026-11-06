@@ -7,6 +7,7 @@ use App\Models\BlockchainDeposit;
 use App\Models\Order;
 use App\Models\TatumWebhookSubscription;
 use App\Services\Blockchain\BlockchainScannerManager;
+use App\Services\OrderService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -17,27 +18,19 @@ use Illuminate\Support\Facades\Log;
 /**
  * ReconcileBlockchainDeposits — periodic recovery sweep for missed webhooks.
  *
- * Runs every 10 minutes. Catches cases that ScanPendingBlockchainDeposits misses:
+ * Runs every 10 minutes. Three scopes:
  *
- *   1. STUCK AWAITING_DEPOSIT — orders that have been awaiting_deposit for more
- *      than 10 minutes with an active Tatum subscription but no BlockchainDeposit
- *      record. Pulls full transaction history and re-dispatches RecordBlockchainDeposit.
+ *   1. STUCK AWAITING_DEPOSIT — orders older than 10 min with no BlockchainDeposit.
+ *      Pulls transaction history and re-dispatches RecordBlockchainDeposit.
  *
- *   2. STUCK DEPOSIT_DETECTED — orders stuck in deposit_detected for more than
- *      15 minutes (confirmations may have arrived but the webhook was missed).
- *      Re-polls to refresh the confirmation count.
+ *   2. STUCK DEPOSIT_DETECTED — orders stuck for more than 15 min.
+ *      Re-polls to refresh confirmation count.
  *
- *   3. BLOCKCHAIN REORG GUARD — confirms that deposits marked "confirmed" in
- *      BlockchainDeposit still have the required confirmation count. If a reorg
- *      reduced confirmations below threshold, logs a warning for manual review
- *      (we don't auto-reverse — too risky — but we alert).
- *
- * Design rules:
- *   - Idempotent: dispatching RecordBlockchainDeposit for the same tx_hash is safe
- *     (it upserts the BlockchainDeposit row and checks canTransitionTo()).
- *   - Only poll addresses not polled in the last 8 minutes to avoid duplicate
- *     API calls with ScanPendingBlockchainDeposits.
- *   - Batch size limits prevent timeout on large backlogs.
+ *   3. REORG GUARD — deposits confirmed in the last 2 hours where confirmations
+ *      may have dropped (chain reorganisation). If confirmed → not confirmed:
+ *        a. Update BlockchainDeposit status back to 'confirming'
+ *        b. If order is in deposit_confirmed, transition back to deposit_detected
+ *        c. Re-dispatch RecordBlockchainDeposit to reprocess
  */
 class ReconcileBlockchainDeposits implements ShouldQueue
 {
@@ -46,21 +39,21 @@ class ReconcileBlockchainDeposits implements ShouldQueue
     public int $tries   = 1;
     public int $timeout = 180;
 
-    private const BATCH_SIZE                 = 30;
-    private const STUCK_AWAITING_MINUTES     = 10;
-    private const STUCK_DETECTED_MINUTES     = 15;
-    private const MIN_REPOLL_MINUTES         = 8;
+    private const BATCH_SIZE             = 30;
+    private const STUCK_AWAITING_MINUTES = 10;
+    private const STUCK_DETECTED_MINUTES = 15;
+    private const MIN_REPOLL_MINUTES     = 8;
 
-    public function handle(BlockchainScannerManager $manager): void
+    public function handle(BlockchainScannerManager $manager, OrderService $orderService): void
     {
         $recovered = 0;
-        $warnings  = 0;
+        $reorgs    = 0;
 
         $recovered += $this->reconcileStuckAwaiting($manager);
         $recovered += $this->reconcileStuckDetected($manager);
-        $warnings  += $this->checkReorgs($manager);
+        $reorgs    += $this->handleReorgs($manager, $orderService);
 
-        Log::info("[ReconcileBlockchainDeposits] done. recovered={$recovered} reorg_warnings={$warnings}");
+        Log::info("[ReconcileBlockchainDeposits] done. recovered={$recovered} reorgs_handled={$reorgs}");
     }
 
     // ── Scope 1: stuck awaiting_deposit ──────────────────────────────────────
@@ -81,14 +74,13 @@ class ReconcileBlockchainDeposits implements ShouldQueue
             return 0;
         }
 
-        Log::info("[ReconcileBlockchainDeposits] {$orders->count()} stuck awaiting_deposit order(s) to reconcile.");
+        Log::info("[ReconcileBlockchainDeposits] {$orders->count()} stuck awaiting_deposit order(s).");
 
         $count = 0;
         foreach ($orders as $order) {
             try {
-                // Skip if we polled this address very recently
                 $sub = TatumWebhookSubscription::where('order_id', $order->id)->first();
-                if ($sub && $sub->last_polled_at && $sub->last_polled_at->diffInMinutes(now()) < self::MIN_REPOLL_MINUTES) {
+                if ($sub?->last_polled_at?->diffInMinutes(now()) < self::MIN_REPOLL_MINUTES) {
                     continue;
                 }
 
@@ -103,14 +95,13 @@ class ReconcileBlockchainDeposits implements ShouldQueue
                         $tx->txHash,
                         $tx->amount,
                         $tx->confirmations,
-                        $tx->networkIdentifier,
-                        $tx->currencyCode,
+                        $tx->network,
+                        $tx->assetSymbol,
                         $tx->rawData,
                     );
                     $count++;
                 }
-
-                usleep(500_000); // 500ms — gentler than ScanPendingBlockchainDeposits
+                usleep(500_000);
             } catch (\Throwable $e) {
                 Log::error("[ReconcileBlockchainDeposits] stuck awaiting order #{$order->id}: {$e->getMessage()}");
             }
@@ -137,13 +128,13 @@ class ReconcileBlockchainDeposits implements ShouldQueue
             return 0;
         }
 
-        Log::info("[ReconcileBlockchainDeposits] {$orders->count()} stuck deposit_detected order(s) to re-poll.");
+        Log::info("[ReconcileBlockchainDeposits] {$orders->count()} stuck deposit_detected order(s).");
 
         $count = 0;
         foreach ($orders as $order) {
             try {
                 $sub = TatumWebhookSubscription::where('order_id', $order->id)->first();
-                if ($sub && $sub->last_polled_at && $sub->last_polled_at->diffInMinutes(now()) < self::MIN_REPOLL_MINUTES) {
+                if ($sub?->last_polled_at?->diffInMinutes(now()) < self::MIN_REPOLL_MINUTES) {
                     continue;
                 }
 
@@ -152,19 +143,18 @@ class ReconcileBlockchainDeposits implements ShouldQueue
                     if (strtolower($tx->txHash) !== strtolower($order->deposit_txid)) {
                         continue;
                     }
-                    Log::info("[ReconcileBlockchainDeposits] refreshing confirmations for order #{$order->id} tx={$tx->txHash} confs={$tx->confirmations}");
+                    Log::info("[ReconcileBlockchainDeposits] refreshing confs for order #{$order->id} tx={$tx->txHash} confs={$tx->confirmations}");
                     RecordBlockchainDeposit::dispatch(
                         $order->id,
                         $tx->txHash,
                         $tx->amount,
                         $tx->confirmations,
-                        $tx->networkIdentifier,
-                        $tx->currencyCode,
+                        $tx->network,
+                        $tx->assetSymbol,
                         $tx->rawData,
                     );
                     $count++;
                 }
-
                 usleep(500_000);
             } catch (\Throwable $e) {
                 Log::error("[ReconcileBlockchainDeposits] stuck detected order #{$order->id}: {$e->getMessage()}");
@@ -174,13 +164,19 @@ class ReconcileBlockchainDeposits implements ShouldQueue
         return $count;
     }
 
-    // ── Scope 3: reorg guard ──────────────────────────────────────────────────
+    // ── Scope 3: reorg handling ───────────────────────────────────────────────
 
-    private function checkReorgs(BlockchainScannerManager $manager): int
+    /**
+     * Detects chain reorganisations for recently-confirmed deposits.
+     *
+     * If a deposit that was "confirmed" now shows fewer confirmations than
+     * required, we actively reverse the order state:
+     *   1. Update BlockchainDeposit.status → 'confirming'
+     *   2. If order is in deposit_confirmed → back to deposit_detected
+     *   3. Re-dispatch RecordBlockchainDeposit to reprocess when confs return
+     */
+    private function handleReorgs(BlockchainScannerManager $manager, OrderService $orderService): int
     {
-        // Find blockchain_deposits marked "confirmed" in the last 2 hours
-        // where the associated order is still being processed (not terminal).
-        // We re-poll to see if confirmations dropped (chain reorg).
         $recent = BlockchainDeposit::where('status', 'confirmed')
             ->where('confirmed_at', '>', now()->subHours(2))
             ->whereHas('order', fn ($q) => $q->whereNotIn('status', Order::TERMINAL_STATUSES))
@@ -192,7 +188,7 @@ class ReconcileBlockchainDeposits implements ShouldQueue
             return 0;
         }
 
-        $warnings = 0;
+        $reorgs = 0;
 
         foreach ($recent as $deposit) {
             try {
@@ -202,29 +198,76 @@ class ReconcileBlockchainDeposits implements ShouldQueue
                 }
 
                 $txns = $manager->pollTransactionHistory($order, 5);
+                $matchedTx = null;
 
                 foreach ($txns as $tx) {
-                    if (strtolower($tx->txHash) !== strtolower($deposit->tx_hash)) {
-                        continue;
-                    }
-
-                    if ($tx->confirmations < $deposit->required_confirmations) {
-                        Log::critical(
-                            "[ReconcileBlockchainDeposits] REORG DETECTED — order #{$order->id} " .
-                            "tx={$deposit->tx_hash} confirmations dropped to {$tx->confirmations} " .
-                            "(required={$deposit->required_confirmations}). Manual review required.",
-                            ['order_id' => $order->id, 'tx_hash' => $deposit->tx_hash]
-                        );
-                        $warnings++;
+                    if (strtolower($tx->txHash) === strtolower($deposit->tx_hash)) {
+                        $matchedTx = $tx;
+                        break;
                     }
                 }
 
+                // If we can't find the tx at all, it may have been orphaned — log critical
+                if ($matchedTx === null) {
+                    Log::critical(
+                        "[ReconcileBlockchainDeposits] REORG: tx={$deposit->tx_hash} not found " .
+                        "for order #{$order->id} — possible deep reorg or orphaned tx.",
+                        ['order_id' => $order->id, 'tx_hash' => $deposit->tx_hash]
+                    );
+                    $reorgs++;
+                    continue;
+                }
+
+                if ($matchedTx->confirmations >= $deposit->required_confirmations) {
+                    // Still confirmed — no reorg
+                    continue;
+                }
+
+                // ── Reorg detected — reverse the deposit and order state ──────
+                Log::critical(
+                    "[ReconcileBlockchainDeposits] REORG DETECTED: order #{$order->id} " .
+                    "tx={$deposit->tx_hash} confirmations dropped to {$matchedTx->confirmations} " .
+                    "(required={$deposit->required_confirmations}). Reversing state.",
+                    ['order_id' => $order->id, 'tx_hash' => $deposit->tx_hash]
+                );
+
+                // 1. Downgrade BlockchainDeposit to 'confirming'
+                $deposit->update([
+                    'status'        => 'confirming',
+                    'confirmations' => $matchedTx->confirmations,
+                    'confirmed_at'  => null,
+                ]);
+
+                // 2. Reverse order state if needed
+                if ($order->status === 'deposit_confirmed' && $order->canTransitionTo('deposit_detected')) {
+                    $orderService->markDepositDetected(
+                        $order,
+                        $deposit->tx_hash,
+                        'system',
+                        null,
+                        ['reason' => 'chain_reorg', 'confirmations' => $matchedTx->confirmations]
+                    );
+                    Log::warning("[ReconcileBlockchainDeposits] order #{$order->id} rolled back deposit_confirmed → deposit_detected due to reorg.");
+                }
+
+                // 3. Re-dispatch RecordBlockchainDeposit — will re-confirm when confs return
+                RecordBlockchainDeposit::dispatch(
+                    $order->id,
+                    $matchedTx->txHash,
+                    $matchedTx->amount,
+                    $matchedTx->confirmations,
+                    $matchedTx->network,
+                    $matchedTx->assetSymbol,
+                    $matchedTx->rawData,
+                );
+
+                $reorgs++;
                 usleep(500_000);
             } catch (\Throwable $e) {
                 Log::error("[ReconcileBlockchainDeposits] reorg check error: {$e->getMessage()}");
             }
         }
 
-        return $warnings;
+        return $reorgs;
     }
 }

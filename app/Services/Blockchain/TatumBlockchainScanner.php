@@ -8,65 +8,51 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * TatumBlockchainScanner — BlockchainScannerInterface implementation using the Tatum API.
+ * TatumBlockchainScanner — Tatum v4 implementation of BlockchainScannerInterface.
  *
- * Supported networks (initial release):
- *   BTC   — Bitcoin
- *   ETH   — Ethereum mainnet + ERC-20 tokens
- *   TRC20 — Tron mainnet + TRC-20 tokens (maps to Tatum chain "TRON")
- *   BSC   — BNB Smart Chain + BEP-20 tokens
+ * Supported networks (M18 initial release):
+ *   BTC     — Bitcoin (native only)
+ *   ETH     — Ethereum + ERC-20 (USDT, USDC)
+ *   TRON    — Tron + TRC-20 (USDT, USDC)
+ *   BSC     — BNB Smart Chain + BEP-20 (USDT, USDC, BUSD)
+ *   POLYGON — Polygon PoS + ERC-20-compatible (USDT, USDC); native = POL
+ *   SOLANA  — Solana + SPL (USDT, USDC)
  *
- * Tatum docs:
- *   Subscriptions : POST /v4/subscription
- *   History       : GET  /v4/data/transactions?chain=X&address=Y
- *   Delete sub    : DELETE /v4/subscription/{id}
+ * Network config and token registry live in config/tatum.php → networks[].
+ * To add a network: add an entry to config/tatum.php only — no code change needed.
  *
  * Design rules:
  *   - Never throw — log and return safe defaults on API errors.
- *   - All HTTP calls use a short timeout (config tatum.timeout_seconds).
- *   - Rate-limit awareness: Tatum free tier = 3 RPS. Use withRateLimit().
- *   - Token contract address validation is performed during normalization.
+ *   - Token contract/mint validation uses config, not hardcoded constants.
+ *   - Solana-specific normalization handles SPL token accounts, lamports, slots.
+ *   - Both new-format (data{}) and legacy flat webhook payloads are handled.
  */
 class TatumBlockchainScanner implements BlockchainScannerInterface
 {
     private const BASE_URL = 'https://api.tatum.io';
 
     /**
-     * Map from our internal network identifiers to Tatum chain codes.
-     * @see https://docs.tatum.io/docs/supported-blockchains
+     * Maps our canonical network IDs to Tatum chain codes.
+     * Source of truth is config/tatum.php → networks[X][chain].
+     * This map provides a fast lookup without booting the config system.
      */
     private const CHAIN_MAP = [
-        'BTC'   => 'BTC',
-        'ETH'   => 'ETH',
-        'TRC20' => 'TRON',
-        'TRX'   => 'TRON',
-        'BSC'   => 'BSC',
-        'BEP20' => 'BSC',
-        // Future networks — add here without changing other code
-        'MATIC'    => 'MATIC',
+        // Canonical identifiers
+        'BTC'     => 'BTC',
+        'ETH'     => 'ETH',
+        'TRON'    => 'TRON',
+        'BSC'     => 'BSC',
+        'POLYGON' => 'POLYGON',
+        'SOLANA'  => 'SOL',
+
+        // Legacy / alias identifiers (kept for backward compat with existing orders)
+        'TRC20'    => 'TRON',
+        'TRX'      => 'TRON',
+        'BEP20'    => 'BSC',
+        'MATIC'    => 'POLYGON',
         'SOL'      => 'SOL',
         'BASE'     => 'BASE',
         'ARBITRUM' => 'ARBITRUM-ONE',
-    ];
-
-    /**
-     * Well-known token contracts we accept. Keyed by chain => [symbol => contract].
-     * Used to validate token transfers during normalization.
-     */
-    private const TOKEN_CONTRACTS = [
-        'ETH' => [
-            'USDT' => '0xdAC17F958D2ee523a2206206994597C13D831ec7',
-            'USDC' => '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
-        ],
-        'TRON' => [
-            'USDT' => 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
-            'USDC' => 'TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8',
-        ],
-        'BSC' => [
-            'USDT' => '0x55d398326f99059fF775485246999027B3197955',
-            'USDC' => '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
-            'BUSD' => '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56',
-        ],
     ];
 
     public function __construct(
@@ -74,22 +60,17 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
         private readonly int    $timeoutSeconds = 10,
     ) {}
 
-    // ── Public interface ──────────────────────────────────────────────────────
-
     public function name(): string
     {
         return 'Tatum';
     }
 
+    // ── Subscriptions ─────────────────────────────────────────────────────────
+
     /**
-     * Subscribe an address for real-time Tatum webhook notifications.
-     *
-     * Tatum v4 uses separate subscription types per asset class:
-     *   INCOMING_NATIVE_TX   — native asset deposits (BTC, ETH, TRX, BNB)
-     *   INCOMING_FUNGIBLE_TX — token deposits (USDT, USDC, BEP-20, TRC-20)
-     *
-     * We subscribe to both so one subscription catches everything.
-     * @see https://docs.tatum.io/reference/createsubscriptionv4
+     * Subscribe an address for real-time webhooks.
+     * Registers both INCOMING_NATIVE_TX and INCOMING_FUNGIBLE_TX per network config.
+     * Returns the canonical (fungible) subscription ID, or null on failure.
      */
     public function subscribeAddress(
         string $address,
@@ -102,68 +83,34 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
             return null;
         }
 
-        // Subscribe to native + fungible incoming transfers.
-        // We run both and return the fungible subscription ID as the canonical one
-        // (most AGIO deposits are token transfers — USDT, USDC).
-        $nativeId   = $this->createSubscription($address, $chain, $webhookUrl, 'INCOMING_NATIVE_TX');
-        $fungibleId = $this->createSubscription($address, $chain, $webhookUrl, 'INCOMING_FUNGIBLE_TX');
+        $subTypes = $this->networkConfig($networkIdentifier)['tatum_sub_types']
+            ?? ['INCOMING_NATIVE_TX', 'INCOMING_FUNGIBLE_TX'];
 
-        if ($fungibleId || $nativeId) {
-            $id = $fungibleId ?? $nativeId;
-            Log::info("[Tatum] subscribeAddress: subscribed {$address} on {$chain} (native={$nativeId} fungible={$fungibleId})");
-            return $id;
+        $ids = [];
+        foreach ($subTypes as $type) {
+            $id = $this->createSubscription($address, $chain, $webhookUrl, $type);
+            if ($id) {
+                $ids[$type] = $id;
+            }
         }
 
-        return null;
-    }
-
-    private function createSubscription(
-        string $address,
-        string $chain,
-        string $webhookUrl,
-        string $type,
-    ): ?string {
-        try {
-            $response = $this->http()->post('/v4/subscription', [
-                'type' => $type,
-                'attr' => [
-                    'chain'   => $chain,
-                    'address' => $address,
-                    'url'     => $webhookUrl,
-                ],
-            ]);
-
-            if (! $response->successful()) {
-                Log::error("[Tatum] createSubscription({$type}) failed", [
-                    'chain'  => $chain,
-                    'address' => $address,
-                    'status' => $response->status(),
-                    'body'   => $response->body(),
-                ]);
-                return null;
-            }
-
-            return (string) ($response->json('id') ?? '');
-        } catch (\Throwable $e) {
-            Log::error("[Tatum] createSubscription({$type}) exception: " . $e->getMessage());
+        if (empty($ids)) {
             return null;
         }
+
+        $canonical = $ids['INCOMING_FUNGIBLE_TX'] ?? reset($ids);
+        Log::info("[Tatum] subscribeAddress: {$address} on {$chain}", ['ids' => $ids]);
+        return $canonical;
     }
 
-    /**
-     * Cancel a Tatum address subscription.
-     * @see https://docs.tatum.io/reference/deletesubscriptionv4
-     */
     public function unsubscribeAddress(string $subscriptionId, string $networkIdentifier): bool
     {
         try {
             $response = $this->http()->delete("/v4/subscription/{$subscriptionId}");
-
             if ($response->successful()) {
                 Log::info("[Tatum] unsubscribeAddress: cancelled sub {$subscriptionId}");
                 return true;
             }
-
             Log::warning('[Tatum] unsubscribeAddress failed', [
                 'subscription_id' => $subscriptionId,
                 'status'          => $response->status(),
@@ -175,12 +122,9 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
         }
     }
 
+    // ── Transaction history ───────────────────────────────────────────────────
+
     /**
-     * Fetch recent incoming transactions for an address.
-     *
-     * Uses Tatum Data API transaction history.
-     * @see https://docs.tatum.io/reference/gettransactionhistoryv4
-     *
      * @return NormalizedTransaction[]
      */
     public function getIncomingTransactions(
@@ -195,11 +139,11 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
 
         try {
             $response = $this->http()->get('/v4/data/transactions', [
-                'chain'          => $chain,
-                'address'        => $address,
+                'chain'                => $chain,
+                'address'              => $address,
                 'transactionDirection' => 'incoming',
-                'pageSize'       => min($limit, 50),
-                'sort'           => 'DESC',
+                'pageSize'             => min($limit, 50),
+                'sort'                 => 'DESC',
             ]);
 
             if (! $response->successful()) {
@@ -217,14 +161,12 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
             }
 
             $txns = [];
-            $index = 0;
-            foreach ($items as $item) {
-                $tx = $this->normalizeHistoryItem($item, $networkIdentifier, $address, $index++);
+            foreach ($items as $index => $item) {
+                $tx = $this->normalizeHistoryItem($item, $networkIdentifier, $address, $index);
                 if ($tx !== null) {
                     $txns[] = $tx;
                 }
             }
-
             return $txns;
         } catch (\Throwable $e) {
             Log::error('[Tatum] getIncomingTransactions exception: ' . $e->getMessage(), [
@@ -235,142 +177,141 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
         }
     }
 
+    // ── Webhook normalization ─────────────────────────────────────────────────
+
     /**
-     * Normalize a raw Tatum webhook payload into a NormalizedTransaction.
+     * Normalize a raw Tatum webhook payload.
      *
-     * Tatum v4 sends payloads in two shapes depending on account creation date:
-     *
-     * NEW format (accounts after March 19 2026 — this account):
-     * {
-     *   "data": {
-     *     "txId": "...",
-     *     "blockNumber": 12345,
-     *     "blockTimestamp": 1699123456,
-     *     "currency": "USDT",
-     *     "from": "sender",
-     *     "to":   "recipient",
-     *     "value": "1000000000",          ← raw integer units
-     *     "contractAddress": "...",
-     *     "tokenMetadata": { "decimals": 6, "symbol": "USDT" },
-     *     "subscriptionType": "INCOMING_FUNGIBLE_TX"
-     *   }
-     * }
-     *
-     * LEGACY format (accounts before March 19 2026):
-     * {
-     *   "txId":    "...",
-     *   "address": "recipient",
-     *   "counterAddress": "sender",
-     *   "asset":   "USDT",
-     *   "amount":  "1000.000000",         ← already decimal
-     *   "blockNumber": 12345,
-     *   "tokenAddress": "...",
-     * }
+     * Tatum v4 delivers in two shapes:
+     *   NEW  (accounts created after Mar 19 2026): { "data": { ... } }
+     *   LEGACY (before Mar 19 2026): flat { "txId": ..., "address": ... }
      */
     public function normalizeWebhookPayload(array $payload, string $networkIdentifier): ?NormalizedTransaction
     {
-        // Detect new-format payload (wrapped in "data" key)
         if (isset($payload['data']) && is_array($payload['data'])) {
-            return $this->normalizeNewFormatPayload($payload['data'], $networkIdentifier);
+            return $this->normalizeNewFormat($payload['data'], $networkIdentifier);
         }
-
-        // Legacy format — flat structure
-        return $this->normalizeLegacyPayload($payload, $networkIdentifier);
+        return $this->normalizeLegacyFormat($payload, $networkIdentifier);
     }
 
-    private function normalizeNewFormatPayload(array $data, string $networkIdentifier): ?NormalizedTransaction
+    // ── Private: new-format normalization ─────────────────────────────────────
+
+    private function normalizeNewFormat(array $data, string $networkIdentifier): ?NormalizedTransaction
     {
         $txHash = $data['txId'] ?? null;
         if (empty($txHash)) {
-            Log::warning('[Tatum] normalizeNewFormatPayload: missing txId', $data);
+            Log::warning('[Tatum] normalizeNewFormat: missing txId', ['network' => $networkIdentifier]);
             return null;
         }
 
+        $chain       = strtoupper($this->resolveChain($networkIdentifier) ?? '');
+        $isSolana    = ($chain === 'SOL');
         $toAddr      = $data['to']   ?? '';
         $fromAddr    = $data['from'] ?? '';
         $rawValue    = (string) ($data['value'] ?? '0');
         $contract    = $data['contractAddress'] ?? null;
-        $decimals    = (int) ($data['tokenMetadata']['decimals'] ?? 18);
+        $decimals    = (int) ($data['tokenMetadata']['decimals'] ?? ($isSolana ? 9 : 18));
         $symbol      = strtoupper($data['tokenMetadata']['symbol'] ?? $data['currency'] ?? '');
-        $blockHeight = (int) ($data['blockNumber'] ?? 0);
+        $blockNum    = (int) ($data['blockNumber'] ?? 0);
+        $blockHash   = $data['blockHash'] ?? null;
+        $timestamp   = isset($data['blockTimestamp']) ? (int) $data['blockTimestamp'] : null;
+        $isSuccess   = ($data['status'] ?? 'success') !== 'failed';
 
-        if (empty($rawValue) || $rawValue === '0') {
+        if ($rawValue === '0' || $rawValue === '') {
             return null;
         }
 
-        // Convert raw integer units to decimal string using token decimals
-        $amount = $this->rawToDecimal($rawValue, $decimals);
+        // Solana: toAddress is a token account — owner wallet is what we stored as deposit_address
+        // Tatum v4 may provide ownerAddress separately; fall back to toAddress
+        if ($isSolana) {
+            $toAddr = $data['ownerAddress'] ?? $data['destinationOwner'] ?? $toAddr;
+        }
 
-        // Validate known token contracts
-        $chain = $this->resolveChain($networkIdentifier) ?? '';
-        if ($contract && ! $this->isKnownTokenContract($contract, $chain, $symbol)) {
-            Log::warning('[Tatum] normalizeNewFormatPayload: unknown token contract', [
-                'contract' => $contract, 'symbol' => $symbol, 'chain' => $chain,
+        $amount      = $this->rawToDecimal($rawValue, $decimals);
+        $txType      = $contract ? 'token' : 'native';
+
+        // Validate token contract / SPL mint
+        $canonicalNet = $this->canonicalNetwork($networkIdentifier);
+        if ($contract && ! $this->isValidTokenContract($contract, $canonicalNet, $symbol)) {
+            Log::warning('[Tatum] normalizeNewFormat: unknown token contract/mint', [
+                'contract' => $contract, 'symbol' => $symbol, 'network' => $canonicalNet,
             ]);
             return null;
         }
 
         return new NormalizedTransaction(
-            txHash:            $txHash,
-            amount:            $amount,
-            currencyCode:      $symbol,
-            networkIdentifier: $networkIdentifier,
-            toAddress:         $toAddr,
-            fromAddress:       $fromAddr,
-            confirmations:     0, // v4 new format doesn't include confirmations at delivery
-            blockHeight:       $blockHeight,
-            contractAddress:   $contract,
-            transferIndex:     0,
-            rawData:           $data,
+            network:            $canonicalNet,
+            txHash:             $txHash,
+            transferIndex:      0,
+            fromAddress:        $fromAddr,
+            toAddress:          $toAddr,
+            amount:             $amount,
+            assetSymbol:        $symbol,
+            tokenContractOrMint: $contract,
+            tokenDecimals:      $contract ? $decimals : null,
+            transactionType:    $txType,
+            isSuccessful:       $isSuccess,
+            blockNumberOrSlot:  $blockNum,
+            blockHash:          $blockHash,
+            confirmations:      (int) ($data['confirmations'] ?? 0),
+            timestamp:          $timestamp,
+            rawData:            $data,
         );
     }
 
-    private function normalizeLegacyPayload(array $payload, string $networkIdentifier): ?NormalizedTransaction
+    // ── Private: legacy-format normalization ──────────────────────────────────
+
+    private function normalizeLegacyFormat(array $payload, string $networkIdentifier): ?NormalizedTransaction
     {
         $txHash = $payload['txId'] ?? $payload['hash'] ?? null;
         if (empty($txHash)) {
-            Log::warning('[Tatum] normalizeLegacyPayload: missing txId', $payload);
+            Log::warning('[Tatum] normalizeLegacyFormat: missing txId', ['network' => $networkIdentifier]);
             return null;
         }
 
         $amount   = (string) ($payload['amount'] ?? '0');
-        $asset    = strtoupper($payload['asset'] ?? '');
+        $symbol   = strtoupper($payload['asset'] ?? '');
         $toAddr   = $payload['address'] ?? '';
         $fromAddr = $payload['counterAddress'] ?? '';
         $contract = $payload['tokenAddress'] ?? null;
 
-        if (empty($amount) || $amount === '0') {
+        if ($amount === '0' || $amount === '') {
             return null;
         }
 
-        $chain = $this->resolveChain($networkIdentifier) ?? '';
-        if ($contract && ! $this->isKnownTokenContract($contract, $chain, $asset)) {
-            Log::warning('[Tatum] normalizeLegacyPayload: unknown token contract', [
-                'contract' => $contract, 'asset' => $asset, 'chain' => $chain,
+        $canonicalNet = $this->canonicalNetwork($networkIdentifier);
+        if ($contract && ! $this->isValidTokenContract($contract, $canonicalNet, $symbol)) {
+            Log::warning('[Tatum] normalizeLegacyFormat: unknown token contract/mint', [
+                'contract' => $contract, 'symbol' => $symbol, 'network' => $canonicalNet,
             ]);
             return null;
         }
 
+        $tokenDecimals = $contract ? $this->tokenDecimalsFromConfig($canonicalNet, $symbol) : null;
+        $txType        = $contract ? 'token' : 'native';
+
         return new NormalizedTransaction(
-            txHash:            $txHash,
-            amount:            $this->normalizeAmount($amount, $asset, $contract),
-            currencyCode:      $asset,
-            networkIdentifier: $networkIdentifier,
-            toAddress:         $toAddr,
-            fromAddress:       $fromAddr,
-            confirmations:     (int) ($payload['confirmations'] ?? 0),
-            blockHeight:       (int) ($payload['blockNumber'] ?? 0),
-            contractAddress:   $contract,
-            transferIndex:     0,
-            rawData:           $payload,
+            network:            $canonicalNet,
+            txHash:             $txHash,
+            transferIndex:      0,
+            fromAddress:        $fromAddr,
+            toAddress:          $toAddr,
+            amount:             $this->normalizeAmountStr($amount),
+            assetSymbol:        $symbol,
+            tokenContractOrMint: $contract,
+            tokenDecimals:      $tokenDecimals,
+            transactionType:    $txType,
+            isSuccessful:       true,
+            blockNumberOrSlot:  (int) ($payload['blockNumber'] ?? 0),
+            blockHash:          $payload['blockHash'] ?? null,
+            confirmations:      (int) ($payload['confirmations'] ?? 0),
+            timestamp:          isset($payload['timestamp']) ? (int) $payload['timestamp'] : null,
+            rawData:            $payload,
         );
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
+    // ── Private: history item normalization ───────────────────────────────────
 
-    /**
-     * Normalize a single item from the Tatum transaction history API.
-     */
     private function normalizeHistoryItem(
         array  $item,
         string $networkIdentifier,
@@ -382,47 +323,107 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
             return null;
         }
 
-        // Only include transactions where the expected address is the destination
+        $chain    = strtoupper($this->resolveChain($networkIdentifier) ?? '');
+        $isSolana = ($chain === 'SOL');
+
         $toAddr = $item['to'] ?? $item['address'] ?? '';
+
+        // Solana: check owner address, not token account
+        if ($isSolana) {
+            $toAddr = $item['ownerAddress'] ?? $item['destinationOwner'] ?? $toAddr;
+        }
+
         if (strtolower($toAddr) !== strtolower($expectedAddress)) {
             return null;
         }
 
-        $amount       = (string) ($item['amount'] ?? $item['value'] ?? '0');
-        $asset        = strtoupper($item['asset'] ?? $item['symbol'] ?? '');
+        $rawAmount    = (string) ($item['amount'] ?? $item['value'] ?? '0');
+        $symbol       = strtoupper($item['asset'] ?? $item['symbol'] ?? $item['currency'] ?? '');
         $fromAddr     = $item['from'] ?? $item['counterAddress'] ?? '';
         $confirmations = (int) ($item['confirmations'] ?? 0);
-        $blockHeight  = (int) ($item['blockNumber'] ?? 0);
+        $blockNum     = (int) ($item['blockNumber'] ?? 0);
+        $blockHash    = $item['blockHash'] ?? null;
+        $timestamp    = isset($item['blockTimestamp']) ? (int) $item['blockTimestamp'] : null;
         $contract     = $item['tokenAddress'] ?? $item['contractAddress'] ?? null;
 
-        $chain = $this->resolveChain($networkIdentifier) ?? '';
+        $canonicalNet = $this->canonicalNetwork($networkIdentifier);
 
-        if ($contract && ! $this->isKnownTokenContract($contract, $chain, $asset)) {
+        if ($contract && ! $this->isValidTokenContract($contract, $canonicalNet, $symbol)) {
             return null;
         }
 
-        if (empty($amount) || $amount === '0') {
+        if ($rawAmount === '0' || $rawAmount === '') {
             return null;
         }
+
+        // Determine decimals: from tokenMetadata if present, else config lookup
+        $decimals     = (int) ($item['tokenMetadata']['decimals'] ?? 0);
+        $tokenDecimals = null;
+        if ($contract) {
+            $tokenDecimals = $decimals ?: $this->tokenDecimalsFromConfig($canonicalNet, $symbol);
+        }
+
+        // If value looks like raw integer units (no decimal point), convert
+        $amount = str_contains($rawAmount, '.') || ! $contract
+            ? $this->normalizeAmountStr($rawAmount)
+            : $this->rawToDecimal($rawAmount, $tokenDecimals ?? 18);
+
+        $txType = $contract ? 'token' : 'native';
 
         return new NormalizedTransaction(
-            txHash:            $txHash,
-            amount:            $this->normalizeAmount($amount, $asset, $contract),
-            currencyCode:      $asset,
-            networkIdentifier: $networkIdentifier,
-            toAddress:         $toAddr,
-            fromAddress:       $fromAddr,
-            confirmations:     $confirmations,
-            blockHeight:       $blockHeight,
-            contractAddress:   $contract,
-            transferIndex:     $index,
-            rawData:           $item,
+            network:            $canonicalNet,
+            txHash:             $txHash,
+            transferIndex:      $index,
+            fromAddress:        $fromAddr,
+            toAddress:          $toAddr,
+            amount:             $amount,
+            assetSymbol:        $symbol,
+            tokenContractOrMint: $contract,
+            tokenDecimals:      $tokenDecimals,
+            transactionType:    $txType,
+            isSuccessful:       ($item['status'] ?? 'success') !== 'failed',
+            blockNumberOrSlot:  $blockNum,
+            blockHash:          $blockHash,
+            confirmations:      $confirmations,
+            timestamp:          $timestamp,
+            rawData:            $item,
         );
     }
 
+    // ── Private: helpers ──────────────────────────────────────────────────────
+
+    private function createSubscription(
+        string $address,
+        string $chain,
+        string $webhookUrl,
+        string $type,
+    ): ?string {
+        try {
+            $response = $this->http()->post('/v4/subscription', [
+                'type' => $type,
+                'attr' => ['chain' => $chain, 'address' => $address, 'url' => $webhookUrl],
+            ]);
+
+            if (! $response->successful()) {
+                Log::error("[Tatum] createSubscription({$type}) failed", [
+                    'chain'   => $chain,
+                    'address' => $address,
+                    'status'  => $response->status(),
+                    'body'    => $response->body(),
+                ]);
+                return null;
+            }
+
+            return (string) ($response->json('id') ?? '');
+        } catch (\Throwable $e) {
+            Log::error("[Tatum] createSubscription({$type}) exception: " . $e->getMessage());
+            return null;
+        }
+    }
+
     /**
-     * Resolve our internal network identifier to a Tatum chain code.
-     * Returns null when unsupported.
+     * Resolve any network identifier string to a Tatum chain code.
+     * Returns null for unsupported networks.
      */
     private function resolveChain(string $networkIdentifier): ?string
     {
@@ -430,72 +431,107 @@ class TatumBlockchainScanner implements BlockchainScannerInterface
     }
 
     /**
-     * Validate a token contract address against our known-good list.
-     * Accepts any contract when the chain+asset combo is not in our list
-     * (i.e. we only reject explicitly unknown contracts for whitelisted assets).
+     * Map any alias or canonical identifier to the canonical M18 network ID.
+     * e.g. "TRC20" → "TRON", "MATIC" → "POLYGON", "SOL" → "SOLANA"
      */
-    private function isKnownTokenContract(string $contract, string $chain, string $asset): bool
+    private function canonicalNetwork(string $networkIdentifier): string
     {
-        $chain = strtoupper($chain);
-        $asset = strtoupper($asset);
-
-        if (! isset(self::TOKEN_CONTRACTS[$chain])) {
-            // Chain not in our whitelist — accept (future networks)
-            return true;
-        }
-
-        if (! isset(self::TOKEN_CONTRACTS[$chain][$asset])) {
-            // Asset not in our whitelist for this chain — accept
-            return true;
-        }
-
-        // Asset IS in our whitelist — contract must match exactly (case-insensitive for EVM)
-        $expected = self::TOKEN_CONTRACTS[$chain][$asset];
-
-        // EVM chains use hex addresses — compare case-insensitively
-        if (str_starts_with($expected, '0x')) {
-            return strtolower($contract) === strtolower($expected);
-        }
-
-        // Tron base58 addresses — case-sensitive
-        return $contract === $expected;
+        return match (strtoupper($networkIdentifier)) {
+            'TRC20', 'TRX', 'TRON' => 'TRON',
+            'BEP20', 'BSC'         => 'BSC',
+            'MATIC', 'POLYGON'     => 'POLYGON',
+            'SOL', 'SOLANA'        => 'SOLANA',
+            default                => strtoupper($networkIdentifier),
+        };
     }
 
     /**
-     * Convert raw integer token units to a human-readable decimal string.
-     * e.g. "1000000000" with 6 decimals → "1000.000000"
+     * Load the config block for a given canonical network.
+     */
+    private function networkConfig(string $networkIdentifier): array
+    {
+        $canonical = $this->canonicalNetwork($networkIdentifier);
+        return config("tatum.networks.{$canonical}", []);
+    }
+
+    /**
+     * Validate a token contract address or SPL mint against the registry.
+     * Returns true when:
+     *   - the network is not in our registry (unknown network — accept)
+     *   - the asset symbol is not in our token list (unknown token — accept)
+     *   - the contract/mint matches exactly (EVM: case-insensitive, Tron/Solana: exact)
+     */
+    private function isValidTokenContract(string $contractOrMint, string $canonicalNetwork, string $symbol): bool
+    {
+        $cfg = config("tatum.networks.{$canonicalNetwork}.tokens", null);
+
+        // Network not in our registry — accept
+        if ($cfg === null) {
+            return true;
+        }
+
+        $symbol = strtoupper($symbol);
+
+        // Token not in our whitelist for this network — accept (don't block unknown tokens)
+        if (! isset($cfg[$symbol])) {
+            return true;
+        }
+
+        // Token IS whitelisted — contract/mint must match
+        $entry    = $cfg[$symbol];
+        $expected = $entry['contract'] ?? $entry['mint'] ?? '';
+
+        if (empty($expected)) {
+            return true;
+        }
+
+        // EVM hex addresses: case-insensitive comparison
+        if (str_starts_with($expected, '0x')) {
+            return strtolower($contractOrMint) === strtolower($expected);
+        }
+
+        // Tron base58 and Solana base58: exact match
+        return $contractOrMint === $expected;
+    }
+
+    /**
+     * Look up token decimals from config for a given network + symbol.
+     */
+    private function tokenDecimalsFromConfig(string $canonicalNetwork, string $symbol): ?int
+    {
+        $entry = config("tatum.networks.{$canonicalNetwork}.tokens." . strtoupper($symbol));
+        return isset($entry['decimals']) ? (int) $entry['decimals'] : null;
+    }
+
+    /**
+     * Convert raw integer token units → decimal string using bcmath.
+     * e.g. rawToDecimal("1000000", 6) → "1.000000"
+     *      rawToDecimal("1000000000", 9) → "1.000000000"  (1 SOL)
      */
     private function rawToDecimal(string $rawValue, int $decimals): string
     {
         if ($decimals === 0) {
             return $rawValue;
         }
-        // Use bcmath to avoid float precision loss
         $divisor = bcpow('10', (string) $decimals, 0);
-        $result  = bcdiv($rawValue, $divisor, $decimals);
-        return $result;
+        return bcdiv($rawValue, $divisor, $decimals);
     }
 
     /**
-     * Normalize an amount string — strip scientific notation, ensure 8dp.
-     * Tatum may return amounts in scientific notation for small values.
+     * Normalize an already-decimal amount string.
+     * Strips scientific notation, ensures a decimal point exists.
      */
-    private function normalizeAmount(string $amount, string $asset, ?string $contract): string
+    private function normalizeAmountStr(string $amount): string
     {
-        // Handle scientific notation (e.g. "1e-8")
         if (str_contains(strtolower($amount), 'e')) {
             $amount = number_format((float) $amount, 8, '.', '');
         }
-
-        // Ensure minimum precision
         if (! str_contains($amount, '.')) {
             $amount .= '.00000000';
         }
-
         return $amount;
     }
 
-    /** Build an authenticated HTTP client for Tatum. */
     private function http(): \Illuminate\Http\Client\PendingRequest
     {
         return Http::baseUrl(self::BASE_URL)
