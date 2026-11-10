@@ -148,10 +148,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
 
         // ── 2FA challenge resolution (unauthenticated — challenge token is the credential) ──
-        Route::prefix('auth/2fa')->middleware('throttle:2fa-verify')->group(function () {
-            Route::post('verify',   [TwoFactorController::class, 'verify']);
-            Route::post('recovery', [TwoFactorController::class, 'recovery']);
-        });
+        Route::post('auth/2fa/verify',   [TwoFactorController::class, 'verify'])->middleware('throttle:2fa-verify');
+        Route::post('auth/2fa/recovery', [TwoFactorController::class, 'recovery'])->middleware('throttle:2fa-verify');
 
         // Authenticated user
         Route::middleware('auth:sanctum')->group(function () {

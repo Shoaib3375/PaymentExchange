@@ -23,9 +23,21 @@ export default function AdminUsersPage() {
     queryFn: () => AdminUserApi.list().then((r) => r.data.data ?? r.data),
   })
 
-  const suspend = useMutation({ mutationFn: (id: string) => AdminUserApi.suspend(id), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User suspended') }, onError: () => toast.error('Failed') })
-  const ban = useMutation({ mutationFn: (id: string) => AdminUserApi.ban(id), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User banned') }, onError: () => toast.error('Failed') })
-  const activate = useMutation({ mutationFn: (id: string) => AdminUserApi.activate(id), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User activated') }, onError: () => toast.error('Failed') })
+  const suspend = useMutation({
+    mutationFn: (id: string) => AdminUserApi.suspend(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User suspended'); setDrawer(null) },
+    onError: () => toast.error('Failed to suspend user'),
+  })
+  const ban = useMutation({
+    mutationFn: (id: string) => AdminUserApi.ban(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User banned'); setDrawer(null) },
+    onError: () => toast.error('Failed to ban user'),
+  })
+  const activate = useMutation({
+    mutationFn: (id: string) => AdminUserApi.activate(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User activated'); setDrawer(null) },
+    onError: () => toast.error('Failed to activate user'),
+  })
 
   const allUsers: AdminUser[] = Array.isArray(data) ? data : []
   const users = useMemo(() => allUsers.filter((u) => {
@@ -50,7 +62,10 @@ export default function AdminUsersPage() {
         </div>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border border-paper2 rounded-md px-3 h-10 text-sm outline-none focus:border-gold bg-white">
           <option value="">All statuses</option>
-          <option>Active</option><option>Suspended</option><option>Banned</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="banned">Banned</option>
+          <option value="pending_activation">Pending</option>
         </select>
       </div>
 
@@ -86,17 +101,20 @@ export default function AdminUsersPage() {
                   </td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <button onClick={() => setDrawer(u)} className="text-xs font-medium text-ink hover:text-gold underline mr-2">View</button>
-                    {u.status !== 'Banned' && u.status === 'Active' && (
+                    {u.status === 'active' && (
                       <button onClick={() => suspend.mutate(String(u.id))} className="text-xs font-medium text-gold hover:underline mr-2">Suspend</button>
                     )}
-                    {u.status !== 'Banned' && u.status !== 'Active' && (
+                    {u.status !== 'active' && u.status !== 'banned' && (
                       <button onClick={() => activate.mutate(String(u.id))} className="text-xs font-medium text-emerald hover:underline mr-2">Activate</button>
                     )}
-                    {u.status !== 'Banned' && (
+                    {u.status === 'suspended' && (
                       <button onClick={() => { if(confirm(`Ban ${u.name}? They will lose access immediately.`)) ban.mutate(String(u.id)) }} className="text-xs font-medium text-brick hover:underline">Ban</button>
                     )}
-                    {u.status === 'Banned' && (
-                      <span className="text-xs text-muted">Banned</span>
+                    {u.status === 'banned' && (
+                      <>
+                        <button onClick={() => activate.mutate(String(u.id))} className="text-xs font-medium text-emerald hover:underline mr-2">Unban</button>
+                        <span className="text-xs text-muted">Banned</span>
+                      </>
                     )}
                   </td>
                 </tr>
@@ -125,13 +143,16 @@ export default function AdminUsersPage() {
               <p className="font-mono text-xl text-paper">${Number(drawer.total_balance_usd ?? 0).toLocaleString()}</p>
             </div>
             <div className="flex gap-2">
-              {drawer.status !== 'Banned' && drawer.status === 'Active' && (
+              {drawer.status === 'active' && (
                 <button onClick={() => { suspend.mutate(String(drawer.id)); setDrawer(null) }} className="flex-1 border border-ink/20 text-sm font-medium py-2.5 rounded-md hover:bg-ink hover:text-white transition-colors">Suspend</button>
               )}
-              {drawer.status !== 'Banned' && drawer.status !== 'Active' && (
-                <button onClick={() => { activate.mutate(String(drawer.id)); setDrawer(null) }} className="flex-1 border border-ink/20 text-sm font-medium py-2.5 rounded-md hover:bg-ink hover:text-white transition-colors">Activate</button>
+              {drawer.status !== 'active' && drawer.status !== 'banned' && (
+                <button onClick={() => { activate.mutate(String(drawer.id)); setDrawer(null) }} className="flex-1 border border-emerald/30 text-emerald text-sm font-medium py-2.5 rounded-md hover:bg-emerald hover:text-white transition-colors">Activate</button>
               )}
-              {drawer.status !== 'Banned' && (
+              {drawer.status === 'banned' && (
+                <button onClick={() => { activate.mutate(String(drawer.id)); setDrawer(null) }} className="flex-1 border border-emerald/30 text-emerald text-sm font-medium py-2.5 rounded-md hover:bg-emerald hover:text-white transition-colors">Unban</button>
+              )}
+              {drawer.status !== 'banned' && (
                 <button onClick={() => { if(confirm(`Ban ${drawer.name}?`)) { ban.mutate(String(drawer.id)); setDrawer(null) } }} className="flex-1 border border-brick/40 text-brick text-sm font-medium py-2.5 rounded-md hover:bg-brick hover:text-white transition-colors">Ban</button>
               )}
             </div>

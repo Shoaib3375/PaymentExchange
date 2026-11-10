@@ -335,60 +335,117 @@ export default function AuthPage() {
 
           {/* 2FA CHALLENGE */}
           {view === '2fa' && (
-            <div>
-              <button
-                onClick={() => { setView('login'); setChallengeToken(''); setTwoFaCode(''); setRecoveryCode(''); setUseRecovery(false) }}
-                className="flex items-center gap-1.5 text-xs text-muted hover:text-ink mb-5">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg> Back to login
-              </button>
-              <h2 className="font-display text-xl font-semibold mb-1">Two-factor authentication</h2>
-              <p className="text-sm text-muted mb-6">
-                {useRecovery
-                  ? 'Enter your recovery code.'
-                  : 'Enter the 6-digit code from your authenticator app.'}
-              </p>
+            <div className="text-center space-y-6">
+              {/* Icon */}
+              <div className="w-14 h-14 rounded-xl bg-paper2 flex items-center justify-center mx-auto">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <rect x="5" y="2" width="14" height="20" rx="2"/>
+                  <path d="M12 18h.01M9 7h6M9 11h6"/>
+                </svg>
+              </div>
+
+              <div>
+                <h2 className="font-display text-xl font-semibold mb-1">
+                  {useRecovery ? 'Use Recovery Code' : 'Verify Your Identity'}
+                </h2>
+                <p className="text-sm text-muted">
+                  {useRecovery
+                    ? 'Enter one of your saved recovery codes'
+                    : 'Enter the 6-digit code from your authenticator app'}
+                </p>
+              </div>
+
               <form
                 onSubmit={(e) => { e.preventDefault(); verify2fa.mutate() }}
-                className="space-y-4">
+                className="space-y-5"
+              >
                 {!useRecovery ? (
                   <div>
-                    <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Authentication code</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      autoFocus
-                      value={twoFaCode}
-                      onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="000000"
-                      className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono tracking-widest text-center outline-none focus:border-gold"
-                    />
+                    <p className="text-xs text-muted mb-3">Enter your one-time code*</p>
+                    {/* Individual digit boxes */}
+                    <div className="flex gap-2.5 justify-center">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <input
+                          key={i}
+                          id={`otp-${i}`}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={1}
+                          autoFocus={i === 0}
+                          value={twoFaCode[i] ?? ''}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Backspace') {
+                              e.preventDefault()
+                              if (twoFaCode[i]) {
+                                setTwoFaCode(twoFaCode.slice(0, i) + '' + twoFaCode.slice(i + 1))
+                              } else if (i > 0) {
+                                document.getElementById(`otp-${i - 1}`)?.focus()
+                                setTwoFaCode(twoFaCode.slice(0, i - 1) + '' + twoFaCode.slice(i))
+                              }
+                            }
+                            if (e.key === 'ArrowLeft' && i > 0) document.getElementById(`otp-${i - 1}`)?.focus()
+                            if (e.key === 'ArrowRight' && i < 5) document.getElementById(`otp-${i + 1}`)?.focus()
+                          }}
+                          onChange={(e) => {
+                            const ch = e.target.value.replace(/\D/g, '').slice(-1)
+                            if (!ch) return
+                            const next = twoFaCode.slice(0, i) + ch + twoFaCode.slice(i + 1)
+                            setTwoFaCode(next)
+                            if (i < 5) setTimeout(() => document.getElementById(`otp-${i + 1}`)?.focus(), 0)
+                          }}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+                            if (pasted) {
+                              setTwoFaCode(pasted)
+                              document.getElementById(`otp-${Math.min(pasted.length, 5)}`)?.focus()
+                            }
+                            e.preventDefault()
+                          }}
+                          className="w-11 text-center text-xl font-mono font-bold border-2 border-paper2 rounded-md outline-none focus:border-gold transition-colors bg-white"
+                          style={{ height: '3.25rem' }}
+                        />
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   <div>
                     <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Recovery code</label>
                     <input
                       type="text"
+                      autoFocus
                       value={recoveryCode}
                       onChange={(e) => setRecoveryCode(e.target.value)}
                       placeholder="XXXX-XXXX-XXXX"
-                      className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold"
+                      className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono text-center outline-none focus:border-gold"
                     />
                   </div>
                 )}
+
                 <button
                   type="submit"
-                  disabled={verify2fa.isPending || (!useRecovery && twoFaCode.length !== 6) || (useRecovery && !recoveryCode)}
-                  className="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60">
-                  {verify2fa.isPending ? 'Verifying…' : 'Verify'}
+                  disabled={verify2fa.isPending || (!useRecovery && twoFaCode.replace(/\s/g, '').length !== 6) || (useRecovery && !recoveryCode)}
+                  className="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {verify2fa.isPending && <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />}
+                  Continue
                 </button>
               </form>
-              <button
-                type="button"
-                onClick={() => { setUseRecovery((v) => !v); setTwoFaCode(''); setRecoveryCode('') }}
-                className="block text-xs font-medium text-emerald hover:underline mt-4 mx-auto">
-                {useRecovery ? 'Use authenticator app instead' : 'Use recovery code instead'}
-              </button>
+
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setUseRecovery(v => !v); setTwoFaCode(''); setRecoveryCode('') }}
+                  className="text-xs font-medium text-emerald hover:underline"
+                >
+                  {useRecovery ? 'Use authenticator app instead' : 'Use recovery code instead'}
+                </button>
+                <button
+                  onClick={() => { setView('login'); setChallengeToken(''); setTwoFaCode(''); setRecoveryCode(''); setUseRecovery(false) }}
+                  className="text-xs text-muted hover:text-ink transition-colors"
+                >
+                  ← Back to login
+                </button>
+              </div>
             </div>
           )}
 
