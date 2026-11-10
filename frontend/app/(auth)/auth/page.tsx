@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { AuthApi } from '@/lib/api'
 import { setToken } from '@/lib/api/http'
+import { TwoFactorApi } from '@/lib/api/twoFactor'
 
 type View = 'login' | 'register' | '2fa' | 'forgot-email' | 'forgot-otp' | 'forgot-reset' | 'forgot-done' | 'verify-email'
 
@@ -41,9 +42,20 @@ export default function AuthPage() {
   const [showPw, setShowPw] = useState(false)
   const pwScore = scoreStrength(regPw)
 
+  // 2FA challenge state
+  const [challengeToken, setChallengeToken] = useState('')
+  const [twoFaCode, setTwoFaCode] = useState('')
+  const [useRecovery, setUseRecovery] = useState(false)
+  const [recoveryCode, setRecoveryCode] = useState('')
+
   const login = useMutation({
     mutationFn: () => AuthApi.login({ login: loginId, password: loginPw }),
     onSuccess: (res: any) => {
+      if (res.data?.requires_2fa === true) {
+        setChallengeToken(res.data.challenge_token ?? '')
+        setView('2fa')
+        return
+      }
       const token = res.data?.token
       if (token) setToken(token)
       const u = res.data?.user
@@ -51,6 +63,22 @@ export default function AuthPage() {
       router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
     },
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Login failed'),
+  })
+
+  const verify2fa = useMutation({
+    mutationFn: () =>
+      useRecovery
+        ? TwoFactorApi.recovery(challengeToken, recoveryCode)
+        : TwoFactorApi.verify(challengeToken, twoFaCode),
+    onSuccess: (res: any) => {
+      const token = res.data?.token
+      if (token) setToken(token)
+      const u = res.data?.user
+      const isAdmin = u?.is_admin || u?.roles?.some((r: any) => ['super-admin', 'admin'].includes(r.name))
+      router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Invalid code'),
   })
 
   const register = useMutation({
@@ -302,6 +330,65 @@ export default function AuthPage() {
               <h2 className="font-display text-xl font-semibold mb-1">Password updated</h2>
               <p className="text-sm text-muted mb-6">You can now log in with your new password.</p>
               <button onClick={() => setView('login')} className="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Back to login</button>
+            </div>
+          )}
+
+          {/* 2FA CHALLENGE */}
+          {view === '2fa' && (
+            <div>
+              <button
+                onClick={() => { setView('login'); setChallengeToken(''); setTwoFaCode(''); setRecoveryCode(''); setUseRecovery(false) }}
+                className="flex items-center gap-1.5 text-xs text-muted hover:text-ink mb-5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg> Back to login
+              </button>
+              <h2 className="font-display text-xl font-semibold mb-1">Two-factor authentication</h2>
+              <p className="text-sm text-muted mb-6">
+                {useRecovery
+                  ? 'Enter your recovery code.'
+                  : 'Enter the 6-digit code from your authenticator app.'}
+              </p>
+              <form
+                onSubmit={(e) => { e.preventDefault(); verify2fa.mutate() }}
+                className="space-y-4">
+                {!useRecovery ? (
+                  <div>
+                    <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Authentication code</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      autoFocus
+                      value={twoFaCode}
+                      onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="000000"
+                      className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono tracking-widest text-center outline-none focus:border-gold"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Recovery code</label>
+                    <input
+                      type="text"
+                      value={recoveryCode}
+                      onChange={(e) => setRecoveryCode(e.target.value)}
+                      placeholder="XXXX-XXXX-XXXX"
+                      className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono outline-none focus:border-gold"
+                    />
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={verify2fa.isPending || (!useRecovery && twoFaCode.length !== 6) || (useRecovery && !recoveryCode)}
+                  className="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60">
+                  {verify2fa.isPending ? 'Verifying…' : 'Verify'}
+                </button>
+              </form>
+              <button
+                type="button"
+                onClick={() => { setUseRecovery((v) => !v); setTwoFaCode(''); setRecoveryCode('') }}
+                className="block text-xs font-medium text-emerald hover:underline mt-4 mx-auto">
+                {useRecovery ? 'Use authenticator app instead' : 'Use recovery code instead'}
+              </button>
             </div>
           )}
 
