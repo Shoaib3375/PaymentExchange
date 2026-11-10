@@ -74,6 +74,10 @@ class TwoFactorService
      */
     public function enable(User $user, string $code): array
     {
+        // Force a fresh DB query — the in-memory $user may have the relationship
+        // cached as null if the record was just created by initSetup() in the
+        // same request (Eloquent caches relationship results on the model instance).
+        $user->load('twoFactor');
         $tf = $user->twoFactor;
 
         if (! $tf || ! $tf->pending_secret) {
@@ -130,7 +134,7 @@ class TwoFactorService
             throw new \Exception('2FA is not enabled.');
         }
 
-        if ($type === 'recovery') {
+        if ($type === 'recovery' || $type === 'recovery_code') {
             $index = $this->recoveryCodeService->verify($code, $tf->recovery_codes ?? []);
             if ($index === false) {
                 throw new \Exception('Invalid recovery code.');
