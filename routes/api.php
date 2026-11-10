@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Admin\WalletAddressController as AdminWalletAddress
 use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\Admin\WithdrawRequestController as AdminWithdrawRequestController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\NetworkController;
 use App\Http\Controllers\Api\HealthController;
@@ -146,10 +147,26 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         // Must be outside auth:sanctum so the stream.token middleware handles auth instead
         Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
 
+        // ── 2FA challenge resolution (unauthenticated — challenge token is the credential) ──
+        Route::prefix('auth/2fa')->middleware('throttle:2fa-verify')->group(function () {
+            Route::post('verify',   [TwoFactorController::class, 'verify']);
+            Route::post('recovery', [TwoFactorController::class, 'recovery']);
+        });
+
         // Authenticated user
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('auth/logout', [AuthController::class, 'logout']);
             Route::post('auth/email/send-verification', [AuthController::class, 'sendVerificationEmail']);
+
+            // ── 2FA management (authenticated) ───────────────────────────────────
+            Route::prefix('auth/2fa')->group(function () {
+                Route::post('setup',                     [TwoFactorController::class, 'setup']);
+                Route::post('enable',                    [TwoFactorController::class, 'enable']);
+                Route::get('status',                     [TwoFactorController::class, 'status']);
+                Route::post('disable',                   [TwoFactorController::class, 'disable']);
+                Route::post('recovery-codes/regenerate', [TwoFactorController::class, 'regenerateRecoveryCodes']);
+                Route::post('challenge',                 [TwoFactorController::class, 'challenge']);
+            });
 
             Route::prefix('me')->group(function () {
                 Route::get('/', [ProfileController::class, 'show']);

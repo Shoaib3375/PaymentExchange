@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\SettingService;
+use App\Services\Security\TwoFactor\TwoFactorChallengeService;
 use App\Services\TotpService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
@@ -68,7 +69,6 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'login'    => ['required', 'string'],
             'password' => ['required', 'string'],
-            'code'     => ['nullable', 'string', 'size:6', 'regex:/^\d{6}$/'], // TOTP code when 2FA active
         ]);
 
         $user = User::where('email', $credentials['login'])
@@ -84,24 +84,20 @@ class AuthController extends Controller
         }
 
         // ── 2FA check ─────────────────────────────────────────────────────────
-        // If the user has 2FA enabled, require a valid TOTP code before issuing a token.
-        if ($user->two_factor_enabled_at && $user->two_factor_secret) {
-            if (empty($credentials['code'])) {
-                // Tell the client a code is required — do NOT issue a token.
-                return response()->json([
-                    'two_factor_required' => true,
-                    'message' => 'Two-factor authentication code required.',
-                ], 403);
-            }
+        // If the user has 2FA enabled via the new UserTwoFactor model, issue a
+        // short-lived challenge token instead of a full access token.
+        // The client must POST to /api/v1/auth/2fa/verify (TOTP) or
+        // /api/v1/auth/2fa/recovery to exchange it for a real token.
+        if ($user->twoFactor?->isEnabled()) {
+            $challengeToken = app(TwoFactorChallengeService::class)->createChallenge($user);
 
-            $secret = decrypt($user->two_factor_secret);
-
-            /** @var TotpService $totp */
-            $totp = app(TotpService::class);
-
-            if (! $totp->verify($secret, $credentials['code'])) {
-                throw ValidationException::withMessages(['code' => ['Invalid authenticator code.']]);
-            }
+            return response()->json([
+                'success'         => true,
+                'requires_2fa'    => true,
+                'challenge_token' => $challengeToken,
+                'expires_in'      => 300,
+                'methods'         => ['totp', 'recovery_code'],
+            ]);
         }
 
         $token = $user->createToken('auth')->plainTextToken;

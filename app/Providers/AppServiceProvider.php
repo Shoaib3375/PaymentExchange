@@ -150,5 +150,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('tatum-webhook', fn (Request $request) =>
             Limit::perMinute(300)->by('tatum:' . $request->ip())
         );
+
+        // 2FA challenge resolution — protects verify/recovery endpoints against
+        // brute-force attacks on challenge tokens and TOTP codes.
+        RateLimiter::for('2fa-verify', fn (Request $request) =>
+            Limit::perMinute(10)->by('2fa:' . $request->ip())
+        );
     }
 }
