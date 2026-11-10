@@ -14,7 +14,7 @@ import type {
 } from '../types'
 import { useAuthStore } from '../stores/authStore'
 import { useDebouncedValue } from './useDebouncedValue'
-import { clearToken, getToken } from '../api/http'
+import { clearToken } from '../api/http'
 import { useOrderSSE } from './useOrderSSE'
 
 export { useDebouncedValue }
@@ -22,7 +22,6 @@ export { useDebouncedValue }
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export function useProfile() {
   const setUser = useAuthStore((s) => s.setUser)
-  const token = typeof window !== 'undefined' ? getToken() : null
 
   return useQuery({
     queryKey: ['me'],
@@ -31,7 +30,10 @@ export function useProfile() {
       setUser(user)
       return user
     }),
-    enabled: !!token,
+    // Always enabled — the HttpOnly cookie is sent automatically via withCredentials.
+    // For guests the request returns 401 immediately (fast). Don't gate on getToken()
+    // since that only reads localStorage, not the HttpOnly cookie.
+    enabled: true,
     staleTime: 5 * 60_000,
     retry: (failureCount, error: any) => {
       if (error?.response?.status === 401 || error?.response?.status === 403) return false

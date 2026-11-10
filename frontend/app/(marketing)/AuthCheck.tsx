@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/lib/stores/authStore'
 import { CurrencyApi, ProfileApi } from '@/lib/api'
-import { getToken } from '@/lib/api/http'
 import type { Currency } from '@/lib/types'
 import QuoteExchangeWizard from '@/components/shared/QuoteExchangeWizard'
 import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchangeWizard'
@@ -233,7 +232,12 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
 
   useEffect(() => { setMounted(true) }, [])
 
-  const hasToken = mounted && !!getToken()
+  // Always attempt the profile query after mount.
+  // With HttpOnly cookies the token is not JS-readable, so we can't gate on
+  // getToken(). Instead we always try /me — it returns 401 quickly for guests
+  // (no token in cookie), so the cost for unauthenticated users is one fast 401.
+  // getToken() still works as a secondary check for non-browser clients that
+  // use localStorage (mobile apps).
 
   const profileQuery = useQuery({
     queryKey: ['me'],
@@ -244,7 +248,9 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
         return u
       }),
     retry: false,
-    enabled: hasToken,
+    // Always enabled after mount — HttpOnly cookie users won't have a local token
+    // but their browser sends the cookie automatically via withCredentials.
+    enabled: mounted,
   })
 
   // Fresh currencies for the logged-in wizard (avoids Next.js server-cache staleness)
@@ -256,10 +262,10 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
         return Array.isArray(d) ? d : []
       }),
     staleTime: 5 * 60 * 1000,
-    enabled: hasToken && !!user,
+    enabled: mounted && !!user,
   })
 
-  if (!mounted || (hasToken && profileQuery.isPending)) {
+  if (!mounted || profileQuery.isPending) {
     return <HeroSkeleton />
   }
 

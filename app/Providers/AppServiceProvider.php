@@ -45,6 +45,16 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(\App\Services\QuoteRevalidationService::class);
 
+        // OrderService gets LedgerService injected so every deposit confirmation
+        // and order completion records a balanced journal entry.
+        $this->app->singleton(\App\Services\OrderService::class, function ($app) {
+            return new \App\Services\OrderService(
+                $app->make(\App\Services\QuoteService::class),
+                $app->make(\App\Services\QuoteRevalidationService::class),
+                $app->make(\App\Services\LedgerService::class),
+            );
+        });
+
         // Compliance services
         $this->app->singleton(\App\Services\JurisdictionService::class);
         $this->app->singleton(\App\Services\ScreeningService::class);

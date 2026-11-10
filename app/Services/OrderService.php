@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\Quote;
 use App\Models\User;
+use App\Services\LedgerService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -30,6 +31,7 @@ class OrderService
     public function __construct(
         private readonly QuoteService $quoteService,
         private readonly QuoteRevalidationService $quoteRevalidation,
+        private readonly ?LedgerService $ledger = null,
     ) {}
 
     // ── Order creation ────────────────────────────────────────────────────────
@@ -213,6 +215,27 @@ class OrderService
             ],
         );
 
+        // ── Ledger: sell leg ──────────────────────────────────────────────────
+        // The customer's sell asset is now confirmed on-chain and in platform hands.
+        // Record: DR customer_asset (they spent it), CR fee_revenue + CR provider_receivable.
+        if ($this->ledger !== null) {
+            try {
+                $updated->loadMissing('quote');
+                $this->ledger->recordOrderSellLeg(
+                    userId:          $updated->user_id,
+                    sellCurrencyId:  $updated->sell_currency_id,
+                    sellAmount:      (string) $updated->sell_amount,
+                    feeAmount:       (string) $updated->fee_amount,
+                    providerId:      $updated->provider_id ?? 0,
+                    referenceType:   'order',
+                    referenceId:     $updated->id,
+                    actorId:         $actorId,
+                );
+            } catch (\Throwable $e) {
+                Log::error("OrderService: sell-leg ledger entry failed for order #{$updated->id}: {$e->getMessage()}");
+            }
+        }
+
         // Auto-execute via provider now that funds are confirmed on-chain
         ExecuteProviderOrder::dispatch($updated->id);
 
@@ -341,7 +364,7 @@ class OrderService
         string $actorType = 'system',
         ?int $actorId = null,
     ): Order {
-        return $this->transition(
+        $updated = $this->transition(
             order: $order,
             newStatus: 'completed',
             actorType: $actorType,
@@ -353,6 +376,27 @@ class OrderService
                 'completed_at'    => now(),
             ],
         );
+
+        // ── Ledger: buy leg ───────────────────────────────────────────────────
+        // The buy asset has been delivered to the customer.
+        // Record: DR provider_receivable (settled), CR customer_asset (they received it).
+        if ($this->ledger !== null) {
+            try {
+                $this->ledger->recordOrderBuyLeg(
+                    userId:         $updated->user_id,
+                    buyCurrencyId:  $updated->buy_currency_id,
+                    buyAmount:      (string) $updated->buy_amount,
+                    providerId:     $updated->provider_id ?? 0,
+                    referenceType:  'order',
+                    referenceId:    $updated->id,
+                    actorId:        $actorId,
+                );
+            } catch (\Throwable $e) {
+                Log::error("OrderService: buy-leg ledger entry failed for order #{$updated->id}: {$e->getMessage()}");
+            }
+        }
+
+        return $updated;
     }
 
     /**
