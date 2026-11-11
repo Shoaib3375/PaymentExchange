@@ -2,41 +2,44 @@
 
 namespace App\Notifications;
 
-use App\Mail\PasswordResetMail;
+use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * Override Laravel's default password reset notification to use our
- * branded PasswordResetMail and point to the Next.js frontend URL.
+ * Override Laravel's default password reset notification to:
+ *  1. Use our branded email view (emails.password-reset)
+ *  2. Point the reset link to the Next.js frontend, not the API
  */
 class ResetPasswordNotification extends ResetPassword
 {
     /**
-     * Send the notification. We bypass the default notification channel
-     * entirely and dispatch our branded Mailable directly.
-     */
-    public function toMail($notifiable): void {}
-
-    /**
-     * Override the URL to point to the Next.js frontend reset page.
+     * Build the reset URL pointing to the Next.js frontend reset page.
      */
     protected function resetUrl($notifiable): string
     {
         $frontend = rtrim(config('app.frontend_url', config('app.url')), '/');
 
-        return $frontend . '/auth?view=forgot-reset&token=' . $this->token . '&email=' . urlencode($notifiable->email);
+        return $frontend
+            . '/auth?view=forgot-reset'
+            . '&token=' . $this->token
+            . '&email=' . urlencode($notifiable->getEmailForPasswordReset());
     }
 
     /**
-     * Override the notification send to dispatch our branded email directly.
+     * Return a MailMessage that renders our branded Blade view.
+     * Laravel's MailChannel reads ->view / ->viewData from this object.
      */
-    public function send($notifiable): void
+    public function toMail($notifiable): MailMessage
     {
         $url = $this->resetUrl($notifiable);
 
-        Mail::to($notifiable->email)->queue(
-            new PasswordResetMail($notifiable, $url)
-        );
+        return (new MailMessage)
+            ->subject('Reset your password — PaymentExchange')
+            ->view('emails.password-reset', [
+                'name'           => $notifiable->name ?? 'User',
+                'resetUrl'       => $url,
+                'recipientEmail' => $notifiable->email,
+            ]);
     }
 }
