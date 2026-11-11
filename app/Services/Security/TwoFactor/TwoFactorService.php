@@ -113,6 +113,18 @@ class TwoFactorService
             ->withProperties(['ip' => request()->ip()])
             ->log('2fa.enabled');
 
+        // Notify user that 2FA was enabled on their account
+        try {
+            \Illuminate\Support\Facades\Mail::to($user->email)->queue(
+                new \App\Mail\SecurityAlertEmail(
+                    $user,
+                    'Two-Factor Authentication Enabled',
+                    'Two-factor authentication has been successfully enabled on your account. You will now need your authenticator app to sign in.',
+                    request()->ip(),
+                )
+            );
+        } catch (\Throwable) {}
+
         return ['recovery_codes' => $plainCodes];
     }
 
@@ -154,6 +166,18 @@ class TwoFactorService
             ->causedBy($user)
             ->withProperties(['ip' => request()->ip()])
             ->log('2fa.disabled');
+
+        // Alert user that 2FA was disabled
+        try {
+            \Illuminate\Support\Facades\Mail::to($user->email)->queue(
+                new \App\Mail\SecurityAlertEmail(
+                    $user,
+                    'Two-Factor Authentication Disabled',
+                    'Two-factor authentication has been disabled on your account. If you did not do this, please secure your account immediately.',
+                    request()->ip(),
+                )
+            );
+        } catch (\Throwable) {}
     }
 
     /**

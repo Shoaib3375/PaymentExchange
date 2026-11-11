@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Mail\WelcomeEmail;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\SettingService;
@@ -13,6 +14,7 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -60,6 +62,9 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth')->plainTextToken;
         $this->trackSession($user, $request);
+
+        // Send welcome email (queued — non-blocking)
+        Mail::to($user->email)->queue(new WelcomeEmail($user));
 
         return $this->tokenResponse($user, $token, 201);
     }

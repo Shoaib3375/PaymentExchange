@@ -51,9 +51,9 @@ class SendBroadcast implements ShouldQueue
                 if (in_array('email', $channels, true)) {
                     foreach ($users as $user) {
                         try {
-                            Mail::raw($messageText, function ($message) use ($user, $title) {
-                                $message->to($user->email)->subject($title);
-                            });
+                            Mail::to($user->email)->queue(
+                                new \App\Mail\BroadcastEmail($user, $title, $messageText)
+                            );
                         } catch (\Exception $e) {
                             Log::warning("Failed broadcast email for user {$user->email}: " . $e->getMessage());
                         }

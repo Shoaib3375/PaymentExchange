@@ -156,4 +156,37 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasOne(UserTwoFactor::class);
     }
+
+    /**
+     * Override the password reset notification to use our branded email.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+    }
+
+    /**
+     * Override Laravel's default email verification notification to use
+     * our branded VerifyEmailMail instead of the plain default notification.
+     * The URL points to the Next.js frontend, not the API server.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $frontendUrl = config('app.frontend_url', config('app.url'));
+
+        $verificationUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $this->getKey(), 'hash' => sha1($this->getEmailForVerification())]
+        );
+
+        // Replace API base with frontend URL so the link opens the Next.js app
+        $apiBase   = rtrim(config('app.url'), '/');
+        $frontBase = rtrim($frontendUrl, '/');
+        $verificationUrl = str_replace($apiBase, $frontBase, $verificationUrl);
+
+        \Illuminate\Support\Facades\Mail::to($this->email)->queue(
+            new \App\Mail\VerifyEmailMail($this, $verificationUrl)
+        );
+    }
 }

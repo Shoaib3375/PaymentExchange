@@ -111,6 +111,7 @@ services:
       APP_KEY: ${APP_KEY}
       APP_NAME: ${APP_NAME:-PaymentExchange}
       APP_URL: ${APP_URL:-https://digitinervate-meltable-bernarda.ngrok-free.dev}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
 
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -133,9 +134,12 @@ services:
       SESSION_DRIVER: cookie
 
       MAIL_MAILER: ${MAIL_MAILER:-smtp}
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
-      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+      MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@paymentexchange.io}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PaymentExchange}
 
       CHANGENOW_ENABLED: ${CHANGENOW_ENABLED:-true}
@@ -159,7 +163,6 @@ services:
       WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS: "300"
       WEBHOOK_REPLAY_WINDOW_SECONDS: "86400"
       # CORS — allow browser requests from Next.js frontend
-      FRONTEND_URL: "http://localhost:3000"
       SANCTUM_STATEFUL_DOMAINS: "localhost:3000,localhost,127.0.0.1"
 
       # ── Tatum blockchain scanner ──────────────────────────────────────────

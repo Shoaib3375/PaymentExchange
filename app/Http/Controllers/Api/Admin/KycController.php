@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\KycDocumentResource;
+use App\Mail\KycApprovedEmail;
+use App\Mail\KycRejectedEmail;
 use App\Models\KycDocument;
 use App\Models\UserNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class KycController extends Controller
 {
@@ -85,6 +88,7 @@ class KycController extends Controller
                 'title' => 'KYC approved',
                 'body' => 'Your identity verification has been approved.',
             ]);
+            Mail::to($user->email)->queue(new KycApprovedEmail($user));
         }
 
         activity()->performedOn($kycDocument)->causedBy($request->user())->log('KYC approved');
@@ -112,6 +116,7 @@ class KycController extends Controller
             'title' => 'KYC rejected',
             'body' => $data['rejection_reason'],
         ]);
+        Mail::to($user->email)->queue(new KycRejectedEmail($user, $data['rejection_reason']));
 
         activity()->performedOn($kycDocument)->causedBy($request->user())->log('KYC rejected');
 
