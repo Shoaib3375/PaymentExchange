@@ -1,0 +1,7 @@
+{
+  "task_id": "task-m15-m16-m17",
+  "task_description": "Implement three milestones for the AGIO PaymentExchange Laravel backend: M15 (Transactional Outbox + RabbitMQ publisher), M16 (Internal Investigation API with service token auth), and M17 (missing data collection: schema migrations + model/controller wiring). M15 must land first because M17 outbox writes depend on OutboxEventFactory. M16 is independent of M15/M17 but logically comes second as it exposes the enriched data M17 provides.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

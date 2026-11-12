@@ -195,6 +195,17 @@ services:
       # ── Healthchecks dead-man's switches ─────────────────────────────────
       HEALTHCHECKS_SYNC_PROVIDER_URL: ${HEALTHCHECKS_SYNC_PROVIDER_URL:-}
       HEALTHCHECKS_SCAN_DEPOSITS_URL: ${HEALTHCHECKS_SCAN_DEPOSITS_URL:-}
+
+      # ── RabbitMQ (M15 transactional outbox publisher) ─────────────────────
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-agio}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-agio_secret}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-agio}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-agio.events}
+      RABBITMQ_DLX: ${RABBITMQ_DLX:-agio.dlx}
+      RABBITMQ_RETRY_EXCHANGE: ${RABBITMQ_RETRY_EXCHANGE:-agio.retry}
+      RABBITMQ_RETRY_TTL_MS: ${RABBITMQ_RETRY_TTL_MS:-60000}
     volumes:
       - ./:/app
       - app_storage:/app/storage
