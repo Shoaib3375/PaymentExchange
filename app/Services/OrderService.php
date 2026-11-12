@@ -6,11 +6,14 @@ use App\Jobs\ExecuteProviderOrder;
 use App\Jobs\ProvisionDepositAddress;
 use App\Models\Order;
 use App\Models\OrderEvent;
+use App\Models\OutboxEvent;
 use App\Models\Quote;
 use App\Models\User;
 use App\Services\LedgerService;
+use App\Services\OutboxEventFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 /**
  * OrderService — creates and drives the Order state machine.
@@ -106,6 +109,7 @@ class OrderService
                 'destination_address' => $destinationAddress,
                 'destination_memo'    => $data['destination_memo'] ?? null,
                 'idempotency_key'     => $data['idempotency_key'] ?? null,
+                'created_from_ip'     => $data['created_from_ip'] ?? null,
                 'status'              => 'awaiting_deposit',
                 'risk_status'         => 'pending',
                 'reconciliation_status' => 'pending',
@@ -113,6 +117,12 @@ class OrderService
 
             // Record the creation event
             $this->recordEvent($order, null, 'awaiting_deposit', 'system', null, 'Order created from accepted quote.');
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'order.created',
+                'payload'    => OutboxEventFactory::orderCreated($order),
+            ]);
 
             return $order;
         });
@@ -165,6 +175,14 @@ class OrderService
             $locked->update(array_merge(['status' => $newStatus], $updates));
 
             $this->recordEvent($locked, $fromStatus, $newStatus, $actorType, $actorId, $reason, $metadata);
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'order.status_changed',
+                'payload'    => OutboxEventFactory::orderStatusChanged(
+                    $locked, $fromStatus, $newStatus, $actorType, $actorId, $reason
+                ),
+            ]);
 
             return $locked->fresh();
         });

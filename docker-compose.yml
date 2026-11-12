@@ -97,6 +97,27 @@ services:
     networks:
       - payment-exchange
 
+  # ── RabbitMQ ───────────────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: payment-exchange-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-agio}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-agio_secret}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-agio}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - payment-exchange
+
   # ── Laravel App ────────────────────────────────────────────────────────────
   app:
     build:
@@ -188,6 +209,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
       - payment-exchange
 
@@ -237,6 +260,8 @@ volumes:
   redis_data:
     driver: local
   app_storage:
+    driver: local
+  rabbitmq_data:
     driver: local
 
 networks:

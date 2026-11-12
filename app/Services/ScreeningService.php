@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\KycDocument;
+use App\Models\OutboxEvent;
 use App\Models\RiskCase;
 use App\Models\ScreeningResult;
 use App\Models\User;
+use App\Services\OutboxEventFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * ScreeningService — KYC/AML screening checks.
@@ -139,6 +142,12 @@ class ScreeningService
             ]);
 
             Log::warning("ScreeningService: risk case #{$case->uuid} opened for user #{$user->id} — {$reason}");
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'risk_case.opened',
+                'payload'    => OutboxEventFactory::riskCaseOpened($case),
+            ]);
 
             return $case;
         });

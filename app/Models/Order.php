@@ -147,6 +147,7 @@ class Order extends Model
         'provider_execution_id',
         'risk_status',
         'idempotency_key',
+        'created_from_ip',
         'status',
         'reconciliation_status',
         'deposit_detected_at',

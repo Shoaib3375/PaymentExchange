@@ -470,3 +470,30 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         });
     });
 });
+
+use App\Http\Controllers\Api\Internal\InternalInvestigationController;
+
+Route::prefix('internal/investigation/v1')
+    ->middleware(['throttle:api', 'auth.internal'])
+    ->group(function () {
+        Route::get('users/{id}/profile',              [InternalInvestigationController::class, 'userProfile']);
+        Route::get('users/{id}/activity',             [InternalInvestigationController::class, 'userActivity']);
+        Route::get('users/{id}/risk-summary',         [InternalInvestigationController::class, 'userRiskSummary']);
+        Route::get('users/{id}/orders',               [InternalInvestigationController::class, 'userOrders']);
+        Route::get('users/{id}/wallets',              [InternalInvestigationController::class, 'userWallets']);
+        Route::get('users/{id}/ledger',               [InternalInvestigationController::class, 'userLedger']);
+        Route::get('users/{id}/compliance',           [InternalInvestigationController::class, 'userCompliance']);
+        Route::get('orders/{uuid}',                   [InternalInvestigationController::class, 'orderDetail']);
+        Route::get('orders/{uuid}/timeline',          [InternalInvestigationController::class, 'orderTimeline']);
+        Route::get('orders/{uuid}/blockchain',        [InternalInvestigationController::class, 'orderBlockchain']);
+        Route::get('orders/{uuid}/provider',          [InternalInvestigationController::class, 'orderProvider']);
+        Route::get('orders/{uuid}/ledger',            [InternalInvestigationController::class, 'orderLedger']);
+        Route::get('orders/{uuid}/reconciliation',    [InternalInvestigationController::class, 'orderReconciliation']);
+        Route::get('ledger/journal/{uuid}',           [InternalInvestigationController::class, 'journalEntry']);
+        Route::get('deposits/{id}',                   [InternalInvestigationController::class, 'depositDetail']);
+        Route::get('withdrawals/{id}',                [InternalInvestigationController::class, 'withdrawalDetail']);
+        Route::get('blockchain/deposits/{id}',        [InternalInvestigationController::class, 'blockchainDepositDetail']);
+        Route::get('risk-cases/{uuid}',               [InternalInvestigationController::class, 'riskCaseDetail']);
+        Route::get('providers/{identifier}',          [InternalInvestigationController::class, 'providerDetail']);
+        Route::get('providers/{identifier}/executions', [InternalInvestigationController::class, 'providerExecutions']);
+    });

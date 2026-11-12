@@ -60,6 +60,8 @@ class OrderController
             return response()->json(['message' => 'Not found.'], 404);
         }
 
+        $data['created_from_ip'] = $request->ip();
+
         try {
             $order = $this->orderService->createFromQuote($request->user(), $quote, $data);
         } catch (\InvalidArgumentException $e) {

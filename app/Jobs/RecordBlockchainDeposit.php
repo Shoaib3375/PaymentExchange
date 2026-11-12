@@ -101,6 +101,10 @@ class RecordBlockchainDeposit implements ShouldQueue
                 'required_confirmations' => $requiredConfirmations,
                 'status'                 => $newStatus,
                 'raw_data'               => $this->rawData,
+                'from_address'           => $this->rawData['fromAddress'] ?? $this->rawData['from_address'] ?? null,
+                'block_number'           => isset($this->rawData['blockNumber'])
+                    ? (int) $this->rawData['blockNumber']
+                    : (isset($this->rawData['block_number']) ? (int) $this->rawData['block_number'] : null),
                 'detected_at'            => $deposit->detected_at ?? now(),
                 'confirmed_at'           => ($newStatus === 'confirmed') ? now() : $deposit->confirmed_at,
             ]);

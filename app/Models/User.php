@@ -25,11 +25,13 @@ class User extends Authenticatable implements MustVerifyEmail
         'username',
         'email',
         'phone',
+        'phone_verified_at',
         'password',
         'country',
         'address',
         'avatar_path',
         'status',
+        'account_type',
         'kyc_status',
         'two_factor_secret',
         'two_factor_enabled_at',
@@ -49,6 +51,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'two_factor_enabled_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
         ];

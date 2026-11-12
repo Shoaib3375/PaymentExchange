@@ -78,3 +78,10 @@ Schedule::job(new ScanPendingBlockchainDeposits)
 Schedule::job(new ReconcileBlockchainDeposits)
     ->everyTenMinutes()
     ->withoutOverlapping(9);
+
+// M15 — Publish pending outbox events to RabbitMQ every minute.
+// withoutOverlapping(1) prevents concurrent runs if publish takes > 1 minute.
+Schedule::command('app:publish-outbox-events')
+    ->everyMinute()
+    ->withoutOverlapping(1)
+    ->runInBackground();

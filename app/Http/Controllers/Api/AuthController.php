@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Mail\WelcomeEmail;
+use App\Models\LoginAttempt;
+use App\Models\OutboxEvent;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\OutboxEventFactory;
 use App\Services\SettingService;
 use App\Services\Security\TwoFactor\TwoFactorChallengeService;
 use App\Services\TotpService;
@@ -14,6 +17,7 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -81,10 +85,58 @@ class AuthController extends Controller
             ->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            try {
+                OutboxEvent::create([
+                    'event_id'   => (string) Str::uuid(),
+                    'event_type' => 'user.login.failed',
+                    'payload'    => OutboxEventFactory::userLoginFailed(
+                        $credentials['login'],
+                        $request->ip() ?? '0.0.0.0',
+                        'invalid_credentials'
+                    ),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('OutboxEvent: failed to record login.failed — ' . $e->getMessage());
+            }
+            try {
+                LoginAttempt::create([
+                    'email'          => $credentials['login'],
+                    'ip_address'     => $request->ip(),
+                    'user_agent'     => $request->userAgent(),
+                    'failure_reason' => 'invalid_credentials',
+                    'attempted_at'   => now(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('LoginAttempt: failed to record — ' . $e->getMessage());
+            }
             throw ValidationException::withMessages(['login' => ['Invalid credentials.']]);
         }
 
         if (! $user->isActive()) {
+            try {
+                OutboxEvent::create([
+                    'event_id'   => (string) Str::uuid(),
+                    'event_type' => 'user.login.failed',
+                    'payload'    => OutboxEventFactory::userLoginFailed(
+                        $credentials['login'],
+                        $request->ip() ?? '0.0.0.0',
+                        'account_inactive'
+                    ),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('OutboxEvent: failed to record login.failed — ' . $e->getMessage());
+            }
+            try {
+                LoginAttempt::create([
+                    'email'          => $credentials['login'],
+                    'ip_address'     => $request->ip(),
+                    'user_agent'     => $request->userAgent(),
+                    'failure_reason' => 'account_inactive',
+                    'attempted_at'   => now(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('LoginAttempt: failed to record — ' . $e->getMessage());
+            }
             throw ValidationException::withMessages(['login' => ['Account is not active.']]);
         }
 
@@ -107,6 +159,28 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth')->plainTextToken;
         $this->trackSession($user, $request);
+
+        try {
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'user.login.succeeded',
+                'payload'    => OutboxEventFactory::userLoginSucceeded($user, $request->ip() ?? '0.0.0.0'),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('OutboxEvent: failed to record login.succeeded — ' . $e->getMessage());
+        }
+
+        try {
+            LoginAttempt::create([
+                'email'          => $credentials['login'],
+                'ip_address'     => $request->ip(),
+                'user_agent'     => $request->userAgent(),
+                'failure_reason' => null, // null = success
+                'attempted_at'   => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('LoginAttempt: failed to record — ' . $e->getMessage());
+        }
 
         return $this->tokenResponse($user, $token);
     }
