@@ -288,11 +288,15 @@ class OutboxEventFactory
         return [
             'event_id'       => (string) Str::uuid(),
             'event_type'     => $eventType,
-            'entity_type'    => $entityType,
-            'entity_id'      => $entityId,
+            'event_version'  => '1.0',
+            'occurred_at'    => now()->toIso8601ZuluString(),
+            'producer'       => 'agio-paymentexchange',
             'correlation_id' => (string) Str::uuid(),
             'causation_id'   => null,
-            'occurred_at'    => now()->toIso8601ZuluString(),
+            'entity'         => [
+                'type' => $entityType,
+                'id'   => $entityId,
+            ],
             'data'           => $data,
         ];
     }

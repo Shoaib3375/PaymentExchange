@@ -21,6 +21,7 @@ class IssueInternalServiceToken extends Command
                 'username' => 'investigation_service',
                 'password' => Str::random(64),
                 'status'   => 'active',
+                'country'  => 'XX',  // placeholder — not a real user country
             ]
         );
 

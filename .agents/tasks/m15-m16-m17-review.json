@@ -1,0 +1,37 @@
+{
+  "verdict": "APPROVED",
+  "review_date": "2026-11-12",
+  "reviewer": "code-review-agent",
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "high",
+      "category": "data_contract",
+      "file": "app/Services/OutboxEventFactory.php",
+      "description": "OutboxEventFactory envelope shape did not match the broker-independent contract defined in agio-investigation-data-contract.md Part 4. The private envelope() helper used flat 'entity_type' and 'entity_id' keys and was missing 'event_version' and 'producer' fields. The contract requires a nested 'entity' object: {'type': ..., 'id': ...}, plus 'event_version': '1.0' and 'producer': 'agio-paymentexchange'.",
+      "status": "FIXED",
+      "fix_applied": "Changed envelope() to output: 'event_version' => '1.0', 'producer' => 'agio-paymentexchange', 'entity' => ['type' => $entityType, 'id' => $entityId]. Removed flat entity_type and entity_id keys."
+    },
+    {
+      "id": "F-002",
+      "severity": "high",
+      "category": "runtime_error",
+      "file": "app/Console/Commands/IssueInternalServiceToken.php",
+      "description": "The IssueInternalServiceToken command failed with SQLSTATE[23502] NOT NULL violation because the users.country column is NOT NULL but the firstOrCreate defaults did not include a 'country' value. Running 'php artisan investigation:issue-token' crashed before issuing any token.",
+      "status": "FIXED",
+      "fix_applied": "Added 'country' => 'XX' to the firstOrCreate defaults. 'XX' is a placeholder country code for the internal service account — it is not a real user."
+    }
+  ],
+  "pre_existing_failures": [
+    "BackendArchitectureJobsTest > reconcile wallet balances (ReconcileWalletBalances::handle() arg count mismatch in test)",
+    "SwapFailureTest > provider api down (FK violation: provider_id=1 not in liquidity_providers)",
+    "SwapFailureTest > payout amount mismatch (same FK issue)",
+    "SwapFailureTest > refund flow from failed to refunded (RoleDoesNotExist, unrelated to M15-M17)",
+    "SwapLifecycleTest > full swap lifecycle (FK violation on provider_executions)",
+    "SwapLifecycleTest > verify payout completes order (same FK issue)",
+    "SwapMinimalTest > b order service direct (Quote::factory() not defined)",
+    "WebhookTest > webhook accepted with valid signature (401 not 200, pre-existing)",
+    "WebhookTest > duplicate webhook returns 200 (transaction state error, pre-existing)"
+  ],
+  "notes": "All 9 test failures are pre-existing — they were present in the bc19066 commit before M15/M16/M17 work. The M15/M16/M17 commit (11490e4) added 6 new OutboxEventTest tests, all passing. No regressions introduced by this implementation."
+}
