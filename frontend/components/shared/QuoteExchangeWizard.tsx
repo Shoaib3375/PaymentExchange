@@ -12,8 +12,8 @@ import {
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { NetworkApi } from '@/lib/api'
 import { useQuery } from '@tanstack/react-query'
-import type { Currency, Quote, Order, Network } from '@/lib/types'
-import { getCurrencyImage } from '@/lib/utils'
+import type { Currency, Quote, Order, Network, ProviderQuoteView } from '@/lib/types'
+import { getCurrencyImage, currencyLabel, findNativeCurrency } from '@/lib/utils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type WizardStep = 'select' | 'quote' | 'accept' | 'order' | 'deposit' | 'done'
@@ -39,6 +39,7 @@ function matchCurrency(currencies: Currency[], raw: string | null | undefined): 
   const { ticker } = splitAsset(raw)
   const t = ticker.toUpperCase()
   return currencies.find(c => c.code.toUpperCase() === t)
+    ?? findNativeCurrency(currencies, t)
     ?? currencies.find(c => c.code.toUpperCase().startsWith(t + '-'))
     ?? null
 }
@@ -316,14 +317,14 @@ function CurrencyPickerModal({ open, title, currencies, selected, excluded, onSe
         const n = extractNetworkQW((c as any).instruction)
         if (n !== network) return false
       }
-      if (q && !c.code.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false
+      if (q && !c.code.toLowerCase().includes(q) && !currencyLabel(c).toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false
       return true
     })
     const sorted = q
       ? [...base].sort((a, b) => {
           const score = (c: Currency) => {
             const code = c.code.toLowerCase()
-            if (code === q)           return 0
+            if (currencyLabel(c).toLowerCase() === q || code === q) return 0
             if (code.startsWith(q))   return 1
             if (c.name.toLowerCase().startsWith(q)) return 2
             return 3
@@ -439,7 +440,7 @@ function CurrencyPickerModal({ open, title, currencies, selected, excluded, onSe
             </p>
           )}
           {visibleItems.map(c => {
-            const net = extractNetworkQW((c as any).instruction)
+            const net = c.network_label ?? extractNetworkQW((c as any).instruction)
             const isSel = c.code === selected
             return (
               <button key={c.code} type="button" onClick={() => { onSelect(c.code); onClose() }}
@@ -454,9 +455,9 @@ function CurrencyPickerModal({ open, title, currencies, selected, excluded, onSe
               >
                 <CurrencyAvatar currency={c} size={38} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--sd-text)', margin: 0 }}>{c.code}</p>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--sd-text)', margin: 0 }}>{currencyLabel(c)}</p>
                   <p style={{ fontSize: 12.5, color: 'var(--sd-faint)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {c.name}{net && net !== c.code ? ` · ${net}` : ''}
+                    {c.name}
                   </p>
                 </div>
                 {net && (
@@ -503,6 +504,49 @@ function NetworkSelect({ label, networks, value, onChange }: {
   )
 }
 
+// ── Provider rows (public provider_quotes, fallback to legacy snapshot) ───────
+function buildProviderRows(quote: Quote): ProviderQuoteView[] {
+  if (quote.provider_quotes && quote.provider_quotes.length > 0) return quote.provider_quotes
+  const snap = quote.provider_quotes_snapshot ?? {}
+  const entries = Object.entries(snap)
+  const best = entries.reduce((m, [, q]) => Math.max(m, parseFloat(q.buy_amount) || 0), 0)
+  const selected = quote.selected_provider_identifier
+  return entries
+    .map(([id, q]) => ({
+      provider: id,
+      name: PROVIDER_META[id]?.label ?? id,
+      logo_url: null,
+      status: 'ok',
+      reason: null,
+      receive_amount: q.buy_amount,
+      rate: q.rate,
+      provider_fee: q.provider_fee,
+      network_fee: q.network_cost,
+      rate_type: 'floating',
+      eta_minutes: null,
+      min_amount: null,
+      max_amount: null,
+      is_selected: id === selected,
+      is_best: (parseFloat(q.buy_amount) || 0) === best && best > 0,
+    }))
+    .sort((a, b) => parseFloat(b.receive_amount) - parseFloat(a.receive_amount))
+}
+
+function ProviderLogo({ logoUrl, label, color }: { logoUrl: string | null; label: string; color: string }) {
+  const [failed, setFailed] = useState(false)
+  if (logoUrl && !failed) {
+    return (
+      <span style={{ width: 38, height: 38, borderRadius: 12, background: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0, overflow: 'hidden' }}>
+        <img src={logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={() => setFailed(true)} />
+      </span>
+    )
+  }
+  return (
+    <span style={{ width: 38, height: 38, borderRadius: 12, background: color, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: 16, flexShrink: 0 }}>
+      {label.slice(0, 1).toUpperCase()}
+    </span>
+  )
+}
 // ── Compare Providers (collapsible) ───────────────────────────────────────────
 type ProviderSnapshot = Record<string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string }>
 
@@ -732,7 +776,30 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
   const handleAccept = async () => {
     if (!quote) return
-    const accepted = await acceptQuote.mutateAsync(quote.quote_id)
+    let target = quote
+    if (selectedProvider && selectedProvider !== quote.selected_provider_identifier) {
+      const shown = buildProviderRows(quote).find(r => r.provider === selectedProvider)?.receive_amount ?? quote.receive_amount
+      let result: Quote
+      try {
+        result = await requestQuote.mutateAsync({
+          sell_asset: quote.sell_asset,
+          buy_asset: quote.buy_asset,
+          sell_amount: quote.sell_amount,
+          sell_network: quote.sell_network ?? undefined,
+          buy_network: quote.buy_network ?? undefined,
+          provider: selectedProvider,
+        })
+      } catch {
+        return // useRequestQuote already toasted the error
+      }
+      setQuote(result); setSelectedProvider(result.selected_provider_identifier ?? null)
+      if (parseFloat(result.receive_amount) !== parseFloat(shown)) {
+        toast.info('Rate updated', { description: `You now receive ${result.receive_amount} ${result.buy_asset}. Press Continue to confirm.` })
+        return
+      }
+      target = result
+    }
+    const accepted = await acceptQuote.mutateAsync(target.quote_id)
     setQuote(accepted); goStep('accept')
   }
 
@@ -782,8 +849,8 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
         onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--sd-line)')}>
         <CurrencyAvatar currency={c} size={32} />
         <span style={{ lineHeight: 1.1, textAlign: 'left', color: 'var(--sd-text)' }}>
-          {code.split('-')[0]}
-          {net && <span style={{ display: 'block', fontSize: 11, color: 'var(--sd-faint)', fontWeight: 600, lineHeight: 1 }}>{net}</span>}
+          {c.network_label ? currencyLabel(c) : code.split('-')[0]}
+          {(c.network_label || net) && <span style={{ display: 'block', fontSize: 11, color: 'var(--sd-faint)', fontWeight: 600, lineHeight: 1 }}>{c.network_label ?? net}</span>}
         </span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-muted)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </button>
@@ -963,35 +1030,30 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
       {/* ── QUOTE ──────────────────────────────────────────────────────── */}
       {step === 'quote' && quote && (() => {
-        const snapshot = quote.provider_quotes_snapshot ?? {}
-        const snapshotEntries = Object.entries(snapshot) as [string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string; provider_id?: number }][]
-
-        // Active provider: user's pick or best from quote
+        const rows = buildProviderRows(quote)
         const activeId = selectedProvider ?? quote.selected_provider_identifier
-        const activeSnap = snapshot[activeId ?? ''] ?? snapshotEntries[0]?.[1]
+        const activeRow = rows.find(r => r.provider === activeId) ?? rows.find(r => r.is_selected) ?? rows[0]
+        const activeLabel = activeRow ? (activeRow.name || PROVIDER_META[activeRow.provider]?.label || activeRow.provider) : (activeId ? (PROVIDER_META[activeId]?.label ?? activeId) : null)
 
-        // Displayed amounts from selected provider snapshot
-        const displayReceive = activeSnap
-          ? parseFloat(activeSnap.buy_amount).toFixed(8).replace(/\.?0+$/, '')
-          : quote.receive_amount
-        const displayRate = activeSnap
-          ? `1 ${quote.sell_asset} ≈ ${formatRate(activeSnap.rate)} ${quote.buy_asset}`
-          : `1 ${quote.sell_asset} ≈ ${formatRate(quote.rate)} ${quote.buy_asset}`
+        const displayReceive = activeRow ? activeRow.receive_amount : quote.receive_amount
+        const displayRate = `1 ${quote.sell_asset} ≈ ${formatRate(activeRow ? activeRow.rate : quote.rate)} ${quote.buy_asset}`
+        const displayRateType = activeRow?.rate_type === 'fixed' ? 'Fixed' : 'Floating'
+        const displayEta = activeRow?.eta_minutes != null ? `~${activeRow.eta_minutes} min` : null
 
-        // Sort provider rows
-        const bestId = snapshotEntries.sort((a, b) => parseFloat(b[1].buy_amount) - parseFloat(a[1].buy_amount))[0]?.[0]
-        const sortedEntries = [...snapshotEntries].sort((a, b) => {
-          if (providerSort === 'best') return parseFloat(b[1].buy_amount) - parseFloat(a[1].buy_amount)
-          // 'fast' — we don't have eta data from snapshot, fall back to best
-          return parseFloat(b[1].buy_amount) - parseFloat(a[1].buy_amount)
+        const bestAmount = Math.max(0, ...rows.map(r => parseFloat(r.receive_amount) || 0))
+        const sortedRows = [...rows].sort((a, b) => {
+          const byAmount = parseFloat(b.receive_amount) - parseFloat(a.receive_amount)
+          if (providerSort === 'best') return byAmount
+          const ea = a.eta_minutes ?? Number.POSITIVE_INFINITY
+          const eb = b.eta_minutes ?? Number.POSITIVE_INFINITY
+          if (ea !== eb) return ea < eb ? -1 : 1
+          return byAmount
         })
-        const bestAmount = parseFloat(snapshotEntries[0]?.[1]?.buy_amount ?? '0')
-
         return (
           <div>
             <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>Choose your provider</h1>
             <p style={{ margin: '0 0 16px', color: 'var(--sd-muted)', fontSize: 14 }}>
-              {snapshotEntries.length} provider{snapshotEntries.length !== 1 ? 's' : ''} quoted{' '}
+              {rows.length} provider{rows.length !== 1 ? 's' : ''} quoted{' '}
               {quote.sell_amount} {quote.sell_asset} → {quote.buy_asset}. We pre-selected the best rate.
             </p>
 
@@ -1026,11 +1088,12 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
                 {/* Breakdown */}
                 <div style={{ margin: '8px 4px 4px', padding: '10px 14px', border: '1px dashed var(--sd-line)', borderRadius: 14 }}>
-                  {activeId && <InfoRow label="Provider" value={PROVIDER_META[activeId]?.label ?? activeId} />}
+                  {activeLabel && <InfoRow label="Provider" value={activeLabel} />}
                   <InfoRow label="Rate" value={displayRate} />
-                  <InfoRow label="Rate type" value="Floating" />
-                  {activeSnap && parseFloat(activeSnap.provider_fee) > 0 && (
-                    <InfoRow label="Provider fee" value={`${parseFloat(activeSnap.provider_fee).toFixed(8).replace(/\.?0+$/, '')} ${quote.buy_asset}`} />
+                  <InfoRow label="Rate type" value={displayRateType} />
+                  {displayEta && <InfoRow label="Estimated time" value={displayEta} />}
+                  {activeRow && parseFloat(activeRow.provider_fee) > 0 && (
+                    <InfoRow label="Provider fee" value={`${parseFloat(activeRow.provider_fee).toFixed(8).replace(/\.?0+$/, '')} ${quote.buy_asset}`} />
                   )}
                   <InfoRow label="Platform fee" value={parseFloat(quote.platform_fee ?? '0') > 0 ? `− ${quote.platform_fee} ${quote.buy_asset}` : '0 (free)'} />
                   {parseFloat(quote.network_cost) > 0 && <InfoRow label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} />}
@@ -1048,9 +1111,9 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                     style={{ flex: 1, padding: '14px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
                     Change amount
                   </button>
-                  <button type="button" onClick={handleAccept} disabled={acceptQuote.isPending || quote.seconds_until_expiry <= 0}
-                    style={{ flex: 2, padding: '14px 0', borderRadius: 14, border: 0, background: (acceptQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-line)' : 'var(--sd-gold)', color: (acceptQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: (acceptQuote.isPending || quote.seconds_until_expiry <= 0) ? 'not-allowed' : 'pointer' }}>
-                    {acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Quote expired' : `Continue with ${activeId ? (PROVIDER_META[activeId]?.label ?? activeId) : '…'}`}
+                  <button type="button" onClick={handleAccept} disabled={acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0}
+                    style={{ flex: 2, padding: '14px 0', borderRadius: 14, border: 0, background: (acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-line)' : 'var(--sd-gold)', color: (acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: (acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0) ? 'not-allowed' : 'pointer' }}>
+                    {requestQuote.isPending ? 'Updating rate…' : acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Quote expired' : `Continue with ${activeLabel ?? '…'}`}
                   </button>
                 </div>
 
@@ -1079,13 +1142,14 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
                 {/* Provider rows */}
                 <div style={{ display: 'grid', gap: 6 }} role="radiogroup" aria-label="Select provider">
-                  {sortedEntries.map(([id, snap]) => {
-                    const meta = PROVIDER_META[id] ?? { label: id, color: '#6B7280' }
-                    const isSelected = (selectedProvider ?? quote.selected_provider_identifier) === id
-                    const isBest = id === bestId
-                    const amount = parseFloat(snap.buy_amount)
+                  {sortedRows.map(row => {
+                    const id = row.provider
+                    const meta = PROVIDER_META[id] ?? { label: row.name || id, color: '#6B7280' }
+                    const label = row.name || meta.label
+                    const isSelected = activeRow?.provider === id
+                    const isBest = row.is_best
+                    const amount = parseFloat(row.receive_amount)
                     const diffPct = bestAmount > 0 ? ((amount / bestAmount) - 1) * 100 : 0
-                    const ticker = meta.label.slice(0, 1).toUpperCase()
                     return (
                       <button key={id} type="button" role="radio" aria-checked={isSelected}
                         onClick={() => setSelectedProvider(id)}
@@ -1104,20 +1168,18 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                         </span>
 
                         {/* Provider icon */}
-                        <span style={{ width: 38, height: 38, borderRadius: 12, background: meta.color, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: 16, flexShrink: 0 }}>
-                          {ticker}
-                        </span>
+                        <ProviderLogo logoUrl={row.logo_url} label={label} color={meta.color} />
 
                         {/* Name + badges + subtitle */}
                         <span style={{ flex: 1, minWidth: 0 }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <b style={{ fontSize: 15, color: 'var(--sd-text)' }}>{meta.label}</b>
+                            <b style={{ fontSize: 15, color: 'var(--sd-text)' }}>{label}</b>
                             {isBest && (
                               <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', padding: '2px 7px', borderRadius: 6 }}>Best rate</span>
                             )}
                           </span>
                           <small style={{ display: 'block', color: 'var(--sd-faint)', fontSize: 12.5, marginTop: 2 }}>
-                            Floating rate · fee {parseFloat(snap.provider_fee) > 0 ? `${(parseFloat(snap.provider_fee) / amount * 100).toFixed(2)}%` : '0%'}
+                            {row.rate_type === 'fixed' ? 'Fixed' : 'Floating'} rate{row.eta_minutes != null ? ` · ~${row.eta_minutes} min` : ''}
                           </small>
                         </span>
 
@@ -1127,7 +1189,7 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                             {amount.toFixed(6).replace(/\.?0+$/, '')} {quote.buy_asset}
                           </b>
                           <small style={{ display: 'block', fontSize: 12, color: 'var(--sd-faint)' }}>
-                            1 {quote.sell_asset} ≈ {formatRate(snap.rate)} {quote.buy_asset}
+                            1 {quote.sell_asset} ≈ {formatRate(row.rate)} {quote.buy_asset}
                           </small>
                           {!isBest && diffPct < 0 && (
                             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--sd-err)', fontWeight: 700 }}>
@@ -1138,9 +1200,8 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                       </button>
                     )
                   })}
-
                   {/* If no snapshot, show single provider */}
-                  {snapshotEntries.length === 0 && (
+                  {rows.length === 0 && (
                     <div style={{ padding: '20px 14px', color: 'var(--sd-muted)', fontSize: 13, textAlign: 'center' }}>
                       Quote via <ProviderBadge identifier={quote.selected_provider_identifier} />
                     </div>

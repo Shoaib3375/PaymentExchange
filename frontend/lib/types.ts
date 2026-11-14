@@ -37,6 +37,7 @@ export interface Currency {
   min_buy: number; max_buy: number; buy_fixed_charge: number; buy_percent_charge: number;
   min_sell: number; max_sell: number; sell_fixed_charge: number; sell_percent_charge: number;
   instruction?: string; image_path?: string; status: 'active' | 'disabled';
+  display_code?: string; network_label?: string | null;
   wallet_fields?: WalletField[];
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
@@ -90,6 +91,25 @@ export interface QuoteRequest {
   sell_amount: string
   sell_network?: string
   buy_network?: string
+  provider?: string
+}
+
+export interface ProviderQuoteView {
+  provider: string
+  name: string
+  logo_url: string | null
+  status: string
+  reason: string | null
+  receive_amount: string
+  rate: string
+  provider_fee: string
+  network_fee: string
+  rate_type: 'floating' | 'fixed' | string
+  eta_minutes: number | null
+  min_amount: string | null
+  max_amount: string | null
+  is_selected: boolean
+  is_best: boolean
 }
 
 export interface Quote {
@@ -117,6 +137,8 @@ export interface Quote {
     network_cost: string
     rate: string
   }> | null
+  /** Public, sanitized list of every provider quote (present for guests too) */
+  provider_quotes?: ProviderQuoteView[]
   status: 'pending' | 'accepted' | 'expired' | 'cancelled'
   expires_at: string
   seconds_until_expiry: number

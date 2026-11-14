@@ -141,6 +141,7 @@ export const QuoteApi = {
     sell_amount: string
     sell_network?: string
     buy_network?: string
+    provider?: string
   }) => http.post('/quotes', p),
 
   get: (quoteId: string) => http.get(`/quotes/${quoteId}`),
