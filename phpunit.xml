@@ -25,11 +25,7 @@
         <env name="CACHE_STORE" value="array" force="true"/>
         <!-- ── Database: always paymentexchange_test, never production ── -->
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
-        <env name="DB_HOST" value="db" force="true"/>
-        <env name="DB_PORT" value="5432" force="true"/>
         <env name="DB_DATABASE" value="paymentexchange_test" force="true"/>
-        <env name="DB_USERNAME" value="dbuser" force="true"/>
-        <env name="DB_PASSWORD" value="dbpass123" force="true"/>
         <env name="DB_READ_HOST_1" value="" force="true"/>
         <env name="DB_READ_HOST_2" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
@@ -41,11 +37,7 @@
         <!-- Container env vars land in $_SERVER and win over <env>; force them here too. -->
         <server name="CACHE_STORE" value="array" force="true"/>
         <server name="DB_CONNECTION" value="pgsql" force="true"/>
-        <server name="DB_HOST" value="db" force="true"/>
-        <server name="DB_PORT" value="5432" force="true"/>
         <server name="DB_DATABASE" value="paymentexchange_test" force="true"/>
-        <server name="DB_USERNAME" value="dbuser" force="true"/>
-        <server name="DB_PASSWORD" value="dbpass123" force="true"/>
         <server name="DB_READ_HOST_1" value="" force="true"/>
         <server name="DB_READ_HOST_2" value="" force="true"/>
         <server name="QUEUE_CONNECTION" value="sync" force="true"/>

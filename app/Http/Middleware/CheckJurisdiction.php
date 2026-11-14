@@ -31,7 +31,9 @@ class CheckJurisdiction
 
     public function handle(Request $request, Closure $next, string $product = 'exchange'): Response
     {
-        $user = $request->user();
+        // Routes outside auth:sanctum (e.g. POST /quotes) use the default guard,
+        // which cannot resolve a bearer token; fall back to the sanctum guard.
+        $user = $request->user() ?? $request->user('sanctum');
 
         if (! $user) {
             return $next($request); // public routes — no check needed
