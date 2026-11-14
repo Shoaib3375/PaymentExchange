@@ -155,4 +155,17 @@ return [
     */
     'idempotency_ttl_seconds' => (int) env('IDEMPOTENCY_TTL_SECONDS', 86400),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Native coin aliases
+    |--------------------------------------------------------------------------
+    | Native coins are stored with a network suffix (ETH-ERC20, ...). A bare
+    | ticker resolves to the suffixed code when no exact currency row exists.
+    */
+    'native_coin_aliases' => [
+        'ETH' => ['code' => 'ETH-ERC20', 'network' => 'Ethereum'],
+        'BNB' => ['code' => 'BNB-BEP20', 'network' => 'BNB Smart Chain'],
+        'TRX' => ['code' => 'TRX-TRC20', 'network' => 'Tron'],
+    ],
+
 ];

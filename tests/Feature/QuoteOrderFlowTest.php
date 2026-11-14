@@ -339,4 +339,109 @@ class QuoteOrderFlowTest extends TestCase
             ->getJson('/api/v1/admin/orders')
             ->assertStatus(200);
     }
+
+    // ── Guest / bearer quotes + provider comparison ───────────────────────────
+
+    public function test_guest_quote_has_public_provider_quotes_but_no_snapshot(): void
+    {
+        $this->makeStablecoins();
+
+        $this->postJson('/api/v1/quotes', [
+            'sell_asset'  => 'USDT',
+            'buy_asset'   => 'USDC',
+            'sell_amount' => '100',
+        ])
+            ->assertStatus(201)
+            ->assertJsonPath('provider_quotes', [])
+            ->assertJsonMissingPath('provider_quotes_snapshot');
+
+        $this->assertDatabaseHas('quotes', ['user_id' => null, 'status' => 'pending']);
+    }
+
+    public function test_bearer_token_quote_stores_user_and_can_be_accepted(): void
+    {
+        $this->makeStablecoins();
+        $user  = $this->makeUser();
+        $token = $user->createToken('test')->plainTextToken;
+
+        $quoteRes = $this->withToken($token)
+            ->postJson('/api/v1/quotes', [
+                'sell_asset'  => 'USDT',
+                'buy_asset'   => 'USDC',
+                'sell_amount' => '150',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('provider_quotes_snapshot', [])
+            ->json();
+
+        $this->assertDatabaseHas('quotes', ['uuid' => $quoteRes['quote_id'], 'user_id' => $user->id]);
+
+        $this->withToken($token)
+            ->postJson("/api/v1/quotes/{$quoteRes['quote_id']}/accept")
+            ->assertStatus(200)
+            ->assertJson(['status' => 'accepted']);
+    }
+
+    public function test_provider_quotes_are_sanitized_sorted_and_flag_selected_and_best(): void
+    {
+        $this->makeStablecoins();
+        $user  = $this->makeUser();
+        $token = $user->createToken('test')->plainTextToken;
+
+        $quoteId = $this->withToken($token)
+            ->postJson('/api/v1/quotes', ['sell_asset' => 'USDT', 'buy_asset' => 'USDC', 'sell_amount' => '100'])
+            ->json('quote_id');
+
+        \App\Models\Quote::where('uuid', $quoteId)->update([
+            'selected_provider_identifier' => 'changenow',
+            'provider_quotes_snapshot'     => json_encode([
+                'changenow'  => ['provider_id' => 1, 'buy_amount' => '98.0', 'provider_fee' => '0', 'network_cost' => '0',
+                                 'rate' => '0.98', 'provider_quote_id' => 'SECRET-1', 'name' => 'ChangeNOW',
+                                 'customer_output' => '98.00000000', 'rate_type' => 'floating', 'eta_minutes' => 12],
+                'simpleswap' => ['provider_id' => 2, 'buy_amount' => '99.5', 'provider_fee' => '0', 'network_cost' => '0',
+                                 'rate' => '0.995', 'provider_quote_id' => 'SECRET-2', 'name' => 'SimpleSwap',
+                                 'customer_output' => '99.50000000', 'rate_type' => 'fixed', 'eta_minutes' => 15],
+            ]),
+        ]);
+
+        $res = $this->withToken($token)->getJson("/api/v1/quotes/{$quoteId}")->assertStatus(200);
+
+        $res->assertJsonPath('provider_quotes.0.provider', 'simpleswap')
+            ->assertJsonPath('provider_quotes.0.is_best', true)
+            ->assertJsonPath('provider_quotes.0.is_selected', false)
+            ->assertJsonPath('provider_quotes.0.rate', '0.99500000')
+            ->assertJsonPath('provider_quotes.1.provider', 'changenow')
+            ->assertJsonPath('provider_quotes.1.is_selected', true)
+            ->assertJsonPath('provider_quotes.1.eta_minutes', 12)
+            ->assertJsonPath('provider_quotes.1.status', 'ok');
+
+        $this->assertStringNotContainsString('SECRET-', json_encode($res->json('provider_quotes')));
+    }
+
+    public function test_invalid_provider_param_is_rejected(): void
+    {
+        $this->makeStablecoins();
+
+        $this->postJson('/api/v1/quotes', [
+            'sell_asset'  => 'USDT',
+            'buy_asset'   => 'USDC',
+            'sell_amount' => '100',
+            'provider'    => 'x y',
+        ])->assertStatus(422)->assertJsonValidationErrors('provider');
+    }
+
+    public function test_currencies_expose_native_display_code_and_network_label(): void
+    {
+        foreach (['ETH-ERC20' => 'Ethereum', 'ETH-ARB' => 'Ethereum (Arbitrum)', 'USDT-ERC20' => 'Tether'] as $code => $name) {
+            \App\Models\Currency::factory()->create(['code' => $code, 'name' => $name, 'status' => 'active', 'source' => 'live']);
+        }
+
+        $items = collect($this->getJson('/api/v1/currencies')->assertStatus(200)->json('data'))->keyBy('code');
+
+        $this->assertSame('ETH', $items['ETH-ERC20']['display_code']);
+        $this->assertSame('Ethereum', $items['ETH-ERC20']['network_label']);
+        $this->assertSame('ETH-ARB', $items['ETH-ARB']['display_code']);
+        $this->assertNull($items['ETH-ARB']['network_label']);
+        $this->assertSame('USDT-ERC20', $items['USDT-ERC20']['display_code']);
+    }
 }

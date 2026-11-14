@@ -137,6 +137,13 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('swap/quote', [\App\Http\Controllers\Api\SwapQuoteController::class, 'estimate'])
             ->middleware('throttle:ref-data');
 
+        // ── Quotes — public (guests and authenticated users) ──────────────────
+        // No auth middleware, so the default guard sees no user. The controller
+        // resolves an optional Bearer token via $request->user('sanctum'): the
+        // User for a valid token, null for guests.
+        Route::post('quotes', [QuoteController::class, 'store'])
+            ->middleware(['jurisdiction', 'throttle:quotes']);
+
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
             Route::post('exchange', [GuestExchangeController::class, 'store']);
             Route::get('exchange/{reference}', [GuestExchangeController::class, 'show']);
@@ -187,7 +194,6 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             // ── Quotes ────────────────────────────────────────────────────────────
             Route::get('quotes', [QuoteController::class, 'index']);
-            Route::post('quotes', [QuoteController::class, 'store'])->middleware(['jurisdiction', 'throttle:quotes']);
             Route::get('quotes/{quote}', [QuoteController::class, 'show']);
             Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept'])->middleware('jurisdiction');
 

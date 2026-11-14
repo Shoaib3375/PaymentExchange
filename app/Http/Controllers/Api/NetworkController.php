@@ -66,8 +66,8 @@ class NetworkController
      */
     public function forPair(string $sellAsset, string $buyAsset): JsonResponse
     {
-        $sell = Currency::where('code', strtoupper($sellAsset))->where('status', 'active')->first();
-        $buy  = Currency::where('code', strtoupper($buyAsset))->where('status', 'active')->first();
+        $sell = Currency::resolveActiveByCode($sellAsset);
+        $buy  = Currency::resolveActiveByCode($buyAsset);
 
         if (! $sell || ! $buy) {
             return response()->json(['message' => 'One or more assets are not supported.'], 422);

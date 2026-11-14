@@ -59,9 +59,9 @@ class LiquidityRouter
      * individual per-provider timeout, so one slow provider can never block
      * the response. The method signature is unchanged for backward compatibility.
      */
-    public function fetchBestProviderQuote(Quote $quote): Quote
+    public function fetchBestProviderQuote(Quote $quote, ?string $preferredProvider = null): Quote
     {
-        $winner = $this->quoteEngine->getBestQuote($quote);
+        $winner = $this->quoteEngine->getBestQuote($quote, $preferredProvider);
 
         if ($winner === null) {
             Log::warning('LiquidityRouter: QuoteEngine returned no valid quote — quote returned without enrichment.');
@@ -78,15 +78,21 @@ class LiquidityRouter
         // Build the provider_quotes_snapshot keyed by identifier for the Quote
         // (backward-compatible with existing code that reads this JSON column).
         $snapshot = [];
-        foreach (ProviderQuote::where('quote_id', $quote->id)->with('provider')->get() as $pq) {
-            $ident = $pq->provider?->identifier ?? "provider_{$pq->provider_id}";
-            $snapshot[$ident] = [
-                'provider_id'       => $pq->provider_id,
-                'buy_amount'        => (string) $pq->provider_buy_amount,
-                'provider_fee'      => (string) $pq->provider_fee,
-                'network_cost'      => (string) $pq->network_cost,
-                'rate'              => (string) $pq->rate,
-                'provider_quote_id' => $pq->provider_quote_id,
+        foreach ($winner['all_quotes'] ?? [] as $nq) {
+            $snapshot[$nq['provider_identifier']] = [
+                'provider_id'       => $nq['provider_id'],
+                'buy_amount'        => (string) $nq['to_amount'],
+                'provider_fee'      => (string) $nq['provider_fee'],
+                'network_cost'      => (string) $nq['network_fee'],
+                'rate'              => (string) $nq['rate'],
+                'provider_quote_id' => $nq['provider_quote_id'],
+                'name'              => $nq['provider_name'] ?? $nq['provider_identifier'],
+                'logo_url'          => $nq['logo_url'] ?? null,
+                'customer_output'   => (string) $nq['customer_output'],
+                'rate_type'         => $nq['rate_type'] ?? 'floating',
+                'eta_minutes'       => $nq['eta_minutes'] ?? null,
+                'min_amount'        => $nq['min_amount'] ?? null,
+                'max_amount'        => $nq['max_amount'] ?? null,
             ];
         }
 
@@ -126,9 +132,9 @@ class LiquidityRouter
      * Legacy single-provider quote fetch. Still used by SandboxProvider path.
      * Preserved for backward compatibility — calls fetchBestProviderQuote.
      */
-    public function fetchProviderQuote(Quote $quote): Quote
+    public function fetchProviderQuote(Quote $quote, ?string $preferredProvider = null): Quote
     {
-        return $this->fetchBestProviderQuote($quote);
+        return $this->fetchBestProviderQuote($quote, $preferredProvider);
     }
 
     /**

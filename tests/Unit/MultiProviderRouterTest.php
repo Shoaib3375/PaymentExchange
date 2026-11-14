@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Contracts\LiquidityProviderInterface;
 use App\Exchange\LiquidityRouter;
 use App\Exchange\ProviderAdapterFactory;
+use App\Exchange\QuoteEngine;
 use App\Exceptions\ProviderException;
 use App\Exceptions\ProviderFatalException;
 use App\Models\LiquidityProvider;
@@ -87,6 +88,8 @@ class MultiProviderRouterTest extends TestCase
 
             public function identifier(): string { return $this->id; }
             public function isAvailable(): bool  { return true; }
+            public function getCurrencies(): array { return []; }
+            public function getPairs(): array      { return []; }
 
             public function getQuote(array $request): array
             {
@@ -120,6 +123,8 @@ class MultiProviderRouterTest extends TestCase
             public function __construct(private string $id) {}
             public function identifier(): string { return $this->id; }
             public function isAvailable(): bool  { return true; }
+            public function getCurrencies(): array { return []; }
+            public function getPairs(): array      { return []; }
 
             public function getQuote(array $request): array
             {
@@ -148,7 +153,7 @@ class MultiProviderRouterTest extends TestCase
         );
 
         $orderService = app(OrderService::class);
-        return new LiquidityRouter($factory, $orderService);
+        return new LiquidityRouter($factory, $orderService, new QuoteEngine($factory));
     }
 
     // ── Tests ─────────────────────────────────────────────────────────────────
@@ -375,5 +380,77 @@ class MultiProviderRouterTest extends TestCase
         $enriched = $router->fetchBestProviderQuote($quote);
 
         $this->assertSame($providerB->id, $enriched->selected_provider_id);
+    }
+
+    // ── Customer-chosen provider ──────────────────────────────────────────────
+
+    public function test_preferred_provider_wins_even_with_lower_output(): void
+    {
+        $changenow = $this->makeProductionProvider('changenow');
+        $this->makeProductionProvider('changelly');
+
+        $quote  = $this->makePendingQuote();
+        $router = $this->makeRouter([
+            'changenow' => $this->stubAdapter('changenow', '98.00'),
+            'changelly' => $this->stubAdapter('changelly', '101.00'),
+        ]);
+
+        $enriched = $router->fetchBestProviderQuote($quote, 'changenow');
+
+        $this->assertSame($changenow->id, $enriched->selected_provider_id);
+        $this->assertSame('changenow', $enriched->selected_provider_identifier);
+        $this->assertStringStartsWith('98.00', $enriched->buy_amount);
+        // The full comparison is still persisted
+        $this->assertArrayHasKey('changelly', $enriched->provider_quotes_snapshot);
+    }
+
+    public function test_unquotable_preferred_provider_throws(): void
+    {
+        $this->makeProductionProvider('changenow');
+        $this->makeProductionProvider('changelly');
+
+        $quote  = $this->makePendingQuote();
+        $router = $this->makeRouter([
+            'changenow' => $this->failingAdapter('changenow'),
+            'changelly' => $this->stubAdapter('changelly', '101.00'),
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("Provider 'changenow' cannot quote this pair right now.");
+
+        $router->fetchBestProviderQuote($quote, 'changenow');
+    }
+
+    public function test_snapshot_entries_contain_extended_fields_and_exclude_failed(): void
+    {
+        LiquidityProvider::create([
+            'identifier'             => 'changenow',
+            'legal_name'             => 'ChangeNOW',
+            'status'                 => 'production',
+            'risk_rating'            => 'low',
+            'max_unsettled_exposure' => '100000',
+            'max_daily_volume'       => '500000',
+            'circuit_open'           => false,
+            'consecutive_failures'   => 0,
+            'active'                 => true,
+            'avg_speed_minutes'      => 12,
+        ]);
+        $this->makeProductionProvider('simpleswap');
+
+        $quote  = $this->makePendingQuote();
+        $router = $this->makeRouter([
+            'changenow'  => $this->stubAdapter('changenow', '99.00'),
+            'simpleswap' => $this->failingAdapter('simpleswap'),
+        ]);
+
+        $snapshot = $router->fetchBestProviderQuote($quote)->provider_quotes_snapshot;
+
+        $this->assertArrayNotHasKey('simpleswap', $snapshot);
+        $entry = $snapshot['changenow'];
+        $this->assertSame('99.00000000', $entry['customer_output']);
+        $this->assertContains($entry['rate_type'], ['floating', 'fixed']);
+        $this->assertSame(12, $entry['eta_minutes']);
+        $this->assertSame('ChangeNOW', $entry['name']);
+        $this->assertArrayHasKey('provider_quote_id', $entry);
     }
 }

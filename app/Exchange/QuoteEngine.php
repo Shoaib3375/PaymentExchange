@@ -90,7 +90,7 @@ class QuoteEngine
      * @param  Quote  $quote  The persisted Quote model (not yet enriched).
      * @return array<string,mixed>|null
      */
-    public function getBestQuote(Quote $quote): ?array
+    public function getBestQuote(Quote $quote, ?string $preferredProvider = null): ?array
     {
         $providers = $this->eligibleProviders();
 
@@ -160,6 +160,21 @@ class QuoteEngine
 
         $winner = $validQuotes[0];
 
+        // A customer-chosen provider overrides ranking (it must have quoted validly).
+        if ($preferredProvider !== null) {
+            $winner = null;
+            foreach ($validQuotes as $candidate) {
+                if ($candidate['provider_identifier'] === $preferredProvider) {
+                    $winner = $candidate;
+                    break;
+                }
+            }
+
+            if ($winner === null) {
+                throw new \InvalidArgumentException("Provider '{$preferredProvider}' cannot quote this pair right now.");
+            }
+        }
+
         Log::info(sprintf(
             'QuoteEngine: winner=[%s] customer_output=%s (from %d valid quotes)',
             $winner['provider_identifier'],
@@ -169,6 +184,15 @@ class QuoteEngine
 
         // ── 4. Persist snapshots for all valid quotes (audit trail) ───────────
         $this->persistSnapshots($quote, $validQuotes);
+
+        // Sanitized list of every valid quote (no raw provider payload).
+        $winner['all_quotes'] = array_map(
+            static function (array $nq): array {
+                unset($nq['_raw']);
+                return $nq;
+            },
+            $validQuotes,
+        );
 
         return $winner;
     }
@@ -391,11 +415,22 @@ class QuoteEngine
             'platform_fee'        => '0',  // computed in customerNetOutput()
             'customer_output'     => '0',  // computed after validation
             'rate'                => (string) ($raw['rate']        ?? '0'),
-            'rate_type'           => 'floating',
+            'rate_type'           => $raw['rate_type']
+                ?? (config("providers.{$provider->identifier}.fixed_rate") ? 'fixed' : 'floating'),
+            'eta_minutes'         => $provider->avg_speed_minutes !== null ? (int) $provider->avg_speed_minutes : null,
+            'min_amount'          => $this->numericOrNull($raw['min_amount'] ?? $raw['minAmount'] ?? $raw['minAmountFrom'] ?? null),
+            'max_amount'          => $this->numericOrNull($raw['max_amount'] ?? $raw['maxAmount'] ?? $raw['maxAmountFrom'] ?? null),
+            'provider_name'       => $provider->legal_name ?: $provider->identifier,
+            'logo_url'            => $provider->logo_url,
             'expires_at'          => $raw['expires_at'] ?? now()->addSeconds(30),
             'executable'          => false,
             '_raw'                => $raw,  // kept internally for snapshot; never sent to frontend
         ];
+    }
+
+    private function numericOrNull(mixed $value): ?string
+    {
+        return is_numeric($value) ? (string) $value : null;
     }
 
     // ── Validation ────────────────────────────────────────────────────────────

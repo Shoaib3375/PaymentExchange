@@ -59,9 +59,12 @@ class QuoteResource extends JsonResource
 
             // Provider comparison snapshot (authenticated users — breakdown by provider)
             'provider_quotes_snapshot' => $this->when(
-                $request->user() !== null,
+                $request->user('sanctum') !== null,
                 fn () => $this->provider_quotes_snapshot ?? []
             ),
+
+            // Sanitized public provider comparison (guests and users), best first
+            'provider_quotes' => $this->publicProviderQuotes(),
 
             // Lifecycle
             'status'          => $this->status,
@@ -73,5 +76,49 @@ class QuoteResource extends JsonResource
             'pricing_version' => $this->when($isAdmin, $this->pricing_version),
             'created_at'      => $this->when($isAdmin, $this->created_at?->toIso8601String()),
         ];
+    }
+
+    /**
+     * Public view of the per-provider snapshot: no provider_quote_id, no raw data.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function publicProviderQuotes(): array
+    {
+        $snapshot = $this->provider_quotes_snapshot ?? [];
+        $sell     = (string) $this->sell_amount;
+        $rows     = [];
+
+        foreach ($snapshot as $ident => $entry) {
+            $receive = (string) ($entry['customer_output'] ?? $entry['buy_amount'] ?? '0');
+
+            $rows[] = [
+                'provider'       => $ident,
+                'name'           => $entry['name'] ?? $ident,
+                'logo_url'       => $entry['logo_url'] ?? null,
+                'status'         => 'ok',
+                'reason'         => null,
+                'receive_amount' => $receive,
+                'rate'           => is_numeric($sell) && bccomp($sell, '0', 8) > 0
+                    ? bcdiv($receive, $sell, 8)
+                    : '0.00000000',
+                'provider_fee'   => (string) ($entry['provider_fee'] ?? '0'),
+                'network_fee'    => (string) ($entry['network_cost'] ?? '0'),
+                'rate_type'      => $entry['rate_type'] ?? 'floating',
+                'eta_minutes'    => $entry['eta_minutes'] ?? null,
+                'min_amount'     => $entry['min_amount'] ?? null,
+                'max_amount'     => $entry['max_amount'] ?? null,
+                'is_selected'    => $ident === $this->selected_provider_identifier,
+                'is_best'        => false,
+            ];
+        }
+
+        usort($rows, fn (array $a, array $b) => bccomp($b['receive_amount'], $a['receive_amount'], 8));
+
+        if ($rows !== []) {
+            $rows[0]['is_best'] = true;
+        }
+
+        return $rows;
     }
 }

@@ -2,17 +2,20 @@
 
 namespace Tests;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    use RefreshDatabase;
+    // DatabaseTransactions wraps every test in a DB transaction and rolls it
+    // back when the test finishes — no data is ever committed or wiped.
+    // This replaces RefreshDatabase which ran migrate:fresh and destroyed data.
+    use DatabaseTransactions;
 
     /**
      * Tests use the dedicated paymentexchange_test PostgreSQL database.
-     * RefreshDatabase wraps each test in a transaction and rolls back —
-     * the production paymentexchange database is NEVER touched.
+     * DatabaseTransactions never modifies schema or persists data — every
+     * write is rolled back automatically after each test.
      *
      * Run tests inside Docker:
      *   docker exec payment-exchange-app php artisan test --testsuite=Feature
@@ -22,17 +25,23 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
-        // Hard guard — abort before Laravel boots if we are somehow pointed
-        // at the production database. This is a last-resort safety net.
-        $db = getenv('DB_DATABASE') ?: '';
-        if ($db === 'paymentexchange' && getenv('APP_ENV') !== 'testing') {
-            // Die loudly — do not proceed.
-            fwrite(STDERR, "\n\n⛔  REFUSED: DB_DATABASE=paymentexchange with APP_ENV!=testing.\n");
-            fwrite(STDERR, "    Tests must run against paymentexchange_test.\n\n");
+        // ── Hard guard: refuse to run against the production database ─────────
+        // Pre-boot: config() is unavailable before parent::setUp(), so check the env value.
+        $dbEnv = getenv('DB_DATABASE') ?: '';
+
+        if ($dbEnv === 'paymentexchange') {
+            fwrite(STDERR, "\n\n⛔  REFUSED: Tests are pointed at the production database '{$dbEnv}'.\n");
+            fwrite(STDERR, "    Tests MUST run against 'paymentexchange_test'.\n");
+            fwrite(STDERR, "    Ensure APP_ENV=testing and DB_DATABASE=paymentexchange_test in .env.testing\n\n");
             exit(1);
         }
 
         parent::setUp();
+
+        // Post-boot: also verify the resolved config value.
+        if (config('database.connections.pgsql.database') === 'paymentexchange') {
+            throw new \RuntimeException("REFUSED: tests resolved to the production database 'paymentexchange'.");
+        }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

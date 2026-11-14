@@ -66,9 +66,12 @@ class CurrencyController extends Controller
         }
 
         $currencies = $query->select($columns)->orderBy('code')->get()->map(function ($currency) use ($isAdmin) {
+            $display = Currency::nativeDisplay($currency->code);
             $data = [
                 'id' => $currency->id,
                 'code' => $currency->code,
+                'display_code' => $display['display_code'],
+                'network_label' => $display['network_label'],
                 'name' => $currency->name,
                 'symbol' => $currency->symbol,
                 'type' => $currency->type,

@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Exchange\LiquidityRouter;
+use App\Exchange\ProviderAdapterFactory;
 use App\Models\AssetNetwork;
 use App\Models\Currency;
+use App\Models\LiquidityProvider;
 use App\Models\Network;
 use App\Models\Quote;
 use App\Models\User;
@@ -47,7 +49,7 @@ class QuoteService
      *
      * @throws InvalidArgumentException when the pair, network, or amount is invalid.
      */
-    public function requestQuote(User $user, array $data): Quote
+    public function requestQuote(?User $user, array $data): Quote
     {
         // ── 1. Resolve assets ────────────────────────────────────────────────
         $sellCurrency = $this->resolveCurrency($data['sell_asset']);
@@ -91,6 +93,21 @@ class QuoteService
         // For classic currencies (manual rates), FeeCalculator remains authoritative.
         $isLive = ($sellCurrency->source ?? 'classic') === 'live';
 
+        // Optional customer-chosen provider (live pairs only). Validate before
+        // the Quote row is created so a bad choice leaves no stray row.
+        $preferredProvider = isset($data['provider']) && $data['provider'] !== ''
+            ? (string) $data['provider']
+            : null;
+
+        if ($isLive && $preferredProvider !== null) {
+            $known = in_array($preferredProvider, app(ProviderAdapterFactory::class)->registeredIdentifiers(), true)
+                && LiquidityProvider::routable()->where('identifier', $preferredProvider)->exists();
+
+            if (! $known) {
+                throw new InvalidArgumentException("Provider '{$preferredProvider}' cannot quote this pair right now.");
+            }
+        }
+
         if ($isLive) {
             // Placeholder — will be overwritten by provider quote in step 6
             $calc = [
@@ -119,7 +136,7 @@ class QuoteService
         $ttlSeconds = (int) config('exchange.quote_ttl_seconds', 30);
 
         $quote = Quote::create([
-            'user_id'          => $user->id,
+            'user_id'          => $user?->id,
             'sell_currency_id' => $sellCurrency->id,
             'buy_currency_id'  => $buyCurrency->id,
             'sell_network_id'  => $sellNetwork?->id,
@@ -143,7 +160,7 @@ class QuoteService
             try {
                 /** @var LiquidityRouter $router */
                 $router    = app(LiquidityRouter::class);
-                $enriched  = $router->fetchBestProviderQuote($quote);
+                $enriched  = $router->fetchBestProviderQuote($quote, $preferredProvider);
 
                 // If no provider could price this pair, the quote still has
                 // placeholder amounts — reject it now with a clear error.
@@ -156,6 +173,7 @@ class QuoteService
 
                 $quote = $enriched;
             } catch (InvalidArgumentException $e) {
+                $quote->update(['status' => 'cancelled']);
                 throw $e;  // re-throw user-visible errors
             } catch (\Throwable $e) {
                 // Non-fatal: if routing fails unexpectedly, cancel and surface error
@@ -249,9 +267,7 @@ class QuoteService
 
     private function resolveCurrency(string $code): Currency
     {
-        $currency = Currency::where('code', strtoupper($code))
-            ->where('status', 'active')
-            ->first();
+        $currency = Currency::resolveActiveByCode($code);
 
         if (! $currency) {
             throw new InvalidArgumentException("Asset '{$code}' is not supported.");
