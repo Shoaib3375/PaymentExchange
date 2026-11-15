@@ -1,0 +1,1205 @@
+PASS default __tests__/QuoteWizardParts.test.tsx
+PASS default __tests__/authStore.test.ts
+FAIL default __tests__/CurrencyPicker.test.tsx
+  ● CurrencyPicker › opens dropdown on button click
+
+    TestingLibraryElementError: Unable to find an element with the placeholder text of: Search…
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"w-full flex items-center gap-2 bg-[#182B3C] hover:bg-[#20374D] border border-white/10 hover:border-gold/30 rounded-xl px-3 py-2 transition-all shadow-sm group"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+              [33mstyle[39m=[32m"width: 24px; height: 24px; background: rgb(27, 50, 63);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: 10.08px;"[39m
+              [36m>[39m
+                [0m$[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"text-sm font-mono font-bold text-[#F3F6F4] group-hover:text-gold transition-colors"[39m
+            [36m>[39m
+              [0mUSD[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"ml-auto shrink-0 text-[#8FA3AD] group-hover:text-gold transition-colors"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"12"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-width[39m=[32m"2.5"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"12"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 9l6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"absolute z-50 top-[calc(100%+6px)] bg-[#0E1B23] border border-[#1B323F] rounded-2xl shadow-2xl flex flex-col"[39m
+            [33mstyle[39m=[32m"width: 360px; max-height: 520px; left: 0px;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"px-4 pt-4 pb-3 border-b border-[#1B323F] shrink-0"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-paper font-semibold text-sm mb-3"[39m
+              [36m>[39m
+                [0mChoose a coin[0m
+              [36m</p>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mclass[39m=[32m"absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"rgba(242,244,239,0.35)"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"7"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 21l-4.3-4.3"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<input[39m
+                  [33mclass[39m=[32m"w-full bg-ink rounded-lg pl-9 pr-3 py-2 text-sm text-paper placeholder:text-paper/30 outline-none focus:ring-1 focus:ring-gold"[39m
+                  [33mplaceholder[39m=[32m"Name, ticker…"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex gap-1.5 mt-3"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-gold text-ink border-gold"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mAll[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mCrypto[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mStable[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mFiat[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-[10px] text-paper/30 mt-2 font-mono"[39m
+              [36m>[39m
+                [0m3[0m
+                [0m [0m
+                [0mcoins[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"overflow-y-auto flex-1 p-1.5 overscroll-contain"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m$[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mUS Dollar[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSD[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"#C9A227"[39m
+                  [33mstroke-width[39m=[32m"2.5"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M20 6L9 17l-5-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₿[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mBitcoin[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mBTC[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₮[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mTether[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSDT[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</body>[39m
+
+    [0m [90m 32 |[39m     setup()
+     [90m 33 |[39m     fireEvent[33m.[39mclick(screen[33m.[39mgetByRole([32m'button'[39m))
+    [31m[1m>[22m[39m[90m 34 |[39m     expect(screen[33m.[39mgetByPlaceholderText([32m'Search…'[39m))[33m.[39mtoBeInTheDocument()
+     [90m    |[39m                   [31m[1m^[22m[39m
+     [90m 35 |[39m   })
+     [90m 36 |[39m
+     [90m 37 |[39m   it([32m'lists all currencies when open'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.getElementError (node_modules/@testing-library/dom/dist/config.js:37:19)
+      at node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+      at node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+      at node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+      at Object.<anonymous> (__tests__/CurrencyPicker.test.tsx:34:19)
+
+  ● CurrencyPicker › filters by search query
+
+    TestingLibraryElementError: Unable to find an element with the placeholder text of: Search…
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"w-full flex items-center gap-2 bg-[#182B3C] hover:bg-[#20374D] border border-white/10 hover:border-gold/30 rounded-xl px-3 py-2 transition-all shadow-sm group"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+              [33mstyle[39m=[32m"width: 24px; height: 24px; background: rgb(27, 50, 63);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: 10.08px;"[39m
+              [36m>[39m
+                [0m$[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"text-sm font-mono font-bold text-[#F3F6F4] group-hover:text-gold transition-colors"[39m
+            [36m>[39m
+              [0mUSD[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"ml-auto shrink-0 text-[#8FA3AD] group-hover:text-gold transition-colors"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"12"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-width[39m=[32m"2.5"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"12"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 9l6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"absolute z-50 top-[calc(100%+6px)] bg-[#0E1B23] border border-[#1B323F] rounded-2xl shadow-2xl flex flex-col"[39m
+            [33mstyle[39m=[32m"width: 360px; max-height: 520px; left: 0px;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"px-4 pt-4 pb-3 border-b border-[#1B323F] shrink-0"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-paper font-semibold text-sm mb-3"[39m
+              [36m>[39m
+                [0mChoose a coin[0m
+              [36m</p>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mclass[39m=[32m"absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"rgba(242,244,239,0.35)"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"7"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 21l-4.3-4.3"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<input[39m
+                  [33mclass[39m=[32m"w-full bg-ink rounded-lg pl-9 pr-3 py-2 text-sm text-paper placeholder:text-paper/30 outline-none focus:ring-1 focus:ring-gold"[39m
+                  [33mplaceholder[39m=[32m"Name, ticker…"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex gap-1.5 mt-3"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-gold text-ink border-gold"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mAll[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mCrypto[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mStable[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mFiat[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-[10px] text-paper/30 mt-2 font-mono"[39m
+              [36m>[39m
+                [0m3[0m
+                [0m [0m
+                [0mcoins[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"overflow-y-auto flex-1 p-1.5 overscroll-contain"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m$[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mUS Dollar[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSD[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"#C9A227"[39m
+                  [33mstroke-width[39m=[32m"2.5"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M20 6L9 17l-5-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₿[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mBitcoin[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mBTC[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₮[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mTether[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSDT[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</body>[39m
+
+    [0m [90m 46 |[39m     setup()
+     [90m 47 |[39m     fireEvent[33m.[39mclick(screen[33m.[39mgetByRole([32m'button'[39m))
+    [31m[1m>[22m[39m[90m 48 |[39m     fireEvent[33m.[39mchange(screen[33m.[39mgetByPlaceholderText([32m'Search…'[39m)[33m,[39m { target[33m:[39m { value[33m:[39m [32m'bit'[39m } })
+     [90m    |[39m                             [31m[1m^[22m[39m
+     [90m 49 |[39m     expect(screen[33m.[39mgetByText([32m'Bitcoin'[39m))[33m.[39mtoBeInTheDocument()
+     [90m 50 |[39m     expect(screen[33m.[39mqueryByText([32m'US Dollar'[39m))[33m.[39mnot[33m.[39mtoBeInTheDocument()
+     [90m 51 |[39m   })[0m
+
+      at Object.getElementError (node_modules/@testing-library/dom/dist/config.js:37:19)
+      at node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+      at node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+      at node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+      at Object.<anonymous> (__tests__/CurrencyPicker.test.tsx:48:29)
+
+  ● CurrencyPicker › filters by coins category
+
+    TestingLibraryElementError: Unable to find an element with the text: Coins. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"w-full flex items-center gap-2 bg-[#182B3C] hover:bg-[#20374D] border border-white/10 hover:border-gold/30 rounded-xl px-3 py-2 transition-all shadow-sm group"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+              [33mstyle[39m=[32m"width: 24px; height: 24px; background: rgb(27, 50, 63);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: 10.08px;"[39m
+              [36m>[39m
+                [0m$[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"text-sm font-mono font-bold text-[#F3F6F4] group-hover:text-gold transition-colors"[39m
+            [36m>[39m
+              [0mUSD[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"ml-auto shrink-0 text-[#8FA3AD] group-hover:text-gold transition-colors"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"12"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-width[39m=[32m"2.5"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"12"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 9l6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"absolute z-50 top-[calc(100%+6px)] bg-[#0E1B23] border border-[#1B323F] rounded-2xl shadow-2xl flex flex-col"[39m
+            [33mstyle[39m=[32m"width: 360px; max-height: 520px; left: 0px;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"px-4 pt-4 pb-3 border-b border-[#1B323F] shrink-0"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-paper font-semibold text-sm mb-3"[39m
+              [36m>[39m
+                [0mChoose a coin[0m
+              [36m</p>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mclass[39m=[32m"absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"rgba(242,244,239,0.35)"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"7"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 21l-4.3-4.3"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<input[39m
+                  [33mclass[39m=[32m"w-full bg-ink rounded-lg pl-9 pr-3 py-2 text-sm text-paper placeholder:text-paper/30 outline-none focus:ring-1 focus:ring-gold"[39m
+                  [33mplaceholder[39m=[32m"Name, ticker…"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex gap-1.5 mt-3"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-gold text-ink border-gold"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mAll[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mCrypto[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mStable[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mFiat[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-[10px] text-paper/30 mt-2 font-mono"[39m
+              [36m>[39m
+                [0m3[0m
+                [0m [0m
+                [0mcoins[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"overflow-y-auto flex-1 p-1.5 overscroll-contain"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m$[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mUS Dollar[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSD[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"#C9A227"[39m
+                  [33mstroke-width[39m=[32m"2.5"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M20 6L9 17l-5-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₿[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mBitcoin[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mBTC[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₮[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mTether[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSDT[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</body>[39m
+
+    [0m [90m 79 |[39m     setup()
+     [90m 80 |[39m     fireEvent[33m.[39mclick(screen[33m.[39mgetByRole([32m'button'[39m))
+    [31m[1m>[22m[39m[90m 81 |[39m     fireEvent[33m.[39mclick(screen[33m.[39mgetByText([32m'Coins'[39m))
+     [90m    |[39m                            [31m[1m^[22m[39m
+     [90m 82 |[39m     expect(screen[33m.[39mgetByText([32m'Bitcoin'[39m))[33m.[39mtoBeInTheDocument()
+     [90m 83 |[39m     expect(screen[33m.[39mqueryByText([32m'US Dollar'[39m))[33m.[39mnot[33m.[39mtoBeInTheDocument()
+     [90m 84 |[39m   })[0m
+
+      at Object.getElementError (node_modules/@testing-library/dom/dist/config.js:37:19)
+      at node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+      at node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+      at node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+      at Object.<anonymous> (__tests__/CurrencyPicker.test.tsx:81:28)
+
+  ● CurrencyPicker › shows empty message when no currencies match
+
+    TestingLibraryElementError: Unable to find an element with the placeholder text of: Search…
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"w-full flex items-center gap-2 bg-[#182B3C] hover:bg-[#20374D] border border-white/10 hover:border-gold/30 rounded-xl px-3 py-2 transition-all shadow-sm group"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+              [33mstyle[39m=[32m"width: 24px; height: 24px; background: rgb(27, 50, 63);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: 10.08px;"[39m
+              [36m>[39m
+                [0m$[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"text-sm font-mono font-bold text-[#F3F6F4] group-hover:text-gold transition-colors"[39m
+            [36m>[39m
+              [0mUSD[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"ml-auto shrink-0 text-[#8FA3AD] group-hover:text-gold transition-colors"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"12"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-width[39m=[32m"2.5"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"12"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 9l6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"absolute z-50 top-[calc(100%+6px)] bg-[#0E1B23] border border-[#1B323F] rounded-2xl shadow-2xl flex flex-col"[39m
+            [33mstyle[39m=[32m"width: 360px; max-height: 520px; left: 0px;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"px-4 pt-4 pb-3 border-b border-[#1B323F] shrink-0"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-paper font-semibold text-sm mb-3"[39m
+              [36m>[39m
+                [0mChoose a coin[0m
+              [36m</p>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mclass[39m=[32m"absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"rgba(242,244,239,0.35)"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"7"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 21l-4.3-4.3"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<input[39m
+                  [33mclass[39m=[32m"w-full bg-ink rounded-lg pl-9 pr-3 py-2 text-sm text-paper placeholder:text-paper/30 outline-none focus:ring-1 focus:ring-gold"[39m
+                  [33mplaceholder[39m=[32m"Name, ticker…"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex gap-1.5 mt-3"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-gold text-ink border-gold"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mAll[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mCrypto[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mStable[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mFiat[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-[10px] text-paper/30 mt-2 font-mono"[39m
+              [36m>[39m
+                [0m3[0m
+                [0m [0m
+                [0mcoins[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"overflow-y-auto flex-1 p-1.5 overscroll-contain"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m$[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mUS Dollar[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSD[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"#C9A227"[39m
+                  [33mstroke-width[39m=[32m"2.5"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M20 6L9 17l-5-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₿[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mBitcoin[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mBTC[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₮[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mTether[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSDT[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</body>[39m
+
+    [0m [90m 87 |[39m     setup()
+     [90m 88 |[39m     fireEvent[33m.[39mclick(screen[33m.[39mgetByRole([32m'button'[39m))
+    [31m[1m>[22m[39m[90m 89 |[39m     fireEvent[33m.[39mchange(screen[33m.[39mgetByPlaceholderText([32m'Search…'[39m)[33m,[39m { target[33m:[39m { value[33m:[39m [32m'zzz'[39m } })
+     [90m    |[39m                             [31m[1m^[22m[39m
+     [90m 90 |[39m     expect(screen[33m.[39mgetByText([32m'No currencies match.'[39m))[33m.[39mtoBeInTheDocument()
+     [90m 91 |[39m   })
+     [90m 92 |[39m[0m
+
+      at Object.getElementError (node_modules/@testing-library/dom/dist/config.js:37:19)
+      at node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+      at node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+      at node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+      at Object.<anonymous> (__tests__/CurrencyPicker.test.tsx:89:29)
+
+  ● CurrencyPicker › closes dropdown on outside click
+
+    TestingLibraryElementError: Unable to find an element with the placeholder text of: Search…
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"w-full flex items-center gap-2 bg-[#182B3C] hover:bg-[#20374D] border border-white/10 hover:border-gold/30 rounded-xl px-3 py-2 transition-all shadow-sm group"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+              [33mstyle[39m=[32m"width: 24px; height: 24px; background: rgb(27, 50, 63);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: 10.08px;"[39m
+              [36m>[39m
+                [0m$[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"text-sm font-mono font-bold text-[#F3F6F4] group-hover:text-gold transition-colors"[39m
+            [36m>[39m
+              [0mUSD[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"ml-auto shrink-0 text-[#8FA3AD] group-hover:text-gold transition-colors"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"12"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-width[39m=[32m"2.5"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"12"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 9l6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"absolute z-50 top-[calc(100%+6px)] bg-[#0E1B23] border border-[#1B323F] rounded-2xl shadow-2xl flex flex-col"[39m
+            [33mstyle[39m=[32m"width: 360px; max-height: 520px; left: 0px;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"px-4 pt-4 pb-3 border-b border-[#1B323F] shrink-0"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-paper font-semibold text-sm mb-3"[39m
+              [36m>[39m
+                [0mChoose a coin[0m
+              [36m</p>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mclass[39m=[32m"absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"rgba(242,244,239,0.35)"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"7"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 21l-4.3-4.3"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<input[39m
+                  [33mclass[39m=[32m"w-full bg-ink rounded-lg pl-9 pr-3 py-2 text-sm text-paper placeholder:text-paper/30 outline-none focus:ring-1 focus:ring-gold"[39m
+                  [33mplaceholder[39m=[32m"Name, ticker…"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex gap-1.5 mt-3"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-gold text-ink border-gold"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mAll[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mCrypto[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mStable[0m
+                [36m</button>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"px-3 py-1 rounded-full text-xs font-semibold border transition-colors bg-transparent text-paper/50 border-paper/15 hover:border-paper/30 hover:text-paper/80"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mFiat[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-[10px] text-paper/30 mt-2 font-mono"[39m
+              [36m>[39m
+                [0m3[0m
+                [0m [0m
+                [0mcoins[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"overflow-y-auto flex-1 p-1.5 overscroll-contain"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m$[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mUS Dollar[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSD[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"14"[39m
+                  [33mstroke[39m=[32m"#C9A227"[39m
+                  [33mstroke-width[39m=[32m"2.5"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"14"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M20 6L9 17l-5-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₿[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mBitcoin[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mBTC[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 text-white overflow-hidden"[39m
+                  [33mstyle[39m=[32m"width: 32px; height: 32px; background: rgb(27, 50, 63);"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mstyle[39m=[32m"font-size: 13.44px;"[39m
+                  [36m>[39m
+                    [0m₮[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex-1 min-w-0"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-sm font-medium text-paper leading-tight truncate"[39m
+                  [36m>[39m
+                    [0mTether[0m
+                  [36m</p>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"text-[11px] text-paper/40 font-mono leading-tight"[39m
+                  [36m>[39m
+                    [0mUSDT[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</body>[39m
+
+    [0m [90m 94 |[39m     setup()
+     [90m 95 |[39m     fireEvent[33m.[39mclick(screen[33m.[39mgetByRole([32m'button'[39m))
+    [31m[1m>[22m[39m[90m 96 |[39m     expect(screen[33m.[39mgetByPlaceholderText([32m'Search…'[39m))[33m.[39mtoBeInTheDocument()
+     [90m    |[39m                   [31m[1m^[22m[39m
+     [90m 97 |[39m     fireEvent[33m.[39mmouseDown(document[33m.[39mbody)
+     [90m 98 |[39m     expect(screen[33m.[39mqueryByPlaceholderText([32m'Search…'[39m))[33m.[39mnot[33m.[39mtoBeInTheDocument()
+     [90m 99 |[39m   })[0m
+
+      at Object.getElementError (node_modules/@testing-library/dom/dist/config.js:37:19)
+      at node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+      at node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+      at node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+      at Object.<anonymous> (__tests__/CurrencyPicker.test.tsx:96:19)
+
+PASS middleware __tests__/middleware.test.ts
+PASS default __tests__/useDebouncedValue.test.ts
+PASS default __tests__/http.test.ts
+PASS default __tests__/addressAndAsset.test.ts
+PASS default __tests__/nativeCoin.test.ts
+PASS default __tests__/StatusStamp.test.tsx
+
+Test Suites: 1 failed, 8 passed, 9 total
+Tests:       5 failed, 67 passed, 72 total
+Snapshots:   0 total
+Time:        9.169 s
+Ran all test suites in 2 projects.

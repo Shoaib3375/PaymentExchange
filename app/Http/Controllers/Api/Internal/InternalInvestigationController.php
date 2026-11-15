@@ -28,6 +28,22 @@ use Spatie\Activitylog\Models\Activity;
 
 class InternalInvestigationController extends Controller
 {
+    // ── UUID validation helper ────────────────────────────────────────────────
+
+    /**
+     * Return a 404 response when $uuid is not a valid UUID string.
+     * PostgreSQL throws a 22P02 (invalid_text_representation) error when a
+     * malformed string is cast to the uuid type, which Laravel surfaces as a
+     * 500. Guard all uuid WHERE-clauses with this check instead.
+     */
+    private function invalidUuid(string $uuid): bool
+    {
+        return ! preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',
+            $uuid
+        );
+    }
+
     // ── Account intelligence ──────────────────────────────────────────────────
 
     public function userProfile(int $id): JsonResponse
@@ -91,6 +107,10 @@ class InternalInvestigationController extends Controller
 
     public function orderDetail(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Order not found.'], 404);
+        }
+
         $order = Order::where('uuid', $uuid)
             ->with(['sellCurrency', 'buyCurrency', 'sellNetwork', 'buyNetwork', 'quote'])
             ->firstOrFail();
@@ -100,6 +120,10 @@ class InternalInvestigationController extends Controller
 
     public function orderTimeline(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Order not found.'], 404);
+        }
+
         $order = Order::where('uuid', $uuid)->firstOrFail();
 
         $events = OrderEvent::where('order_id', $order->id)
@@ -111,6 +135,10 @@ class InternalInvestigationController extends Controller
 
     public function orderBlockchain(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Order not found.'], 404);
+        }
+
         $order = Order::where('uuid', $uuid)->firstOrFail();
 
         $deposits = BlockchainDeposit::where('order_id', $order->id)
@@ -129,6 +157,10 @@ class InternalInvestigationController extends Controller
 
     public function orderProvider(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Order not found.'], 404);
+        }
+
         $order = Order::where('uuid', $uuid)->firstOrFail();
 
         $executions = ProviderExecution::where('order_id', $order->id)
@@ -147,6 +179,10 @@ class InternalInvestigationController extends Controller
 
     public function orderLedger(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Order not found.'], 404);
+        }
+
         $order = Order::where('uuid', $uuid)->firstOrFail();
 
         $entries = JournalEntry::where('reference_type', 'order')
@@ -212,6 +248,10 @@ class InternalInvestigationController extends Controller
 
     public function journalEntry(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Journal entry not found.'], 404);
+        }
+
         $entry = JournalEntry::where('uuid', $uuid)
             ->with('postings')
             ->firstOrFail();
@@ -249,6 +289,10 @@ class InternalInvestigationController extends Controller
 
     public function riskCaseDetail(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Risk case not found.'], 404);
+        }
+
         $case = RiskCase::where('uuid', $uuid)
             ->with(['screeningResults'])
             ->firstOrFail();
@@ -277,6 +321,10 @@ class InternalInvestigationController extends Controller
 
     public function orderReconciliation(string $uuid): JsonResponse
     {
+        if ($this->invalidUuid($uuid)) {
+            return response()->json(['code' => 'NOT_FOUND', 'message' => 'Order not found.'], 404);
+        }
+
         $order = Order::where('uuid', $uuid)->firstOrFail();
 
         $cases = ReconciliationCase::where('order_id', $order->id)

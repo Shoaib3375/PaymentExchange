@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Prior blocking jurisdiction bypass is fixed: CheckJurisdiction now uses $request->user() ?? $request->user('sanctum'), and test_bearer_token_user_from_blocked_country_gets_403_on_quotes covers it with withToken.",
+    "Prior test gaps are closed: guest populated provider_quotes (stubbed adapters, no SECRET- ids, no snapshot key), unroutable provider 422 with no stray quote row, chosen provider selected and accepted via withToken. phpunit.xml no longer hardcodes DB user/password/host.",
+    "Verified: native alias resolves exact code first (no DB changes); /currencies additive display_code/network_label; QuoteController uses user('sanctum'); provider validated by regex plus routable plus registered adapter before the Quote row is created; failed providers absent from snapshot/providers_tried (built only from valid quotes); selected_provider_id/identifier is set to the chosen winner and used by accept; provider_quotes is sanitized. No .env edits; the migration only alters quotes.user_id nullability.",
+    "Non-blocking: the throttle:quotes limiter still keys on the default-guard user, so logged-in users get the guest limit on POST /quotes (plan marks it out of scope).",
+    "Non-blocking: guest Continue still calls the authenticated /quotes/{id}/accept, so guests cannot finish through this wizard (out of scope; guests use /guest/exchange).",
+    "Non-blocking: the frontend row-click / sort / Continue-with-other-provider flow was verified only by tsc and code review (no browser). Do a manual click-through.",
+    "Scope: keep the uncommitted InternalInvestigationController.php and DepositRequest.php changes out of this change."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "task_id": "task-swap-eth-provider",
+  "task_description": "PaymentExchange: (1) offer native Ethereum as 'ETH' (alias ETH->ETH-ERC20, display_code/network_label on /currencies, picker UI) without changing DB codes; (2) quote API returns all provider quotes (public provider_quotes) and accepts optional `provider`; swap wizard lists all providers, sortable, and uses the chosen provider for the created quote. Never wipe the dev DB. Full design in e:/laravel/payments/PaymentExchange/.agents/tasks/swap-eth-provider/plan.md",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002"],
+  "blocked_reason": null
+}
