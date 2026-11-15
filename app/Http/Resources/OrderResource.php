@@ -21,7 +21,7 @@ class OrderResource extends JsonResource
             'order_id'   => $this->uuid,
 
             // User (admin only)
-            'user' => $this->when($isAdmin && $this->relationLoaded('user'), fn () => [
+            'user' => $this->when($isAdmin && $this->user_id !== null && $this->relationLoaded('user'), fn () => [
                 'id'    => $this->user?->id,
                 'name'  => $this->user?->name,
                 'email' => $this->user?->email,
@@ -69,9 +69,12 @@ class OrderResource extends JsonResource
 
             // Quote link
             'quote_id'              => $this->quote?->uuid,
+            // Provider chosen on the quote (no silent switching)
+            'provider'              => $this->quote?->selected_provider_identifier,
+            'is_guest'              => $this->user_id === null,
 
             // Idempotency key — shown to authenticated order owner for support reference
-            'idempotency_key'       => $this->when(! $isAdmin, $this->idempotency_key),
+            'idempotency_key'       => $this->when(! $isAdmin, $this->user_id === null ? null : $this->idempotency_key),
 
             // Events (only in show response, not in list)
             'events' => $this->when(

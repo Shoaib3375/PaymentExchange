@@ -128,6 +128,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('ip:' . $request->ip())
         );
 
+        // Guest LIVE orders (no account, provider-backed). Creation is strict;
+        // reads/cancels allow 10 s polling.
+        RateLimiter::for('guest-order-create', fn (Request $request) =>
+            Limit::perHour(10)->by('guest-order:' . $request->ip())
+        );
+        RateLimiter::for('guest-order-read', fn (Request $request) =>
+            Limit::perMinute(120)->by('guest-order-read:' . $request->ip())
+        );
+
         // Guest exchange — document-based, manual process. Strict.
         RateLimiter::for('guest-exchange', fn (Request $request) =>
             Limit::perHour(20)->by('ip:' . $request->ip())

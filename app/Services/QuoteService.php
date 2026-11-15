@@ -201,9 +201,10 @@ class QuoteService
      *
      * @throws InvalidArgumentException when the quote cannot be accepted.
      */
-    public function acceptQuote(User $user, Quote $quote): Quote
+    public function acceptQuote(?User $user, Quote $quote): Quote
     {
-        if ($quote->user_id !== $user->id) {
+        // $user === null is the guest path: only a quote with no owner may be accepted.
+        if ($quote->user_id !== $user?->id) {
             throw new InvalidArgumentException('Quote does not belong to this user.');
         }
 

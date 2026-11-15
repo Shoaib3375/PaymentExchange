@@ -47,6 +47,21 @@ class JurisdictionService
             return $this->deny('Customer country is not set.');
         }
 
+        return $this->checkCountry($country, $product, $assetCode);
+    }
+
+    /**
+     * Rule lookup for a bare country code (no User). Used for guests whose
+     * country comes from a trusted request header. Same result shape as check().
+     *
+     * @return array{allowed: bool, kyc_level_required: int, daily_limit: ?string,
+     *               monthly_limit: ?string, per_transaction_limit: ?string,
+     *               manual_review_required: bool, reason: ?string}
+     */
+    public function checkCountry(string $country, string $product = 'exchange', string $assetCode = '*'): array
+    {
+        $country = strtoupper($country);
+
         // Try most-specific to least-specific rule
         $rule = $this->findRule($country, $product, $assetCode)
             ?? $this->findRule($country, $product, '*')

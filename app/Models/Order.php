@@ -22,7 +22,11 @@ use Illuminate\Support\Str;
  *
  * @property int         $id
  * @property string      $uuid
- * @property int         $user_id
+ * @property int|null    $user_id               NULL for guest orders
+ * @property string|null $guest_token_hash      sha256 of the guest token (guest orders only)
+ * @property string|null $guest_email
+ * @property string|null $refund_address
+ * @property string|null $created_from_country
  * @property int         $quote_id
  * @property int         $sell_currency_id
  * @property int|null    $sell_network_id
@@ -148,6 +152,10 @@ class Order extends Model
         'risk_status',
         'idempotency_key',
         'created_from_ip',
+        'guest_token_hash',
+        'guest_email',
+        'refund_address',
+        'created_from_country',
         'status',
         'reconciliation_status',
         'deposit_detected_at',
@@ -155,6 +163,9 @@ class Order extends Model
         'provider_executed_at',
         'completed_at',
     ];
+
+    /** Never serialise the guest token hash. */
+    protected $hidden = ['guest_token_hash'];
 
     protected function casts(): array
     {
@@ -220,6 +231,11 @@ class Order extends Model
     }
 
     // ── Status helpers ────────────────────────────────────────────────────────
+
+    public function isGuest(): bool
+    {
+        return $this->user_id === null;
+    }
 
     public function isTerminal(): bool
     {

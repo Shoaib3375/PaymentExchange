@@ -53,6 +53,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Guest (no-account, no-KYC) live exchange
+    |--------------------------------------------------------------------------
+    | guest_max_order_usd         Platform-wide USD cap per guest order. The
+    |                             effective cap is min(this, the selected
+    |                             provider's no_kyc_limit_usd).
+    | trust_country_header        Read the guest's country from the header below.
+    |                             Only enable behind a CDN/proxy that overwrites it
+    |                             (e.g. Cloudflare); otherwise it is forgeable.
+    | guest_country_header        Header carrying the ISO-2 country.
+    | guest_unknown_country_policy  'allow' | 'deny' when the country is unknown
+    |                             (missing header, XX, T1). Use 'deny' in production.
+    */
+    'guest_max_order_usd'          => env('GUEST_MAX_ORDER_USD', env('MAX_ORDER_AMOUNT', '5000')),
+    'trust_country_header'          => (bool) env('TRUST_COUNTRY_HEADER', false),
+    'guest_country_header'          => env('GUEST_COUNTRY_HEADER', 'CF-IPCountry'),
+    'guest_unknown_country_policy'  => env('GUEST_UNKNOWN_COUNTRY_POLICY', 'allow'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Feature flags
     |--------------------------------------------------------------------------
     */

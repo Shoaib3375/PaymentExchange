@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\LiquidityProvider;
+use App\Services\GuestLimitService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,6 +17,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class QuoteResource extends JsonResource
 {
+    private ?string $guestAmountCache = null;
+    /** @var array<string, LiquidityProvider>|null */
+    private ?array $guestProviderCache = null;
+
     public function toArray(Request $request): array
     {
         $isAdmin = $request->user()?->is_admin;
@@ -65,6 +71,9 @@ class QuoteResource extends JsonResource
 
             // Sanitized public provider comparison (guests and users), best first
             'provider_quotes' => $this->publicProviderQuotes(),
+            // Guest cap info (null for logged-in users' quotes)
+            'guest_limit_usd' => $this->guestLimitUsd(),
+            'amount_usd'      => $this->guestAmountUsd(),
 
             // Lifecycle
             'status'          => $this->status,
@@ -110,6 +119,10 @@ class QuoteResource extends JsonResource
                 'max_amount'     => $entry['max_amount'] ?? null,
                 'is_selected'    => $ident === $this->selected_provider_identifier,
                 'is_best'        => false,
+                'guest_limit_usd' => $this->isGuestView()
+                    ? app(GuestLimitService::class)->limitUsd($this->guestProviders()[$ident] ?? null)
+                    : null,
+                'amount_usd'     => $this->guestAmountUsd(),
             ];
         }
 
@@ -121,4 +134,43 @@ class QuoteResource extends JsonResource
 
         return $rows;
     }
-}
+
+    /** Guest cap fields are only computed for ownerless (guest) quotes, never for admin views. */
+    private function isGuestView(): bool
+    {
+        return $this->user_id === null && ! request()->user()?->is_admin;
+    }
+
+    private function guestAmountUsd(): ?string
+    {
+        if (! $this->isGuestView()) {
+            return null;
+        }
+
+        return $this->guestAmountCache ??= app(GuestLimitService::class)->amountUsd($this->resource);
+    }
+
+    private function guestLimitUsd(): ?string
+    {
+        if (! $this->isGuestView()) {
+            return null;
+        }
+
+        $provider = $this->guestProviders()[$this->selected_provider_identifier] ?? null;
+
+        return app(GuestLimitService::class)->limitUsd($provider);
+    }
+
+    /** @return array<string, LiquidityProvider> keyed by identifier */
+    private function guestProviders(): array
+    {
+        if ($this->guestProviderCache === null) {
+            $idents = array_keys($this->provider_quotes_snapshot ?? []);
+            if ($this->selected_provider_identifier) {
+                $idents[] = $this->selected_provider_identifier;
+            }
+            $this->guestProviderCache = LiquidityProvider::whereIn('identifier', $idents)->get()->keyBy('identifier')->all();
+        }
+
+        return $this->guestProviderCache;
+    }}

@@ -53,7 +53,7 @@ class OrderService
      *
      * @throws InvalidArgumentException
      */
-    public function createFromQuote(User $user, Quote $quote, array $data): Order
+    public function createFromQuote(?User $user, Quote $quote, array $data): Order
     {
         // ── Idempotency check — DB-based (reliable across processes) ────────
         if (! empty($data['idempotency_key'])) {
@@ -64,7 +64,7 @@ class OrderService
         }
 
         // ── Validate quote ───────────────────────────────────────────────────
-        if ($quote->user_id !== $user->id) {
+        if ($quote->user_id !== $user?->id) {
             throw new InvalidArgumentException('Quote does not belong to this user.');
         }
 
@@ -95,7 +95,7 @@ class OrderService
         // ── Create the order inside a transaction ────────────────────────────
         $order = DB::transaction(function () use ($user, $quote, $data, $destinationAddress): Order {
             $order = Order::create([
-                'user_id'             => $user->id,
+                'user_id'             => $user?->id,
                 'quote_id'            => $quote->id,
                 'sell_currency_id'    => $quote->sell_currency_id,
                 'sell_network_id'     => $quote->sell_network_id,
@@ -110,6 +110,11 @@ class OrderService
                 'destination_memo'    => $data['destination_memo'] ?? null,
                 'idempotency_key'     => $data['idempotency_key'] ?? null,
                 'created_from_ip'     => $data['created_from_ip'] ?? null,
+                // Guest-only fields (null for logged-in orders)
+                'guest_token_hash'     => $data['guest_token_hash'] ?? null,
+                'guest_email'          => $data['guest_email'] ?? null,
+                'refund_address'       => $data['refund_address'] ?? null,
+                'created_from_country' => $data['created_from_country'] ?? null,
                 'status'              => 'awaiting_deposit',
                 'risk_status'         => 'pending',
                 'reconciliation_status' => 'pending',
@@ -236,7 +241,10 @@ class OrderService
         // ── Ledger: sell leg ──────────────────────────────────────────────────
         // The customer's sell asset is now confirmed on-chain and in platform hands.
         // Record: DR customer_asset (they spent it), CR fee_revenue + CR provider_receivable.
-        if ($this->ledger !== null) {
+        if ($updated->user_id === null) {
+            // Guest order: non-custodial provider flow, no customer ledger account.
+            Log::info("OrderService: skipping sell-leg ledger for guest order #{$updated->id}");
+        } elseif ($this->ledger !== null) {
             try {
                 $updated->loadMissing('quote');
                 $this->ledger->recordOrderSellLeg(
@@ -398,7 +406,9 @@ class OrderService
         // ── Ledger: buy leg ───────────────────────────────────────────────────
         // The buy asset has been delivered to the customer.
         // Record: DR provider_receivable (settled), CR customer_asset (they received it).
-        if ($this->ledger !== null) {
+        if ($updated->user_id === null) {
+            Log::info("OrderService: skipping buy-leg ledger for guest order #{$updated->id}");
+        } elseif ($this->ledger !== null) {
             try {
                 $this->ledger->recordOrderBuyLeg(
                     userId:         $updated->user_id,
@@ -445,7 +455,7 @@ class OrderService
     public function cancel(
         Order $order,
         string $actorType,
-        int $actorId,
+        ?int $actorId,
         ?string $reason = null,
     ): Order {
         return $this->transition(

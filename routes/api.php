@@ -150,6 +150,17 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('exchange/{reference}/proof', [GuestExchangeController::class, 'uploadProof']);
         });
 
+        // Guest LIVE orders (no account / no KYC). Authorised by the quote UUID
+        // (create) and the per-order X-Guest-Token header (read / cancel).
+        Route::prefix('guest/orders')->group(function () {
+            Route::post('/', [\App\Http\Controllers\Api\Guest\GuestOrderController::class, 'store'])
+                ->middleware(['jurisdiction', 'throttle:guest-order-create']);
+            Route::get('{order}', [\App\Http\Controllers\Api\Guest\GuestOrderController::class, 'show'])
+                ->middleware('throttle:guest-order-read');
+            Route::post('{order}/cancel', [\App\Http\Controllers\Api\Guest\GuestOrderController::class, 'cancel'])
+                ->middleware('throttle:guest-order-read');
+        });
+
         // SSE stream — authenticated via short-lived stream token, NOT the Sanctum PAT
         // Must be outside auth:sanctum so the stream.token middleware handles auth instead
         Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
