@@ -94,8 +94,8 @@ export function ProviderRow(p: ProviderRowProps) {
       <ProviderLogo logoUrl={p.logoUrl} label={p.label} color={p.color} />
 
       <span style={{ flex: '1 1 0', minWidth: 0 }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <b title={p.label} style={{ fontSize: 15, color: 'var(--sd-text)', minWidth: 0, ...ellipsis }}>{p.label}</b>
+        <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 }}>
+          <b title={p.label} style={{ fontSize: 15, color: 'var(--sd-text)', minWidth: 0, maxWidth: '100%', ...ellipsis }}>{p.label}</b>
           {p.isBest && (
             <span style={{ fontSize: 10.5, fontWeight: 800, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', padding: '1px 6px', borderRadius: 6, flexShrink: 0, whiteSpace: 'nowrap' }}>Best</span>
           )}
@@ -110,7 +110,7 @@ export function ProviderRow(p: ProviderRowProps) {
         )}
       </span>
 
-      <span style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '58%', textAlign: 'right' }}>
+      <span style={{ flex: '0 0 auto', minWidth: 0, maxWidth: '60%', textAlign: 'right' }}>
         <b title={receiveFull} style={{ display: 'block', fontVariantNumeric: 'tabular-nums', fontSize: 15, color: 'var(--sd-text)', ...ellipsis }}>
           {fmtAmount(p.receiveAmount)} {p.buyTicker}
         </b>
