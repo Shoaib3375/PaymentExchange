@@ -195,6 +195,23 @@ export const OrderApi = {
     http.post<{ stream_token: string; expires_in: number }>(`/orders/${orderId}/stream-token`),
 }
 
+/** Guest live orders: no login, no KYC. Reads and cancels need the per-order token. */
+export const GuestOrderApi = {
+  create: (p: {
+    quote_id: string
+    destination_address: string
+    destination_memo?: string | null
+    refund_address?: string | null
+    email?: string | null
+  }) => http.post('/guest/orders', p),
+
+  get: (orderId: string, token: string) =>
+    http.get(`/guest/orders/${orderId}`, { headers: { 'X-Guest-Token': token } }),
+
+  cancel: (orderId: string, token: string) =>
+    http.post(`/guest/orders/${orderId}/cancel`, {}, { headers: { 'X-Guest-Token': token } }),
+}
+
 export const ExchangePairApi = {
   popular: () => http.get('/exchange-pairs/popular'),
   list: (params?: Record<string, unknown>) => http.get('/exchange-pairs', { params }),

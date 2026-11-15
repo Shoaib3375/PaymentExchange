@@ -12,7 +12,7 @@ import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchan
 type Tab = 'exchange' | 'classic' | 'orders'
 
 const TABS: { id: Tab; label: string; badge?: string }[] = [
-  { id: 'exchange', label: 'Live Exchange',   badge: 'ChangeNOW' },
+  { id: 'exchange', label: 'Live Exchange',   badge: 'Live' },
   { id: 'classic',  label: 'Classic Exchange', badge: 'Manual'   },
   { id: 'orders',   label: 'My Orders'  },
 ]

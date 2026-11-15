@@ -41,7 +41,7 @@ function ExchangeTabBar({
       >
         Live Exchange
         <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">
-          ChangeNOW
+          Live
         </span>
       </button>
       <button
@@ -142,7 +142,7 @@ function GuestLayout({ guestContent }: { guestContent: React.ReactNode }) {
       <div>
         <div className="inline-flex items-center gap-2 bg-gold/10 border border-gold/20 text-gold px-3 py-1 rounded-full text-xs font-mono mb-6">
           <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
-          Live quotes · ChangeNOW liquidity
+          Live quotes · multiple providers
         </div>
         <h1 className="font-display text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.07] text-paper">
           Convert USDT &amp; USDC
@@ -161,7 +161,7 @@ function GuestLayout({ guestContent }: { guestContent: React.ReactNode }) {
             { icon: '⚡', label: 'Sub-30s quote' },
             { icon: '🔒', label: 'Rate locked on accept' },
             { icon: '⛓', label: 'On-chain settlement' },
-            { icon: '🛡', label: 'KYC compliant' },
+            { icon: '👤', label: 'No account needed' },
           ].map((b) => (
             <span
               key={b.label}

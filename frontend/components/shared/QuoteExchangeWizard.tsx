@@ -10,10 +10,14 @@ import {
   useNetworksForPair,
 } from '@/lib/hooks'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
-import { NetworkApi } from '@/lib/api'
+import { NetworkApi, GuestOrderApi } from '@/lib/api'
+import { useGuestOrder } from '@/lib/hooks/useGuestOrder'
+import { saveGuestToken, getGuestToken, getLatestGuestOrder, clearGuestOrder } from '@/lib/guestOrderStore'
+import { guestFieldErrors } from '@/components/shared/QuoteWizardParts'
+import { ProviderRow, ProviderLogo, NetBadge, GuestConfirmFields, fmtAmount, fmtUsd } from '@/components/shared/QuoteWizardParts'
 import { useQuery } from '@tanstack/react-query'
 import type { Currency, Quote, Order, Network, ProviderQuoteView } from '@/lib/types'
-import { getCurrencyImage, currencyLabel, findNativeCurrency } from '@/lib/utils'
+import { getCurrencyImage, currencyLabel, findNativeCurrency, assetDisplay } from '@/lib/utils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type WizardStep = 'select' | 'quote' | 'accept' | 'order' | 'deposit' | 'done'
@@ -22,6 +26,8 @@ interface Props {
   initialSell?: string | null
   initialBuy?: string | null
   onStepChange?: (step: WizardStep) => void
+  /** Guest mode: no login, no KYC. Orders go through /guest/orders with a per-order token. */
+  guest?: boolean
 }
 
 function splitAsset(raw: string): { ticker: string; network: string } {
@@ -116,12 +122,12 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
   )
 }
 
-function CopyBox({ label, value }: { label: string; value: string }) {
+function CopyBox({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
   return (
     <div className="space-y-1.5">
       <p style={{ color: 'var(--sd-muted)', fontSize: 13, fontWeight: 600 }}>{label}</p>
       <div style={{ background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '11px 14px' }} className="flex items-center gap-2">
-        <p style={{ fontFamily: 'monospace', fontSize: 14, color: 'var(--sd-text)', wordBreak: 'break-all', flex: 1 }}>{value || '—'}</p>
+        <p style={{ fontFamily: 'monospace', fontSize: 14, color: 'var(--sd-text)', wordBreak: 'break-all', flex: 1, minWidth: 0, margin: 0 }}>{value || '—'}{value && suffix ? `\ ${suffix}` : ''}</p>
         {value && <CopyButton value={value} label={label} />}
       </div>
     </div>
@@ -132,7 +138,7 @@ function CopyBox({ label, value }: { label: string; value: string }) {
 const STEP_LIST: WizardStep[] = ['select', 'quote', 'accept', 'order', 'deposit']
 const STEP_LABELS = ['Select', 'Quote', 'Confirm', 'Order', 'Deposit']
 
-function StepDots({ step }: { step: WizardStep }) {
+function StepDots({ step, compact = false }: { step: WizardStep; compact?: boolean }) {
   const idx = STEP_LIST.indexOf(step)
   return (
     <nav className="flex items-center" style={{ margin: '8px 4px 22px' }} aria-label="Progress">
@@ -157,7 +163,7 @@ function StepDots({ step }: { step: WizardStep }) {
                   ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>
                   : i + 1}
               </span>
-              <span className="hidden sm:inline">{STEP_LABELS[i]}</span>
+              {(!compact || active) && <span className={compact ? '' : 'hidden sm:inline'}>{STEP_LABELS[i]}</span>}
             </div>
             {i < STEP_LIST.length - 1 && (
               <span style={{
@@ -440,7 +446,8 @@ function CurrencyPickerModal({ open, title, currencies, selected, excluded, onSe
             </p>
           )}
           {visibleItems.map(c => {
-            const net = c.network_label ?? extractNetworkQW((c as any).instruction)
+            const disp = assetDisplay(c.code, [c])
+            const net = disp.badge ?? extractNetworkQW((c as any).instruction)
             const isSel = c.code === selected
             return (
               <button key={c.code} type="button" onClick={() => { onSelect(c.code); onClose() }}
@@ -455,16 +462,12 @@ function CurrencyPickerModal({ open, title, currencies, selected, excluded, onSe
               >
                 <CurrencyAvatar currency={c} size={38} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--sd-text)', margin: 0 }}>{currencyLabel(c)}</p>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--sd-text)', margin: 0 }}>{disp.ticker}</p>
                   <p style={{ fontSize: 12.5, color: 'var(--sd-faint)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {c.name}
                   </p>
                 </div>
-                {net && (
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--sd-muted)', border: '1px solid var(--sd-line)', borderRadius: 6, padding: '2px 7px', flexShrink: 0 }}>
-                    {net}
-                  </span>
-                )}
+                <NetBadge label={net} />
               </button>
             )
           })}
@@ -532,21 +535,6 @@ function buildProviderRows(quote: Quote): ProviderQuoteView[] {
     .sort((a, b) => parseFloat(b.receive_amount) - parseFloat(a.receive_amount))
 }
 
-function ProviderLogo({ logoUrl, label, color }: { logoUrl: string | null; label: string; color: string }) {
-  const [failed, setFailed] = useState(false)
-  if (logoUrl && !failed) {
-    return (
-      <span style={{ width: 38, height: 38, borderRadius: 12, background: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0, overflow: 'hidden' }}>
-        <img src={logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={() => setFailed(true)} />
-      </span>
-    )
-  }
-  return (
-    <span style={{ width: 38, height: 38, borderRadius: 12, background: color, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: 16, flexShrink: 0 }}>
-      {label.slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
 // ── Compare Providers (collapsible) ───────────────────────────────────────────
 type ProviderSnapshot = Record<string, { buy_amount: string; provider_fee: string; network_cost: string; rate: string }>
 
@@ -602,8 +590,8 @@ function CompareProviders({ snapshot, selected, buyAsset }: {
 function InfoRow({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--sd-line)', fontSize: 14 }}>
-      <span style={{ color: 'var(--sd-muted)' }}>{label}</span>
-      <b style={{ color: highlight ? 'var(--sd-ok)' : 'var(--sd-text)', fontVariantNumeric: 'tabular-nums', textAlign: 'right', fontWeight: 700 }}>{value}</b>
+      <span style={{ color: 'var(--sd-muted)', flexShrink: 0 }}>{label}</span>
+      <b title={value} style={{ color: highlight ? 'var(--sd-ok)' : 'var(--sd-text)', fontVariantNumeric: 'tabular-nums', textAlign: 'right', fontWeight: 700, minWidth: 0, overflowWrap: 'anywhere' }}>{value}</b>
     </div>
   )
 }
@@ -629,11 +617,97 @@ function TxLink({ txid, network, label }: { txid: string; network?: string | nul
   )
 }
 
+// ── Amount line: asset on the left, amount right-aligned and truncating ───────
+function AmountLine({ label, amount, ticker, badge, currency, tone, compact = false }: {
+  label: string; amount: string; ticker: string; badge: string | null
+  currency?: Currency; tone: 'text' | 'ok'; compact?: boolean
+}) {
+  const full = `${amount} ${ticker}`
+  return (
+    <div>
+      <small style={{ color: 'var(--sd-faint)', fontSize: 12.5, fontWeight: 600, display: 'block' }}>{label}</small>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, minWidth: 0 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, color: 'var(--sd-muted)', fontSize: 13, fontWeight: 700 }}>
+          {currency && <CurrencyAvatar currency={currency} size={compact ? 24 : 28} />}
+          <span style={{ color: 'var(--sd-text)' }}>{ticker}</span>
+          <NetBadge label={badge} />
+        </span>
+        <strong
+          title={full}
+          style={{
+            flex: 1, minWidth: 0, textAlign: 'right', fontSize: compact ? 17 : 20, fontVariantNumeric: 'tabular-nums',
+            color: tone === 'ok' ? 'var(--sd-ok)' : 'var(--sd-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}
+        >
+          {fmtAmount(amount, 8)}
+        </strong>
+      </div>
+    </div>
+  )
+}
+
+function InfoChip({ children, tone }: { children: React.ReactNode; tone?: 'ok' }) {
+  const color = tone === 'ok' ? 'var(--sd-ok)' : 'var(--sd-muted)'
+  return (
+    <span style={{ fontSize: 12, fontWeight: 700, color, border: `1px solid ${tone === 'ok' ? 'rgba(76,195,138,.4)' : 'var(--sd-line)'}`, borderRadius: 999, padding: '2px 9px', whiteSpace: 'nowrap' }}>
+      {children}
+    </span>
+  )
+}
+
+/** Controlled expiry timer (the parent owns the clock). */
+function QuoteTimer({ left, total }: { left: number; total: number }) {
+  const pct = Math.max(0, Math.min(100, total > 0 ? (left / total) * 100 : 0))
+  const low = left <= 10
+  return (
+    <div className="flex items-center gap-3" style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600 }}>
+      <span role="timer" style={{ color: low ? 'var(--sd-err)' : 'var(--sd-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        {left > 0 ? `Rate locked for ${left}s` : 'Quote expired'}
+      </span>
+      <div style={{ flex: 1, height: 5, background: 'var(--sd-line)', borderRadius: 5, overflow: 'hidden' }}>
+        <div style={{ height: '100%', background: low ? 'var(--sd-err)' : 'var(--sd-gold)', width: `${pct}%`, transition: 'width 1s linear', borderRadius: 5 }} />
+      </div>
+    </div>
+  )
+}
+
 // ── POPULAR COINS ─────────────────────────────────────────────────────────────
 const POPULAR = ['BTC', 'ETH', 'USDT', 'USDC', 'SOL', 'BNB']
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
-export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy, onStepChange }: Props) {
+/** Width of an element, tracked with ResizeObserver (container-based breakpoints). */
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [width, setWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    setWidth(el.getBoundingClientRect().width)
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(entries => setWidth(entries[0].contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, width] as const
+}
+
+const SPLIT_MIN_WIDTH = 720   // summary + providers side by side only above this container width
+const COMPACT_WIDTH = 480     // stepper labels collapse below this
+
+function formatUsd(v: number | string | null | undefined) { return `$${fmtUsd(v)}` }
+
+/** USD cap message for a guest provider row, or null when the amount is within the cap (or unknown). */
+function guestCapMessage(limit: number | string | null | undefined, amountUsd: number | string | null | undefined): string | null {
+  const l = typeof limit === 'string' ? parseFloat(limit) : limit
+  const a = typeof amountUsd === 'string' ? parseFloat(amountUsd) : amountUsd
+  if (l == null || a == null || !isFinite(l) || !isFinite(a)) return null
+  return a > l ? `Amounts above ${formatUsd(l)} need verification` : null
+}
+
+export default function QuoteExchangeWizard({ currencies, initialSell, initialBuy, onStepChange, guest = false }: Props) {
+  const [rootRef, rootWidth] = useElementWidth<HTMLDivElement>()
+  const wide = rootWidth !== null && rootWidth >= SPLIT_MIN_WIDTH
+  const compact = rootWidth !== null && rootWidth < COMPACT_WIDTH
   // Accept currencies already filtered by the caller, or fall back to all active ones.
   // Do NOT re-filter by source here — the caller decides which currencies to pass.
   const liveCurrencies = currencies.filter(c => c.status === 'active')
@@ -667,6 +741,12 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   const [order, setOrderState]      = useState<Order | null>(null)
   const [destination, setDestination] = useState('')
   const [destinationMemo, setDestinationMemo] = useState('')
+  const [refundAddress, setRefundAddress] = useState('')
+  const [guestEmail, setGuestEmail] = useState('')
+  const [guestError, setGuestError] = useState<{ message: string; code?: string } | null>(null)
+  const [guestBusy, setGuestBusy] = useState(false)
+  const [quoteNotice, setQuoteNotice] = useState<string | null>(null)
+  const [nowTick, setNowTick] = useState(() => Date.now())
 
   // Picker state
   const [pickerOpen, setPickerOpen]   = useState(false)
@@ -753,8 +833,52 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
     staleTime: 30_000,
   })
 
-  const { data: liveOrder } = useOrder(order?.order_id ?? null)
+  const { data: liveOrder } = useOrder(guest ? null : (order?.order_id ?? null))
   useEffect(() => { if (liveOrder) setOrderState(liveOrder) }, [liveOrder])
+
+  // Guest: poll GET /guest/orders/{id} with the per-order token (no SSE for guests)
+  const guestToken = guest && order ? getGuestToken(order.order_id) : null
+  const { data: guestLive } = useGuestOrder(guest ? (order?.order_id ?? null) : null, guestToken)
+  useEffect(() => { if (guestLive) setOrderState(guestLive) }, [guestLive])
+
+  // Guest: resume an in-progress order from this browser session
+  useEffect(() => {
+    if (!guest) return
+    const saved = getLatestGuestOrder()
+    if (!saved) return
+    let cancelled = false
+    GuestOrderApi.get(saved.orderId, saved.token)
+      .then(r => {
+        if (cancelled) return
+        const o: Order = r.data.data ?? r.data
+        if (['completed', 'failed', 'cancelled', 'refunded'].includes(o.status)) { clearGuestOrder(saved.orderId); return }
+        setOrderState(o); goStep('deposit')
+      })
+      .catch(() => { if (!cancelled) clearGuestOrder(saved.orderId) })
+    return () => { cancelled = true }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Guest quotes live 30-120 s: tick locally so the confirm step can show expiry
+  const [quoteAt, setQuoteAt] = useState(() => Date.now())
+  useEffect(() => {
+    if (!guest || !quote) return
+    const t = setInterval(() => setNowTick(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [guest, quote])
+  const quoteSecondsLeft = !quote ? 0
+    : guest ? Math.max(0, quote.seconds_until_expiry - Math.floor((nowTick - quoteAt) / 1000))
+    : quote.seconds_until_expiry
+  const applyQuote = useCallback((q: Quote) => { setQuote(q); setQuoteAt(Date.now()); setNowTick(Date.now()) }, [])
+
+  const providerCap = useCallback((r: ProviderQuoteView) => (guest ? guestCapMessage(r.guest_limit_usd, r.amount_usd) : null), [guest])
+  const pickProvider = (q: Quote): string | null => {
+    const sel = q.selected_provider_identifier ?? null
+    if (!guest) return sel
+    const rows = buildProviderRows(q)
+    const selRow = rows.find(r => r.provider === sel)
+    if (selRow && !providerCap(selRow)) return sel
+    return rows.find(r => !providerCap(r))?.provider ?? sel
+  }
 
   const swap = useCallback(() => {
     const tmp = sellCode; setSellCode(buyCode); setBuyCode(tmp)
@@ -771,7 +895,22 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
     const confirmedSellNetwork = sellNetworkOptions.length > 0 && sellNetwork && sellNetworkOptions.some(n => n.identifier === sellNetwork) ? sellNetwork : undefined
     const confirmedBuyNetwork  = buyNetworkOptions.length > 0 && buyNetwork && buyNetworkOptions.some(n => n.identifier === buyNetwork) ? buyNetwork : undefined
     const result = await requestQuote.mutateAsync({ sell_asset: sellCode, buy_asset: buyCode, sell_amount: amount, sell_network: confirmedSellNetwork, buy_network: confirmedBuyNetwork })
-    setQuote(result); setSelectedProvider(result.selected_provider_identifier ?? null); goStep('quote')
+    applyQuote(result); setSelectedProvider(pickProvider(result)); setQuoteNotice(null); setGuestError(null); goStep('quote')
+  }
+
+  /** Guest: fetch a fresh quote for the same pair/provider after expiry or a server-side rejection. */
+  const refreshGuestQuote = async (notice: string) => {
+    if (!quote) { goStep('select'); return }
+    try {
+      const result = await requestQuote.mutateAsync({
+        sell_asset: quote.sell_asset, buy_asset: quote.buy_asset, sell_amount: quote.sell_amount,
+        sell_network: quote.sell_network ?? undefined, buy_network: quote.buy_network ?? undefined,
+        provider: selectedProvider ?? quote.selected_provider_identifier ?? undefined,
+      })
+      applyQuote(result); setSelectedProvider(pickProvider(result)); setQuoteNotice(notice); setGuestError(null); goStep('quote')
+    } catch {
+      goStep('select')
+    }
   }
 
   const handleAccept = async () => {
@@ -792,18 +931,72 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
       } catch {
         return // useRequestQuote already toasted the error
       }
-      setQuote(result); setSelectedProvider(result.selected_provider_identifier ?? null)
+      applyQuote(result); setSelectedProvider(result.selected_provider_identifier ?? null)
       if (parseFloat(result.receive_amount) !== parseFloat(shown)) {
-        toast.info('Rate updated', { description: `You now receive ${result.receive_amount} ${result.buy_asset}. Press Continue to confirm.` })
+        toast.info('Rate updated', { description: `You now receive ${result.receive_amount} ${assetDisplay(result.buy_asset, liveCurrencies).ticker}. Press Continue to confirm.` })
         return
       }
       target = result
+    }
+    if (guest) {
+      // Guests never call /quotes/{id}/accept; POST /guest/orders consumes the quote.
+      setQuoteNotice(null); setGuestError(null); goStep('accept')
+      return
     }
     const accepted = await acceptQuote.mutateAsync(target.quote_id)
     setQuote(accepted); goStep('accept')
   }
 
+  const guestValues = { destination, memo: destinationMemo, refund: refundAddress, email: guestEmail }
+  const guestErrors = quote
+    ? guestFieldErrors(guestValues, quote.buy_asset, quote.sell_asset, assetDisplay(quote.buy_asset, liveCurrencies).badge, assetDisplay(quote.sell_asset, liveCurrencies).badge)
+    : {}
+
+  const handleGuestCreate = async () => {
+    if (!quote || guestBusy) return
+    if (Object.keys(guestErrors).length > 0) { toast.error(Object.values(guestErrors)[0] as string); return }
+    setGuestBusy(true); setGuestError(null)
+    try {
+      const res = await GuestOrderApi.create({
+        quote_id: quote.quote_id,
+        destination_address: destination.trim(),
+        destination_memo: destinationMemo.trim() || null,
+        refund_address: refundAddress.trim() || null,
+        email: guestEmail.trim() || null,
+      })
+      const { guest_token, ...created } = res.data as Order
+      if (guest_token) saveGuestToken(created.order_id, guest_token)
+      setOrderState(created as Order); goStep('deposit')
+    } catch (e) {
+      const err = e as { response?: { status?: number; data?: { code?: string; message?: string; errors?: Record<string, string[]> } } }
+      const status = err.response?.status
+      const d = err.response?.data
+      const code = d?.code
+      if (code === 'QUOTE_EXPIRED' || code === 'QUOTE_ALREADY_ACCEPTED' || code === 'ORDER_EXISTS' || status === 404) {
+        await refreshGuestQuote('Your quote expired, so we fetched a new one. Check the amount and continue.')
+      } else if (code === 'RATE_CHANGED') {
+        await refreshGuestQuote('The rate moved while you were confirming. Review the new amount and continue.')
+      } else if (code === 'GUEST_LIMIT_EXCEEDED') {
+        setGuestError({ code, message: d?.message ?? 'Amounts above the guest limit need verification.' })
+      } else if (code === 'GUEST_LIMIT_UNVERIFIABLE') {
+        setGuestError({ code, message: 'We could not verify the USD value of this amount, so a guest order cannot be created. Try a smaller amount or sign in.' })
+      } else if (code === 'GUEST_NOT_AVAILABLE') {
+        setGuestError({ code, message: 'This pair is only available on the Classic Exchange tab.' })
+      } else if (code === 'GUEST_DISABLED') {
+        setGuestError({ code, message: 'Guest exchange is temporarily unavailable. Please try again later or sign in.' })
+      } else if (status === 429) {
+        setGuestError({ code: 'RATE_LIMITED', message: 'Too many orders from this network. Please wait a while and try again.' })
+      } else {
+        const first = d?.errors ? Object.values(d.errors)[0]?.[0] : undefined
+        setGuestError({ code, message: first ?? d?.message ?? 'Could not create the order. Please try again.' })
+      }
+    } finally {
+      setGuestBusy(false)
+    }
+  }
+
   const handleCreateOrder = async () => {
+    if (guest) { await handleGuestCreate(); return }
     if (!quote || !destination.trim()) { toast.error('Enter your destination wallet address'); return }
     const newOrder = await createOrder.mutateAsync({ quote_id: quote.quote_id, destination_address: destination.trim(), destination_memo: destinationMemo.trim() || undefined, idempotency_key: `order-${quote.quote_id}` })
     setOrderState(newOrder); goStep('deposit')
@@ -811,19 +1004,33 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
   const handleCancel = async () => {
     if (!order) return
+    if (guest) {
+      const token = getGuestToken(order.order_id)
+      if (!token) { toast.error('This order can only be cancelled from the browser session that created it.'); return }
+      try {
+        await GuestOrderApi.cancel(order.order_id, token)
+        toast.success('Order cancelled')
+        setOrderState(prev => prev ? { ...prev, status: 'cancelled' } : null); goStep('done')
+      } catch (e) {
+        const d = (e as { response?: { data?: { code?: string; message?: string } } }).response?.data
+        toast.error(d?.code === 'ORDER_NOT_CANCELLABLE' ? 'This order can no longer be cancelled.' : (d?.message ?? 'Could not cancel the order'))
+      }
+      return
+    }
     await cancelOrder.mutateAsync({ orderId: order.order_id, reason: 'Cancelled by customer' })
     setOrderState(prev => prev ? { ...prev, status: 'cancelled' } : null); goStep('done')
   }
 
   const reset = () => {
+    if (guest && order) clearGuestOrder(order.order_id)
     goStep('select')
     setSellCode(matchCurrency(liveCurrencies, 'BTC')?.code ?? null)
     setBuyCode(matchCurrency(liveCurrencies, 'ETH')?.code ?? null)
     setAmount('')
     setSellNetwork(''); setBuyNetwork(''); setQuote(null); setOrderState(null)
-    setDestination(''); setDestinationMemo('')
+    setDestination(''); setDestinationMemo(''); setRefundAddress(''); setGuestEmail('')
+    setGuestError(null); setQuoteNotice(null)
   }
-
   // ── CTA disabled state ────────────────────────────────────────────────────
   const ctaDisabled = !sellCode || !buyCode || !amount || requestQuote.isPending ||
     (minAmount !== null && !!amount && parseFloat(amount) > 0 && parseFloat(amount) < parseFloat(minAmount))
@@ -849,8 +1056,8 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
         onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--sd-line)')}>
         <CurrencyAvatar currency={c} size={32} />
         <span style={{ lineHeight: 1.1, textAlign: 'left', color: 'var(--sd-text)' }}>
-          {c.network_label ? currencyLabel(c) : code.split('-')[0]}
-          {(c.network_label || net) && <span style={{ display: 'block', fontSize: 11, color: 'var(--sd-faint)', fontWeight: 600, lineHeight: 1 }}>{c.network_label ?? net}</span>}
+          {assetDisplay(code, liveCurrencies).ticker}
+          {(assetDisplay(code, liveCurrencies).badge || net) && <span style={{ display: 'block', fontSize: 11, color: 'var(--sd-faint)', fontWeight: 600, lineHeight: 1.2, marginTop: 2 }}>{net || assetDisplay(code, liveCurrencies).badge}</span>}
         </span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-muted)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </button>
@@ -858,9 +1065,13 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
   }
 
   return (
-    <div style={{ fontFamily: 'Manrope, system-ui, sans-serif' } as React.CSSProperties}>
-      {/* CSS vars */}
-      <style>{`:root{${SWAPDESK_VARS}}`}</style>
+    <div ref={rootRef} className="sd-root" style={{ fontFamily: 'Manrope, system-ui, sans-serif', minWidth: 0 } as React.CSSProperties}>
+      {/* CSS vars + keyboard focus ring (inline styles cannot express :focus-visible) */}
+      <style>{`:root{${SWAPDESK_VARS}}
+.sd-root button:focus-visible,.sd-root a:focus-visible,.sd-root input:focus-visible,.sd-root [role=radio]:focus-visible{outline:2px solid var(--sd-gold)!important;outline-offset:2px}
+.sd-root input{outline:none}
+.sd-root input::placeholder{color:var(--sd-faint)}
+.sd-root button:disabled{cursor:not-allowed}`}</style>
 
       {/* Picker modal */}
       <CurrencyPickerModal
@@ -882,7 +1093,7 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
       />
 
       {/* Step progress */}
-      {step !== 'done' && <StepDots step={step} />}
+      {step !== 'done' && <StepDots step={step} compact={compact} />}
 
       {/* ── SELECT ─────────────────────────────────────────────────────── */}
       {step === 'select' && (
@@ -919,8 +1130,8 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13, color: 'var(--sd-faint)', minHeight: 20 }}>
                 <span>
                   {isBelowMin
-                    ? <span style={{ color: 'var(--sd-err)', fontWeight: 600 }}>Minimum: {minAmount} {sellCode}</span>
-                    : sellCode && amount ? `≈ $${(parseFloat(amount) * (sellCurr ? 1 : 0)).toFixed(2)}` : ''}
+                    ? <span style={{ color: 'var(--sd-err)', fontWeight: 600 }}>Minimum: {minAmount} {assetDisplay(sellCode, liveCurrencies).ticker}</span>
+                    : ''}
                 </span>
                 <span>
                   {minAmount && !isBelowMin && (
@@ -954,14 +1165,14 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                   {estimateLoading
                     ? <span style={{ fontSize: 18, color: 'var(--sd-faint)', fontWeight: 500 }}>Estimating…</span>
                     : estimateData?.estimated_amount
-                      ? <span style={{ color: 'var(--sd-ok)' }}>{estimateData.estimated_amount}</span>
+                      ? <span title={estimateData.estimated_amount} style={{ color: 'var(--sd-ok)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estimateData.estimated_amount}</span>
                       : <span style={{ color: 'var(--sd-faint)' }}>0.00</span>}
                 </div>
                 <CoinBtn side="buy" />
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13, color: 'var(--sd-faint)', minHeight: 20 }}>
                 <span>
-                  {estimateData?.rate ? `1 ${sellCode} ≈ ${formatRate(estimateData.rate)} ${buyCode}` : ''}
+                  {estimateData?.rate ? `1 ${assetDisplay(sellCode, liveCurrencies).ticker} ≈ ${formatRate(estimateData.rate)} ${assetDisplay(buyCode, liveCurrencies).ticker}` : ''}
                 </span>
                 <span>
                   {estimateData?.provider && (
@@ -994,7 +1205,7 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--sd-muted)' }}>
                 <span>Rate</span>
                 <b style={{ color: 'var(--sd-text)', fontVariantNumeric: 'tabular-nums' }}>
-                  {estimateData?.rate && sellCode && buyCode ? `1 ${sellCode.split('-')[0]} ≈ ${formatRate(estimateData.rate)} ${buyCode.split('-')[0]}` : '—'}
+                  {estimateData?.rate && sellCode && buyCode ? `1 ${assetDisplay(sellCode, liveCurrencies).ticker} ≈ ${formatRate(estimateData.rate)} ${assetDisplay(buyCode, liveCurrencies).ticker}` : '—'}
                 </b>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--sd-muted)' }}>
@@ -1034,12 +1245,16 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
         const activeId = selectedProvider ?? quote.selected_provider_identifier
         const activeRow = rows.find(r => r.provider === activeId) ?? rows.find(r => r.is_selected) ?? rows[0]
         const activeLabel = activeRow ? (activeRow.name || PROVIDER_META[activeRow.provider]?.label || activeRow.provider) : (activeId ? (PROVIDER_META[activeId]?.label ?? activeId) : null)
+        const sellD = assetDisplay(quote.sell_asset, liveCurrencies)
+        const buyD  = assetDisplay(quote.buy_asset, liveCurrencies)
 
         const displayReceive = activeRow ? activeRow.receive_amount : quote.receive_amount
-        const displayRate = `1 ${quote.sell_asset} ≈ ${formatRate(activeRow ? activeRow.rate : quote.rate)} ${quote.buy_asset}`
+        const displayRate = `1 ${sellD.ticker} ≈ ${formatRate(activeRow ? activeRow.rate : quote.rate)} ${buyD.ticker}`
         const displayRateType = activeRow?.rate_type === 'fixed' ? 'Fixed' : 'Floating'
         const displayEta = activeRow?.eta_minutes != null ? `~${activeRow.eta_minutes} min` : null
 
+        const activeCap = activeRow ? providerCap(activeRow) : null
+        const allCapped = guest && rows.length > 0 && rows.every(r => !!providerCap(r))
         const bestAmount = Math.max(0, ...rows.map(r => parseFloat(r.receive_amount) || 0))
         const sortedRows = [...rows].sort((a, b) => {
           const byAmount = parseFloat(b.receive_amount) - parseFloat(a.receive_amount)
@@ -1049,41 +1264,47 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
           if (ea !== eb) return ea < eb ? -1 : 1
           return byAmount
         })
+        const expired = quoteSecondsLeft <= 0
+        const continueDisabled = acceptQuote.isPending || requestQuote.isPending || expired || !!activeCap || allCapped
+        const guestLimit = guest ? (activeRow?.guest_limit_usd ?? quote.guest_limit_usd ?? null) : null
         return (
           <div>
             <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>Choose your provider</h1>
-            <p style={{ margin: '0 0 16px', color: 'var(--sd-muted)', fontSize: 14 }}>
+            <p style={{ margin: '0 0 16px', color: 'var(--sd-muted)', fontSize: 14, overflowWrap: 'anywhere' }}>
               {rows.length} provider{rows.length !== 1 ? 's' : ''} quoted{' '}
-              {quote.sell_amount} {quote.sell_asset} → {quote.buy_asset}. We pre-selected the best rate.
+              {quote.sell_amount} {sellD.ticker} → {buyD.ticker}. We pre-selected the best rate.
             </p>
 
-            {/* Responsive split: summary left, provider list right */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,5fr) minmax(0,6fr)', gap: 14, alignItems: 'start' }}
-              className="sd-split">
-              <style>{`@media(max-width:860px){.sd-split{grid-template-columns:1fr!important}.sd-prov{order:-1}.sd-sum{position:static!important}}`}</style>
+            {quoteNotice && (
+              <div role="status" style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 12, background: 'var(--sd-gold-soft)', border: '1px solid rgba(232,184,48,.35)', color: 'var(--sd-text)', fontSize: 13.5, lineHeight: 1.4 }}>
+                {quoteNotice}
+              </div>
+            )}
 
-              {/* ── Summary card (sticky) ── */}
-              <div className="sd-sum" style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)', position: 'sticky', top: 16 }}>
+            {allCapped && (
+              <div role="alert" style={{ margin: '0 0 12px', padding: '12px 14px', borderRadius: 12, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.35)', color: 'var(--sd-text)', fontSize: 13.5, lineHeight: 1.4 }}>
+                <b style={{ color: 'var(--sd-err)' }}>This amount is above the guest limit.</b>{' '}
+                {guestLimit != null ? `Amounts above ${formatUsd(guestLimit)} need verification. ` : ''}
+                Reduce the amount or <a href="/auth" style={{ color: 'var(--sd-gold)', fontWeight: 700 }}>sign in</a> to continue.
+              </div>
+            )}
 
-                {/* Amount summary */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, background: 'var(--sd-field)', borderRadius: 16, marginBottom: 4 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <small style={{ color: 'var(--sd-faint)', fontSize: 12.5, fontWeight: 600, display: 'block' }}>You send</small>
-                    <strong style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', display: 'block', color: 'var(--sd-text)' }}>{quote.sell_amount}</strong>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, color: 'var(--sd-muted)', fontSize: 13, fontWeight: 700 }}>
-                      {sellCurr && <CurrencyAvatar currency={sellCurr} size={22} />}
-                      {quote.sell_asset}
-                    </div>
+            {/* Summary + providers: side by side only when the container is wide enough */}
+            <div style={{ display: 'grid', gridTemplateColumns: wide ? 'minmax(0,5fr) minmax(0,6fr)' : 'minmax(0,1fr)', gap: 14, alignItems: 'start' }}
+              data-testid="quote-split" data-layout={wide ? 'split' : 'stacked'}>
+
+              {/* ── Summary card ── */}
+              <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)', position: wide ? 'sticky' : 'static', top: 16, order: wide ? 0 : 1, minWidth: 0 }}>
+
+                {/* Amount summary: stacked rows so long amounts never collide with the arrow */}
+                <div style={{ padding: '12px 14px', background: 'var(--sd-field)', borderRadius: 16, marginBottom: 4 }}>
+                  <AmountLine label="You send" amount={quote.sell_amount} ticker={sellD.ticker} badge={sellD.badge} currency={sellCurr} tone="text" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0' }} aria-hidden="true">
+                    <span style={{ flex: 1, height: 1, background: 'var(--sd-line)' }} />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+                    <span style={{ flex: 1, height: 1, background: 'var(--sd-line)' }} />
                   </div>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                  <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
-                    <small style={{ color: 'var(--sd-faint)', fontSize: 12.5, fontWeight: 600, display: 'block' }}>You receive</small>
-                    <strong style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', display: 'block', color: 'var(--sd-ok)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayReceive}</strong>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, color: 'var(--sd-muted)', fontSize: 13, fontWeight: 700, justifyContent: 'flex-end' }}>
-                      {quote.buy_asset}
-                      {buyCurr && <CurrencyAvatar currency={buyCurr} size={22} />}
-                    </div>
-                  </div>
+                  <AmountLine label="You receive" amount={displayReceive} ticker={buyD.ticker} badge={buyD.badge} currency={buyCurr} tone="ok" />
                 </div>
 
                 {/* Breakdown */}
@@ -1093,46 +1314,54 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                   <InfoRow label="Rate type" value={displayRateType} />
                   {displayEta && <InfoRow label="Estimated time" value={displayEta} />}
                   {activeRow && parseFloat(activeRow.provider_fee) > 0 && (
-                    <InfoRow label="Provider fee" value={`${parseFloat(activeRow.provider_fee).toFixed(8).replace(/\.?0+$/, '')} ${quote.buy_asset}`} />
+                    <InfoRow label="Provider fee" value={`${parseFloat(activeRow.provider_fee).toFixed(8).replace(/\.?0+$/, '')} ${buyD.ticker}`} />
                   )}
-                  <InfoRow label="Platform fee" value={parseFloat(quote.platform_fee ?? '0') > 0 ? `− ${quote.platform_fee} ${quote.buy_asset}` : '0 (free)'} />
-                  {parseFloat(quote.network_cost) > 0 && <InfoRow label="Network cost" value={`${quote.network_cost} ${quote.sell_asset}`} />}
-                  <InfoRow label="You receive" value={`${displayReceive} ${quote.buy_asset}`} highlight />
+                  <InfoRow label="Platform fee" value={parseFloat(quote.platform_fee ?? '0') > 0 ? `− ${quote.platform_fee} ${buyD.ticker}` : '0 (free)'} />
+                  {parseFloat(quote.network_cost) > 0 && <InfoRow label="Network cost" value={`${quote.network_cost} ${sellD.ticker}`} />}
+                  <InfoRow label="You receive" value={`${fmtAmount(displayReceive, 8)} ${buyD.ticker}`} highlight />
                 </div>
 
                 {/* Countdown */}
                 <div style={{ margin: '4px 4px 0' }}>
-                  <CountdownBar seconds={quote.seconds_until_expiry} totalSeconds={quote.seconds_until_expiry} />
+                  {guest
+                    ? <QuoteTimer left={quoteSecondsLeft} total={quote.seconds_until_expiry} />
+                    : <CountdownBar seconds={quote.seconds_until_expiry} totalSeconds={quote.seconds_until_expiry} />}
                 </div>
+
+                {activeCap && (
+                  <p role="alert" style={{ margin: '10px 6px 0', fontSize: 13, lineHeight: 1.4, color: 'var(--sd-gold)', fontWeight: 700 }}>
+                    {activeCap}. Choose another provider, reduce the amount, or{' '}
+                    <a href="/auth" style={{ color: 'var(--sd-gold)', textDecoration: 'underline' }}>sign in</a>.
+                  </p>
+                )}
 
                 {/* Buttons */}
                 <div style={{ display: 'flex', gap: 8, margin: '12px 4px 4px' }}>
                   <button type="button" onClick={() => goStep('select')}
-                    style={{ flex: 1, padding: '14px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+                    style={{ flex: '1 1 0', minWidth: 0, padding: '14px 8px', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
                     Change amount
                   </button>
-                  <button type="button" onClick={handleAccept} disabled={acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0}
-                    style={{ flex: 2, padding: '14px 0', borderRadius: 14, border: 0, background: (acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-line)' : 'var(--sd-gold)', color: (acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0) ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: (acceptQuote.isPending || requestQuote.isPending || quote.seconds_until_expiry <= 0) ? 'not-allowed' : 'pointer' }}>
-                    {requestQuote.isPending ? 'Updating rate…' : acceptQuote.isPending ? 'Accepting…' : quote.seconds_until_expiry <= 0 ? 'Quote expired' : `Continue with ${activeLabel ?? '…'}`}
+                  <button type="button" onClick={handleAccept} disabled={continueDisabled}
+                    style={{ flex: '2 1 0', minWidth: 0, padding: '14px 8px', borderRadius: 14, border: 0, background: continueDisabled ? 'var(--sd-line)' : 'var(--sd-gold)', color: continueDisabled ? 'var(--sd-muted)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: continueDisabled ? 'not-allowed' : 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {requestQuote.isPending ? 'Updating rate…' : acceptQuote.isPending ? 'Accepting…' : expired ? 'Quote expired' : `Continue with ${activeLabel ?? '…'}`}
                   </button>
                 </div>
 
-                {quote.seconds_until_expiry <= 0 && (
+                {expired && (
                   <button type="button" onClick={handleRequestQuote}
-                    style={{ width: '100%', padding: '6px 0', background: 'transparent', border: 0, color: 'var(--sd-gold)', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
+                    style={{ width: '100%', padding: '8px 0', background: 'transparent', border: 0, color: 'var(--sd-gold)', fontSize: 13, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}>
                     Get a new quote
                   </button>
                 )}
               </div>
 
               {/* ── Provider list ── */}
-              <div className="sd-prov" style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
-                {/* Header + sort */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 6px 10px' }}>
+              <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)', order: wide ? 0 : -1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 6px 10px' }}>
                   <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--sd-text)' }}>Providers</h2>
                   <div style={{ display: 'flex', gap: 6 }}>
                     {(['best', 'fast'] as const).map(s => (
-                      <button key={s} type="button" onClick={() => setProviderSort(s)}
+                      <button key={s} type="button" onClick={() => setProviderSort(s)} aria-pressed={providerSort === s}
                         style={{ border: `1px solid ${providerSort === s ? 'var(--sd-gold)' : 'var(--sd-line)'}`, background: providerSort === s ? 'var(--sd-gold-soft)' : 'transparent', borderRadius: 999, padding: '5px 12px', fontSize: 13, fontWeight: 700, color: providerSort === s ? 'var(--sd-gold)' : 'var(--sd-muted)', cursor: 'pointer' }}>
                         {s === 'best' ? 'Best rate' : 'Fastest'}
                       </button>
@@ -1140,160 +1369,168 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                   </div>
                 </div>
 
-                {/* Provider rows */}
                 <div style={{ display: 'grid', gap: 6 }} role="radiogroup" aria-label="Select provider">
                   {sortedRows.map(row => {
                     const id = row.provider
                     const meta = PROVIDER_META[id] ?? { label: row.name || id, color: '#6B7280' }
-                    const label = row.name || meta.label
-                    const isSelected = activeRow?.provider === id
-                    const isBest = row.is_best
-                    const amount = parseFloat(row.receive_amount)
-                    const diffPct = bestAmount > 0 ? ((amount / bestAmount) - 1) * 100 : 0
+                    const amt = parseFloat(row.receive_amount)
                     return (
-                      <button key={id} type="button" role="radio" aria-checked={isSelected}
-                        onClick={() => setSelectedProvider(id)}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-                          background: isSelected ? 'var(--sd-gold-soft)' : 'var(--sd-field)',
-                          border: `1.5px solid ${isSelected ? 'var(--sd-gold)' : 'transparent'}`,
-                          borderRadius: 14, padding: '12px 14px', cursor: 'pointer', transition: 'border-color .12s, background .12s',
-                        }}
-                        onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--sd-faint)' }}
-                        onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLButtonElement).style.borderColor = 'transparent' }}
-                      >
-                        {/* Radio dot */}
-                        <span style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${isSelected ? 'var(--sd-gold)' : 'var(--sd-faint)'}`, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
-                          {isSelected && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--sd-gold)' }} />}
-                        </span>
-
-                        {/* Provider icon */}
-                        <ProviderLogo logoUrl={row.logo_url} label={label} color={meta.color} />
-
-                        {/* Name + badges + subtitle */}
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <b style={{ fontSize: 15, color: 'var(--sd-text)' }}>{label}</b>
-                            {isBest && (
-                              <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', padding: '2px 7px', borderRadius: 6 }}>Best rate</span>
-                            )}
-                          </span>
-                          <small style={{ display: 'block', color: 'var(--sd-faint)', fontSize: 12.5, marginTop: 2 }}>
-                            {row.rate_type === 'fixed' ? 'Fixed' : 'Floating'} rate{row.eta_minutes != null ? ` · ~${row.eta_minutes} min` : ''}
-                          </small>
-                        </span>
-
-                        {/* Amount + rate + diff */}
-                        <span style={{ textAlign: 'right', flexShrink: 0, maxWidth: '48%' }}>
-                          <b style={{ display: 'block', fontVariantNumeric: 'tabular-nums', fontSize: 15, color: 'var(--sd-text)' }}>
-                            {amount.toFixed(6).replace(/\.?0+$/, '')} {quote.buy_asset}
-                          </b>
-                          <small style={{ display: 'block', fontSize: 12, color: 'var(--sd-faint)' }}>
-                            1 {quote.sell_asset} ≈ {formatRate(row.rate)} {quote.buy_asset}
-                          </small>
-                          {!isBest && diffPct < 0 && (
-                            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--sd-err)', fontWeight: 700 }}>
-                              {diffPct.toFixed(2)}% vs best
-                            </small>
-                          )}
-                        </span>
-                      </button>
+                      <ProviderRow key={id}
+                        label={row.name || meta.label} color={meta.color} logoUrl={row.logo_url}
+                        isSelected={activeRow?.provider === id} isBest={row.is_best}
+                        rateType={row.rate_type} etaMinutes={row.eta_minutes}
+                        receiveAmount={row.receive_amount} rate={formatRate(row.rate)}
+                        sellTicker={sellD.ticker} buyTicker={buyD.ticker}
+                        diffPct={bestAmount > 0 ? ((amt / bestAmount) - 1) * 100 : 0}
+                        capMessage={providerCap(row)}
+                        onSelect={() => setSelectedProvider(id)}
+                      />
                     )
                   })}
-                  {/* If no snapshot, show single provider */}
                   {rows.length === 0 && (
                     <div style={{ padding: '20px 14px', color: 'var(--sd-muted)', fontSize: 13, textAlign: 'center' }}>
                       Quote via <ProviderBadge identifier={quote.selected_provider_identifier} />
                     </div>
                   )}
                 </div>
+                {guest && guestLimit != null && (
+                  <p style={{ margin: '10px 6px 4px', fontSize: 12.5, color: 'var(--sd-faint)', lineHeight: 1.4 }}>
+                    Guest orders: no account or KYC up to {formatUsd(guestLimit)} per order with the selected provider.
+                  </p>
+                )}
               </div>
             </div>
           </div>
         )
       })()}
 
-      {/* ── ACCEPT (destination) ───────────────────────────────────────── */}
-      {step === 'accept' && quote && (
+      {/* ── ACCEPT (confirm) ───────────────────────────────────────────── */}
+      {step === 'accept' && quote && (() => {
+        const sellD = assetDisplay(quote.sell_asset, liveCurrencies)
+        const buyD  = assetDisplay(quote.buy_asset, liveCurrencies)
+        const providerId = selectedProvider ?? quote.selected_provider_identifier
+        const providerLabel = providerId ? (PROVIDER_META[providerId]?.label ?? providerId) : null
+        const expired = quoteSecondsLeft <= 0
+        const hasErrors = Object.keys(guestErrors).length > 0
+        const busy = guest ? guestBusy : createOrder.isPending
+        const createDisabled = guest ? (busy || hasErrors || expired) : (!destination.trim() || busy)
+        return (
         <div>
-          <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>Where should we send it?</h1>
-          <p style={{ margin: '0 0 18px', color: 'var(--sd-muted)', fontSize: 14 }}>
-            You will receive about <b style={{ color: 'var(--sd-text)' }}>{quote.receive_amount} {quote.buy_asset}</b>
-            {quote.buy_network && ` on ${quote.buy_network}`}.
+          <h1 style={{ fontSize: 26, letterSpacing: '-.02em', margin: '0 0 4px', fontWeight: 800, color: 'var(--sd-text)' }}>
+            {guest ? 'Confirm your order' : 'Where should we send it?'}
+          </h1>
+          <p style={{ margin: '0 0 18px', color: 'var(--sd-muted)', fontSize: 14, overflowWrap: 'anywhere' }}>
+            You will receive about <b style={{ color: 'var(--sd-text)' }}>{fmtAmount(quote.receive_amount, 8)} {buyD.ticker}</b>
+            {buyD.badge ? ` on ${buyD.badge}` : ''}.
           </p>
 
           <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
-            {/* Locked rate summary */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', background: 'var(--sd-field)', borderRadius: 14, marginBottom: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)' }}>
-                <span>{quote.sell_amount} {quote.sell_asset}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span style={{ color: 'var(--sd-ok)' }}>{quote.receive_amount} {quote.buy_asset}</span>
+            {/* Order summary */}
+            <div style={{ padding: '10px 14px', background: 'var(--sd-field)', borderRadius: 14, marginBottom: 8 }} data-testid="confirm-summary">
+              <AmountLine label="You send" amount={quote.sell_amount} ticker={sellD.ticker} badge={sellD.badge} currency={sellCurr} tone="text" compact />
+              <div style={{ height: 8 }} />
+              <AmountLine label="You receive" amount={quote.receive_amount} ticker={buyD.ticker} badge={buyD.badge} currency={buyCurr} tone="ok" compact />
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                {providerLabel && <InfoChip>Provider: {providerLabel}</InfoChip>}
+                <InfoChip tone="ok">{guest ? 'Rate locked on order' : 'Rate locked'}</InfoChip>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ProviderBadge identifier={quote.selected_provider_identifier} />
-                <span style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--sd-ok)', border: '1px solid rgba(76,195,138,.3)', borderRadius: 999, padding: '2px 8px' }}>Rate locked</span>
+              {guest && <div style={{ marginTop: 8 }}><QuoteTimer left={quoteSecondsLeft} total={quote.seconds_until_expiry} /></div>}
+            </div>
+
+            {guest ? (
+              <GuestConfirmFields
+                values={guestValues}
+                onChange={p => {
+                  if (p.destination !== undefined) setDestination(p.destination)
+                  if (p.memo !== undefined) setDestinationMemo(p.memo)
+                  if (p.refund !== undefined) setRefundAddress(p.refund)
+                  if (p.email !== undefined) setGuestEmail(p.email)
+                }}
+                buyTicker={buyD.ticker} buyNetworkLabel={buyD.badge} sellTicker={sellD.ticker}
+                errors={guestErrors}
+              />
+            ) : (
+              <>
+                <div style={{ margin: '10px 6px 0' }}>
+                  <label htmlFor="dest-address" style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                    Your {buyD.ticker} address{buyD.badge ? ` (${buyD.badge})` : ''}
+                  </label>
+                  <input id="dest-address" type="text" placeholder={`Paste your ${buyD.ticker} address…`}
+                    value={destination} onChange={e => setDestination(e.target.value)}
+                    style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '13px 14px', color: 'var(--sd-text)', font: '600 15px Manrope,sans-serif', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div style={{ margin: '10px 6px 0' }}>
+                  <label htmlFor="dest-memo" style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                    Memo / Tag <span style={{ color: 'var(--sd-faint)', fontWeight: 400 }}>(optional)</span>
+                  </label>
+                  <input id="dest-memo" type="text" placeholder="Optional — only if required by your wallet"
+                    value={destinationMemo} onChange={e => setDestinationMemo(e.target.value)}
+                    style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '11px 14px', color: 'var(--sd-text)', font: '600 14px Manrope,sans-serif', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </>
+            )}
+
+            {guestError && (
+              <div role="alert" style={{ margin: '12px 6px 0', padding: '12px 14px', borderRadius: 12, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.35)', color: 'var(--sd-text)', fontSize: 13.5, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+                <b style={{ color: 'var(--sd-err)', display: 'block', marginBottom: 2 }}>
+                  {guestError.code === 'GUEST_LIMIT_EXCEEDED' ? 'Verification needed for this amount' : 'Could not create the order'}
+                </b>
+                {guestError.message}
+                {(guestError.code === 'GUEST_LIMIT_EXCEEDED' || guestError.code === 'GUEST_LIMIT_UNVERIFIABLE' || guestError.code === 'GUEST_DISABLED') && (
+                  <> <a href="/auth" style={{ color: 'var(--sd-gold)', fontWeight: 700 }}>Sign in</a></>
+                )}
               </div>
-            </div>
+            )}
 
-            {/* Address input */}
-            <div style={{ margin: '10px 6px 0' }}>
-              <label style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                Your {quote.buy_asset} address{quote.buy_network ? ` (${quote.buy_network})` : ''}
-              </label>
-              <input type="text" placeholder={`Paste your ${quote.buy_asset} address…`}
-                value={destination} onChange={e => setDestination(e.target.value)}
-                style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '13px 14px', color: 'var(--sd-text)', font: '600 15px Manrope,sans-serif', outline: 'none', boxSizing: 'border-box' }}
-                onFocus={e => (e.target.style.borderColor = 'var(--sd-gold)')}
-                onBlur={e => (e.target.style.borderColor = 'var(--sd-line)')}
-              />
-            </div>
-
-            {/* Memo */}
-            <div style={{ margin: '10px 6px 0' }}>
-              <label style={{ fontSize: 13, color: 'var(--sd-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                Memo / Tag <span style={{ color: 'var(--sd-faint)', fontWeight: 400 }}>(optional)</span>
-              </label>
-              <input type="text" placeholder="Optional — only if required by your wallet"
-                value={destinationMemo} onChange={e => setDestinationMemo(e.target.value)}
-                style={{ width: '100%', background: 'var(--sd-field)', border: '1px solid var(--sd-line)', borderRadius: 12, padding: '11px 14px', color: 'var(--sd-text)', font: '600 14px Manrope,sans-serif', outline: 'none', boxSizing: 'border-box' }}
-                onFocus={e => (e.target.style.borderColor = 'var(--sd-gold)')}
-                onBlur={e => (e.target.style.borderColor = 'var(--sd-line)')}
-              />
-            </div>
-
-            <p style={{ textAlign: 'left', margin: '10px 6px 4px', color: 'var(--sd-faint)', fontSize: 12.5 }}>
+            <p style={{ textAlign: 'left', margin: '12px 6px 4px', color: 'var(--sd-faint)', fontSize: 12.5, lineHeight: 1.4 }}>
               ⚠ Double-check the address and network. Crypto transfers cannot be reversed.
             </p>
 
-            <div style={{ display: 'flex', gap: 8, margin: '8px 6px 6px' }}>
-              <button type="button" onClick={() => goStep('quote')}
-                style={{ flex: 1, padding: '14px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-                ← Back
-              </button>
-              <button type="button" onClick={handleCreateOrder} disabled={!destination.trim() || createOrder.isPending}
-                style={{ flex: 2, padding: '14px 0', borderRadius: 14, border: 0, background: (!destination.trim() || createOrder.isPending) ? 'var(--sd-line)' : 'var(--sd-gold)', color: (!destination.trim() || createOrder.isPending) ? 'var(--sd-faint)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 16, cursor: (!destination.trim() || createOrder.isPending) ? 'not-allowed' : 'pointer' }}>
-                {createOrder.isPending ? 'Creating order…' : 'Create order →'}
-              </button>
-            </div>
+            {guest && expired ? (
+              <div style={{ margin: '8px 6px 6px' }}>
+                <button type="button" onClick={() => refreshGuestQuote('Your quote expired, so we fetched a new one. Check the amount and continue.')} disabled={requestQuote.isPending}
+                  style={{ width: '100%', padding: '14px 0', borderRadius: 14, border: 0, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+                  {requestQuote.isPending ? 'Getting a new quote…' : 'Quote expired. Get a new quote'}
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 8, margin: '8px 6px 6px' }}>
+                <button type="button" onClick={() => goStep('quote')}
+                  style={{ flex: '1 1 0', minWidth: 0, padding: '14px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                  ← Back
+                </button>
+                <button type="button" onClick={handleCreateOrder} disabled={createDisabled}
+                  style={{ flex: '2 1 0', minWidth: 0, padding: '14px 0', borderRadius: 14, border: 0, background: createDisabled ? 'var(--sd-line)' : 'var(--sd-gold)', color: createDisabled ? 'var(--sd-muted)' : 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 16, cursor: createDisabled ? 'not-allowed' : 'pointer' }}>
+                  {busy ? 'Creating order…' : 'Create order →'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      )}
+        )
+      })()}
 
       {/* ── DEPOSIT ────────────────────────────────────────────────────── */}
-      {step === 'deposit' && order && (
+      {step === 'deposit' && order && (() => {
+        const sellD = assetDisplay(order.sell_asset, liveCurrencies)
+        const buyD  = assetDisplay(order.buy_asset, liveCurrencies)
+        const dep = order.deposit_instructions
+        const depNetwork = dep?.network ?? sellD.badge
+        return (
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
             <h1 style={{ fontSize: 22, letterSpacing: '-.02em', margin: 0, fontWeight: 800, color: 'var(--sd-text)' }}>Send your funds</h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {quote && <ProviderBadge identifier={quote.selected_provider_identifier} />}
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <ProviderBadge identifier={order.provider ?? quote?.selected_provider_identifier} />
               <OrderStatusBadge status={order.status} />
             </div>
           </div>
 
           <div style={{ background: 'var(--sd-card)', border: '1px solid var(--sd-line)', borderRadius: 22, padding: 10, boxShadow: 'var(--sd-shadow)' }}>
             {order.status === 'failed' ? (
-              <div style={{ margin: '6px', padding: 16, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.3)', borderRadius: 14 }}>
+              <div role="alert" style={{ margin: '6px', padding: 16, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.3)', borderRadius: 14 }}>
                 <p style={{ color: 'var(--sd-err)', fontWeight: 700, fontSize: 14, margin: '0 0 8px' }}>Order could not be provisioned</p>
                 <p style={{ color: 'var(--sd-muted)', fontSize: 13, margin: '0 0 12px' }}>
                   {order.events?.slice(-1)[0]?.reason ?? 'The provider rejected this order. Please try again.'}
@@ -1303,29 +1540,35 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                   Try again
                 </button>
               </div>
-            ) : order.deposit_instructions ? (
+            ) : dep ? (
               <div style={{ margin: '6px', padding: 16, background: 'var(--sd-field)', borderRadius: 14 }}>
-                <p style={{ color: 'var(--sd-gold)', fontWeight: 700, fontSize: 14, margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sd-gold)" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-                  Send exactly <span style={{ fontFamily: 'monospace' }}>{order.sell_amount} {order.sell_asset}</span> to this address
+                <p style={{ color: 'var(--sd-gold)', fontWeight: 700, fontSize: 14, margin: '0 0 12px', lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+                  Send exactly <span style={{ fontFamily: 'monospace' }}>{order.sell_amount} {sellD.ticker}</span>{depNetwork ? ` (${depNetwork})` : ''} to this address
                 </p>
-                <CopyBox label="Deposit address" value={order.deposit_instructions.address} />
-                {order.deposit_instructions.memo && (
+                <CopyBox label="Amount to send" value={order.sell_amount} suffix={sellD.ticker} />
+                <div style={{ height: 10 }} />
+                <CopyBox label="Deposit address" value={dep.address} />
+                {dep.memo && (
                   <div style={{ marginTop: 10 }}>
-                    <CopyBox label="Memo / Tag (required)" value={order.deposit_instructions.memo} />
+                    <CopyBox label="Memo / Tag (required)" value={dep.memo} />
                   </div>
                 )}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 12 }}>
-                  {[['Asset', order.deposit_instructions.asset], ['Network', order.deposit_instructions.network], ['Amount', order.sell_amount]].map(([k, v]) => (
-                    <div key={k} style={{ background: 'var(--sd-bg)', borderRadius: 10, padding: '10px 12px' }}>
-                      <p style={{ margin: 0, fontSize: 11, color: 'var(--sd-faint)' }}>{k}</p>
-                      <p style={{ margin: 0, fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)', fontSize: 13 }}>{v}</p>
-                    </div>
-                  ))}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, marginTop: 12 }}>
+                  <div style={{ background: 'var(--sd-bg)', borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: 11, color: 'var(--sd-faint)' }}>Asset</p>
+                    <p style={{ margin: 0, fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)', fontSize: 13, overflowWrap: 'anywhere' }}>{assetDisplay(dep.asset, liveCurrencies).ticker || sellD.ticker}</p>
+                  </div>
+                  <div style={{ background: 'var(--sd-bg)', borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: 11, color: 'var(--sd-faint)' }}>Network</p>
+                    <p style={{ margin: 0, fontFamily: 'monospace', fontWeight: 700, color: 'var(--sd-text)', fontSize: 13, overflowWrap: 'anywhere' }}>{depNetwork ?? '—'}</p>
+                  </div>
                 </div>
+                <p style={{ margin: '12px 0 0', fontSize: 12.5, color: 'var(--sd-muted)', lineHeight: 1.4 }}>
+                  Send only {sellD.ticker}{depNetwork ? ` on the ${depNetwork} network` : ''}. Other assets or networks may be lost. Send the exact amount in a single transfer.
+                </p>
               </div>
             ) : (
-              <div style={{ margin: '6px', padding: 20, background: 'var(--sd-field)', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div role="status" style={{ margin: '6px', padding: 20, background: 'var(--sd-field)', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div style={{ width: 24, height: 24, border: '2px solid var(--sd-line)', borderTopColor: 'var(--sd-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite', flexShrink: 0 }} />
                 <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
                 <div>
@@ -1337,19 +1580,28 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
 
             {/* Order summary */}
             <div style={{ margin: '8px 6px 0', padding: '12px 14px', border: '1px dashed var(--sd-line)', borderRadius: 14 }}>
-              <p style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--sd-faint)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 8px' }}>Order summary</p>
+              <p style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--sd-faint)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 8px' }}>Order summary</p>
               <InfoRow label="Order ID" value={order.order_id.slice(0, 8) + '…'} />
-              <InfoRow label="You send" value={`${order.sell_amount} ${order.sell_asset}`} />
-              <InfoRow label="You receive" value={`${order.buy_amount} ${order.buy_asset}`} />
+              <InfoRow label="You send" value={`${order.sell_amount} ${sellD.ticker}`} />
+              <InfoRow label="You receive" value={`${fmtAmount(order.buy_amount, 8)} ${buyD.ticker}`} />
               {order.deposit_txid && <TxLink txid={order.deposit_txid} network={order.sell_network} label="Deposit TX" />}
               {order.settlement_txid && <TxLink txid={order.settlement_txid} network={order.buy_network} label="Settlement TX" />}
             </div>
 
+            {guest && (
+              <div style={{ margin: '8px 6px 0' }}>
+                <CopyBox label="Order reference (keep this)" value={order.order_id} />
+                <p style={{ margin: '6px 2px 0', fontSize: 12.5, color: 'var(--sd-faint)', lineHeight: 1.4 }}>
+                  Your order is tracked in this browser session. Keep this tab open, or save the reference above in case you need support.
+                </p>
+              </div>
+            )}
+
             {/* Watching spinner */}
             {order.status === 'awaiting_deposit' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', margin: '10px 0 4px', fontSize: 12, color: 'var(--sd-faint)' }}>
+              <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', margin: '10px 0 4px', fontSize: 12.5, color: 'var(--sd-muted)' }}>
                 <div style={{ width: 12, height: 12, border: '1.5px solid var(--sd-line)', borderTopColor: 'var(--sd-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                Watching for your deposit on-chain…
+                {guest ? 'Waiting for your deposit. Status refreshes every 5 seconds.' : 'Watching for your deposit on-chain…'}
               </div>
             )}
 
@@ -1357,36 +1609,37 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             {(order.status === 'settlement_pending' || order.status === 'payout_pending') && (
               <div style={{ margin: '8px 6px 0', padding: 14, background: 'rgba(184,155,255,.08)', border: '1px solid rgba(184,155,255,.2)', borderRadius: 14 }}>
                 <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: '#b89bff', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 14, height: 14, border: '2px solid rgba(184,155,255,.3)', borderTopColor: '#b89bff', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                  <span style={{ width: 14, height: 14, border: '2px solid rgba(184,155,255,.3)', borderTopColor: '#b89bff', borderRadius: '50%', animation: 'spin 1s linear infinite', display: 'inline-block' }} />
                   Verifying payout
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--sd-muted)' }}>Your funds have been sent. Confirming on-chain — usually 1–3 minutes.</p>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--sd-muted)' }}>Your funds have been sent. Confirming on-chain — usually 1–3 minutes.</p>
               </div>
             )}
 
             {order.status === 'provider_hold' && (
               <div style={{ margin: '8px 6px 0', padding: 14, background: 'var(--sd-gold-soft)', border: '1px solid rgba(232,184,48,.3)', borderRadius: 14 }}>
                 <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: 'var(--sd-gold)' }}>Transaction temporarily held</p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--sd-muted)' }}>Your funds are safe — provider is running a security check.</p>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--sd-muted)' }}>Your funds are safe — provider is running a security check.</p>
               </div>
             )}
 
             {order.status === 'amount_mismatch' && (
-              <div style={{ margin: '8px 6px 0', padding: 14, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.2)', borderRadius: 14 }}>
+              <div role="alert" style={{ margin: '8px 6px 0', padding: 14, background: 'rgba(255,123,114,.08)', border: '1px solid rgba(255,123,114,.2)', borderRadius: 14 }}>
                 <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: 'var(--sd-err)' }}>Payment amount issue</p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--sd-muted)' }}>On-chain amount differs from expected. Contact support: {order.order_id.slice(0, 8)}</p>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--sd-muted)' }}>On-chain amount differs from expected. Contact support: {order.order_id.slice(0, 8)}</p>
               </div>
             )}
 
             {order.status === 'awaiting_deposit' && (
               <button type="button" onClick={handleCancel} disabled={cancelOrder.isPending}
-                style={{ width: 'calc(100% - 12px)', margin: '8px 6px 6px', padding: '11px 0', borderRadius: 14, border: '1px solid rgba(255,123,114,.25)', background: 'transparent', color: 'var(--sd-err)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+                style={{ width: 'calc(100% - 12px)', margin: '8px 6px 6px', padding: '11px 0', borderRadius: 14, border: '1px solid rgba(255,123,114,.35)', background: 'transparent', color: 'var(--sd-err)', fontSize: 14, fontWeight: 700, cursor: cancelOrder.isPending ? 'not-allowed' : 'pointer' }}>
                 {cancelOrder.isPending ? 'Cancelling…' : 'Cancel this order'}
               </button>
             )}
           </div>
         </div>
-      )}
+        )
+      })()}
 
       {/* ── DONE ───────────────────────────────────────────────────────── */}
       {step === 'done' && order && (
@@ -1432,10 +1685,12 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             )}
 
             <div style={{ display: 'flex', gap: 8 }}>
-              <a href={`/orders/${order.order_id}`}
-                style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontSize: 14, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                View order →
-              </a>
+              {!guest && (
+                <a href={`/orders/${order.order_id}`}
+                  style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: '1px solid var(--sd-line)', background: 'transparent', color: 'var(--sd-muted)', fontSize: 14, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  View order →
+                </a>
+              )}
               <button type="button" onClick={reset}
                 style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: 0, background: 'var(--sd-gold)', color: 'var(--sd-gold-ink)', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
                 New exchange

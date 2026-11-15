@@ -134,7 +134,7 @@ function ModeTabs({ mode, onChange }: { mode: ExchangeMode; onChange: (m: Exchan
           <path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" /><path d="M13 2v7h7" />
         </svg>
         Live Exchange
-        <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">ChangeNOW</span>
+        <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">Live</span>
       </button>
       <button
         type="button"
@@ -167,14 +167,14 @@ function LiveGuestWizard({ currencies }: { currencies: Currency[] }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2 bg-[#0B1319]/80 border border-gold/10 rounded-xl px-3 py-2">
         <span className="w-2 h-2 rounded-full bg-emerald animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-        <span className="text-[11px] text-[#8FA3AD] font-mono flex-1">
-          Live quotes via ChangeNOW · Rate locked 30s after accept
+        <span className="text-[11px] text-[#8FA3AD] font-mono flex-1 min-w-0">
+          Live quotes from multiple providers · No account or KYC needed
         </span>
         <Link href="/auth" className="text-[10px] font-semibold text-gold hover:text-gold/80 transition-colors whitespace-nowrap">
           Sign in for full access →
         </Link>
       </div>
-      <QuoteExchangeWizard currencies={liveCurrencies} />
+      <QuoteExchangeWizard currencies={liveCurrencies} guest />
     </div>
   )
 }

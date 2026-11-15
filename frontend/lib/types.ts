@@ -110,6 +110,9 @@ export interface ProviderQuoteView {
   max_amount: string | null
   is_selected: boolean
   is_best: boolean
+  /** Guest quotes only: USD cap for this provider and the USD value of the sell amount */
+  guest_limit_usd?: number | string | null
+  amount_usd?: number | string | null
 }
 
 export interface Quote {
@@ -139,6 +142,9 @@ export interface Quote {
   }> | null
   /** Public, sanitized list of every provider quote (present for guests too) */
   provider_quotes?: ProviderQuoteView[]
+  /** Guest quotes only (null otherwise) */
+  guest_limit_usd?: number | string | null
+  amount_usd?: number | string | null
   status: 'pending' | 'accepted' | 'expired' | 'cancelled'
   expires_at: string
   seconds_until_expiry: number
@@ -152,10 +158,18 @@ export interface OrderCreatePayload {
   idempotency_key?: string
 }
 
+export interface GuestOrderPayload {
+  quote_id: string
+  destination_address: string
+  destination_memo?: string | null
+  refund_address?: string | null
+  email?: string | null
+}
+
 export interface DepositInstructions {
   address: string
   asset: string
-  network: string
+  network: string | null
   amount: string
   memo?: string | null
 }
@@ -192,6 +206,10 @@ export interface Order {
           'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded' |
           'provider_hold' | 'amount_mismatch' | 'reconciliation_required'
   quote_id: string | null
+  provider?: string | null
+  is_guest?: boolean
+  /** Returned once by POST /guest/orders */
+  guest_token?: string
   idempotency_key?: string | null
   events?: OrderEvent[]
   created_at: string
