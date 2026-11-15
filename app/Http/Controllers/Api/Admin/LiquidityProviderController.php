@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+
 /**
  * Admin management of liquidity providers and their accounts.
  *
@@ -23,7 +26,10 @@ class LiquidityProviderController
     /** GET /v1/admin/liquidity-providers */
     public function index(): AnonymousResourceCollection
     {
-        $providers = LiquidityProvider::with('accounts')->orderBy('legal_name')->get();
+        $providers = LiquidityProvider::with('accounts')
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('legal_name', 'asc')
+            ->get();
         return LiquidityProviderResource::collection($providers);
     }
 
@@ -40,11 +46,28 @@ class LiquidityProviderController
             'max_unsettled_exposure' => ['required', 'numeric', 'min:0'],
             'max_daily_volume'       => ['required', 'numeric', 'min:0'],
             'notes'                  => ['nullable', 'string'],
+            'logo_url'               => ['nullable', 'string', 'max:500'],
+            'logo_svg'               => ['nullable', 'string'],
+            'website_url'            => ['nullable', 'url', 'max:255'],
+            'sort_order'             => ['nullable', 'integer'],
+            'is_partner_featured'    => ['nullable', 'boolean'],
+            'logo'                   => ['nullable', 'file', 'mimes:jpeg,png,jpg,gif,svg,webp', 'max:2048'],
         ]);
+
+        if ($request->hasFile('logo')) {
+            $path = $request->file('logo')->store('partners', 'public');
+            $data['logo_url'] = '/storage/' . $path;
+        }
+
+        if (!isset($data['sort_order'])) {
+            $maxOrder = LiquidityProvider::max('sort_order') ?? 0;
+            $data['sort_order'] = $maxOrder + 1;
+        }
 
         $data['active'] = false; // must be explicitly activated
 
         $provider = LiquidityProvider::create($data);
+        Cache::forget('public_landing_partners');
 
         return response()->json(new LiquidityProviderResource($provider->load('accounts')), 201);
     }
@@ -67,11 +90,47 @@ class LiquidityProviderController
             'max_unsettled_exposure' => ['sometimes', 'numeric', 'min:0'],
             'max_daily_volume'       => ['sometimes', 'numeric', 'min:0'],
             'notes'                  => ['nullable', 'string'],
+            'logo_url'               => ['nullable', 'string', 'max:500'],
+            'logo_svg'               => ['nullable', 'string'],
+            'website_url'            => ['nullable', 'url', 'max:255'],
+            'sort_order'             => ['nullable', 'integer'],
+            'is_partner_featured'    => ['nullable', 'boolean'],
+            'active'                 => ['nullable', 'boolean'],
+            'logo'                   => ['nullable', 'file', 'mimes:jpeg,png,jpg,gif,svg,webp', 'max:2048'],
         ]);
 
+        if ($request->hasFile('logo')) {
+            if (!empty($liquidityProvider->logo_url) && str_starts_with($liquidityProvider->logo_url, '/storage/partners/')) {
+                $oldPath = str_replace('/storage/', '', $liquidityProvider->logo_url);
+                Storage::disk('public')->delete($oldPath);
+            }
+            $path = $request->file('logo')->store('partners', 'public');
+            $data['logo_url'] = '/storage/' . $path;
+        }
+
         $liquidityProvider->update($data);
+        Cache::forget('public_landing_partners');
 
         return new LiquidityProviderResource($liquidityProvider->fresh()->load('accounts'));
+    }
+
+    /** POST /v1/admin/liquidity-providers/reorder */
+    public function reorder(Request $request): JsonResponse
+    {
+        $request->validate([
+            'order' => 'required|array',
+            'order.*' => 'integer',
+        ]);
+
+        foreach ($request->input('order') as $index => $id) {
+            LiquidityProvider::where('id', $id)->update(['sort_order' => $index]);
+        }
+
+        Cache::forget('public_landing_partners');
+
+        return response()->json([
+            'message' => 'Providers reordered successfully.',
+        ]);
     }
 
     /** POST /v1/admin/liquidity-providers/{provider}/activate */
@@ -84,6 +143,7 @@ class LiquidityProviderController
         }
 
         $liquidityProvider->update(['active' => true]);
+        Cache::forget('public_landing_partners');
 
         return response()->json(['message' => "Provider '{$liquidityProvider->identifier}' activated."]);
     }
@@ -92,6 +152,7 @@ class LiquidityProviderController
     public function deactivate(LiquidityProvider $liquidityProvider): JsonResponse
     {
         $liquidityProvider->update(['active' => false]);
+        Cache::forget('public_landing_partners');
 
         return response()->json(['message' => "Provider '{$liquidityProvider->identifier}' deactivated."]);
     }

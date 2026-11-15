@@ -335,14 +335,12 @@ class LedgerService
             actorType:     'system',
             actorId:       $actorId,
             lines: [
-                // Customer gives up sell_amount
-                ['account' => $this->customerAssetAccount($userId, $sellCurrencyId),     'credit' => $sellAmount,    'description' => 'Customer sell'],
-                // Platform earns fee
-                ['account' => $this->feeRevenueAccount($sellCurrencyId),                 'credit' => $feeAmount,     'description' => 'Platform fee'],
-                // Net flows to provider
-                ['account' => $this->providerReceivableAccount($providerId, $sellCurrencyId), 'debit' => $sellAmount, 'description' => 'Sent to provider'],
-                // Fee recognised from treasury perspective
-                ['account' => $this->platformTreasuryAccount($sellCurrencyId),           'debit'  => $feeAmount,     'description' => 'Fee to revenue'],
+                // Customer spends sell_amount: DR customer_asset (balance decreases)
+                ['account' => $this->customerAssetAccount($userId, $sellCurrencyId),          'debit'  => $sellAmount,    'description' => 'Customer sell'],
+                // Platform earns fee: CR fee_revenue (balance increases)
+                ['account' => $this->feeRevenueAccount($sellCurrencyId),                      'credit' => $feeAmount,     'description' => 'Platform fee earned'],
+                // Net flows to provider — we now have a receivable from them: CR provider_receivable
+                ['account' => $this->providerReceivableAccount($providerId, $sellCurrencyId), 'credit' => $netToProvider, 'description' => 'Net sent to provider'],
             ],
         );
     }
@@ -363,10 +361,10 @@ class LedgerService
             actorType:     'system',
             actorId:       $actorId,
             lines: [
-                // Provider delivers buy asset
-                ['account' => $this->providerReceivableAccount($providerId, $buyCurrencyId), 'credit' => $buyAmount, 'description' => 'Provider settlement'],
-                // Customer receives buy asset
-                ['account' => $this->customerAssetAccount($userId, $buyCurrencyId),          'debit'  => $buyAmount, 'description' => 'Customer receives'],
+                // Provider delivers buy asset — receivable is settled: DR provider_receivable (decreases)
+                ['account' => $this->providerReceivableAccount($providerId, $buyCurrencyId), 'debit'  => $buyAmount, 'description' => 'Provider settlement received'],
+                // Customer receives buy asset: CR customer_asset (balance increases)
+                ['account' => $this->customerAssetAccount($userId, $buyCurrencyId),          'credit' => $buyAmount, 'description' => 'Customer receives buy asset'],
             ],
         );
     }
@@ -393,8 +391,10 @@ class LedgerService
             actorType:     $actorType,
             actorId:       $actorId,
             lines: [
-                ['account' => $this->customerAssetAccount($userId, $currencyId), 'credit' => $amount, 'description' => 'Customer withdrawal'],
-                ['account' => $this->platformTreasuryAccount($currencyId),        'debit'  => $amount, 'description' => 'Funds disbursed'],
+                // Customer loses the amount: DR customer_asset (balance decreases)
+                ['account' => $this->customerAssetAccount($userId, $currencyId), 'debit'  => $amount, 'description' => 'Customer withdrawal'],
+                // Platform disburses: CR platform_treasury (funds leave the platform pool)
+                ['account' => $this->platformTreasuryAccount($currencyId),       'credit' => $amount, 'description' => 'Funds disbursed'],
             ],
         );
     }

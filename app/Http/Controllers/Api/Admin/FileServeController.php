@@ -49,8 +49,7 @@ class FileServeController extends Controller
             return response($content)
                 ->header('Content-Type', $mimeType)
                 ->header('Content-Disposition', 'inline; filename="' . $filename . '"')
-                ->header('Cache-Control', 'public, max-age=86400')
-                ->header('Access-Control-Allow-Origin', '*');
+                ->header('Cache-Control', 'private, max-age=3600');
         } catch (\Exception $e) {
             \Log::error('FileServeController error', [
                 'path' => $filePath,

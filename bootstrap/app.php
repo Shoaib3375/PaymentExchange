@@ -35,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'request.id'       => \App\Http\Middleware\RequestId::class,
             'log.context'      => \App\Http\Middleware\LogContext::class,
             'db.replica.log'   => \App\Http\Middleware\DbReplicaLogger::class,
+            'auth.internal'    => \App\Http\Middleware\VerifyInternalServiceToken::class,
         ]);
 
         // Middleware execution order per API request:

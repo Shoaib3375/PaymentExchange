@@ -35,6 +35,7 @@ class ProviderExecution extends Model
         'settlement_txid',
         'raw_response',
         'executed_at',
+        'failure_reason',
     ];
 
     protected function casts(): array

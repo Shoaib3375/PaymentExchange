@@ -146,13 +146,15 @@ class WalletLedgerService
     /**
      * Emit a balanced journal entry mirroring the wallet transaction.
      *
-     * Mapping logic:
-     *   positive amount (credit to wallet) → DR customer_asset, CR platform_treasury
-     *   negative amount (debit from wallet) → DR platform_treasury, CR customer_asset
+     * Balance convention: balance = SUM(credit) - SUM(debit)
+     * To INCREASE an account balance → CREDIT it.
+     * To DECREASE an account balance → DEBIT it.
      *
-     * Exchange-specific types (exchange_debit / exchange_credit) use fee_revenue
-     * and provider_receivable accounts which are handled via LedgerService's
-     * recordOrderSellLeg / recordOrderBuyLeg in the order flow.
+     * Mapping:
+     *   positive amount (credit to wallet) → CR customer_asset, DR platform_treasury
+     *     — customer has more (CR increases their asset), platform gave it out (DR decreases treasury)
+     *   negative amount (debit from wallet) → DR customer_asset, CR platform_treasury
+     *     — customer has less (DR decreases their asset), platform received it (CR increases treasury)
      */
     private function emitJournalEntry(
         Wallet $wallet,
@@ -169,9 +171,9 @@ class WalletLedgerService
 
             $isCredit = bccomp($amount, '0', 8) > 0;
 
-            $customerAccount  = $this->ledger->customerAssetAccount($userId, $currencyId);
-            $treasuryAccount  = $this->ledger->platformTreasuryAccount($currencyId);
-            $suspenseAccount  = $this->ledger->suspenseAccount($currencyId);
+            $customerAccount = $this->ledger->customerAssetAccount($userId, $currencyId);
+            $treasuryAccount = $this->ledger->platformTreasuryAccount($currencyId);
+            $suspenseAccount = $this->ledger->suspenseAccount($currencyId);
 
             // For exchange operations, route to suspense (the order flow handles
             // the proper fee/provider accounts separately via LedgerService).
@@ -179,14 +181,21 @@ class WalletLedgerService
                 ? $suspenseAccount
                 : $treasuryAccount;
 
+            // Wallet credit (funds added to customer):
+            //   CR customer_asset  → balance increases (customer gains funds)
+            //   DR platform_treasury → balance decreases (platform disbursed funds)
+            //
+            // Wallet debit (funds removed from customer):
+            //   DR customer_asset  → balance decreases (customer loses funds)
+            //   CR platform_treasury → balance increases (platform receives funds)
             $lines = $isCredit
                 ? [
-                    ['account' => $customerAccount, 'debit'  => $absAmount, 'description' => $data['note'] ?? $data['type']],
-                    ['account' => $platformAccount,  'credit' => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                    ['account' => $customerAccount, 'credit' => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                    ['account' => $platformAccount,  'debit'  => $absAmount, 'description' => $data['note'] ?? $data['type']],
                 ]
                 : [
-                    ['account' => $platformAccount,  'debit'  => $absAmount, 'description' => $data['note'] ?? $data['type']],
-                    ['account' => $customerAccount,  'credit' => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                    ['account' => $customerAccount, 'debit'  => $absAmount, 'description' => $data['note'] ?? $data['type']],
+                    ['account' => $platformAccount,  'credit' => $absAmount, 'description' => $data['note'] ?? $data['type']],
                 ];
 
             $this->ledger->post(
@@ -199,7 +208,7 @@ class WalletLedgerService
             );
         } catch (\Throwable $e) {
             // Log but do not interrupt the wallet operation.
-            // The reconciliation job (Step 7) will detect and flag the gap.
+            // The reconciliation job will detect and flag the gap.
             Log::error("WalletLedgerService: failed to emit journal entry for wallet {$wallet->id}: {$e->getMessage()}");
         }
     }

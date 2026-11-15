@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Mail\ExchangeStatusEmail;
 use App\Models\ExchangeRequest;
 use App\Models\UserNotification;
 use Illuminate\Bus\Queueable;
@@ -16,9 +17,6 @@ class SendExchangeStatusNotification implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(
         public ExchangeRequest $request,
         public string $type,
@@ -26,9 +24,6 @@ class SendExchangeStatusNotification implements ShouldQueue
         public string $body
     ) {}
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
         if (! $this->request->user_id) {
@@ -40,23 +35,22 @@ class SendExchangeStatusNotification implements ShouldQueue
             return;
         }
 
-        // 1. Create In-App Notification record
+        // 1. In-app notification
         UserNotification::create([
             'user_id' => $user->id,
-            'type' => $this->type,
-            'title' => $this->title,
-            'body' => $this->body,
+            'type'    => $this->type,
+            'title'   => $this->title,
+            'body'    => $this->body,
         ]);
 
-        // 2. Send Email alert (logged in Laravel log by default)
+        // 2. Branded HTML email
         try {
-            Mail::raw($this->body, function ($message) use ($user) {
-                $message->to($user->email)
-                    ->subject($this->title);
-            });
-            Log::info("Email notification sent to {$user->email} for Exchange {$this->request->reference}");
-        } catch (\Exception $e) {
-            Log::error("Failed to send email notification to {$user->email}: " . $e->getMessage());
+            Mail::to($user->email)->queue(
+                new ExchangeStatusEmail($user, $this->request, $this->title, $this->body)
+            );
+            Log::info("Exchange status email queued for {$user->email} — {$this->request->reference}");
+        } catch (\Throwable $e) {
+            Log::error("Failed to queue exchange email for {$user->email}: " . $e->getMessage());
         }
     }
 }

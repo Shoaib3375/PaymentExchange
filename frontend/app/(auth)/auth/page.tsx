@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { AuthApi } from '@/lib/api'
 import { setToken } from '@/lib/api/http'
+import { TwoFactorApi } from '@/lib/api/twoFactor'
 
 type View = 'login' | 'register' | '2fa' | 'forgot-email' | 'forgot-otp' | 'forgot-reset' | 'forgot-done' | 'verify-email'
 
@@ -41,9 +42,20 @@ export default function AuthPage() {
   const [showPw, setShowPw] = useState(false)
   const pwScore = scoreStrength(regPw)
 
+  // 2FA challenge state
+  const [challengeToken, setChallengeToken] = useState('')
+  const [twoFaCode, setTwoFaCode] = useState('')
+  const [useRecovery, setUseRecovery] = useState(false)
+  const [recoveryCode, setRecoveryCode] = useState('')
+
   const login = useMutation({
     mutationFn: () => AuthApi.login({ login: loginId, password: loginPw }),
     onSuccess: (res: any) => {
+      if (res.data?.requires_2fa === true) {
+        setChallengeToken(res.data.challenge_token ?? '')
+        setView('2fa')
+        return
+      }
       const token = res.data?.token
       if (token) setToken(token)
       const u = res.data?.user
@@ -51,6 +63,22 @@ export default function AuthPage() {
       router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
     },
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Login failed'),
+  })
+
+  const verify2fa = useMutation({
+    mutationFn: () =>
+      useRecovery
+        ? TwoFactorApi.recovery(challengeToken, recoveryCode)
+        : TwoFactorApi.verify(challengeToken, twoFaCode),
+    onSuccess: (res: any) => {
+      const token = res.data?.token
+      if (token) setToken(token)
+      const u = res.data?.user
+      const isAdmin = u?.is_admin || u?.roles?.some((r: any) => ['super-admin', 'admin'].includes(r.name))
+      router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
+    },
+    onError: (e: unknown) =>
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Invalid code'),
   })
 
   const register = useMutation({
@@ -302,6 +330,122 @@ export default function AuthPage() {
               <h2 className="font-display text-xl font-semibold mb-1">Password updated</h2>
               <p className="text-sm text-muted mb-6">You can now log in with your new password.</p>
               <button onClick={() => setView('login')} className="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors">Back to login</button>
+            </div>
+          )}
+
+          {/* 2FA CHALLENGE */}
+          {view === '2fa' && (
+            <div className="text-center space-y-6">
+              {/* Icon */}
+              <div className="w-14 h-14 rounded-xl bg-paper2 flex items-center justify-center mx-auto">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <rect x="5" y="2" width="14" height="20" rx="2"/>
+                  <path d="M12 18h.01M9 7h6M9 11h6"/>
+                </svg>
+              </div>
+
+              <div>
+                <h2 className="font-display text-xl font-semibold mb-1">
+                  {useRecovery ? 'Use Recovery Code' : 'Verify Your Identity'}
+                </h2>
+                <p className="text-sm text-muted">
+                  {useRecovery
+                    ? 'Enter one of your saved recovery codes'
+                    : 'Enter the 6-digit code from your authenticator app'}
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => { e.preventDefault(); verify2fa.mutate() }}
+                className="space-y-5"
+              >
+                {!useRecovery ? (
+                  <div>
+                    <p className="text-xs text-muted mb-3">Enter your one-time code*</p>
+                    {/* Individual digit boxes */}
+                    <div className="flex gap-2.5 justify-center">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <input
+                          key={i}
+                          id={`otp-${i}`}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={1}
+                          autoFocus={i === 0}
+                          value={twoFaCode[i] ?? ''}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Backspace') {
+                              e.preventDefault()
+                              if (twoFaCode[i]) {
+                                setTwoFaCode(twoFaCode.slice(0, i) + '' + twoFaCode.slice(i + 1))
+                              } else if (i > 0) {
+                                document.getElementById(`otp-${i - 1}`)?.focus()
+                                setTwoFaCode(twoFaCode.slice(0, i - 1) + '' + twoFaCode.slice(i))
+                              }
+                            }
+                            if (e.key === 'ArrowLeft' && i > 0) document.getElementById(`otp-${i - 1}`)?.focus()
+                            if (e.key === 'ArrowRight' && i < 5) document.getElementById(`otp-${i + 1}`)?.focus()
+                          }}
+                          onChange={(e) => {
+                            const ch = e.target.value.replace(/\D/g, '').slice(-1)
+                            if (!ch) return
+                            const next = twoFaCode.slice(0, i) + ch + twoFaCode.slice(i + 1)
+                            setTwoFaCode(next)
+                            if (i < 5) setTimeout(() => document.getElementById(`otp-${i + 1}`)?.focus(), 0)
+                          }}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+                            if (pasted) {
+                              setTwoFaCode(pasted)
+                              document.getElementById(`otp-${Math.min(pasted.length, 5)}`)?.focus()
+                            }
+                            e.preventDefault()
+                          }}
+                          className="w-11 text-center text-xl font-mono font-bold border-2 border-paper2 rounded-md outline-none focus:border-gold transition-colors bg-white"
+                          style={{ height: '3.25rem' }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-xs text-muted uppercase tracking-wide block mb-1.5">Recovery code</label>
+                    <input
+                      type="text"
+                      autoFocus
+                      value={recoveryCode}
+                      onChange={(e) => setRecoveryCode(e.target.value)}
+                      placeholder="XXXX-XXXX-XXXX"
+                      className="w-full border border-paper2 rounded-md px-3 py-2.5 text-sm font-mono text-center outline-none focus:border-gold"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={verify2fa.isPending || (!useRecovery && twoFaCode.replace(/\s/g, '').length !== 6) || (useRecovery && !recoveryCode)}
+                  className="w-full bg-ink text-white font-medium text-sm py-3 rounded-md hover:bg-ink2 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {verify2fa.isPending && <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />}
+                  Continue
+                </button>
+              </form>
+
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setUseRecovery(v => !v); setTwoFaCode(''); setRecoveryCode('') }}
+                  className="text-xs font-medium text-emerald hover:underline"
+                >
+                  {useRecovery ? 'Use authenticator app instead' : 'Use recovery code instead'}
+                </button>
+                <button
+                  onClick={() => { setView('login'); setChallengeToken(''); setTwoFaCode(''); setRecoveryCode(''); setUseRecovery(false) }}
+                  className="text-xs text-muted hover:text-ink transition-colors"
+                >
+                  ← Back to login
+                </button>
+              </div>
             </div>
           )}
 

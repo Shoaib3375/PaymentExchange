@@ -4,13 +4,10 @@ import { useRouter } from 'next/navigation'
 import UserSidebar from '@/components/shared/UserSidebar'
 import UserTopbar from '@/components/shared/UserTopbar'
 import { useProfile } from '@/lib/hooks'
-import { getToken, clearToken } from '@/lib/api/http'
+import { clearToken } from '@/lib/api/http'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  // Avoid an SSR/CSR hydration mismatch: useProfile's query is gated on a
-  // browser-only token, so `isLoading` is false on the server but true on the
-  // client's first render. Render the same placeholder on both until mounted.
   const [mounted, setMounted] = useState(false)
   const router = useRouter()
   const { isError, isLoading, error } = useProfile()
@@ -20,9 +17,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (!getToken()) {
-      router.replace('/auth')
-    } else if (isError && (error as any)?.response?.status === 401) {
+    // With HttpOnly cookies, getToken() may return null even for authenticated
+    // users. Rely on the profile query result instead — a 401 means not logged in.
+    if (isError && (error as any)?.response?.status === 401) {
       clearToken()
       router.replace('/auth')
     }

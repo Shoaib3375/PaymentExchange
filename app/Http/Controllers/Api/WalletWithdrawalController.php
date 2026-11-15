@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Currency;
+use App\Models\OutboxEvent;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Services\OutboxEventFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WalletWithdrawalController extends Controller
@@ -140,12 +144,6 @@ class WalletWithdrawalController extends Controller
             ]);
         }
 
-        // Get user's wallet for this currency
-        $wallet = Wallet::where('user_id', $user->id)
-            ->where('currency_id', $currency->id)
-            ->where('status', 'active')
-            ->firstOrFail();
-
         $amount = $request->amount;
 
         // Validate amount limits
@@ -158,13 +156,6 @@ class WalletWithdrawalController extends Controller
         if ($amount > $currency->max_sell) {
             throw ValidationException::withMessages([
                 'amount' => "Maximum withdrawal amount is {$currency->max_sell} {$currency->code}"
-            ]);
-        }
-
-        // Check if user has sufficient balance
-        if (bccomp($amount, $wallet->balance, 8) > 0) {
-            throw ValidationException::withMessages([
-                'amount' => 'Insufficient balance'
             ]);
         }
 
@@ -184,18 +175,38 @@ class WalletWithdrawalController extends Controller
             ]);
         }
 
-        $withdrawRequest = WithdrawRequest::create([
-            'reference' => WithdrawRequest::generateReference(),
-            'user_id' => $user->id,
-            'currency_id' => $currency->id,
-            'amount' => $amount,
-            'fee_amount' => $totalFee,
-            'net_amount' => $netAmount,
-            'withdrawal_address' => $request->withdrawal_address,
-            'withdrawal_details' => $request->withdrawal_details,
-            'note' => $request->note,
-            'status' => 'pending'
-        ]);
+        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount) {
+            $wallet = Wallet::where('user_id', $user->id)
+                ->where('currency_id', $currency->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (bccomp($amount, $wallet->balance, 8) > 0) {
+                throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
+            }
+
+            $wr = WithdrawRequest::create([
+                'reference'          => WithdrawRequest::generateReference(),
+                'user_id'            => $user->id,
+                'currency_id'        => $currency->id,
+                'amount'             => $amount,
+                'fee_amount'         => $totalFee,
+                'net_amount'         => $netAmount,
+                'withdrawal_address' => $request->withdrawal_address,
+                'withdrawal_details' => $request->withdrawal_details,
+                'note'               => $request->note,
+                'status'             => 'pending',
+            ]);
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'withdrawal.submitted',
+                'payload'    => OutboxEventFactory::withdrawalSubmitted($wr),
+            ]);
+
+            return $wr;
+        });
 
         return response()->json([
             'success' => true,

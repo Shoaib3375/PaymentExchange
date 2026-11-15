@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\OutboxEvent;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Services\OutboxEventFactory;
 use App\Services\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WithdrawRequestController extends Controller
@@ -131,6 +134,14 @@ class WithdrawRequestController extends Controller
                 'approved_by' => auth()->id(),
                 'approved_at' => now()
             ]);
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'withdrawal.approved',
+                'payload'    => OutboxEventFactory::withdrawalApproved(
+                    $withdrawRequest, auth()->id()
+                ),
+            ]);
         });
 
         return response()->json([
@@ -247,6 +258,14 @@ class WithdrawRequestController extends Controller
                 'admin_notes' => $request->admin_notes,
                 'approved_by' => auth()->id(),
                 'approved_at' => now()
+            ]);
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'withdrawal.rejected',
+                'payload'    => OutboxEventFactory::withdrawalRejected(
+                    $withdrawRequest, $request->admin_notes
+                ),
             ]);
         });
 

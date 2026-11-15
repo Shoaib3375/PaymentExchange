@@ -64,6 +64,11 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
 
   const selected = currencies.find((c) => c.code === value)
 
+  const BATCH = 30
+  const [visible, setVisible] = useState(BATCH)
+  const listRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+
   // ── Build the set of networks that actually exist in the current currency list
   const availableNetworks = useMemo(() => {
     const seen = new Set<string>()
@@ -105,6 +110,32 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
       : base
   }, [currencies, type, network, q, excluded])
 
+  // Reset pagination on filter/search or open
+  useEffect(() => {
+    setVisible(BATCH)
+  }, [q, type, network, open])
+
+  // Infinite scroll intersection observer (same as QuoteExchangeWizard)
+  useEffect(() => {
+    if (!open || visible >= filtered.length) return
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    if (typeof IntersectionObserver === 'undefined') return
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible((v) => Math.min(v + BATCH, filtered.length))
+        }
+      },
+      { root: listRef.current, rootMargin: '120px' }
+    )
+    obs.observe(sentinel)
+    return () => obs.disconnect()
+  }, [open, visible, filtered.length])
+
+  const visibleItems = filtered.slice(0, visible)
+
   // ── Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -140,11 +171,11 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
       <button
         type="button"
         onClick={handleOpen}
-        className="w-full flex items-center gap-2 bg-ink2 rounded-md px-3 py-2.5 hover:bg-[#22394A] transition-colors"
+        className="w-full flex items-center gap-2 bg-[#182B3C] hover:bg-[#20374D] border border-white/10 hover:border-gold/30 rounded-xl px-3 py-2 transition-all shadow-sm group"
       >
         <CurrencyAvatar currency={selected} />
-        <span className="text-sm font-mono font-medium text-paper">{value || <span className="text-paper/30">Select</span>}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(242,244,239,0.5)" strokeWidth="2" className="ml-auto shrink-0"><path d="M6 9l6 6 6-6"/></svg>
+        <span className="text-sm font-mono font-bold text-[#F3F6F4] group-hover:text-gold transition-colors">{value || <span className="text-muted/60 font-normal">Select</span>}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ml-auto shrink-0 text-[#8FA3AD] group-hover:text-gold transition-colors"><path d="M6 9l6 6 6-6"/></svg>
       </button>
 
       {/* ── Modal ──────────────────────────────────────────────────────────── */}
@@ -248,32 +279,40 @@ export default function CurrencyPicker({ currencies, value, onChange, label, ali
           </div>
 
           {/* Currency list */}
-          <div className="overflow-y-auto flex-1 p-1.5">
+          <div ref={listRef} className="overflow-y-auto flex-1 p-1.5 overscroll-contain">
             {filtered.length === 0 ? (
               <p className="py-10 text-center text-xs text-paper/40">No currencies match.</p>
             ) : (
-              filtered.map((c) => {
-                const net = extractNetwork(c.instruction)
-                return (
-                  <div
-                    key={c.code}
-                    onClick={() => { onChange(c.code); setOpen(false); setQ('') }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"
-                  >
-                    <CurrencyAvatar currency={c} size={32} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-paper leading-tight truncate">{c.name}</p>
-                      <p className="text-[11px] text-paper/40 font-mono leading-tight">
-                        {c.code}
-                        {net && net !== c.code ? <span className="ml-1.5 text-paper/25">· {net}</span> : null}
-                      </p>
+              <>
+                {visibleItems.map((c) => {
+                  const net = extractNetwork(c.instruction)
+                  return (
+                    <div
+                      key={c.code}
+                      onClick={() => { onChange(c.code); setOpen(false); setQ('') }}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-[#1B323F] transition-colors"
+                    >
+                      <CurrencyAvatar currency={c} size={32} />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-paper leading-tight truncate">{c.name}</p>
+                        <p className="text-[11px] text-paper/40 font-mono leading-tight">
+                          {c.code}
+                          {net && net !== c.code ? <span className="ml-1.5 text-paper/25">· {net}</span> : null}
+                        </p>
+                      </div>
+                      {c.code === value && (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                      )}
                     </div>
-                    {c.code === value && (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
-                    )}
+                  )
+                })}
+                {visible < filtered.length && (
+                  <div ref={sentinelRef} className="py-2.5 flex items-center justify-center text-[11px] font-mono text-paper/40 gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full border-2 border-gold/40 border-t-gold animate-spin" />
+                    Loading more...
                   </div>
-                )
-              })
+                )}
+              </>
             )}
           </div>
         </div>

@@ -243,6 +243,10 @@ class ChangeNowProvider implements LiquidityProviderInterface
             'type'         => 'direct',
         ];
 
+        // Optional guest-supplied refund address (sell-asset format); only sent when set.
+        if (! empty($order->refund_address)) {
+            $body['refundAddress'] = $order->refund_address;
+        }
         if ($fromNetwork) $body['fromNetwork'] = $fromNetwork;
         if ($toNetwork)   $body['toNetwork']   = $toNetwork;
         // Attach rateId if the quote was fixed-rate

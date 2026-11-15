@@ -12,7 +12,7 @@ import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchan
 type Tab = 'exchange' | 'classic' | 'orders'
 
 const TABS: { id: Tab; label: string; badge?: string }[] = [
-  { id: 'exchange', label: 'Live Exchange',   badge: 'ChangeNOW' },
+  { id: 'exchange', label: 'Live Exchange',   badge: 'Live' },
   { id: 'classic',  label: 'Classic Exchange', badge: 'Manual'   },
   { id: 'orders',   label: 'My Orders'  },
 ]
@@ -200,9 +200,7 @@ function ExchangePageInner() {
       <div className={
         tab === 'exchange' && wizardStep === 'quote'
           ? 'max-w-7xl mx-auto'
-          : tab === 'exchange'
-            ? 'max-w-lg mx-auto'
-            : 'max-w-2xl mx-auto'
+          : 'max-w-2xl mx-auto'
       }>
         {tab === 'exchange' && (
           currenciesLoading ? (

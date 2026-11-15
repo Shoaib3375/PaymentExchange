@@ -59,3 +59,37 @@ export function getCurrencyImage(currency: { id: number; image_path?: string | n
   const normalised = path.startsWith('currencies/') ? path : `currencies/${path.replace(/^.*[\\/]/, '')}`
   return `${getBackendUrl().replace('/api/v1', '')}/storage/${normalised}`
 }
+
+/** Display ticker for a currency: native coins (ETH-ERC20) show as "ETH"; others keep their full code. */
+export function currencyLabel(c: { code: string; display_code?: string | null }): string {
+  return c.display_code ?? c.code
+}
+
+/** Find the currency whose display_code equals the raw ticker (e.g. "ETH" -> the ETH-ERC20 row). */
+export function findNativeCurrency<T extends { code: string; display_code?: string | null }>(
+  currencies: T[],
+  raw: string
+): T | null {
+  const t = raw.trim().toUpperCase()
+  return currencies.find(c => c.display_code != null && c.display_code !== c.code && c.display_code.toUpperCase() === t) ?? null
+}
+
+/**
+ * Split an asset code into a display ticker and a network badge.
+ * Native ETH-ERC20 -> "ETH" + "Ethereum" (from /currencies network_label);
+ * USDT-ERC20 -> "USDT" + "ERC20"; BTC -> "BTC" + no badge.
+ */
+export function assetDisplay(
+  code: string | null | undefined,
+  currencies?: { code: string; display_code?: string | null; network_label?: string | null }[]
+): { ticker: string; badge: string | null } {
+  if (!code) return { ticker: '', badge: null }
+  const c = currencies?.find(x => x.code === code)
+  const i = code.indexOf('-')
+  const suffix = i > 0 ? code.slice(i + 1) : null
+  if (c?.display_code && !c.display_code.includes('-') && c.display_code !== c.code) {
+    return { ticker: c.display_code, badge: c.network_label ?? suffix }
+  }
+  if (i > 0) return { ticker: code.slice(0, i), badge: c?.network_label ?? suffix }
+  return { ticker: code, badge: c?.network_label ?? null }
+}

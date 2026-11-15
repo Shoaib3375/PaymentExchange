@@ -37,6 +37,7 @@ export interface Currency {
   min_buy: number; max_buy: number; buy_fixed_charge: number; buy_percent_charge: number;
   min_sell: number; max_sell: number; sell_fixed_charge: number; sell_percent_charge: number;
   instruction?: string; image_path?: string; status: 'active' | 'disabled';
+  display_code?: string; network_label?: string | null;
   wallet_fields?: WalletField[];
 }
 export interface FeeTier { min_volume: number; max_volume: number | null; buy_fee: number; sell_fee: number }
@@ -90,6 +91,28 @@ export interface QuoteRequest {
   sell_amount: string
   sell_network?: string
   buy_network?: string
+  provider?: string
+}
+
+export interface ProviderQuoteView {
+  provider: string
+  name: string
+  logo_url: string | null
+  status: string
+  reason: string | null
+  receive_amount: string
+  rate: string
+  provider_fee: string
+  network_fee: string
+  rate_type: 'floating' | 'fixed' | string
+  eta_minutes: number | null
+  min_amount: string | null
+  max_amount: string | null
+  is_selected: boolean
+  is_best: boolean
+  /** Guest quotes only: USD cap for this provider and the USD value of the sell amount */
+  guest_limit_usd?: number | string | null
+  amount_usd?: number | string | null
 }
 
 export interface Quote {
@@ -117,6 +140,11 @@ export interface Quote {
     network_cost: string
     rate: string
   }> | null
+  /** Public, sanitized list of every provider quote (present for guests too) */
+  provider_quotes?: ProviderQuoteView[]
+  /** Guest quotes only (null otherwise) */
+  guest_limit_usd?: number | string | null
+  amount_usd?: number | string | null
   status: 'pending' | 'accepted' | 'expired' | 'cancelled'
   expires_at: string
   seconds_until_expiry: number
@@ -130,10 +158,18 @@ export interface OrderCreatePayload {
   idempotency_key?: string
 }
 
+export interface GuestOrderPayload {
+  quote_id: string
+  destination_address: string
+  destination_memo?: string | null
+  refund_address?: string | null
+  email?: string | null
+}
+
 export interface DepositInstructions {
   address: string
   asset: string
-  network: string
+  network: string | null
   amount: string
   memo?: string | null
 }
@@ -170,6 +206,10 @@ export interface Order {
           'completed' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded' |
           'provider_hold' | 'amount_mismatch' | 'reconciliation_required'
   quote_id: string | null
+  provider?: string | null
+  is_guest?: boolean
+  /** Returned once by POST /guest/orders */
+  guest_token?: string
   idempotency_key?: string | null
   events?: OrderEvent[]
   created_at: string
@@ -653,3 +693,159 @@ export interface AdminReferralSettings {
   referral_reward_event: 'first_exchange' | 'every_exchange'
   referral_auto_credit: boolean
 }
+
+// ── Market Module Types ───────────────────────────────────────────────────────
+
+export interface MarketOverview {
+  crypto_market_cap_usd: number
+  crypto_market_cap_change_24h: number
+  btc_dominance: number
+  btc_dominance_updated_at: string
+  usdt_market_cap_usd: number
+  usdt_market_cap_updated_at: string
+  fear_and_greed: {
+    score: number
+    classification: string
+    updated_at: string
+  }
+}
+
+export interface MarketCoin {
+  rank: number
+  name: string
+  symbol: string
+  code: string
+  image_url: string
+  price_usdt: number
+  change_24h: number
+  change_7d: number
+  change_30d: number
+  volume_24h_usd: number
+  sparkline_30d: number[]
+  swap_supported: boolean
+}
+
+export interface MarketPair {
+  rank: number
+  sell_asset: string
+  buy_asset: string
+  sell_name: string
+  buy_name: string
+  sell_image_url?: string
+  buy_image_url?: string
+  rate: number
+  quote_unit: string
+  change_24h: number
+  best_exchanger: {
+    identifier: string
+    name: string
+    logo_url?: string
+  }
+  active_offers: number
+  total_offers: number
+  avg_time_minutes: number
+}
+
+export interface ExchangerQuote {
+  rank: number
+  identifier: string
+  name: string
+  logo_url?: string
+  payout_amount: number
+  payout_asset: string
+  is_best: boolean
+  diff_usd: number
+  avg_time_minutes: number
+  rate_types: string
+  trust_score: number
+  kyc_policy: string
+}
+
+export interface ExchangersComparisonResponse {
+  summary: {
+    exchangers_compared: number
+    active_offers: number
+    best_to_worst_gap_usd: number
+    fastest_exchanger: {
+      name: string
+      time_minutes: number
+    }
+    benchmark: {
+      sell_asset: string
+      buy_asset: string
+      amount: string
+      timestamp: string
+    }
+  }
+  exchangers: ExchangerQuote[]
+}
+
+export interface ProviderProfile {
+  identifier: string
+  name: string
+  legal_name: string
+  logo_url?: string
+  website_url?: string
+  status: string
+  jurisdiction: string
+  founded_year: number
+  headquarters: string
+  speed: {
+    avg_time_minutes: number
+    deposit_detection_minutes: number
+    payout_dispatch_minutes: number
+    on_time_success_rate: number
+  }
+  aml_kyc: {
+    policy_type: string
+    no_kyc_threshold_usd: number
+    summary: string
+    triggers: string[]
+    required_documents: string[]
+    restricted_countries: string[]
+  }
+  ratings: {
+    overall: number
+    total_reviews: number
+    sub_scores: {
+      speed: number
+      rate_accuracy: number
+      reliability: number
+    }
+    distribution: Record<string, number>
+  }
+  rate_types: string[]
+  supported_pairs_count: number
+}
+
+export interface ProviderReview {
+  id: number
+  user_name: string
+  rating: number
+  speed_rating: number
+  rate_accuracy_rating: number
+  reliability_rating: number
+  title: string
+  review_text: string
+  is_verified_swap: boolean
+  swap_pair?: string
+  swap_amount_usd?: number
+  helpful_votes: number
+  created_at: string
+}
+
+export interface PartnerProvider {
+  id: number
+  identifier: string
+  legal_name: string
+  logo_url: string | null
+  logo_svg: string | null
+  website_url: string | null
+  sort_order: number
+  is_partner_featured?: boolean
+  active?: boolean
+  avg_speed_minutes?: number
+  on_time_rate?: number
+  notes?: string | null
+}
+

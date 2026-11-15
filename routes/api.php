@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Admin\WalletAddressController as AdminWalletAddress
 use App\Http\Controllers\Api\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\Api\Admin\WithdrawRequestController as AdminWithdrawRequestController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\NetworkController;
 use App\Http\Controllers\Api\HealthController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderStreamController;
 use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Webhooks\TatumWebhookController;
 use App\Http\Controllers\Api\SubscriptionOrderController;
 use App\Http\Controllers\Api\SubscriptionPaymentMethodController;
 use App\Http\Controllers\Api\SubscriptionServiceController;
@@ -50,6 +52,8 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WalletFundingController;
+use App\Http\Controllers\Api\MarketController;
+use App\Http\Controllers\Api\MarketReviewController;
 use App\Http\Controllers\Api\WalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +72,17 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         'webhooks/providers/{provider}',
         [WebhookController::class, 'receive']
     )->middleware('webhook.provider');
+
+    // ── Tatum blockchain webhooks ──────────────────────────────────────────────
+    // Tatum pushes ADDRESS_TRANSACTION events here when a deposit is detected.
+    // Protected by HMAC-SHA256 signature verified inside the controller.
+    // Must be outside auth:sanctum — Tatum has no user token.
+    Route::post(
+        'webhooks/tatum/{network}',
+        [TatumWebhookController::class, 'receive']
+    )->middleware('throttle:tatum-webhook');
+    // Also respond to OPTIONS preflight for the Tatum webhook route
+    Route::options('webhooks/tatum/{network}', fn () => response('', 204));
 
     Route::middleware('api.maintenance')->group(function () {
         // Public
@@ -92,6 +107,16 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('subscription-payment-methods', [SubscriptionPaymentMethodController::class, 'index']);
             Route::get('public-settings', [\App\Http\Controllers\Api\SettingController::class, 'publicSettings']);
             Route::get('subscription-services', [SubscriptionServiceController::class, 'index']);
+
+            // ── Market Module — Crypto Market, Pairs & Exchangers ────────────────
+            Route::get('market/overview', [MarketController::class, 'overview']);
+            Route::get('market/coins', [MarketController::class, 'coins']);
+            Route::get('market/pairs', [MarketController::class, 'pairs']);
+            Route::get('market/exchangers', [MarketController::class, 'exchangers']);
+            Route::get('market/exchangers/{identifier}', [MarketController::class, 'exchangerProfile']);
+            Route::get('market/exchangers/{identifier}/reviews', [MarketReviewController::class, 'index']);
+            Route::post('market/reviews/{review}/helpful', [MarketReviewController::class, 'voteHelpful']);
+            Route::get('partners', [MarketController::class, 'partners']);
         });
 
         // ── Currency images — highest burst allowance (ETag/304 mostly) ──────
@@ -112,20 +137,52 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         Route::get('swap/quote', [\App\Http\Controllers\Api\SwapQuoteController::class, 'estimate'])
             ->middleware('throttle:ref-data');
 
+        // ── Quotes — public (guests and authenticated users) ──────────────────
+        // No auth middleware, so the default guard sees no user. The controller
+        // resolves an optional Bearer token via $request->user('sanctum'): the
+        // User for a valid token, null for guests.
+        Route::post('quotes', [QuoteController::class, 'store'])
+            ->middleware(['jurisdiction', 'throttle:quotes']);
+
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
             Route::post('exchange', [GuestExchangeController::class, 'store']);
             Route::get('exchange/{reference}', [GuestExchangeController::class, 'show']);
             Route::post('exchange/{reference}/proof', [GuestExchangeController::class, 'uploadProof']);
         });
 
+        // Guest LIVE orders (no account / no KYC). Authorised by the quote UUID
+        // (create) and the per-order X-Guest-Token header (read / cancel).
+        Route::prefix('guest/orders')->group(function () {
+            Route::post('/', [\App\Http\Controllers\Api\Guest\GuestOrderController::class, 'store'])
+                ->middleware(['jurisdiction', 'throttle:guest-order-create']);
+            Route::get('{order}', [\App\Http\Controllers\Api\Guest\GuestOrderController::class, 'show'])
+                ->middleware('throttle:guest-order-read');
+            Route::post('{order}/cancel', [\App\Http\Controllers\Api\Guest\GuestOrderController::class, 'cancel'])
+                ->middleware('throttle:guest-order-read');
+        });
+
         // SSE stream — authenticated via short-lived stream token, NOT the Sanctum PAT
         // Must be outside auth:sanctum so the stream.token middleware handles auth instead
         Route::get('orders/{order}/stream', OrderStreamController::class)->middleware(['stream.token', 'throttle:sse']);
+
+        // ── 2FA challenge resolution (unauthenticated — challenge token is the credential) ──
+        Route::post('auth/2fa/verify',   [TwoFactorController::class, 'verify'])->middleware('throttle:2fa-verify');
+        Route::post('auth/2fa/recovery', [TwoFactorController::class, 'recovery'])->middleware('throttle:2fa-verify');
 
         // Authenticated user
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('auth/logout', [AuthController::class, 'logout']);
             Route::post('auth/email/send-verification', [AuthController::class, 'sendVerificationEmail']);
+
+            // ── 2FA management (authenticated) ───────────────────────────────────
+            Route::prefix('auth/2fa')->group(function () {
+                Route::post('setup',                     [TwoFactorController::class, 'setup']);
+                Route::post('enable',                    [TwoFactorController::class, 'enable']);
+                Route::get('status',                     [TwoFactorController::class, 'status']);
+                Route::post('disable',                   [TwoFactorController::class, 'disable']);
+                Route::post('recovery-codes/regenerate', [TwoFactorController::class, 'regenerateRecoveryCodes']);
+                Route::post('challenge',                 [TwoFactorController::class, 'challenge']);
+            });
 
             Route::prefix('me')->group(function () {
                 Route::get('/', [ProfileController::class, 'show']);
@@ -148,7 +205,6 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             // ── Quotes ────────────────────────────────────────────────────────────
             Route::get('quotes', [QuoteController::class, 'index']);
-            Route::post('quotes', [QuoteController::class, 'store'])->middleware(['jurisdiction', 'throttle:quotes']);
             Route::get('quotes/{quote}', [QuoteController::class, 'show']);
             Route::post('quotes/{quote}/accept', [QuoteController::class, 'accept'])->middleware('jurisdiction');
 
@@ -164,6 +220,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
             // Issue a 90s one-time stream token (Sanctum-authenticated)
             Route::post('orders/{order}/stream-token', \App\Http\Controllers\Api\OrderStreamTokenController::class)->middleware('throttle:sse');
+
+            // ── Market Reviews (authenticated user review submission) ───────────────
+            Route::post('market/exchangers/{identifier}/reviews', [MarketReviewController::class, 'store']);
 
             Route::prefix('kyc')->group(function () {
                 Route::get('documents', [KycController::class, 'index']);
@@ -208,6 +267,10 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             });
         });
 
+        // Admin — OPTIONS preflight for file serve (must be outside auth middleware)
+        Route::options('admin/files/{disk}/{path}', fn() => response('', 204))
+            ->where('path', '.+');
+
         // Admin
         Route::prefix('admin')->middleware(['auth:sanctum', 'admin', 'throttle:admin'])->group(function () {
             Route::get('dashboard/stats', [DashboardController::class, 'stats']);
@@ -243,6 +306,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             // ── Admin: Liquidity Providers ────────────────────────────────────────
             Route::get('liquidity-providers', [AdminLiquidityProviderController::class, 'index']);
             Route::post('liquidity-providers', [AdminLiquidityProviderController::class, 'store']);
+            Route::post('liquidity-providers/reorder', [AdminLiquidityProviderController::class, 'reorder']);
             Route::get('liquidity-providers/{liquidityProvider}', [AdminLiquidityProviderController::class, 'show']);
             Route::patch('liquidity-providers/{liquidityProvider}', [AdminLiquidityProviderController::class, 'update']);
             Route::post('liquidity-providers/{liquidityProvider}/activate', [AdminLiquidityProviderController::class, 'activate']);
@@ -312,6 +376,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 ->parameters(['subscription-payment-methods' => 'subscriptionPaymentMethod']);
 
             Route::get('kyc', [AdminKycController::class, 'index']);
+            Route::get('kyc/guest-documents', [AdminKycController::class, 'guestDocuments']);
             Route::post('kyc/{kycDocument}/approve', [AdminKycController::class, 'approve']);
             Route::post('kyc/{kycDocument}/reject', [AdminKycController::class, 'reject']);
 
@@ -422,3 +487,30 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
         });
     });
 });
+
+use App\Http\Controllers\Api\Internal\InternalInvestigationController;
+
+Route::prefix('internal/investigation/v1')
+    ->middleware(['throttle:api', 'auth.internal'])
+    ->group(function () {
+        Route::get('users/{id}/profile',              [InternalInvestigationController::class, 'userProfile']);
+        Route::get('users/{id}/activity',             [InternalInvestigationController::class, 'userActivity']);
+        Route::get('users/{id}/risk-summary',         [InternalInvestigationController::class, 'userRiskSummary']);
+        Route::get('users/{id}/orders',               [InternalInvestigationController::class, 'userOrders']);
+        Route::get('users/{id}/wallets',              [InternalInvestigationController::class, 'userWallets']);
+        Route::get('users/{id}/ledger',               [InternalInvestigationController::class, 'userLedger']);
+        Route::get('users/{id}/compliance',           [InternalInvestigationController::class, 'userCompliance']);
+        Route::get('orders/{uuid}',                   [InternalInvestigationController::class, 'orderDetail']);
+        Route::get('orders/{uuid}/timeline',          [InternalInvestigationController::class, 'orderTimeline']);
+        Route::get('orders/{uuid}/blockchain',        [InternalInvestigationController::class, 'orderBlockchain']);
+        Route::get('orders/{uuid}/provider',          [InternalInvestigationController::class, 'orderProvider']);
+        Route::get('orders/{uuid}/ledger',            [InternalInvestigationController::class, 'orderLedger']);
+        Route::get('orders/{uuid}/reconciliation',    [InternalInvestigationController::class, 'orderReconciliation']);
+        Route::get('ledger/journal/{uuid}',           [InternalInvestigationController::class, 'journalEntry']);
+        Route::get('deposits/{id}',                   [InternalInvestigationController::class, 'depositDetail']);
+        Route::get('withdrawals/{id}',                [InternalInvestigationController::class, 'withdrawalDetail']);
+        Route::get('blockchain/deposits/{id}',        [InternalInvestigationController::class, 'blockchainDepositDetail']);
+        Route::get('risk-cases/{uuid}',               [InternalInvestigationController::class, 'riskCaseDetail']);
+        Route::get('providers/{identifier}',          [InternalInvestigationController::class, 'providerDetail']);
+        Route::get('providers/{identifier}/executions', [InternalInvestigationController::class, 'providerExecutions']);
+    });

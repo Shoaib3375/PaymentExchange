@@ -2,25 +2,50 @@
 
 namespace Tests;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    use RefreshDatabase;
+    // DatabaseTransactions wraps every test in a DB transaction and rolls it
+    // back when the test finishes — no data is ever committed or wiped.
+    // This replaces RefreshDatabase which ran migrate:fresh and destroyed data.
+    use DatabaseTransactions;
 
     /**
-     * Use transactions instead of migrate:fresh for each test.
-     * This runs migrations ONCE per process and wraps each test in
-     * a transaction that rolls back — dramatically reducing memory usage.
+     * Tests use the dedicated paymentexchange_test PostgreSQL database.
+     * DatabaseTransactions never modifies schema or persists data — every
+     * write is rolled back automatically after each test.
      *
-     * @var string[]
+     * Run tests inside Docker:
+     *   docker exec payment-exchange-app php artisan test --testsuite=Feature
+     *   docker exec payment-exchange-app php artisan test --testsuite=Unit
      */
-    protected $connectionsToTransact = ['sqlite'];
+    protected $connectionsToTransact = ['pgsql'];
 
-    /**
-     * Create an active user with KYC approved and a known country.
-     */
+    protected function setUp(): void
+    {
+        // ── Hard guard: refuse to run against the production database ─────────
+        // Pre-boot: config() is unavailable before parent::setUp(), so check the env value.
+        $dbEnv = getenv('DB_DATABASE') ?: '';
+
+        if ($dbEnv === 'paymentexchange') {
+            fwrite(STDERR, "\n\n⛔  REFUSED: Tests are pointed at the production database '{$dbEnv}'.\n");
+            fwrite(STDERR, "    Tests MUST run against 'paymentexchange_test'.\n");
+            fwrite(STDERR, "    Ensure APP_ENV=testing and DB_DATABASE=paymentexchange_test in .env.testing\n\n");
+            exit(1);
+        }
+
+        parent::setUp();
+
+        // Post-boot: also verify the resolved config value.
+        if (config('database.connections.pgsql.database') === 'paymentexchange') {
+            throw new \RuntimeException("REFUSED: tests resolved to the production database 'paymentexchange'.");
+        }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
     protected function makeUser(array $overrides = []): \App\Models\User
     {
         if (!\Spatie\Permission\Models\Role::where('name', 'customer')->exists()) {
@@ -35,13 +60,9 @@ abstract class TestCase extends BaseTestCase
         ], $overrides));
 
         $user->assignRole('customer');
-
         return $user;
     }
 
-    /**
-     * Create an admin user.
-     */
     protected function makeAdmin(array $overrides = []): \App\Models\User
     {
         if (!\Spatie\Permission\Models\Role::where('name', 'admin')->exists()) {
@@ -54,13 +75,9 @@ abstract class TestCase extends BaseTestCase
         ], $overrides));
 
         $admin->assignRole('admin');
-
         return $admin;
     }
 
-    /**
-     * Create USDT and USDC currencies (stablecoins, rate 1.0).
-     */
     protected function makeStablecoins(): array
     {
         $usdt = \App\Models\Currency::factory()->create([
@@ -83,7 +100,7 @@ abstract class TestCase extends BaseTestCase
             'percent_increase_for_sell' => 0.0,
             'available_for_buy'  => true,
             'available_for_sell' => true,
-            'decimal_places' => 6,
+            'decimal_places'     => 6,
         ]);
 
         $usdc = \App\Models\Currency::factory()->create([
@@ -106,15 +123,12 @@ abstract class TestCase extends BaseTestCase
             'percent_increase_for_sell' => 0.0,
             'available_for_buy'  => true,
             'available_for_sell' => true,
-            'decimal_places' => 6,
+            'decimal_places'     => 6,
         ]);
 
         return [$usdt, $usdc];
     }
 
-    /**
-     * Create TRC-20 network.
-     */
     protected function makeTrc20Network(): \App\Models\Network
     {
         return \App\Models\Network::factory()->create([
@@ -127,12 +141,9 @@ abstract class TestCase extends BaseTestCase
         ]);
     }
 
-    /**
-     * Link a currency to a network via asset_networks.
-     */
     protected function linkAssetNetwork(
         \App\Models\Currency $currency,
-        \App\Models\Network $network,
+        \App\Models\Network  $network,
         array $overrides = [],
     ): \App\Models\AssetNetwork {
         return \App\Models\AssetNetwork::create(array_merge([
@@ -150,23 +161,24 @@ abstract class TestCase extends BaseTestCase
         ], $overrides));
     }
 
-    /**
-     * Create a default allow-all jurisdiction rule.
-     */
     protected function allowAllJurisdictions(): void
     {
-        \App\Models\JurisdictionRule::create([
-            'country_code'         => '*',
-            'customer_type'        => '*',
-            'product'              => '*',
-            'asset_code'           => '*',
-            'allowed'              => true,
-            'kyc_level_required'   => 1,
-            'daily_limit'          => null,
-            'monthly_limit'        => null,
-            'per_transaction_limit'=> null,
-            'manual_review_required' => false,
-            'active'               => true,
-        ]);
+        \App\Models\JurisdictionRule::firstOrCreate(
+            [
+                'country_code'  => '*',
+                'customer_type' => '*',
+                'product'       => '*',
+                'asset_code'    => '*',
+            ],
+            [
+                'allowed'                => true,
+                'kyc_level_required'     => 1,
+                'daily_limit'            => null,
+                'monthly_limit'          => null,
+                'per_transaction_limit'  => null,
+                'manual_review_required' => false,
+                'active'                 => true,
+            ]
+        );
     }
 }

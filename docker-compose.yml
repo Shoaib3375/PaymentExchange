@@ -97,6 +97,27 @@ services:
     networks:
       - payment-exchange
 
+  # ── RabbitMQ ───────────────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: payment-exchange-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-agio}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-agio_secret}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-agio}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - payment-exchange
+
   # ── Laravel App ────────────────────────────────────────────────────────────
   app:
     build:
@@ -110,7 +131,8 @@ services:
       APP_ENV: ${APP_ENV:-local}
       APP_KEY: ${APP_KEY}
       APP_NAME: ${APP_NAME:-PaymentExchange}
-      APP_URL: ${APP_URL:-http://localhost:8000}
+      APP_URL: ${APP_URL:-https://digitinervate-meltable-bernarda.ngrok-free.dev}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
 
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -133,9 +155,12 @@ services:
       SESSION_DRIVER: cookie
 
       MAIL_MAILER: ${MAIL_MAILER:-smtp}
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
-      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+      MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@paymentexchange.io}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PaymentExchange}
 
       CHANGENOW_ENABLED: ${CHANGENOW_ENABLED:-true}
@@ -152,15 +177,35 @@ services:
 
       EXCHANGE_ENABLED: "true"
       DEFAULT_QUOTE_TTL_SECONDS: "120"
-      DEFAULT_PLATFORM_FEE_BPS: "0"
+      DEFAULT_PLATFORM_FEE_BPS: ${DEFAULT_PLATFORM_FEE_BPS:-20}
       PROVIDER_TIMEOUT_MS: "10000"
       PROVIDER_FAILURE_THRESHOLD: "10"
       PROVIDER_CIRCUIT_OPEN_SECONDS: "300"
       WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS: "300"
       WEBHOOK_REPLAY_WINDOW_SECONDS: "86400"
       # CORS — allow browser requests from Next.js frontend
-      FRONTEND_URL: "http://localhost:3000"
       SANCTUM_STATEFUL_DOMAINS: "localhost:3000,localhost,127.0.0.1"
+
+      # ── Tatum blockchain scanner ──────────────────────────────────────────
+      TATUM_API_KEY: ${TATUM_API_KEY}
+      TATUM_WEBHOOK_SECRET: ${TATUM_WEBHOOK_SECRET:-}
+      TATUM_TIMEOUT_SECONDS: ${TATUM_TIMEOUT_SECONDS:-10}
+      TATUM_TESTNET: ${TATUM_TESTNET:-true}
+
+      # ── Healthchecks dead-man's switches ─────────────────────────────────
+      HEALTHCHECKS_SYNC_PROVIDER_URL: ${HEALTHCHECKS_SYNC_PROVIDER_URL:-}
+      HEALTHCHECKS_SCAN_DEPOSITS_URL: ${HEALTHCHECKS_SCAN_DEPOSITS_URL:-}
+
+      # ── RabbitMQ (M15 transactional outbox publisher) ─────────────────────
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-agio}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-agio_secret}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-agio}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-agio.events}
+      RABBITMQ_DLX: ${RABBITMQ_DLX:-agio.dlx}
+      RABBITMQ_RETRY_EXCHANGE: ${RABBITMQ_RETRY_EXCHANGE:-agio.retry}
+      RABBITMQ_RETRY_TTL_MS: ${RABBITMQ_RETRY_TTL_MS:-60000}
     volumes:
       - ./:/app
       - app_storage:/app/storage
@@ -174,6 +219,8 @@ services:
       db-replica-2:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - payment-exchange
@@ -212,7 +259,7 @@ services:
       - app
     networks:
       - payment-exchange
-    command: npm run dev -- --turbo
+    command: npm run dev
 
 volumes:
   db_primary_data:
@@ -224,6 +271,8 @@ volumes:
   redis_data:
     driver: local
   app_storage:
+    driver: local
+  rabbitmq_data:
     driver: local
 
 networks:

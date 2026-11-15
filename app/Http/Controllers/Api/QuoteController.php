@@ -44,10 +44,13 @@ class QuoteController
             'sell_amount'  => ['required', 'numeric', 'gt:0'],
             'sell_network' => ['nullable', 'string', 'max:20'],
             'buy_network'  => ['nullable', 'string', 'max:20'],
+            'provider'     => ['nullable', 'string', 'max:32', 'regex:/^[a-z0-9_-]+$/'],
         ]);
 
         try {
-            $quote = $this->quoteService->requestQuote($request->user(), $data);
+            // Route has no auth middleware: resolve a bearer token explicitly via the
+            // sanctum guard. Null for guests — allowed.
+            $quote = $this->quoteService->requestQuote($request->user('sanctum'), $data);
         } catch (\InvalidArgumentException $e) {
             return response()->json([
                 'code'       => 'QUOTE_INVALID',

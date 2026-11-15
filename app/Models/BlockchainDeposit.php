@@ -63,6 +63,8 @@ class BlockchainDeposit extends Model
         'network_identifier',
         'currency_code',
         'deposit_address',
+        'from_address',
+        'block_number',
         'received_amount',
         'expected_amount',
         'amount_difference',

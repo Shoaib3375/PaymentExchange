@@ -1,0 +1,33 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Frontend (frontend/ folder, Next 14 dev with HMR): show native Ethereum as 'ETH' with an 'Ethereum' network badge (default receive coin, picker, coin button) using display_code/network_label from GET /currencies, and make the quote step list every provider from quote.provider_quotes, sortable by Best rate / Fastest, with a click that updates the left card instantly and a Continue that re-prices with `provider` when the choice differs from the server-selected provider. Depends on FEAT-001 (API contract in plan.md section 1).",
+  "status": "completed",
+  "steps": [
+    "frontend/lib/types.ts: Currency gets display_code?: string and network_label?: string | null; QuoteRequest gets provider?: string; add interface ProviderQuoteView {provider,name,logo_url,status,reason,receive_amount,rate,provider_fee,network_fee,rate_type,eta_minutes,min_amount,max_amount,is_selected,is_best}; Quote gets provider_quotes?: ProviderQuoteView[]",
+    "frontend/lib/api/index.ts: QuoteApi.request param type gets provider?: string",
+    "frontend/lib/utils.ts: add pure helpers currencyLabel(c) (c.display_code ?? c.code) and findNativeCurrency(currencies, raw) (match raw ticker against display_code); add frontend/__tests__/nativeCoin.test.ts covering ETH->ETH-ERC20 row, ETH-ARB label unchanged, USDT-ERC20 unchanged",
+    "frontend/components/shared/QuoteExchangeWizard.tsx matchCurrency (line ~34): try findNativeCurrency before the startsWith(ticker + '-') fallback so default buy coin 'ETH' is native",
+    "QuoteExchangeWizard.tsx CurrencyPickerModal rows and CoinBtn: show currencyLabel(c) as title, network badge = c.network_label ?? extractNetworkQW(instruction), avoid duplicated network text in the subtitle; search scoring treats display_code === query as the best match",
+    "QuoteExchangeWizard.tsx quote step (starts at the `step === 'quote'` IIFE): build rows from quote.provider_quotes (fallback: convert old provider_quotes_snapshot), fix the 'N providers quoted' count, row shows logo (fallback colored initial from PROVIDER_META), name, receive_amount, rate, rate_type, '~N min' from eta_minutes, Best rate badge; 'Best rate' sort = receive desc, 'Fastest' sort = eta_minutes asc (null last) then receive desc; remove the 'we don't have eta data' fallback",
+    "QuoteExchangeWizard.tsx: row click only calls setSelectedProvider(id); left card (receive amount, rate, Rate type, ETA, Provider row, Continue button label) reads from the selected row, falling back to the quote fields",
+    "QuoteExchangeWizard.tsx handleAccept: if selectedProvider && selectedProvider !== quote.selected_provider_identifier, call requestQuote.mutateAsync with the same sell/buy/amount/network params plus provider: selectedProvider, setQuote(result)/setSelectedProvider(result.selected_provider_identifier); if result.receive_amount differs from the amount shown, toast 'Rate updated' and stop; otherwise continue into acceptQuote. Disable Continue while requestQuote.isPending",
+    "Docker: files are bind-mounted into the `frontend` container and `next dev` HMR picks them up; if the browser does not update (Windows file events), run `docker compose restart frontend` (do not run next build)"
+  ],
+  "acceptance_criteria": [
+    "Swap page default receive coin is Ethereum shown as 'ETH' with an 'Ethereum' badge (underlying code ETH-ERC20); ETH-ARB, ETH-OP, USDT-ERC20 rows still show their full codes",
+    "Picker search 'eth' lists the native ETH row before the L2 variants",
+    "Quote step header shows 'N providers quoted' with N equal to provider_quotes.length (>=2 for BTC->ETH when two or more adapters respond) and the Providers panel lists each provider with rate, receive amount, rate type and ETA",
+    "Best rate and Fastest buttons reorder the list; clicking a row updates the left card amounts, provider name and the 'Continue with <Provider>' label without a network request",
+    "Continue with a non-default provider issues POST /quotes with provider=<id> and the resulting quote's selected_provider_identifier equals the chosen provider; Continue with the default provider issues no extra quote request",
+    "tsc --noEmit reports no new errors; jest tests pass"
+  ],
+  "verification": [
+    "docker compose exec -T frontend npx tsc --noEmit (compare with baseline; report pre-existing errors only)",
+    "docker compose exec -T frontend npx jest __tests__/nativeCoin.test.ts __tests__/CurrencyPicker.test.tsx",
+    "docker compose exec -T frontend npx jest (full frontend suite; report unrelated pre-existing failures)",
+    "Manual: open http://localhost:3000 swap flow BTC -> ETH, run plan.md section 3 item 7; confirm selection via docker compose exec -T db psql -U dbuser paymentexchange -c \"select uuid,user_id,selected_provider_identifier,status from quotes order by id desc limit 3\""
+  ],
+  "blocked_reason": null,
+  "findings": "Implemented all steps. tsc --noEmit: clean (baseline also clean). jest: nativeCoin.test.ts passes (4 tests); full suite 48/53 pass, the 5 failures are pre-existing in __tests__/CurrencyPicker.test.tsx (tests look for placeholder 'Search...' but untouched components/shared/CurrencyPicker.tsx uses 'Name, ticker...'). Frontend restarted, localhost:3000 returns 200 and Next compiled without errors. Live API check: guest POST /quotes BTC->ETH gives buy_asset ETH-ERC20 with 3 provider_quotes; DB counts 1262/16/5. NOT verified in a real browser (no browser tool): the click-row, sort and Continue-with-different-provider flow are verified by code review and tsc only, so the reviewer should click through it. Design notes: row click only calls setSelectedProvider; handleAccept re-requests POST /quotes with provider when the choice differs from quote.selected_provider_identifier, toasts 'Rate updated' and stops if receive_amount changed, otherwise accepts the new quote. Continue is disabled while requestQuote.isPending. Rows come from quote.provider_quotes with fallback to the legacy snapshot (buildProviderRows). CoinBtn shows network_label under native coins, else the selected network as before. Picker subtitle no longer repeats the network; the badge uses network_label ?? instruction suffix. Guest accept still needs auth (out of scope). The old CompareProviders component is unused and left in place."
+}

@@ -6,10 +6,14 @@ use App\Jobs\ExecuteProviderOrder;
 use App\Jobs\ProvisionDepositAddress;
 use App\Models\Order;
 use App\Models\OrderEvent;
+use App\Models\OutboxEvent;
 use App\Models\Quote;
 use App\Models\User;
+use App\Services\LedgerService;
+use App\Services\OutboxEventFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 /**
  * OrderService — creates and drives the Order state machine.
@@ -30,6 +34,7 @@ class OrderService
     public function __construct(
         private readonly QuoteService $quoteService,
         private readonly QuoteRevalidationService $quoteRevalidation,
+        private readonly ?LedgerService $ledger = null,
     ) {}
 
     // ── Order creation ────────────────────────────────────────────────────────
@@ -48,7 +53,7 @@ class OrderService
      *
      * @throws InvalidArgumentException
      */
-    public function createFromQuote(User $user, Quote $quote, array $data): Order
+    public function createFromQuote(?User $user, Quote $quote, array $data): Order
     {
         // ── Idempotency check — DB-based (reliable across processes) ────────
         if (! empty($data['idempotency_key'])) {
@@ -59,7 +64,7 @@ class OrderService
         }
 
         // ── Validate quote ───────────────────────────────────────────────────
-        if ($quote->user_id !== $user->id) {
+        if ($quote->user_id !== $user?->id) {
             throw new InvalidArgumentException('Quote does not belong to this user.');
         }
 
@@ -90,7 +95,7 @@ class OrderService
         // ── Create the order inside a transaction ────────────────────────────
         $order = DB::transaction(function () use ($user, $quote, $data, $destinationAddress): Order {
             $order = Order::create([
-                'user_id'             => $user->id,
+                'user_id'             => $user?->id,
                 'quote_id'            => $quote->id,
                 'sell_currency_id'    => $quote->sell_currency_id,
                 'sell_network_id'     => $quote->sell_network_id,
@@ -104,6 +109,12 @@ class OrderService
                 'destination_address' => $destinationAddress,
                 'destination_memo'    => $data['destination_memo'] ?? null,
                 'idempotency_key'     => $data['idempotency_key'] ?? null,
+                'created_from_ip'     => $data['created_from_ip'] ?? null,
+                // Guest-only fields (null for logged-in orders)
+                'guest_token_hash'     => $data['guest_token_hash'] ?? null,
+                'guest_email'          => $data['guest_email'] ?? null,
+                'refund_address'       => $data['refund_address'] ?? null,
+                'created_from_country' => $data['created_from_country'] ?? null,
                 'status'              => 'awaiting_deposit',
                 'risk_status'         => 'pending',
                 'reconciliation_status' => 'pending',
@@ -111,6 +122,12 @@ class OrderService
 
             // Record the creation event
             $this->recordEvent($order, null, 'awaiting_deposit', 'system', null, 'Order created from accepted quote.');
+
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'order.created',
+                'payload'    => OutboxEventFactory::orderCreated($order),
+            ]);
 
             return $order;
         });
@@ -164,6 +181,14 @@ class OrderService
 
             $this->recordEvent($locked, $fromStatus, $newStatus, $actorType, $actorId, $reason, $metadata);
 
+            OutboxEvent::create([
+                'event_id'   => (string) Str::uuid(),
+                'event_type' => 'order.status_changed',
+                'payload'    => OutboxEventFactory::orderStatusChanged(
+                    $locked, $fromStatus, $newStatus, $actorType, $actorId, $reason
+                ),
+            ]);
+
             return $locked->fresh();
         });
     }
@@ -212,6 +237,30 @@ class OrderService
                 'deposit_confirmed_at'  => now(),
             ],
         );
+
+        // ── Ledger: sell leg ──────────────────────────────────────────────────
+        // The customer's sell asset is now confirmed on-chain and in platform hands.
+        // Record: DR customer_asset (they spent it), CR fee_revenue + CR provider_receivable.
+        if ($updated->user_id === null) {
+            // Guest order: non-custodial provider flow, no customer ledger account.
+            Log::info("OrderService: skipping sell-leg ledger for guest order #{$updated->id}");
+        } elseif ($this->ledger !== null) {
+            try {
+                $updated->loadMissing('quote');
+                $this->ledger->recordOrderSellLeg(
+                    userId:          $updated->user_id,
+                    sellCurrencyId:  $updated->sell_currency_id,
+                    sellAmount:      (string) $updated->sell_amount,
+                    feeAmount:       (string) $updated->fee_amount,
+                    providerId:      $updated->provider_id ?? 0,
+                    referenceType:   'order',
+                    referenceId:     $updated->id,
+                    actorId:         $actorId,
+                );
+            } catch (\Throwable $e) {
+                Log::error("OrderService: sell-leg ledger entry failed for order #{$updated->id}: {$e->getMessage()}");
+            }
+        }
 
         // Auto-execute via provider now that funds are confirmed on-chain
         ExecuteProviderOrder::dispatch($updated->id);
@@ -341,7 +390,7 @@ class OrderService
         string $actorType = 'system',
         ?int $actorId = null,
     ): Order {
-        return $this->transition(
+        $updated = $this->transition(
             order: $order,
             newStatus: 'completed',
             actorType: $actorType,
@@ -353,6 +402,29 @@ class OrderService
                 'completed_at'    => now(),
             ],
         );
+
+        // ── Ledger: buy leg ───────────────────────────────────────────────────
+        // The buy asset has been delivered to the customer.
+        // Record: DR provider_receivable (settled), CR customer_asset (they received it).
+        if ($updated->user_id === null) {
+            Log::info("OrderService: skipping buy-leg ledger for guest order #{$updated->id}");
+        } elseif ($this->ledger !== null) {
+            try {
+                $this->ledger->recordOrderBuyLeg(
+                    userId:         $updated->user_id,
+                    buyCurrencyId:  $updated->buy_currency_id,
+                    buyAmount:      (string) $updated->buy_amount,
+                    providerId:     $updated->provider_id ?? 0,
+                    referenceType:  'order',
+                    referenceId:    $updated->id,
+                    actorId:        $actorId,
+                );
+            } catch (\Throwable $e) {
+                Log::error("OrderService: buy-leg ledger entry failed for order #{$updated->id}: {$e->getMessage()}");
+            }
+        }
+
+        return $updated;
     }
 
     /**
@@ -383,7 +455,7 @@ class OrderService
     public function cancel(
         Order $order,
         string $actorType,
-        int $actorId,
+        ?int $actorId,
         ?string $reason = null,
     ): Order {
         return $this->transition(

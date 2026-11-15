@@ -121,6 +121,78 @@ class QuoteServiceTest extends TestCase
         ]);
     }
 
+    // ── Native coin alias (ETH → ETH-ERC20) ──────────────────────────────────
+
+    private function makeCurrencyLike(string $code, string $source): \App\Models\Currency
+    {
+        return \App\Models\Currency::factory()->create([
+            'code'            => $code,
+            'name'            => $code,
+            'type'            => 'crypto',
+            'source'          => $source,
+            'status'          => 'active',
+            'conversion_rate' => '1.00000000',
+            'rate_to_base'    => '1.00000000',
+            'min_sell'        => '10.00000000',
+            'max_sell'        => '5000.00000000',
+            'min_buy'         => '10.00000000',
+            'max_buy'         => '5000.00000000',
+            'buy_fixed_charge'    => '0.00000000',
+            'buy_percent_charge'  => 0.0,
+            'sell_fixed_charge'   => '0.00000000',
+            'sell_percent_charge' => 0.0,
+            'percent_decrease_for_buy'  => 0.0,
+            'percent_increase_for_sell' => 0.0,
+            'available_for_buy'  => true,
+            'available_for_sell' => true,
+            'decimal_places'     => 8,
+        ]);
+    }
+
+    public function test_bare_native_ticker_resolves_to_suffixed_code(): void
+    {
+        $this->makeStablecoins();
+        $ethErc20 = $this->makeCurrencyLike('ETH-ERC20', 'live');
+
+        $quote = $this->service->requestQuote($this->makeUser(), [
+            'sell_asset'  => 'USDT',
+            'buy_asset'   => 'eth',
+            'sell_amount' => '100',
+        ]);
+
+        $this->assertSame($ethErc20->id, $quote->buy_currency_id);
+    }
+
+    public function test_exact_code_wins_over_native_alias(): void
+    {
+        $this->makeStablecoins();
+        $this->makeCurrencyLike('ETH-ERC20', 'live');
+        $bare = $this->makeCurrencyLike('ETH', 'classic');
+
+        $quote = $this->service->requestQuote($this->makeUser(), [
+            'sell_asset'  => 'USDT',
+            'buy_asset'   => 'ETH',
+            'sell_amount' => '100',
+        ]);
+
+        $this->assertSame($bare->id, $quote->buy_currency_id);
+    }
+
+    public function test_unknown_asset_without_alias_still_rejected(): void
+    {
+        $this->makeStablecoins();
+        $this->makeCurrencyLike('ETH-ERC20', 'live');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("Asset 'NOPE' is not supported");
+
+        $this->service->requestQuote($this->makeUser(), [
+            'sell_asset'  => 'USDT',
+            'buy_asset'   => 'NOPE',
+            'sell_amount' => '100',
+        ]);
+    }
+
     public function test_request_quote_enforces_min_amount(): void
     {
         $this->makeStablecoins();

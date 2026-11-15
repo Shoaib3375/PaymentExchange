@@ -1,4 +1,4 @@
-﻿# Missing & Incomplete Features
+# Missing & Incomplete Features
 
 > Last audited: October 2026  
 > Codebase: PaymentExchange — Laravel 13 backend + Next.js 14 frontend  
@@ -190,17 +190,19 @@ Dashboard now:
 
 ---
 
-## 7. All Items Complete
+## 7. Market Module & Provider Comparison ✅
 
-Every item in this document is now ✅. No quick wins remaining.
+Full market intelligence, pair aggregator, provider rate comparison, and provider profile suite implemented:
+- **Crypto Market Today (`/market`):** Global metrics (market cap, BTC dominance, USDT cap, Fear & Greed), 24h/7d/30d changes, 24h volume, 30d SVG sparklines, and direct swap CTA.
+- **Popular Pairs (`/market/pairs`):** Dual coin icons, live rates, 24h change, best exchanger badge, active offers fraction (e.g. 16 of 20), and avg time.
+- **Side-by-Side Exchangers (`/market/exchangers`):** Real-time multi-provider comparison, payout quote, "Best rate" badge vs. dollar gap against best offer, speed, rate types.
+- **Provider Profile & Reviews:** Dedicated drawer + page (`/market/exchangers/[id]`) with average processing time breakdown, AML/KYC policies (no-KYC threshold, automated risk triggers, country restrictions), and verified platform user reviews/ratings with helpful upvoting.
 
-The only future infrastructure work is:
+---
 
-| # | Feature | Notes |
-|---|---|---|
-| 1 | Browser push notifications | Needs VAPID key pair, `web-push` package, SW `push` event handler |
-| 2 | FixedFloat email subscription | Needs backend `/orders/{id}/subscribe-email` → FixedFloat `/setEmail` |
-| 3 | PWA icons | Need 192×192 and 512×512 PNG assets placed in `public/icons/` |
+## 8. All Items Complete
+
+Every item in this document is now ✅.
 
 | Category | 🔴 Missing | 🟡 Partial | ✅ Complete |
 |---|---|---|---|
@@ -210,10 +212,9 @@ The only future infrastructure work is:
 | Customer pages | — | — | ✅ 3/3 |
 | Customer features | — | — | ✅ 8/8 |
 | Infrastructure | — | — | ✅ 6/6 |
-| **Total** | **3** | **6** | **21** |
-| **Total** | **0** | **0** | **27** |
+| Market module | — | — | ✅ 4/4 |
+| **Total** | **0** | **0** | **31** |
+
 ---
 
-<!-- One manual step remaining: place icon-192.png, icon-512.png, icon-512-maskable.png in frontend/public/icons/. Use -->
-
-*Updated October 2026. Mark items ✅ as completed.*
+*Updated October 2026. All items complete.*

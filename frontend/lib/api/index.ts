@@ -141,6 +141,7 @@ export const QuoteApi = {
     sell_amount: string
     sell_network?: string
     buy_network?: string
+    provider?: string
   }) => http.post('/quotes', p),
 
   get: (quoteId: string) => http.get(`/quotes/${quoteId}`),
@@ -194,6 +195,23 @@ export const OrderApi = {
     http.post<{ stream_token: string; expires_in: number }>(`/orders/${orderId}/stream-token`),
 }
 
+/** Guest live orders: no login, no KYC. Reads and cancels need the per-order token. */
+export const GuestOrderApi = {
+  create: (p: {
+    quote_id: string
+    destination_address: string
+    destination_memo?: string | null
+    refund_address?: string | null
+    email?: string | null
+  }) => http.post('/guest/orders', p),
+
+  get: (orderId: string, token: string) =>
+    http.get(`/guest/orders/${orderId}`, { headers: { 'X-Guest-Token': token } }),
+
+  cancel: (orderId: string, token: string) =>
+    http.post(`/guest/orders/${orderId}/cancel`, {}, { headers: { 'X-Guest-Token': token } }),
+}
+
 export const ExchangePairApi = {
   popular: () => http.get('/exchange-pairs/popular'),
   list: (params?: Record<string, unknown>) => http.get('/exchange-pairs', { params }),
@@ -202,3 +220,17 @@ export const ExchangePairApi = {
 export const ReferralApi = {
   stats: () => http.get('/me/referrals'),
 }
+
+export const MarketApi = {
+  overview: () => http.get('/market/overview'),
+  coins: (period?: string) => http.get('/market/coins', { params: { period } }),
+  pairs: () => http.get('/market/pairs'),
+  exchangers: (params?: { sell?: string; buy?: string; amount?: number }) => http.get('/market/exchangers', { params }),
+  exchangerProfile: (identifier: string) => http.get(`/market/exchangers/${identifier}`),
+  reviews: (identifier: string, rating?: number) => http.get(`/market/exchangers/${identifier}/reviews`, { params: { rating } }),
+  submitReview: (identifier: string, data: { order_id?: string; rating: number; speed_rating?: number; rate_accuracy_rating?: number; reliability_rating?: number; title: string; review_text: string }) =>
+    http.post(`/market/exchangers/${identifier}/reviews`, data),
+  voteHelpful: (reviewId: number) => http.post(`/market/reviews/${reviewId}/helpful`),
+  partners: () => http.get('/partners'),
+}
+

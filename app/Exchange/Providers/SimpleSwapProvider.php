@@ -168,6 +168,10 @@ class SimpleSwapProvider implements LiquidityProviderInterface
         // so we leave it out — SimpleSwap will use its own internal refund address.
         // (Per the OpenAPI spec, userRefundAddress is optional, not required.)
 
+        // Guest-supplied refund address (sell-asset format) is sent only when present.
+        if (! empty($order->refund_address)) {
+            $body['userRefundAddress'] = $order->refund_address;
+        }
         if (! empty($order->destination_memo)) {
             $body['extraIdTo'] = $order->destination_memo;
         }

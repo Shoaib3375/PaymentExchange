@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\NotificationResource;
 use App\Http\Resources\UserResource;
 use App\Models\UserSession;
+use App\Services\TotpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -89,18 +90,24 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        // Step 1: store a pending secret without activating yet.
-        // The client must confirm with a valid TOTP code via POST /me/2fa/confirm.
-        $secret = bin2hex(random_bytes(16));
+        /** @var TotpService $totp */
+        $totp = app(TotpService::class);
+
+        // Generate a proper base32 TOTP secret compatible with authenticator apps.
+        // Store as pending (two_factor_enabled_at remains null until confirmed).
+        $secret = $totp->generateSecret();
 
         $user->update([
-            'two_factor_secret' => encrypt($secret),
-            'two_factor_enabled_at' => null, // not active until confirmed
+            'two_factor_secret'     => encrypt($secret),
+            'two_factor_enabled_at' => null, // not active until TOTP code confirmed
         ]);
 
+        $otpauthUri = $totp->otpauthUri($secret, $user->email);
+
         return response()->json([
-            'message' => 'Scan the secret in your authenticator app, then confirm with POST /me/2fa/confirm.',
-            'secret' => $secret,
+            'message'     => 'Scan the QR code in your authenticator app, then confirm with POST /me/2fa/confirm.',
+            'secret'      => $secret,          // show once for manual entry
+            'otpauth_uri' => $otpauthUri,       // for QR code generation on the frontend
         ]);
     }
 
@@ -112,11 +119,23 @@ class ProfileController extends Controller
             return response()->json(['message' => '2FA setup not started.'], 422);
         }
 
-        // Require current password as confirmation before activating
-        $request->validate(['password' => ['required', 'string']]);
+        if ($user->two_factor_enabled_at) {
+            return response()->json(['message' => '2FA is already active.'], 422);
+        }
 
-        if (! Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Incorrect password.'], 403);
+        // Require a valid TOTP code — proves the user has successfully scanned
+        // the secret into their authenticator app before we activate 2FA.
+        $request->validate([
+            'code' => ['required', 'string', 'size:6', 'regex:/^\d{6}$/'],
+        ]);
+
+        $secret = decrypt($user->two_factor_secret);
+
+        /** @var TotpService $totp */
+        $totp = app(TotpService::class);
+
+        if (! $totp->verify($secret, $request->code)) {
+            return response()->json(['message' => 'Invalid authenticator code.'], 422);
         }
 
         $user->update(['two_factor_enabled_at' => now()]);

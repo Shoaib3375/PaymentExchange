@@ -11,6 +11,9 @@ type CategoryFilter = 'all' | 'fiat' | 'stable' | 'coin'
 
 interface Props {
     currencies: Currency[]
+    /** When true, removes the full-page min-h-screen/bg-paper wrapper so the
+     *  component can be embedded inside a dark card (e.g. landing hero). */
+    compact?: boolean
 }
 
 const CATEGORIES: { value: CategoryFilter; label: string }[] = [
@@ -277,7 +280,8 @@ function CopyableWalletId({ value }: { value: string }) {
 
 // --- main component ------------------------------------------------------
 
-export default function AuthenticatedExchangeWizard({ currencies: currenciesProp }: Props) {
+export default function AuthenticatedExchangeWizard({ currencies: currenciesProp, compact = false }: Props) {
+    const pageWrap = compact ? '' : 'min-h-screen bg-paper p-4 sm:p-6'
     const qc = useQueryClient()
 
     const { data: currenciesRaw, isLoading: currenciesLoading } = useQuery<Currency[]>({
@@ -593,7 +597,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
 
     if (currenciesLoading && activeCurrencies.length === 0) {
         return (
-            <div className="min-h-screen bg-paper p-4 sm:p-6 flex items-center justify-center">
+            <div className={`${pageWrap} flex items-center justify-center`}>
                 <div className="flex items-center gap-3 text-paper/50 text-sm">
                     <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
@@ -607,7 +611,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
 
     if (!currenciesLoading && activeCurrencies.length === 0) {
         return (
-            <div className="min-h-screen bg-paper p-4 sm:p-6 flex items-center justify-center">
+            <div className={`${pageWrap} flex items-center justify-center`}>
                 <div className="text-center max-w-sm">
                     <p className="text-paper text-sm font-medium">No currencies available</p>
                     <p className="text-paper/50 text-xs mt-1">Check back once currencies are enabled for exchange.</p>
@@ -619,7 +623,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     // STEP 1
     if (step === 1) {
         return (
-            <div className="min-h-screen bg-paper p-4 sm:p-6">
+            <div className={pageWrap}>
                 <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <div className="mb-6">
                         <div className="flex items-center gap-2 mb-1">
@@ -807,7 +811,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     // STEP 2
     if (step === 2) {
         return (
-            <div className="min-h-screen bg-paper p-4 sm:p-6">
+            <div className={pageWrap}>
                 <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <StepProgress current={2} />
                     <div className="bg-ink rounded-xl shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)] flex flex-col max-h-[calc(100vh-140px)]">
@@ -919,7 +923,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     // STEP 3
     if (step === 3) {
         return (
-            <div className="min-h-screen bg-paper p-4 sm:p-6">
+            <div className={pageWrap}>
                 <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
                     <StepProgress current={3} />
                     <div className="bg-ink rounded-xl shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)] flex flex-col max-h-[calc(100vh-140px)]">
@@ -1089,7 +1093,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     // DONE
     if (step === 'done') {
         return (
-            <div className="min-h-screen bg-paper p-4 sm:p-6">
+            <div className={pageWrap}>
                 <div className="max-w-4xl mx-auto">{/* Centered with smaller max-width for done screen */}
                     <div className="bg-ink rounded-xl shadow-lg px-8 py-16 text-center">
             <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald/20 mb-6 animate-[popIn_0.4s_ease]">

@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\Blockchain\BlockchainScannerInterface;
 use App\Exchange\LiquidityRouter;
 use App\Exchange\ProviderAdapterFactory;
+use App\Services\Blockchain\BlockchainScannerManager;
+use App\Services\Blockchain\TatumBlockchainScanner;
 use App\Services\LedgerService;
 use App\Services\WalletLedgerService;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -42,9 +45,35 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(\App\Services\QuoteRevalidationService::class);
 
+        // OrderService gets LedgerService injected so every deposit confirmation
+        // and order completion records a balanced journal entry.
+        $this->app->singleton(\App\Services\OrderService::class, function ($app) {
+            return new \App\Services\OrderService(
+                $app->make(\App\Services\QuoteService::class),
+                $app->make(\App\Services\QuoteRevalidationService::class),
+                $app->make(\App\Services\LedgerService::class),
+            );
+        });
+
         // Compliance services
         $this->app->singleton(\App\Services\JurisdictionService::class);
         $this->app->singleton(\App\Services\ScreeningService::class);
+
+        // ── Blockchain scanner (Tatum adapter) ────────────────────────────────
+        // Bind the interface to the Tatum implementation.
+        // To swap scanners: change this binding — nothing else needs changing.
+        $this->app->singleton(BlockchainScannerInterface::class, function () {
+            return new TatumBlockchainScanner(
+                apiKey:         config('tatum.api_key', ''),
+                timeoutSeconds: (int) config('tatum.timeout_seconds', 10),
+            );
+        });
+
+        $this->app->singleton(BlockchainScannerManager::class, function ($app) {
+            return new BlockchainScannerManager(
+                $app->make(BlockchainScannerInterface::class),
+            );
+        });
     }
 
     /**
@@ -99,6 +128,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('ip:' . $request->ip())
         );
 
+        // Guest LIVE orders (no account, provider-backed). Creation is strict;
+        // reads/cancels allow 10 s polling.
+        RateLimiter::for('guest-order-create', fn (Request $request) =>
+            Limit::perHour(10)->by('guest-order:' . $request->ip())
+        );
+        RateLimiter::for('guest-order-read', fn (Request $request) =>
+            Limit::perMinute(120)->by('guest-order-read:' . $request->ip())
+        );
+
         // Guest exchange — document-based, manual process. Strict.
         RateLimiter::for('guest-exchange', fn (Request $request) =>
             Limit::perHour(20)->by('ip:' . $request->ip())
@@ -113,6 +151,19 @@ class AppServiceProvider extends ServiceProvider
         // Each open EventSource holds one connection; 10/min prevents flooding.
         RateLimiter::for('sse', fn (Request $request) =>
             Limit::perMinute(10)->by('sse:' . ($request->user()?->id ?: $request->ip()))
+        );
+
+        // Tatum blockchain webhooks — Tatum sends from known IPs, high throughput OK.
+        // Keyed by IP so individual IPs can't abuse. 300/min covers bursts during
+        // periods of high on-chain activity.
+        RateLimiter::for('tatum-webhook', fn (Request $request) =>
+            Limit::perMinute(300)->by('tatum:' . $request->ip())
+        );
+
+        // 2FA challenge resolution — protects verify/recovery endpoints against
+        // brute-force attacks on challenge tokens and TOTP codes.
+        RateLimiter::for('2fa-verify', fn (Request $request) =>
+            Limit::perMinute(10)->by('2fa:' . $request->ip())
         );
     }
 }

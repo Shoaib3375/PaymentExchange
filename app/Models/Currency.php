@@ -106,6 +106,45 @@ class Currency extends Model
         return $query->where('source', 'live');
     }
 
+    /**
+     * Suffixed code for a native-coin alias (ETH => ETH-ERC20), or null.
+     */
+    public static function nativeAliasTarget(string $code): ?string
+    {
+        return config('exchange.native_coin_aliases.' . strtoupper($code) . '.code');
+    }
+
+    /**
+     * Display ticker and network label for a stored code.
+     *
+     * @return array{display_code: string, network_label: ?string}
+     */
+    public static function nativeDisplay(string $code): array
+    {
+        foreach ((array) config('exchange.native_coin_aliases', []) as $ticker => $info) {
+            if (($info['code'] ?? null) === $code) {
+                return ['display_code' => $ticker, 'network_label' => $info['network'] ?? null];
+            }
+        }
+
+        return ['display_code' => $code, 'network_label' => null];
+    }
+
+    /**
+     * Resolve an active currency by exact code, falling back to a native alias.
+     */
+    public static function resolveActiveByCode(string $code): ?self
+    {
+        $code     = strtoupper($code);
+        $currency = static::where('code', $code)->where('status', 'active')->first();
+
+        if (! $currency && ($target = static::nativeAliasTarget($code))) {
+            $currency = static::where('code', $target)->where('status', 'active')->first();
+        }
+
+        return $currency;
+    }
+
     public function getRouteKeyName(): string
     {
         return 'id';

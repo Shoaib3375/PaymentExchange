@@ -35,24 +35,11 @@ function FilePreview({ url, label }: { url: string | null; label: string }) {
     let localUrl: string | null = null
     setLoading(true)
     setError(null)
-    
-    // Get token from localStorage
-    const token = typeof window !== 'undefined' 
-      ? localStorage.getItem('auth_token')
-      : null
-    
-    const headers: Record<string, string> = {
-      'Accept': '*/*'
-    }
-    
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-    }
-    
-    fetch(url, {
-      credentials: 'include',
-      headers
-    })
+
+    // Proxy through the Next.js API route to avoid CORS on direct backend fetch
+    const proxyUrl = `/api/admin-file?url=${encodeURIComponent(url)}`
+
+    fetch(proxyUrl)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.blob()
@@ -67,28 +54,15 @@ function FilePreview({ url, label }: { url: string | null; label: string }) {
         setObjectUrl(null)
       })
       .finally(() => setLoading(false))
-    
+
     return () => { if (localUrl) URL.revokeObjectURL(localUrl) }
   }, [url])
 
   const handleDownload = () => {
     if (!url) return
-    
-    // Get token from localStorage
-    const token = typeof window !== 'undefined' 
-      ? localStorage.getItem('auth_token')
-      : null
-    
-    const headers: Record<string, string> = {}
-    
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-    }
-    
-    fetch(url, { 
-      credentials: 'include',
-      headers
-    })
+    // Use the same same-origin proxy
+    const proxyUrl = `/api/admin-file?url=${encodeURIComponent(url)}`
+    fetch(proxyUrl)
       .then((r) => r.blob())
       .then((blob) => {
         const link = document.createElement('a')

@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Frontend (Next.js) URL — used in emails so links go to the UI, not the API
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost:3000')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

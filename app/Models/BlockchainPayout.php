@@ -90,6 +90,7 @@ class BlockchainPayout extends Model
         'status',
         'verification_notes',
         'raw_data',
+        'block_number',
         'detected_at',
         'verified_at',
     ];
