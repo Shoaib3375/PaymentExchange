@@ -25,6 +25,14 @@ return [
         'enabled' => (bool) env('FINTECH_RATE_SNAPSHOTS', false),
     ],
 
+    // Governance gate (FE-M09a). Both flags default OFF and must be explicitly enabled by the
+    // M09a build. LedgerFlags::assertAuthoritativeAllowed() reads these keys; having explicit
+    // defaults here ensures a reliable false even when env vars are absent.
+    'governance' => [
+        'enforce'    => (bool) env('FINTECH_GOVERNANCE_ENFORCE', false),
+        'signed_off' => (bool) env('FINTECH_GOVERNANCE_SIGNED_OFF', false),
+    ],
+
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company

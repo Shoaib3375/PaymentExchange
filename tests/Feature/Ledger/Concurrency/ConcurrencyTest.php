@@ -28,6 +28,7 @@ class ConcurrencyTest extends TestCase
     private string $runTag;
     private array $created = ['journals' => [], 'accounts' => [], 'users' => [], 'currencies' => [], 'period' => null];
     private $typeSnapshot;
+    protected $testStartedAt;
 
     /**
      * Concurrency tests need committed data visible to the worker processes (separate DB
@@ -56,6 +57,7 @@ class ConcurrencyTest extends TestCase
         DB::table('ledger_account_types')->update([
             'status' => 'APPROVED', 'enabled' => true, 'approved_by' => 'test', 'approved_at' => now(),
         ]);
+        $this->testStartedAt = now();
         $this->runTag = bin2hex(random_bytes(4));
         // Create a committed open period (workers are separate connections and cannot see an
         // uncommitted transaction). Cleaned up in tearDown.
@@ -89,6 +91,9 @@ class ConcurrencyTest extends TestCase
         DB::table('ledger_accounts')->where('code', 'like', "%-{$this->runTag}")->delete();
         DB::table('outbox_events')->where('event_type', 'like', 'ledger.journal.%')->delete();
         DB::table('ledger_audit_events')->where('correlation_id', 'like', "conc:{$this->runTag}:%")->delete();
+        // Also remove any audit rows written without a correlationId (e.g. fund() posts)
+        // that were created during this test run, to prevent orphaned rows from accumulating.
+        DB::table('ledger_audit_events')->where('created_at', '>=', $this->testStartedAt)->delete();
         if ($this->created['period'] !== null) {
             DB::table('accounting_periods')->where('id', $this->created['period'])->delete();
         }

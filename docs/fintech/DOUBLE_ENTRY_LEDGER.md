@@ -162,3 +162,16 @@ Schema rollback: Part 1 Migration D, C, B, A `down()` in reverse order; A refuse
 | D-M02-5 | Lock order: original journal, period, accounts ascending by id | One global order removes lock-order deadlocks |
 | D-M02-6 | Posting service ignores holds | Reservations are off-ledger; FE-M04 owns available-vs-hold |
 | Q-M02-3 | Reversal refused while un-reversed corrections exist | PROPOSED, needs accountant review |
+
+## 10. Amount precision
+
+`ledger_postings.debit` and `ledger_postings.credit` are stored as `numeric(40,18)`: 40 total
+digits, 18 decimal places, 22 integer digits. This matches migration
+`2026_11_22_000002_ledger_widen_amount_scale.php`, which widened the original `numeric(30,8)`
+columns to `numeric(40,18)` to handle on-chain assets with up to 18 decimal places (e.g. ETH).
+The choice of 40 total digits over the design-spec 38 keeps 22 integer digits so the widening is
+lossless from the original 22-integer-digit range.
+
+The runtime guard `config('fintech.ledger.amount_scale')` (default 8, test DB 18) rejects amounts
+with more decimal digits than the configured scale, so the posting service never silently rounds.
+
