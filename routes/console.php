@@ -85,3 +85,11 @@ Schedule::command('app:publish-outbox-events')
     ->everyMinute()
     ->withoutOverlapping(1)
     ->runInBackground();
+
+// FE-M04 — Expire wallet holds whose expires_at has passed.
+// Shadow-only: the command itself guards on fintech.wallet.holds_enabled.
+// withoutOverlapping(10) prevents overlap if the hold set is large.
+Schedule::command('fintech:expire-holds')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground();
