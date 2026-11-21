@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Ledger\LedgerWriteScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,7 +37,23 @@ class JournalEntry extends Model
         'reversal_of',
         'actor_type',
         'actor_id',
+        // FE-M02 (engine = 'v2'); writes only through the posting service scope.
+        'engine', 'idempotency_key', 'content_hash', 'posting_reference', 'entry_kind', 'booked_at',
+        'value_date', 'accounting_period_id', 'posted_at', 'adjustment_of_id', 'reversed_by_id',
+        'reversed_at', 'reversal_reason', 'reason', 'approver_type', 'approver_id', 'correlation_id',
+        'workflow_id', 'source_event_id', 'rate_snapshot_id',
     ];
+
+    /** FE-M02 columns are internal: hidden so existing API/JSON shapes stay unchanged. */
+    protected $hidden = [
+        'engine', 'idempotency_key', 'content_hash', 'posting_reference', 'entry_kind', 'booked_at',
+        'value_date', 'accounting_period_id', 'posted_at', 'adjustment_of_id', 'reversed_by_id',
+        'reversed_at', 'reversal_reason', 'reason', 'approver_type', 'approver_id', 'correlation_id',
+        'workflow_id', 'source_event_id', 'rate_snapshot_id',
+    ];
+
+    /** Columns a v2 journal may change after insert (mirrors the database trigger allow-list). */
+    public const V2_MUTABLE = ['status', 'posted_at', 'reversed_by_id', 'reversed_at', 'reversal_reason', 'updated_at'];
 
     protected function casts(): array
     {
@@ -44,7 +61,16 @@ class JournalEntry extends Model
             'reference_id' => 'integer',
             'reversal_of'  => 'integer',
             'actor_id'     => 'integer',
+            'booked_at'    => 'datetime',
+            'posted_at'    => 'datetime',
+            'reversed_at'  => 'datetime',
+            'value_date'   => 'date',
         ];
+    }
+
+    public function isV2(): bool
+    {
+        return ($this->getAttribute('engine') ?? 'legacy') === 'v2';
     }
 
     // ── Boot ─────────────────────────────────────────────────────────────────
@@ -54,6 +80,29 @@ class JournalEntry extends Model
         static::creating(function (JournalEntry $entry) {
             if (empty($entry->uuid)) {
                 $entry->uuid = (string) Str::uuid();
+            }
+
+            if ($entry->isV2() && ! LedgerWriteScope::active()) {
+                throw new \LogicException('v2 journals can only be written by the ledger posting service.');
+            }
+        });
+
+        static::updating(function (JournalEntry $entry) {
+            if (! $entry->isV2()) {
+                return;
+            }
+            if (! LedgerWriteScope::active()) {
+                throw new \LogicException('v2 journals can only be changed by the ledger posting service.');
+            }
+            $illegal = array_diff(array_keys($entry->getDirty()), self::V2_MUTABLE);
+            if ($illegal !== []) {
+                throw new \LogicException('v2 journal columns are immutable: ' . implode(', ', $illegal));
+            }
+        });
+
+        static::deleting(function (JournalEntry $entry) {
+            if ($entry->isV2()) {
+                throw new \LogicException('v2 journals cannot be deleted. Post a reversal instead.');
             }
         });
 

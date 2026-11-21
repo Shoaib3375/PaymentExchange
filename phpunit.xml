@@ -10,6 +10,10 @@
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <!-- FE M02: ledger concurrency tests commit data (not isolated by DatabaseTransactions)
+                 and are excluded from the default run. Run them explicitly by path:
+                 php artisan test tests/Feature/Ledger/Concurrency/ConcurrencyTest.php -->
+            <exclude>tests/Feature/Ledger/Concurrency</exclude>
         </testsuite>
     </testsuites>
     <source>
@@ -17,6 +21,8 @@
             <directory>app</directory>
         </include>
     </source>
+    <!-- FE M02: ledger concurrency tests commit data and are excluded from the
+         default testsuite above. The group annotation lets you select them by path. -->
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

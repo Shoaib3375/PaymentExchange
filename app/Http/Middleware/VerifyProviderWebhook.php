@@ -45,8 +45,10 @@ class VerifyProviderWebhook
 
         // ── Signature verification ───────────────────────────────────────────
         // In development with sandbox, skip signature check if no secret configured.
+        // FE-M00.1 H5: the unsigned sandbox path exists only when APP_ENV is exactly local or testing.
         $isSandbox = $provider->identifier === 'sandbox'
-            && (bool) config('providers.sandbox.enabled', false);
+            && (bool) config('providers.sandbox.enabled', false)
+            && app()->environment('local', 'testing');
 
         $webhookSecret = $this->resolveWebhookSecret($providerIdentifier);
 
@@ -108,8 +110,9 @@ class VerifyProviderWebhook
             }
 
             // Strip "sha256=" prefix if present
-            $candidate = ltrim($candidate, 'sha256=');
-            $candidate = preg_replace('/^sha256=/', '', $candidate);
+            if (str_starts_with($candidate, 'sha256=')) {
+                $candidate = substr($candidate, strlen('sha256='));
+            }
 
             if (hash_equals($expected, strtolower($candidate))) {
                 return true;

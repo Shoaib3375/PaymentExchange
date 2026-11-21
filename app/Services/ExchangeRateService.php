@@ -18,7 +18,7 @@ class ExchangeRateService
      *   classic currencies → open.er-api.com (fiat) + CoinGecko (BTC/ETH)
      *   live currencies    → ChangeNOW estimated-amount endpoint (USD as reference)
      *   stablecoins        → 1.00000000 always (by definition pegged to USD)
-     *   fallback           → tiny drift on the existing rate
+     *   fallback           → previous rate kept unchanged (no random drift)
      */
     public function syncRates(): void
     {
@@ -76,11 +76,11 @@ class ExchangeRateService
                 }
             }
 
-            // ── Fallback: tiny drift on existing rate ─────────────────────────
+            // ── No source rate: keep the previous rate unchanged (H2) ─────────
+            // Stale marker/alert and max-age policy are pending owner decision Q21.
             if ($newRate === null) {
-                $drift   = (mt_rand(-50, 50) / 100000);
-                $current = (float) $currency->rate_to_base;
-                $newRate = number_format(max(0.00000001, $current + $current * $drift), 8, '.', '');
+                Log::debug("ExchangeRateService: no source rate for {$code}; previous rate kept.");
+                continue;
             }
 
             $currency->update([

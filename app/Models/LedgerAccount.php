@@ -45,7 +45,35 @@ class LedgerAccount extends Model
         'account_type',
         'allow_negative',
         'active',
+        // FE-M02 chart-of-accounts columns
+        'account_type_code', 'account_class', 'normal_side', 'parent_id', 'purpose', 'engine',
+        'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id',
     ];
+
+    /** FE-M02 columns are internal: hidden so existing JSON shapes stay unchanged. */
+    protected $hidden = [
+        'account_type_code', 'account_class', 'normal_side', 'parent_id', 'purpose', 'engine',
+        'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id',
+    ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (LedgerAccount $account) {
+            if ($account->postings()->exists()) {
+                throw new \LogicException('A ledger account with postings cannot be deleted.');
+            }
+        });
+    }
+
+    public function isV2(): bool
+    {
+        return ($this->getAttribute('engine') ?? 'legacy') === 'v2';
+    }
+
+    public function accountType(): BelongsTo
+    {
+        return $this->belongsTo(LedgerAccountType::class, 'account_type_code', 'code');
+    }
 
     protected function casts(): array
     {

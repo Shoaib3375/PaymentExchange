@@ -44,7 +44,10 @@ class WithdrawRequest extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logFillable()->logOnlyDirty();
+        // Allow-list (H8): no address, details, note or admin free text.
+        return LogOptions::defaults()
+            ->logOnly(['reference', 'user_id', 'currency_id', 'amount', 'fee_amount', 'net_amount', 'status', 'transaction_hash', 'approved_by', 'approved_at', 'processed_by', 'processed_at'])
+            ->logOnlyDirty();
     }
 
     public function user(): BelongsTo

@@ -18,6 +18,16 @@ class DepositRequestController extends Controller
     ) {}
 
     /**
+     * Lock the request row (must run inside a transaction) and load its current
+     * state into the route-bound instance, so status checks see committed data.
+     */
+    private function lockAndRefresh(DepositRequest $depositRequest): void
+    {
+        $locked = DepositRequest::whereKey($depositRequest->getKey())->lockForUpdate()->firstOrFail();
+        $depositRequest->setRawAttributes($locked->getAttributes(), true);
+    }
+
+    /**
      * Get all deposit requests with filtering
      */
     public function index(Request $request): JsonResponse
@@ -93,13 +103,16 @@ class DepositRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        if ($depositRequest->status !== 'pending') {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending deposits can be confirmed'
-            ]);
-        }
-
         DB::transaction(function () use ($depositRequest, $request) {
+            // Request row first, wallet row second; status re-checked on the locked row.
+            $this->lockAndRefresh($depositRequest);
+
+            if ($depositRequest->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending deposits can be confirmed'
+                ]);
+            }
+
             // Get or create wallet for user
             $wallet = Wallet::firstOrCreate([
                 'user_id' => $depositRequest->user_id,
@@ -147,18 +160,22 @@ class DepositRequestController extends Controller
             'admin_notes' => 'required|string|max:1000'
         ]);
 
-        if ($depositRequest->status !== 'pending') {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending deposits can be rejected'
-            ]);
-        }
+        DB::transaction(function () use ($depositRequest, $request) {
+            $this->lockAndRefresh($depositRequest);
 
-        $depositRequest->update([
-            'status' => 'rejected',
-            'admin_notes' => $request->admin_notes,
-            'confirmed_by' => auth()->id(),
-            'confirmed_at' => now()
-        ]);
+            if ($depositRequest->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending deposits can be rejected'
+                ]);
+            }
+
+            $depositRequest->update([
+                'status' => 'rejected',
+                'admin_notes' => $request->admin_notes,
+                'confirmed_by' => auth()->id(),
+                'confirmed_at' => now()
+            ]);
+        });
 
         return response()->json([
             'success' => true,
@@ -193,6 +210,13 @@ class DepositRequestController extends Controller
 
         DB::transaction(function () use ($deposits, $request, &$processed) {
             foreach ($deposits as $deposit) {
+                $this->lockAndRefresh($deposit);
+
+                // Already actioned by a concurrent request: skip, never apply twice.
+                if ($deposit->status !== 'pending') {
+                    continue;
+                }
+
                 if ($request->action === 'confirm') {
                     // Get or create wallet for user
                     $wallet = Wallet::firstOrCreate([

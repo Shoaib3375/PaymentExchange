@@ -146,8 +146,9 @@ class TatumWebhookController extends Controller
 
         // If no secret is configured, skip validation (dev/testnet only)
         if (empty($secret)) {
-            if (app()->isProduction()) {
-                Log::error('[TatumWebhook] TATUM_WEBHOOK_SECRET is not set in production!');
+            // FE-M00.1 H5: unsigned is accepted only when APP_ENV is exactly local or testing.
+            if (! app()->environment('local', 'testing')) {
+                Log::error('[TatumWebhook] TATUM_WEBHOOK_SECRET is not set; rejecting unsigned webhook outside local/testing.');
                 return false;
             }
             Log::warning('[TatumWebhook] signature validation skipped — TATUM_WEBHOOK_SECRET not configured.');

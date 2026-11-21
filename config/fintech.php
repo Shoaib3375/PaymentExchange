@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * Fintech engineering configuration (FE-M01).
+ *
+ * Every value here is PROPOSED and pending owner approval (roadmap Q4). Nothing in
+ * the existing exchange, quote, wallet or guest code reads this file.
+ */
+return [
+    'money' => [
+        // PROPOSED (Q4): per-operation/asset rounding overrides are ignored while false.
+        'rounding_policies' => (bool) env('FINTECH_ROUNDING_POLICIES', false),
+
+        // PROPOSED (Q4): FLOOR equals today's truncation for positive values.
+        'default_rounding_mode' => env('FINTECH_DEFAULT_ROUNDING_MODE', 'FLOOR'),
+
+        // Keys "operation" or "operation|asset_key" => HALF_UP|HALF_EVEN|FLOOR|CEILING.
+        // Empty until the owner answers Q4.
+        'rounding_overrides' => [],
+    ],
+
+    // Rate snapshot writer. Off: no code path calls the recorder. Execution wiring is a
+    // separate, owner-approved step (AT-M01-04 "after the flag is on").
+    'rate_snapshots' => [
+        'enabled' => (bool) env('FINTECH_RATE_SNAPSHOTS', false),
+    ],
+
+    // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
+    // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
+    // Production activation additionally needs business/regulatory approval of the company
+    // and the FE-M09a governance gate.
+    'ledger' => [
+        // Shadow capability. The posting service (Part 2) refuses to post while false.
+        'enabled' => (bool) env('FINTECH_LEDGER_ENABLED', false),
+
+        // INV-GATE-1. Must stay false until governance is enforced and signed off (M09a).
+        'authoritative' => (bool) env('FINTECH_LEDGER_AUTHORITATIVE', false),
+
+        // Max decimal places accepted for a v2 posting. ledger_postings stores 18 after the
+        // widening migration; keep 8 until that migration is approved outside the test DB.
+        'amount_scale' => (int) env('FINTECH_LEDGER_AMOUNT_SCALE', 8),
+
+        'require_approver' => (bool) env('FINTECH_LEDGER_REQUIRE_APPROVER', true),
+        'allow_manual_kinds' => (bool) env('FINTECH_LEDGER_ALLOW_MANUAL_KINDS', false),
+        'auto_create_periods' => false,
+        'max_backdate_days' => 31,
+        'max_lines' => 100,
+        // PROPOSED source transaction reference types: type => table (null = manual type, no
+        // table to check). Guest Exchange types are deliberately absent. Needs owner review.
+        'reference_types' => [
+            'deposit_request'    => 'deposit_requests',
+            'withdraw_request'   => 'withdraw_requests',
+            'order'              => 'orders',
+            'provider_execution' => 'provider_executions',
+            'opening_balance'    => null,
+            'asset_reclass'      => null,
+            'adjustment'         => null,
+            'fx_conversion'      => null,
+            'ledger_period'      => null,
+        ],
+
+        // PROPOSED chart of accounts. Synced into ledger_account_types and
+        // ledger_account_mappings as enabled=false, status=PROPOSED. A human enables rows
+        // after accounting review; nothing here enables anything.
+        'chart_of_accounts' => [
+            // code => [class, normal side, allowed owner types, allow_negative default]
+            'types' => [
+                'CASH'                => ['ASSET', 'D', ['platform'], false],
+                'BANK'                => ['ASSET', 'D', ['platform', 'treasury'], false],
+                'CUSTODY'             => ['ASSET', 'D', ['platform', 'treasury'], false],
+                'USER_LIABILITY'      => ['LIABILITY', 'C', ['user'], false],
+                'PROVIDER_RECEIVABLE' => ['ASSET', 'D', ['provider'], true],
+                'PROVIDER_PAYABLE'    => ['LIABILITY', 'C', ['provider'], true],
+                'CLEARING'            => ['ASSET', 'D', ['platform'], true],
+                'SUSPENSE'            => ['LIABILITY', 'C', ['platform'], true],
+                'FEE_REVENUE'         => ['REVENUE', 'C', ['platform'], false],
+                'NETWORK_FEE_EXPENSE' => ['EXPENSE', 'D', ['platform'], false],
+                'FX_GAIN'             => ['REVENUE', 'C', ['platform'], false],
+                'FX_LOSS'             => ['EXPENSE', 'D', ['platform'], false],
+                'OPERATIONAL_EXPENSE' => ['EXPENSE', 'D', ['platform'], false],
+                'FX_CLEARING'         => ['ASSET', 'D', ['platform'], true],
+                'ROUNDING_ADJUSTMENT' => ['EXPENSE', 'D', ['platform'], false],
+                'FUNDS_IN_TRANSIT'    => ['ASSET', 'D', ['platform', 'provider'], false],
+                'OPENING_BALANCE_EQUITY' => ['EQUITY', 'C', ['platform'], false],
+            ],
+
+            // [event_type, leg_role, side, account_type_code, owner_scope]
+            'mappings' => [
+                ['deposit_confirmed',     'customer', 'C', 'USER_LIABILITY',      'user'],
+                ['deposit_confirmed',     'treasury', 'D', 'CUSTODY',             'platform'],
+                ['withdrawal_completed',  'customer', 'D', 'USER_LIABILITY',      'user'],
+                ['withdrawal_completed',  'treasury', 'C', 'CUSTODY',             'platform'],
+                ['fee_charged',           'customer', 'D', 'USER_LIABILITY',      'user'],
+                ['fee_charged',           'fee',      'C', 'FEE_REVENUE',         'platform'],
+                ['network_fee_paid',      'expense',  'D', 'NETWORK_FEE_EXPENSE', 'platform'],
+                ['network_fee_paid',      'treasury', 'C', 'CUSTODY',             'platform'],
+            ],
+        ],
+    ],
+];

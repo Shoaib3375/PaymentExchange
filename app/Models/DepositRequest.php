@@ -36,7 +36,10 @@ class DepositRequest extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logFillable()->logOnlyDirty();
+        // Allow-list (H8): no proof document, note or admin free text.
+        return LogOptions::defaults()
+            ->logOnly(['reference', 'user_id', 'currency_id', 'wallet_address_id', 'amount', 'transaction_hash', 'status', 'confirmed_by', 'confirmed_at'])
+            ->logOnlyDirty();
     }
 
     public function user(): BelongsTo

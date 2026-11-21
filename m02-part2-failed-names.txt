@@ -1,0 +1,58 @@
+
+[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m{"message":"db.request_summary","context":{"request_id":"req_01M7XBHZSQXGNG02T5SY5BSJQV","service":"exchange-api","environment":"local","release":"","user_id":4519,"db_host":"db","db_role":"primary","db_reads":6,"db_writes":1,"db_primary_queries":7,"db_replica_queries":0,"db_replica_hosts":[],"db_total_time_ms":9.93,"http_method":"POST","http_path":"api/v1/quotes","http_status":201},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-11-20T20:49:50.487800+00:00","extra":{}}
+[90;1m.[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m{"message":"db.request_summary","context":{"request_id":"req_01M7XBHRM9W816972QJ07SJM32","service":"exchange-api","environment":"local","release":"","user_id":4506,"db_host":"db","db_role":"primary","db_reads":6,"db_writes":1,"db_primary_queries":7,"db_replica_queries":0,"db_replica_hosts":[],"db_total_time_ms":15.02,"http_method":"POST","http_path":"api/v1/quotes","http_status":201},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-11-20T20:49:43.084038+00:00","extra":{}}
+[90;1m.[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m{"message":"db.request_summary","context":{"request_id":"req_01M7XBJ1XP0AX0EW9W4PRQK09N","service":"exchange-api","environment":"local","release":"","user_id":4522,"db_host":"db","db_role":"primary","db_reads":3,"db_writes":1,"db_primary_queries":4,"db_replica_queries":0,"db_replica_hosts":[],"db_total_time_ms":12.99,"http_method":"POST","http_path":"api/v1/auth/2fa/setup","http_status":200},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-11-20T20:49:52.822639+00:00","extra":{}}
+[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m{"message":"db.request_summary","context":{"request_id":"req_01M7XBHW1DNP8ES5F8C6HAYG43","service":"exchange-api","environment":"local","release":"","user_id":4514,"db_host":"db","db_role":"primary","db_reads":6,"db_writes":1,"db_primary_queries":7,"db_replica_queries":0,"db_replica_hosts":[],"db_total_time_ms":13.23,"http_method":"POST","http_path":"api/v1/quotes","http_status":201},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-11-20T20:49:46.578157+00:00","extra":{}}
+[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m
+[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m
+[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m{"message":"[TatumWebhook] signature validation skipped ΓÇö TATUM_WEBHOOK_SECRET not configured.","context":{"request_id":"req_01M7XBDWXNGDV4JVR74WQBEGPZ","service":"exchange-api","environment":"local","release":"","user_id":null},"level":300,"level_name":"WARNING","channel":"local","datetime":"2026-11-20T20:47:36.374430+00:00","extra":{}}
+[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m{"message":"ChangellyProvider: cancelExecution called for CL-TX-ANY. Changelly has no public cancellation API. Contact Changelly support.","context":{},"level":300,"level_name":"WARNING","channel":"local","datetime":"2026-11-20T20:46:47.129689+00:00","extra":{}}
+[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[90;1m.[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m[31;1mΓ¿»[39;22m
+Feature\Assets\AssetRegistryTest[22m [90m>[39m backfill command refusesΓÇª
+Feature\BackendArchitectureJobsTest[22m [90m>[39m rΓÇª [41;1m ArgumentCountError [49;22m
+Feature\ReferralSystemTest[22m [90m>[39m user registration with usernamΓÇª
+Feature\SwapFailureTest[22m [90m>[39m payout amount misΓÇª [41;1m QueryException [49;22m
+Feature\SwapFailureTest[22m [90m>[39m provider api downΓÇª [41;1m QueryException [49;22m
+Feature\SwapFailureTest[22m [90m>[39m refund flow froΓÇª [41;1m RoleDoesNotExist [49;22m
+Feature\SwapLifecycleTest[22m [90m>[39m full swap lifecΓÇª [41;1m QueryException [49;22m
+Feature\SwapLifecycleTest[22m [90m>[39m verify payout cΓÇª [41;1m QueryException [49;22m
+Feature\SwapMinimalTest[22m [90m>[39m b order sΓÇª [41;1m BadMethodCallException [49;22m
+Feature\WebhookTest[22m [90m>[39m duplicate webhook retΓÇª [41;1m QueryException [49;22m
+Unit\ChangeNowProviderTest[22m [90m>[39m create exeΓÇª [41;1m ArgumentCountError [49;22m
+Unit\ChangeNowProviderTest[22m [90m>[39m create exeΓÇª [41;1m ArgumentCountError [49;22m
+Unit\ChangeNowProviderTest[22m [90m>[39m create exeΓÇª [41;1m ArgumentCountError [49;22m
+Unit\ChangeNowProviderTest[22m [90m>[39m get deposiΓÇª [41;1m ArgumentCountError [49;22m
+Unit\ChangeNowProviderTest[22m [90m>[39m get deposiΓÇª [41;1m ArgumentCountError [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get exΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get quote throws fatal on rpcΓÇª
+Unit\ChangellyProviderTest[22m [90m>[39m get quote throws recoverable oΓÇª
+Unit\ChangellyProviderTest[22m [90m>[39m get quΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get quΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get quΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get quΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get seΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get seΓÇª [41;1m ProviderFatalException [49;22m
+Unit\ChangellyProviderTest[22m [90m>[39m get seΓÇª [41;1m ProviderFatalException [49;22m
+Unit\OrderServiceTest[22m [90m>[39m cancel allowedΓÇª
+Unit\OrderServiceTest[22m [90m>[39m cancel not alloΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m create order frΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m create order idΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m create order prΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m create order reΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m create order reΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m deposit confirmΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m deposit detecteΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m full happy pathΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m invalid transitΓÇª [41;1m ArgumentCountError [49;22m
+Unit\OrderServiceTest[22m [90m>[39m order event isΓÇª
+Unit\OrderServiceTest[22m [90m>[39m refund flow
