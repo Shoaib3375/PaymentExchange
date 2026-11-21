@@ -49,6 +49,15 @@ return [
         'pii_retention_days' => (int) env('FINTECH_AUDIT_PII_RETENTION_DAYS', 365),
     ],
 
+    // Wallet holds (FE-M04). Shadow-only. No live flow reads this block while
+    // holds_enabled is false. Enable only after M09a governance gate is passed and
+    // the project owner provides written approval.
+    'wallet' => [
+        // INV-GATE-1: holds change available balance; blocked until governance enforced.
+        // HoldService refuses to place or modify holds while this is false.
+        'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
+    ],
+
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company
