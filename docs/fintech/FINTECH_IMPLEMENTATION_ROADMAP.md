@@ -693,6 +693,46 @@ Acceptance: 100% of admin money routes write a financial audit entry (route-cove
 
 **NEEDS_VERIFICATION.** Actual `activity_log` content. Scheduled prune of `activity_log` (`clean_after_days=365` configured, no scheduled prune found). Whether `send_default_pii` is on in Sentry config. Each admin controller's current audit coverage.
 
+#### FE-M03 implementation status
+
+Shadow build. `fintech.audit.enabled` defaults `false`. No live flow modified. Guest Exchange untouched.
+
+| Item | Status | Note |
+|---|---|---|
+| `financial_audit_entries` table + 3-layer immutability triggers | implemented | Migration `2026_11_24_000002`; pgsql only |
+| `audit_pii_details` table | implemented | Migration `2026_11_24_000003` |
+| `audit_checkpoints` table (design stub) | implemented | Migration `2026_11_24_000005`; external anchor deferred (Q11) |
+| `FinancialAuditWriter` (advisory lock, sequence, prev_hash, entry_hash) | implemented | `app/Domain/Audit/FinancialAuditWriter.php` |
+| `FinancialAuditEntry` DTO | implemented | `app/Domain/Audit/FinancialAuditEntry.php` |
+| `FinancialAuditRedactionService` | implemented | `app/Domain/Audit/FinancialAuditRedactionService.php`; stub (Q10) |
+| `fintech:audit-verify` artisan command | implemented | `app/Console/Commands/AuditVerify.php` |
+| `WithdrawRequestAuditObserver` | implemented | Guest Exchange guard included |
+| `DepositRequestAuditObserver` | implemented | Guest Exchange guard included |
+| `ExchangeRateAuditObserver` | implemented | Currency rate and create events |
+| `AssetConfigAuditObserver` | implemented | Currency, Network, AssetNetwork CRUD |
+| `RoleChangeAuditListener` | implemented | `app/Domain/Audit/Listeners/RoleChangeAuditListener.php` |
+| `FinancialAuditLogController` (read-only admin API) | implemented | `GET /api/admin/audit-log`; `can:view-audit-log` stub |
+| `config/fintech.php` — `audit` block + `governance` block | implemented | Explicit defaults; retention_days PROPOSED (Q10) |
+| Append-only enforcement tests (`AuditAppendOnlyTest`) | implemented | `tests/Feature/Audit/`; `@group audit-m03` |
+| Hash-chain integrity tests (`HashChainTest`) | implemented | Includes DBA-bypass tamper simulation |
+| PII separation tests (`PiiSeparationTest`) | implemented | Redaction workflow verified |
+| Observer coverage tests (`AuditObserverTest`) | implemented | 5 scenarios; Guest Exchange guard tested |
+| Sequential sequence tests (`ConcurrentAuditTest`) | implemented | 20-entry happy path; true parallel test deferred to FE-QA |
+| Route-coverage tests (`RouteAuditCoverageTest`) | implemented | 3 admin money routes; 6+ NEEDS_VERIFICATION |
+| Framework design doc (`FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md`) | implemented | `docs/fintech/` |
+| Observer registration in `AppServiceProvider::boot()` | blocked | G-M03-3; flag must be `true`; M09a gate |
+| Q10 (retention/erasure law, encryption key) | blocked | Counsel decision required |
+| Q11 (external checkpoint implementation) | blocked | Security lead decision required |
+| Q13 (existing `activity_log` scrub) | blocked | Owner + counsel approval required |
+| Withdrawal reject — `rejected_by`/`rejected_at` columns | implemented | Migration `2026_11_24_000004`; model updated |
+| Full HTTP-level route coverage (all admin money routes) | skipped | Requires production observer wiring (G-M03-3) |
+| Monolog / Guzzle URL redaction processor | skipped | M06 dependency; deferred |
+
+Test results (FE-M03 specific): **runs inside Docker only** (PostgreSQL test DB required for trigger tests).
+Full suite baseline (FE-M02 end): ~661 tests, ~614 passed, ~47 failed.
+FE-M03 adds 22 new tests in `tests/Feature/Audit/` (all in `@group audit-m03`).
+Estimated post-M03 suite: ~683 tests. Actual run results: see `docs/fintech/milestone-reports/FE-M03-REPORT.md`.
+
 ---
 
 ### FE-M04: Wallet fund reservation and release
