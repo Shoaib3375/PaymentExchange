@@ -410,6 +410,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             Route::get('activity-logs', [ActivityLogController::class, 'index']);
 
+            // ── Admin: Financial Audit Log (FE-M03, read-only) ───────────────────
+            Route::get('audit-log', [\App\Http\Controllers\Api\Admin\FinancialAuditLogController::class, 'index']);
+
             // ── Admin: Recovery Actions (M13) ─────────────────────────────────────
             Route::get('recovery-actions', [AdminRecoveryActionsController::class, 'index']);
             Route::post('recovery-actions', [AdminRecoveryActionsController::class, 'store']);

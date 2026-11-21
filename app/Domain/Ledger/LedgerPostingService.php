@@ -56,7 +56,7 @@ class LedgerPostingService
     ) {
         $this->assets = $assets ?? new LedgerAssetResolver();
         $this->outbox = $outbox ?? new OutboxTableWriter();
-        $this->audit = $audit ?? new LedgerAuditWriter();
+        $this->audit = $audit ?? new LedgerAuditWriter(app(\App\Domain\Audit\FinancialAuditWriter::class));
         $this->balances = $balances ?? new LedgerBalanceReader($this->assets);
     }
 

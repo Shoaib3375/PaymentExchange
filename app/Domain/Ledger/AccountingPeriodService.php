@@ -100,7 +100,7 @@ class AccountingPeriodService
         }
         $trial = $this->trialBalance ?? new TrialBalance();
         $outbox = $this->outbox ?? new OutboxTableWriter();
-        $audit = $this->audit ?? new LedgerAuditWriter();
+        $audit = $this->audit ?? new LedgerAuditWriter(app(\App\Domain\Audit\FinancialAuditWriter::class));
 
         DB::transaction(function () use ($code, $actorType, $actorId, $reason, $approverType, $approverId, $trial, $outbox, $audit) {
             $period = DB::selectOne('SELECT * FROM accounting_periods WHERE code = ? FOR UPDATE', [$code]);

@@ -279,8 +279,8 @@ class WithdrawRequestController extends Controller
             $withdrawRequest->update([
                 'status' => 'rejected',
                 'admin_notes' => $request->admin_notes,
-                'approved_by' => auth()->id(),
-                'approved_at' => now()
+                'rejected_by' => auth()->id(),
+                'rejected_at' => now(),
             ]);
 
             OutboxEvent::create([

@@ -27,7 +27,9 @@ class WithdrawRequest extends Model
         'approved_by',
         'approved_at',
         'processed_by',
-        'processed_at'
+        'processed_at',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected function casts(): array
@@ -39,6 +41,7 @@ class WithdrawRequest extends Model
             'withdrawal_details' => 'array',
             'approved_at' => 'datetime',
             'processed_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
