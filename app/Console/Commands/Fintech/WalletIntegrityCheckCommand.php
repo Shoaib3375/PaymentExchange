@@ -51,6 +51,15 @@ class WalletIntegrityCheckCommand extends Command
         $violations  = 0;
         $auditEnabled = config('fintech.audit.enabled', false);
 
+        // Guard: when the holds feature is disabled, querying wallet_holds would
+        // return zero results, which is indistinguishable from a healthy active
+        // system with no violations. Emit an explicit message so operators know
+        // the check was skipped, not passed. Consistent with ExpireHoldsCommand.
+        if (! config('fintech.wallet.holds_enabled', false)) {
+            $this->warn('fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false). Skipping invariant check.');
+            return 0;
+        }
+
         // Get all distinct (wallet_id, asset_id) pairs that have any holds
         $pairs = DB::table('wallet_holds')
             ->select(['wallet_id', 'asset_id'])

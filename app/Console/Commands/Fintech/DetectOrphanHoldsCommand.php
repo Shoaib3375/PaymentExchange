@@ -51,6 +51,15 @@ class DetectOrphanHoldsCommand extends Command
 
     public function handle(): int
     {
+        // Guard: when the holds feature is disabled, querying wallet_holds would
+        // return zero results, which is indistinguishable from a healthy active
+        // system with no orphaned holds. Emit an explicit message so operators
+        // know the check was skipped, not passed. Consistent with ExpireHoldsCommand.
+        if (! config('fintech.wallet.holds_enabled', false)) {
+            $this->warn('fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false). Skipping orphan detection.');
+            return 0;
+        }
+
         $count = 0;
 
         WalletHold::query()

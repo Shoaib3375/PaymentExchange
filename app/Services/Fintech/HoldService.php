@@ -195,7 +195,14 @@ final class HoldService
         $this->assertAmountPositive($amount, 'partialSettle');
 
         return DB::transaction(function () use ($holdId, $amount, $actorId, $correlationId) {
-            // 1. Load hold (un-locked) to get wallet_id for the wallet lock
+            // 1. Load hold (un-locked) to get wallet_id for the wallet lock.
+            //
+            // Safety: this read is intentionally unlocked. Between this read and
+            // the wallet lock below, the hold row is unprotected. However, the
+            // RESTRICT FK on wallet_id prevents deletion of the hold while it
+            // references an active wallet, and no code path reassigns wallet_id
+            // on an existing hold (the column is immutable after creation).
+            // Therefore the wallet_id read here is safe and reliable.
             $holdRaw = WalletHold::findOrFail($holdId);
 
             // 2. Lock wallet row first
@@ -271,6 +278,9 @@ final class HoldService
         $this->assertHoldsEnabled();
 
         return DB::transaction(function () use ($holdId, $actorId, $correlationId) {
+            // Load hold (un-locked) to get wallet_id for the wallet lock.
+            // Safety: unlocked read is safe here — wallet_id is immutable after
+            // creation, and the RESTRICT FK prevents hold deletion while active.
             $holdRaw = WalletHold::findOrFail($holdId);
             DB::table('wallets')->where('id', $holdRaw->wallet_id)->lockForUpdate()->firstOrFail();
 
@@ -323,17 +333,21 @@ final class HoldService
         $this->assertHoldsEnabled();
 
         return DB::transaction(function () use ($holdId, $reason, $actorId, $correlationId) {
+            // Load hold (un-locked) to get wallet_id for the wallet lock.
+            // Safety: unlocked read is safe here — wallet_id is immutable after
+            // creation, and the RESTRICT FK prevents hold deletion while active.
             $holdRaw = WalletHold::findOrFail($holdId);
             DB::table('wallets')->where('id', $holdRaw->wallet_id)->lockForUpdate()->firstOrFail();
 
             /** @var WalletHold $hold */
             $hold = WalletHold::where('id', $holdId)->lockForUpdate()->firstOrFail();
 
+            // DISPUTED is terminal (isTerminal() === true); it cannot be released.
+            // A dedicated dispute() method is planned for a later milestone.
             $this->assertSourceStates($hold, [
                 WalletHold::STATE_PENDING,
                 WalletHold::STATE_RESERVED,
                 WalletHold::STATE_PARTIALLY_SETTLED,
-                WalletHold::STATE_DISPUTED,
             ], 'release');
 
             $beforeState = $hold->state;
@@ -452,16 +466,33 @@ final class HoldService
 
     /**
      * Write an outbox event inside the current transaction.
-     * Null-safe: skips when no outbox writer is injected (logs a debug notice).
+     *
+     * Null safety: when no outbox writer is injected, behaviour depends on
+     * the application environment.
+     *   - In 'testing': logs a debug notice and skips (allows unit tests to
+     *     run without a real outbox writer).
+     *   - In all other environments: throws \LogicException so a service
+     *     container misconfiguration fails loudly rather than silently dropping
+     *     financial outbox events.
      */
     private function writeOutbox(string $eventType, WalletHold $hold, string $correlationId): void
     {
         if ($this->outbox === null) {
-            Log::debug('HoldService: outbox writer not injected; skipping outbox event.', [
-                'event_type' => $eventType,
-                'hold_id'    => $hold->id,
-            ]);
-            return;
+            if (app()->environment('testing')) {
+                Log::debug('HoldService: outbox writer not injected; skipping outbox event (test environment).', [
+                    'event_type' => $eventType,
+                    'hold_id'    => $hold->id,
+                ]);
+                return;
+            }
+
+            throw new \LogicException(sprintf(
+                'HoldService: outbox writer is null in a non-test environment. '
+                . 'The service container is misconfigured. '
+                . 'Event "%s" for hold #%d would have been silently dropped.',
+                $eventType,
+                $hold->id,
+            ));
         }
 
         $this->outbox->write(
@@ -485,7 +516,14 @@ final class HoldService
     /**
      * Write an audit entry inside the current transaction.
      * Gated on config('fintech.audit.enabled', false).
-     * Null-safe: skips when FinancialAuditWriter is not injected.
+     *
+     * Null safety: when the audit writer is not injected, behaviour depends on
+     * the application environment.
+     *   - In 'testing': logs a debug notice and skips (allows unit tests to
+     *     run without a real audit writer).
+     *   - In all other environments: throws \LogicException so a service
+     *     container misconfiguration fails loudly rather than silently dropping
+     *     financial audit entries.
      */
     private function writeAudit(
         string    $action,
@@ -496,11 +534,21 @@ final class HoldService
         string    $correlationId,
     ): void {
         if ($this->audit === null) {
-            Log::debug('HoldService: audit writer not injected; skipping audit entry.', [
-                'action'  => $action,
-                'hold_id' => $hold->id,
-            ]);
-            return;
+            if (app()->environment('testing')) {
+                Log::debug('HoldService: audit writer not injected; skipping audit entry (test environment).', [
+                    'action'  => $action,
+                    'hold_id' => $hold->id,
+                ]);
+                return;
+            }
+
+            throw new \LogicException(sprintf(
+                'HoldService: audit writer is null in a non-test environment. '
+                . 'The service container is misconfigured. '
+                . 'Action "%s" for hold #%d would have been silently dropped.',
+                $action,
+                $hold->id,
+            ));
         }
 
         // FinancialAuditWriter is internally gated on fintech.audit.enabled

@@ -165,6 +165,12 @@ class WalletHold extends Model
     /**
      * Returns true when the hold is in a terminal state.
      * Terminal holds must not be modified.
+     *
+     * DISPUTED is included here even though no HoldService method can
+     * currently produce a DISPUTED hold. Including it prevents a zombie state:
+     * if a hold reaches DISPUTED via any future code path or direct DB write,
+     * it must not be eligible for further mutation. A dispute() method with
+     * full outbox/audit wiring is planned for a later milestone.
      */
     public function isTerminal(): bool
     {
@@ -172,6 +178,7 @@ class WalletHold extends Model
             self::STATE_SETTLED,
             self::STATE_RELEASED,
             self::STATE_EXPIRED,
+            self::STATE_DISPUTED,
         ], true);
     }
 }
