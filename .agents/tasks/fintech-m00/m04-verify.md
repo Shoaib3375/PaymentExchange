@@ -228,3 +228,48 @@ All three invariants are covered. The command is read-only (no data mutations), 
 **Blocking issue:** None. All static and structural checks pass. Test execution requires Docker PostgreSQL (same constraint as M01–M03).
 
 **STOP GATE:** Verification complete. Awaiting reviewer gate before FE-M05.
+
+---
+
+## Post-Fix Verification (Iteration 1 — commit 63b616f)
+
+**Date:** 2026-12-01  
+**Fixes applied:** F-01, F-02, F-03, F-04, F-05, F-06 (all 6 review findings)  
+**Fix summary:** `.agents/tasks/fintech-m00/m04-fix-1.md`
+
+### PHP Syntax Check (post-fix)
+
+| File | Result |
+|------|--------|
+| `app/Services/Fintech/HoldService.php` | ✅ No syntax errors |
+| `app/Models/WalletHold.php` | ✅ No syntax errors |
+| `app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php` | ✅ No syntax errors |
+| `app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php` | ✅ No syntax errors |
+| `database/migrations/2026_12_01_000002_fix_wallet_holds_unique_constraint.php` | ✅ No syntax errors |
+| `tests/Feature/Fintech/HoldConcurrencyTest.php` | ✅ No syntax errors |
+
+### Float Money Check (post-fix)
+
+No `floatval`, `(float)`, `(double)`, `::FLOAT`, or `FLOAT,` in any modified Fintech file. ✅
+
+### Guest Exchange Diff Check (post-fix)
+
+`git diff --name-only HEAD` returns only:
+- `app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php`
+- `app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php`
+- `app/Models/WalletHold.php`
+- `app/Services/Fintech/HoldService.php`
+- `tests/Feature/Fintech/HoldConcurrencyTest.php`
+
+No Guest Exchange files modified. ✅
+
+### Test Execution (post-fix)
+
+DB-touching tests: CANNOT RUN — same Docker PostgreSQL constraint as M01–M03.  
+Non-DB unit tests: 77 passed. ✅
+
+### User-Visible Behavior Changes
+
+None. All changes are behind `fintech.wallet.holds_enabled = false`. The DISPUTED terminal change, the new migration, the guard additions, and the LogicException hardening do not affect any existing user-visible behavior.
+
+**STOP GATE: Post-fix verification complete. All 6 findings resolved. Awaiting reviewer gate before FE-M05.**
