@@ -33,6 +33,22 @@ return [
         'signed_off' => (bool) env('FINTECH_GOVERNANCE_SIGNED_OFF', false),
     ],
 
+    // Financial audit trail (FE-M03). Shadow build. No live flow reads this until
+    // config('fintech.audit.enabled') is true. Retention values are PROPOSED and
+    // require legal/owner review (Q10) before production activation. Ordinary
+    // profile deletion requests MUST NOT delete financial_audit_entries rows.
+    'audit' => [
+        'enabled'          => (bool) env('FINTECH_AUDIT_ENABLED', false),
+
+        // PROPOSED default: 2555 days (7 years). Legal/owner decision required before
+        // changing. Ordinary profile deletion requests MUST NOT delete
+        // financial_audit_entries rows; only audit_pii_details rows are redacted.
+        'retention_days'     => (int) env('FINTECH_AUDIT_RETENTION_DAYS', 2555),
+
+        // PROPOSED default: 365 days for PII detail rows. Legal review required (Q10).
+        'pii_retention_days' => (int) env('FINTECH_AUDIT_PII_RETENTION_DAYS', 365),
+    ],
+
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company
