@@ -1934,3 +1934,54 @@ Nothing below is signed. Decision values: Approved / Approved with changes / Rej
 >
 > **STOP.** All work stops after FE-M00 revision 2. Present these four documents to the project owner for review and WRITTEN approval. No implementation, migration, configuration change, test change or infrastructure change for FE-M00.1 or any milestone starts until the owner has signed the block above. Guest Exchange remains unchanged.
 
+---
+
+## FE-M04 Implementation Status (appended)
+
+Date: 2026-11-21
+Status: IMPLEMENTED (shadow-only, behind `fintech.wallet.holds_enabled=false`)
+
+### Files created by FE-M04
+
+**Application code (all shadow-only):**
+- `app/Services/Fintech/HoldService.php` — only writer of wallet_holds
+- `app/Services/Fintech/WalletBalanceReader.php` — available balance computation
+- `app/Models/WalletHold.php` — wallet_holds model with state/purpose constants
+- `app/Exceptions/Fintech/HoldsDisabledException.php`
+- `app/Exceptions/Fintech/GuestExchangeHoldException.php`
+- `app/Exceptions/Fintech/InsufficientFundsException.php`
+- `app/Exceptions/Fintech/InvalidHoldTransitionException.php`
+- `app/Console/Commands/Fintech/ExpireHoldsCommand.php` — `fintech:expire-holds`
+- `app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php` — `fintech:detect-orphan-holds`
+- `app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php` — `fintech:wallet-integrity-check`
+
+**Database migration:**
+- `database/migrations/2026_12_01_000001_create_wallet_holds_table.php`
+
+**Tests:**
+- `tests/Unit/Fintech/WalletBalanceReaderTest.php`
+- `tests/Unit/Fintech/HoldServiceReserveTest.php`
+- `tests/Unit/Fintech/HoldServiceTransitionsTest.php`
+- `tests/Unit/Fintech/InvariantEnforcementTest.php`
+- `tests/Feature/Fintech/HoldConcurrencyTest.php`
+- `tests/Feature/Fintech/HoldExpiryCommandTest.php`
+- `tests/Feature/Fintech/OrphanDetectionCommandTest.php`
+- `tests/Feature/Fintech/WalletIntegrityCheckCommandTest.php`
+- `tests/Feature/Fintech/HoldOutboxAtomicityTest.php`
+- `tests/Feature/Fintech/HoldAuditEventTest.php`
+- `tests/Feature/Fintech/OverdraftFlaggingTest.php`
+- `tests/Feature/Fintech/PropertyBasedHoldTest.php`
+
+**Documentation:**
+- `docs/fintech/WALLET_RESERVATION.md`
+- `docs/fintech/milestone-reports/FE-M04-REPORT.md`
+
+### Test results
+
+NEEDS_VERIFICATION — test suite requires Docker PostgreSQL host (containers unreachable from host shell per prior baseline notes). The `m04-test-results.txt` file records the host-shell attempt and expected results.
+
+### Production activation requirements
+
+FE-M09a governance gate mandatory before setting `FINTECH_WALLET_HOLDS_ENABLED=true`.
+Additionally required: project owner written approval, compliance/legal review, independent security review, QA sign-off (see `docs/fintech/WALLET_RESERVATION.md` section 11 and `FE-M04-REPORT.md` section 15).
+

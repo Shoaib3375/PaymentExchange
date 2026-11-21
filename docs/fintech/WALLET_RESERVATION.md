@@ -1,0 +1,347 @@
+# WALLET_RESERVATION.md — FE-M04 Hold System Reference
+
+**Status:** SHADOW-ONLY. No live flow reads this code while `fintech.wallet.holds_enabled` is `false`.
+**Date:** 2026-11-21
+**Milestone:** FE-M04 — Wallet Reservation and Fund Management
+**Production activation requires:** FE-M09a governance gate, project owner written approval, compliance/legal review, independent security review, QA sign-off.
+
+---
+
+## 1. Overview
+
+FE-M04 implements an off-ledger encumbrance system (the "hold" system) that enables the platform to reserve funds in a customer wallet before an operation is committed (e.g., a withdrawal submission). This prevents double-spending during the window between submission and settlement without posting any ledger entries at reservation time.
+
+**Scope:** Shadow-only. The entire feature is behind `config('fintech.wallet.holds_enabled', false)`. When the flag is `false`, `HoldService::reserve()` throws `HoldsDisabledException` and no hold is created or modified.
+
+**Feature flag:** `FINTECH_WALLET_HOLDS_ENABLED=false` in `.env` (default). Enable only after FE-M09a governance gate passes.
+
+---
+
+## 2. Balance Model
+
+### 2.1 Formula
+
+```
+Available = Total − Reserved
+
+Where:
+  Total    = wallets.balance (legacy source of truth when fintech.ledger.enabled = false)
+           = SUM(credit − debit) over ledger_postings (when fintech.ledger.enabled = true)
+  Reserved = SUM(amount − settled_amount) for all wallet_holds WHERE
+             state IN ('PENDING', 'RESERVED', 'PARTIALLY_SETTLED')
+             AND wallet_id = ? AND asset_id = ?
+```
+
+**All amounts are BCMath strings at scale 18. No float arithmetic is used anywhere in this system.**
+
+### 2.2 Invariants
+
+| ID | Statement | Enforcement |
+|---|---|---|
+| INV-HOLD-1 | `available >= 0` at all times | `WalletBalanceReader` flags `negative=true`; `WalletIntegrityCheckCommand` alerts |
+| INV-HOLD-2 | `reserved == SUM(amount − settled_amount)` for all active holds | `WalletIntegrityCheckCommand` INV-HOLD-2 check |
+| INV-HOLD-3 | Every mutated hold has an audit trail entry | `WalletIntegrityCheckCommand` INV-HOLD-3 check (requires `fintech.audit.enabled = true`) |
+
+---
+
+## 3. Q15 Decision
+
+**Decision D-01, D-07 (decided, see FINTECH_IMPLEMENTATION_ROADMAP.md section 9):**
+
+Reservations are off-ledger encumbrances.
+
+- `reserve()` inserts a `wallet_holds` row. **No journal entry is posted.**
+- `settle(s)` posts one journal entry AND increments `settled_amount` by `s` in the same DB transaction. `Available` does not change because `Total` decreases by `s` and `Reserved` decreases by `s` simultaneously.
+- `release(r)` decrements remaining by `r`. No journal entry. `Available` increases by `r`.
+- `wallets.frozen_balance` is **never read or written** by FE-M04 (D-01). It remains in schema for backward compatibility only.
+- Double-reduction is prevented by the atomic settle transaction (journal post + consumed amount increment in one DB transaction).
+
+---
+
+## 4. Hold Lifecycle
+
+### 4.1 State Machine (ASCII)
+
+```
+     ┌─────────────────────────────────────────────────────┐
+     │                   HoldService.reserve()             │
+     │                                                     │
+     ▼                                                     │
+  [INSERT]                                                 │
+     │                                                     │
+     ▼                                                     │
+ ┌──────────┐    partialSettle(s)    ┌─────────────────┐   │
+ │ RESERVED │──────────────────────▶│ PARTIALLY_SETTLED│   │
+ │          │◀─── (additional       │                 │   │
+ └──────────┘     partialSettle)    └────────┬────────┘   │
+     │                                       │             │
+     │ fullSettle()      fullSettle()        │             │
+     ▼                   ▼                   ▼             │
+ ┌──────────┐       ┌──────────┐       ┌──────────┐        │
+ │ SETTLED  │       │ SETTLED  │       │ SETTLED  │        │
+ │[terminal]│       │[terminal]│       │[terminal]│        │
+ └──────────┘       └──────────┘       └──────────┘        │
+                                                           │
+     │ release()                 │ release()               │
+     ▼                           ▼                         │
+ ┌──────────┐               ┌──────────┐                   │
+ │ RELEASED │               │ RELEASED │                   │
+ │[terminal]│               │[terminal]│                   │
+ └──────────┘               └──────────┘                   │
+                                                           │
+     │ expire()                                            │
+     ▼                                                     │
+ ┌──────────┐                                              │
+ │ EXPIRED  │                                              │
+ │[terminal]│                                              │
+ └──────────┘                                              │
+```
+
+**PENDING** (pre-M04 state, reserved in legacy flows): also transitions to RELEASED or EXPIRED.
+
+### 4.2 Valid Transitions
+
+| From | To | Via | Journal posted? |
+|---|---|---|---|
+| PENDING | RESERVED | reserve() | No |
+| PENDING | RELEASED | release() | No |
+| PENDING | EXPIRED | expire() | No |
+| RESERVED | PARTIALLY_SETTLED | partialSettle(s < remaining) | No (amount tracking only) |
+| RESERVED | SETTLED | fullSettle() or partialSettle(s = remaining) | No (amount tracking only) |
+| RESERVED | RELEASED | release() | No |
+| RESERVED | EXPIRED | expire() | No |
+| PARTIALLY_SETTLED | PARTIALLY_SETTLED | partialSettle(s < remaining) | No |
+| PARTIALLY_SETTLED | SETTLED | fullSettle() or partialSettle(s = remaining) | No |
+| PARTIALLY_SETTLED | RELEASED | release() | No |
+
+**All terminal states (SETTLED, RELEASED, EXPIRED) are immutable.** Any attempt to transition from a terminal state throws `InvalidHoldTransitionException`.
+
+---
+
+## 5. HoldService API
+
+**File:** `app/Services/Fintech/HoldService.php`
+
+This is the **only writer** of `wallet_holds`. Direct `WalletHold::create()` or raw `DB::table('wallet_holds')->insert()` outside `HoldService` is architecturally forbidden (enforced by `tests/Unit/Architecture/` baseline checks).
+
+### 5.1 `reserve()`
+
+```php
+public function reserve(
+    int     $walletId,
+    int     $userId,
+    int     $assetId,
+    string  $amount,         // BCMath string, > 0, scale 18
+    string  $purpose,        // WalletHold::PURPOSE_* constant
+    string  $referenceType,  // 'withdraw_request' | 'order' | 'exchange_request' | ...
+    string  $referenceId,    // Source entity id
+    ?Carbon $expiresAt,      // Null = no expiry (MANUAL purpose only)
+    int     $actorId,        // Acting user id; 0 = system
+    array   $metadata = [],
+): WalletHold
+```
+
+**Throws:**
+- `HoldsDisabledException` — `fintech.wallet.holds_enabled` is `false`
+- `GuestExchangeHoldException` — `referenceType === 'guest_exchange'` (INV-GUEST-1)
+- `\InvalidArgumentException` — `amount <= 0`
+- `InsufficientFundsException` — `available < amount`
+
+**Idempotent:** A second call with the same `(walletId, assetId, referenceType, referenceId, purpose)` returns the existing non-terminal hold without inserting a new row.
+
+**No journal entry is posted (INV-HOLD-1).**
+
+### 5.2 `partialSettle()`
+
+```php
+public function partialSettle(int $holdId, string $amount, int $actorId, string $correlationId): WalletHold
+```
+
+Increments `settled_amount` by `$amount`. Transitions to `PARTIALLY_SETTLED` or `SETTLED` depending on whether `settled_amount` reaches `amount`. Does not post a journal entry directly — journal posting is the caller's responsibility (withdrawal approve flow does this).
+
+**Lock order:** wallet row → hold row (consistent lock order prevents deadlocks, R13).
+
+### 5.3 `fullSettle()`
+
+```php
+public function fullSettle(int $holdId, int $actorId, string $correlationId): WalletHold
+```
+
+Sets `settled_amount = amount`, state = `SETTLED`. Convenience wrapper over `partialSettle`.
+
+### 5.4 `release()`
+
+```php
+public function release(int $holdId, string $reason, int $actorId, string $correlationId): WalletHold
+```
+
+Transitions hold to `RELEASED`. Available increases by remaining amount. No journal entry.
+
+**Allowed source states:** PENDING, RESERVED, PARTIALLY_SETTLED, DISPUTED.
+
+### 5.5 `expire()`
+
+```php
+public function expire(WalletHold $hold, string $correlationId): WalletHold
+```
+
+Called by `fintech:expire-holds` command. Transitions PENDING or RESERVED holds to `EXPIRED`. No journal entry.
+
+---
+
+## 6. WalletBalanceReader API
+
+**File:** `app/Services/Fintech/WalletBalanceReader.php`
+
+```php
+public function getBalance(int $walletId, int|string $assetId, bool $lockForUpdate = false): array
+```
+
+Returns:
+
+```php
+[
+    'total'     => string,  // BCMath scale 18
+    'reserved'  => string,  // BCMath scale 18
+    'available' => string,  // BCMath scale 18; may be negative on data integrity violation
+    'negative'  => bool,    // true when available < 0; logs Log::warning
+]
+```
+
+**When `fintech.ledger.enabled = false`:** reads `total` from `wallets.balance`.
+**When `fintech.ledger.enabled = true`:** reads `total` from `SUM(credit − debit)` over `ledger_postings`.
+
+**`lockForUpdate = true`:** acquires `SELECT FOR UPDATE` on the wallets row. Must be called inside a `DB::transaction`.
+
+**Side effects on `negative = true`:** logs `Log::warning` with wallet_id, asset_id, amounts. No data is modified.
+
+---
+
+## 7. Concurrency Strategy
+
+**Lock order** (enforced in every HoldService method, consistent with R13):
+
+1. Request row (`withdraw_requests` / `orders` / `exchange_requests` — the **caller** locks this first)
+2. Wallet row (`wallets` — `SELECT FOR UPDATE` inside `HoldService`)
+3. Hold row (`wallet_holds` — `SELECT FOR UPDATE` on settle/release/expire only; on reserve, a new row is inserted)
+
+This order is consistent with the existing `WalletLedgerService::record()` lock order (H7 fix) and prevents deadlocks when two concurrent sessions each try to modify the same wallet.
+
+**SELECT FOR UPDATE** on the wallet row ensures that two concurrent `reserve()` calls for the same wallet see each other's holds when computing `available`, making the available-balance check race-free.
+
+---
+
+## 8. Commands
+
+### 8.1 `fintech:expire-holds`
+
+Expires wallet holds whose `expires_at < now()` and `state IN ('PENDING', 'RESERVED')`.
+
+```bash
+php artisan fintech:expire-holds
+php artisan fintech:expire-holds --dry-run
+```
+
+- Scheduled every 15 minutes in `routes/console.php`.
+- Idempotent: re-running after all candidates are expired finds 0 holds.
+- Writes `hold.expired` outbox event and audit entry for each expired hold.
+- Logs `Log::error` for any hold that fails to expire (continues to next hold).
+
+### 8.2 `fintech:detect-orphan-holds`
+
+Scans all active holds and checks whether their source reference still exists.
+
+```bash
+php artisan fintech:detect-orphan-holds
+```
+
+- **Read-only command.** Never modifies any data.
+- Logs `Log::warning` for each suspect hold (reference row missing or in terminal state).
+- Returns exit code 0 always (detection only; remediation is manual).
+
+### 8.3 `fintech:wallet-integrity-check`
+
+Verifies wallet hold invariants INV-HOLD-1, INV-HOLD-2, and INV-HOLD-3.
+
+```bash
+php artisan fintech:wallet-integrity-check
+```
+
+- **Read-only command.** Never modifies any data.
+- Returns exit code 0 if no violations; exit code 1 if any violation found.
+- Checks every distinct `(wallet_id, asset_id)` pair that has holds.
+- INV-HOLD-3 check is only active when `fintech.audit.enabled = true`.
+
+---
+
+## 9. Guest Exchange Protection
+
+`HoldService::reserve()` checks `$referenceType === 'guest_exchange'` before any other logic. If the reference type is `guest_exchange`, it throws `GuestExchangeHoldException` immediately.
+
+This guard implements **INV-GUEST-1** (the Guest Exchange protected-module invariant). No hold can be created on behalf of a Guest Exchange operation via `HoldService`. Guest Exchange is an existing, implemented, production feature with intentional limitations. Its architecture must not be changed without explicit owner authorization.
+
+```php
+// app/Exceptions/Fintech/GuestExchangeHoldException.php
+class GuestExchangeHoldException extends \LogicException {}
+```
+
+---
+
+## 10. Audit and Outbox Wiring
+
+Both are **optional dependencies** (nullable in the constructor). When not injected, writes are skipped and a `Log::debug` message is emitted.
+
+**Outbox events** (written inside the same DB transaction as the hold mutation):
+
+| Operation | Event type |
+|---|---|
+| reserve() | `hold.reserved` |
+| partialSettle() | `hold.partially_settled` |
+| fullSettle() | `hold.settled` |
+| release() | `hold.released` |
+| expire() | `hold.expired` |
+
+**Audit entries** (gated on `fintech.audit.enabled = true`; written via `FinancialAuditWriter`):
+
+| Operation | Action field | entity_type |
+|---|---|---|
+| reserve() | `hold.reserved` | `wallet_hold` |
+| partialSettle() | `hold.partially_settled` | `wallet_hold` |
+| fullSettle() | `hold.settled` | `wallet_hold` |
+| release() | `hold.released` | `wallet_hold` |
+| expire() | `hold.expired` | `wallet_hold` |
+
+---
+
+## 11. Production Activation Gate
+
+**Before this feature can be enabled in production, ALL of the following are required:**
+
+1. **FE-M09a governance gate PASSED** — `fintech.governance.enforce = true` and `fintech.governance.signed_off = true`. `HoldsDisabledException` is thrown when `fintech.wallet.holds_enabled = true` while governance is off (AT-GATE-01).
+2. **Project owner written approval** — The owner must review the balance model, state machine, and lock order and provide written sign-off.
+3. **Compliance / legal review** — The hold TTL values, purpose enum, and release-without-settlement path must be reviewed by compliance for applicable regulations.
+4. **Independent security review** — Concurrency strategy and lock order reviewed by an independent security engineer.
+5. **QA sign-off** — Full test suite passing, including the `@group concurrency` tests, inside Docker with the production-equivalent PostgreSQL schema.
+
+Set `FINTECH_WALLET_HOLDS_ENABLED=true` only after all five gates are cleared.
+
+---
+
+## 12. Decisions Needed Before FE-M05
+
+The following decisions remain open (from `m04-baseline.md` section 8 and design notes):
+
+| ID | Decision | Owner | Blocked milestone |
+|---|---|---|---|
+| Q16 | Deposit credit uses user-declared amount or verified on-chain amount | Project owner | FE-M05 |
+| Q9 | Opening balance entry kind and approval workflow | Accountant + owner | FE-M02 authoritative |
+| Q32 | Chart of accounts accountant review | Accountant (G1) | FE-M02 authoritative |
+| Q4 | Per-operation rounding policy overrides | Project owner | FE-M01 production |
+| Q21 | Rate staleness threshold (default proposal: 5 minutes) | Project owner | FE-M05 |
+| Q34 | Reject-after-processing hold release (alternative path) | Project owner | FE-M06 |
+| OPEN | Withdrawal TTL days per purpose (default: WITHDRAWAL=7d) | Project owner | FE-M04 production |
+| OPEN | Whether partial settlement in expired holds requires human review | Project owner | FE-M05 |
+
+---
+
+*This document covers FE-M04 scope only. For the broader fintech architecture see `FINTECH_ARCHITECTURE.md`. For the roadmap see `FINTECH_IMPLEMENTATION_ROADMAP.md`.*

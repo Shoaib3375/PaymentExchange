@@ -120,7 +120,7 @@ CHECKs on `journal_entries` (cannot affect legacy rows because they are conditio
 ### 2.2 Migration B `2026_11_22_000002_ledger_widen_amount_scale.php` (D-M02-3)
 
 **Problem found.** `ledger_postings.debit/credit` are `decimal(30,8)`. Assets with more than 8 decimals (ETH has 18) would be silently rounded by Postgres on insert. That breaks per-asset balance and exactness.
-**Decision D-M02-3.** Widen `ledger_postings.debit` and `credit` to `numeric(38,18)`. This is lossless for existing values. It is a separate migration so it can be approved or held independently. The `down()` refuses to narrow if any row has a non-zero digit beyond scale 8. Existing `decimal:8` model cast is kept (legacy JSON shape unchanged); v2 code reads raw strings (`getRawOriginal`, query builder).
+**Decision D-M02-3.** Widen `ledger_postings.debit` and `credit` to `numeric(40,18)`. This is lossless for existing values. It is a separate migration so it can be approved or held independently. The `down()` refuses to narrow if any row has a non-zero digit beyond scale 8. Existing `decimal:8` model cast is kept (legacy JSON shape unchanged); v2 code reads raw strings (`getRawOriginal`, query builder).
 **Risk.** Changing scale rewrites the table under an ACCESS EXCLUSIVE lock. Test DB has 0 rows; production size is NEEDS_VERIFICATION, so this migration is never run outside the test DB without the start-gate 3 and 4 evidence (staging copy, backup and restore test). Until then the service reads `config('fintech.ledger.amount_scale')` (default 8) and rejects amounts with more digits; the test DB sets 18.
 
 ### 2.3 Migration C `2026_11_22_000003_ledger_immutability_triggers.php` (forward-only functions and triggers, pgsql only)
