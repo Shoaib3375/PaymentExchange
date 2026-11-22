@@ -46,8 +46,10 @@ class HoldAuditEventTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Audit Event Test ' . uniqid(),
+            'username'   => 'testuser_' . uniqid(),
             'email'      => 'audit_ev_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
+            'country'    => 'US',
             'status'     => 'active',
             'kyc_status' => 'approved',
             'created_at' => now(),

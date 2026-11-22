@@ -45,10 +45,12 @@ class HoldServiceReserveTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Reserve Test ' . uniqid(),
+            'username'   => 'reserve_' . uniqid(),
             'email'      => 'reserve_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
             'status'     => 'active',
             'kyc_status' => 'approved',
+            'country'    => 'US',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

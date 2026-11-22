@@ -49,11 +49,12 @@ class SwapFailureTest extends TestCase
     {
         $svc = app(OrderService::class);
         $order = $this->driveToDepositConfirmed($order);
-        $order = $svc->markProviderExecutionPending($order, 'EXEC_FAILURE_TEST', 1, 'system');
+        $provider = $this->makeOrGetTestProvider();
+        $order = $svc->markProviderExecutionPending($order, 'EXEC_FAILURE_TEST', $provider->id, 'system');
 
         $execution = ProviderExecution::create([
             'order_id'              => $order->id,
-            'provider_id'           => 1,
+            'provider_id'           => $provider->id,
             'provider_execution_id' => 'EXEC_FAILURE_TEST',
             'status'                => 'pending',
         ]);
@@ -219,11 +220,12 @@ class SwapFailureTest extends TestCase
 
         $order = $svc->markDepositDetected($order, 'BTC_DEPOSIT_002', 'system');
         $order = $svc->markDepositConfirmed($order, 1, 'system');
-        $order = $svc->markProviderExecutionPending($order, 'EXEC_DOWN_TEST', 1, 'system');
+        $provider = $this->makeOrGetTestProvider();
+        $order = $svc->markProviderExecutionPending($order, 'EXEC_DOWN_TEST', $provider->id, 'system');
 
         ProviderExecution::create([
             'order_id'              => $order->id,
-            'provider_id'           => 1,
+            'provider_id'           => $provider->id,
             'provider_execution_id' => 'EXEC_DOWN_TEST',
             'status'                => 'pending',
         ]);
@@ -477,11 +479,12 @@ class SwapFailureTest extends TestCase
         // Drive to deposit confirmed, then fail the execution
         $order = $svc->markDepositDetected($order, 'BTC_DEPOSIT_REFUND', 'system');
         $order = $svc->markDepositConfirmed($order, 1, 'system');
-        $order = $svc->markProviderExecutionPending($order, 'EXEC_REFUND_TEST', 1, 'system');
+        $provider = $this->makeOrGetTestProvider();
+        $order = $svc->markProviderExecutionPending($order, 'EXEC_REFUND_TEST', $provider->id, 'system');
 
         ProviderExecution::create([
             'order_id'              => $order->id,
-            'provider_id'           => 1,
+            'provider_id'           => $provider->id,
             'provider_execution_id' => 'EXEC_REFUND_TEST',
             'status'                => 'failed',
         ]);

@@ -44,10 +44,12 @@ class InvariantEnforcementTest extends TestCase
         // Create a wallet with a hold inserted directly (simulating INV-HOLD-3 violation)
         $userId = DB::table('users')->insertGetId([
             'name'       => 'INV3 Test ' . uniqid(),
+            'username'   => 'inv3_' . uniqid(),
             'email'      => 'inv3_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
             'status'     => 'active',
             'kyc_status' => 'approved',
+            'country'    => 'US',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

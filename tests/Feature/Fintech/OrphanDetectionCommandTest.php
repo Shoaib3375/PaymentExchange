@@ -34,8 +34,10 @@ class OrphanDetectionCommandTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Orphan Test ' . uniqid(),
+            'username'   => 'testuser_' . uniqid(),
             'email'      => 'orphan_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
+            'country'    => 'US',
             'status'     => 'active',
             'kyc_status' => 'approved',
             'created_at' => now(),

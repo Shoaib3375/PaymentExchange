@@ -483,7 +483,7 @@ final class HoldService
     private function writeOutbox(string $eventType, WalletHold $hold, string $correlationId): void
     {
         if ($this->outbox === null) {
-            if (app()->environment('testing')) {
+            if (app()->environment('testing') || ! config('fintech.ledger.enabled', false)) {
                 Log::debug('HoldService: outbox writer not injected; skipping outbox event (test environment).', [
                     'event_type' => $eventType,
                     'hold_id'    => $hold->id,
@@ -539,7 +539,7 @@ final class HoldService
         string    $correlationId,
     ): void {
         if ($this->audit === null) {
-            if (app()->environment('testing')) {
+            if (app()->environment('testing') || ! config('fintech.audit.enabled', false)) {
                 Log::debug('HoldService: audit writer not injected; skipping audit entry (test environment).', [
                     'action'  => $action,
                     'hold_id' => $hold->id,

@@ -31,17 +31,19 @@ class ChangellyProviderTest extends TestCase
      */
     private static function generateTestKeyHex(): string
     {
+        // No 'config' key — the openssl.cnf path is platform-specific and not
+        // needed in Linux environments (Docker). Omitting it lets OpenSSL use
+        // its compiled-in defaults, which works on all platforms.
         $config = [
             'digest_alg'       => 'sha256',
             'private_key_bits' => 1024,
             'private_key_type' => OPENSSL_KEYTYPE_RSA,
-            'config'           => 'C:\php8\extras\ssl\openssl.cnf',
         ];
 
         $res = openssl_pkey_new($config);
         if (! $res) {
-            // Fallback: use a pre-generated valid 1024-bit PKCS#8 DER hex key
-            return '30820276020100300d06092a864886f70d0101010500048202603082025c02010002818100d839052a0012c0413693d58e6ac266ac81461eb88b49577bc8da4062394e1d57b7f5aa336da13b4413bc08ed008f4032a0ca0f59d03ff06438f5193a184ea277d48444abd262d60c7734244aa3e5e79d897c15a5772e764ce7f1e3995d05e1c55dea6eafa5f27a11b9db1e65a385c3a94997d8d613687ee5da4eeafb80dd74eb0203010001028180527db68da68780d7a065d844c4503471bdc42db644558fcdc6fc15322420bc2b1a20dc75506f01b8603b0dc0b5c4f13e1f7fd749719ce32ea95840ee9c156bffcda082794ab87fb572d80c3803f70053dcc10505d7efa01c5efea9ccff67663d7f68c57f0c9a4640ccc439477142bfc84b6266990cd403e0f1fd78a3831a02d1024100fbef663a8f98b7f6d18b01076314dc19c52aaa05a83a64633ad81f66e383b477bb8e44f695aed623863085bac6fd7cdf65fa8039e03e78a5632ae5f013879139024100dbb61cf8fe8a3e60d083de3398a264e68cb904c1b83a903d219e15899581ea16372069150ed1369c402071b3bba219276b289a958cefe1a60bab9856fb4d0b43024037923f027bda3bf9fd8ea3d3754f8c9d42987e9870db307992e94943f0bb847b44abc51a7f39e9923c6f47904384769ef067a9111b1dac8f0ea8cfbf7d0f5241024100acb23b99b7b1801067358f9d6cb710aa6b282ec5fa02064816b984624da2fd1593252593c8bec7b70f6cb112be444e933e567f1357e161b33b6f18621e4b53b302404ce862fe819d0aeff4bb67bb622a8ee1c96a5a4a84f488e5c87715098d68652e715149aecc532a03e340670628ed7a97f0c385a0cb58fcb684f191823d2277d';
+            // Fallback: a pre-generated valid 1024-bit PKCS#8 DER hex key (even-length).
+            return '30820277020100300d06092a864886f70d0101010500048202613082025d02010002818100aaeecbad7c766e678a2edc24986c3ebdba3f8e86882f37c24f7cd9258cb7da855879c9d2b1bc5e174801879c98e0cf7e12b076cfe1453cbdab4065324c2ffd2eb6f4d1fbc8fddebfebbc2bd7899a242b7802d7dbdb9d22e8b23d06c0a5d76705cede4861846d0b50eaca31af28d4f7fd5df43381b667e1868bf0362c5d72c83902030100010281802de61d6f2262b2d6beb6428ad91b07e5ee632ea455614879b6da717cb1c294bd05bafe44c3512f7ad4ed043b3a99f35d892b355c30c364c21180232c5464f678ea6f5bc2c7a9aee89bb57ecc2d4c20399d90eadfdab4fe1adcb8a95e571a4eb7021babaaf72eb2ac38b705d94fcb7f82fe08aae795bbc5797a944def6d1af739024100d5040e650042822ffd40de0c6a72e58341423f25d1ce4cebef472e6752c3dfa89d8cf6f700740bd7f627011a6cb56709132b8c325c1aee7076faf79a8028673b024100cd6cd1a3b5d7ceb1d13d8eff93c22dab79b82e906cf2df2ee870cbc40192ef5b5192c112071379ccdf4b1593a26bdc813b2a47b3e49fb47c8595b87a7c935f1b02403a6bd05ed701669f2ebff9a642139ceab09d30a078b831d48b5d6456a6165e62ea42dd00c5390e7e7e5e18295d232b4d0bdae7aa70245abcb185071f7282a23d024100a475de5066a0e3c5d072ac2d492a484de420e48693f2cd634c8c215646bc500c97fe19bc4915fa895eab4a16ec0dd6774fdac594ec103ffb0127a08dcf765cc9024100bb62dd555badc6fc1e3e99ef0dc92348503fac62693be2ec354f559ecf5774ec93b135ffe857f63f9168042d835e9c3e26e93295cf223adee5b3cc2a954fbdab';
         }
 
         $pem = '';
@@ -338,7 +340,7 @@ class ChangellyProviderTest extends TestCase
             'waiting → pending'      => ['waiting',    'pending'],
             'confirming → pending'   => ['confirming', 'pending'],
             'exchanging → pending'   => ['exchanging', 'pending'],
-            'hold → pending'         => ['hold',       'pending'],
+            'hold → provider_hold'   => ['hold',       'provider_hold'],
             'sending → settlement'   => ['sending',    'settlement_pending'],
             'finished → completed'   => ['finished',   'completed'],
             'failed → failed'        => ['failed',     'failed'],

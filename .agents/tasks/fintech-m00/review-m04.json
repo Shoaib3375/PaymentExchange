@@ -1,0 +1,30 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "MINOR",
+      "rc": "RC-14",
+      "confidence": "confirmed",
+      "summary": "Idempotency pre-check race window in reserve()",
+      "detail": "reserve() checks for an existing non-terminal hold outside the DB transaction and without a lock. Two concurrent callers with identical parameters can both pass the check and race to insert; the unique constraint will reject one with a database integrity exception (QueryException) rather than a clean InsufficientFundsException. Fix: move the idempotency check inside the transaction after the wallet lock is acquired, or catch UniqueConstraintViolation at the insert site and convert it to an idempotent return."
+    },
+    {
+      "id": "F-02",
+      "severity": "MINOR",
+      "rc": "RC-13",
+      "confidence": "confirmed",
+      "summary": "WALLET_RESERVATION.md documents DISPUTED as valid release source",
+      "detail": "Section 5.4 of WALLET_RESERVATION.md lists DISPUTED as an allowed source state for release(). The code correctly excludes it (DISPUTED is terminal; HoldService::release() comment at line 345 confirms this). The documentation must be corrected before the feature is enabled to avoid misleading developers implementing the dispute flow."
+    },
+    {
+      "id": "F-03",
+      "severity": "INFO",
+      "rc": "RC-04,RC-15",
+      "confidence": "confirmed",
+      "summary": "Test results unverified against live PostgreSQL",
+      "detail": "All 37 M04 test results are code-review-based expectations. The Docker PostgreSQL container was not reachable during the verify step (same constraint as M01-M03). The two-connection lock test (test_wallet_lock_blocks_concurrent_reserve) requires a live PostgreSQL instance with statement_timeout support. Run the full suite inside Docker before the production activation checklist is completed."
+    }
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\docs\\fintech\\milestone-reports\\m04-review.md"
+}

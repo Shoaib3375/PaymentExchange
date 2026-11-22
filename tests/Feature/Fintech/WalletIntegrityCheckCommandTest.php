@@ -34,8 +34,10 @@ class WalletIntegrityCheckCommandTest extends TestCase
     {
         $userId = DB::table('users')->insertGetId([
             'name'       => 'Integrity Test ' . uniqid(),
+            'username'   => 'testuser_' . uniqid(),
             'email'      => 'integ_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
+            'country'    => 'US',
             'status'     => 'active',
             'kyc_status' => 'approved',
             'created_at' => now(),

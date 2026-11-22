@@ -33,7 +33,7 @@ class PropertyBasedHoldTest extends TestCase
     private int $userId;
 
     private const SCALE          = 18;
-    private const INITIAL_BALANCE = '10000.00000000';
+    private const INITIAL_BALANCE = '500.00000000';
     private const ITERATIONS     = 50;
 
     protected function setUp(): void
@@ -51,8 +51,10 @@ class PropertyBasedHoldTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Property Test ' . uniqid(),
+            'username'   => 'testuser_' . uniqid(),
             'email'      => 'prop_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
+            'country'    => 'US',
             'status'     => 'active',
             'kyc_status' => 'approved',
             'created_at' => now(),

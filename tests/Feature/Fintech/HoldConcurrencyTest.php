@@ -63,8 +63,10 @@ class HoldConcurrencyTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Concurrency Test ' . uniqid(),
+            'username'   => 'testuser_' . uniqid(),
             'email'      => 'conc_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
+            'country'    => 'US',
             'status'     => 'active',
             'kyc_status' => 'approved',
             'created_at' => now(),
@@ -226,10 +228,17 @@ class HoldConcurrencyTest extends TestCase
             // ── Open a second connection and lock the wallet row ──────────────
             $config = config('database.connections.' . config('database.default'));
 
+            // The connection config may use a read/write structure where 'host'
+            // is nested under 'write' (array) rather than at the top level.
+            $host = $config['host']
+                ?? (is_array($config['write']['host'] ?? null) ? $config['write']['host'][0] : ($config['write']['host'] ?? null))
+                ?? 'db';
+            $port = $config['port'] ?? 5432;
+
             $dsn = sprintf(
                 'pgsql:host=%s;port=%s;dbname=%s',
-                $config['host'],
-                $config['port'],
+                $host,
+                $port,
                 $config['database'],
             );
 
@@ -249,7 +258,7 @@ class HoldConcurrencyTest extends TestCase
 
             // ── Main connection: set statement_timeout so the blocked lock
             //   attempt fails fast instead of hanging the test suite ───────────
-            DB::statement('SET LOCAL statement_timeout = 500'); // 500 ms
+            DB::statement('SET statement_timeout = 500'); // 500 ms (session-level, survives transaction boundaries)
 
             // ── Attempt reserve() — must block on the wallet lock held by pdo2 ─
             $lockWasBlocked = false;
@@ -279,7 +288,7 @@ class HoldConcurrencyTest extends TestCase
                 // This confirms that reserve() does issue SELECT FOR UPDATE.
                 $lockWasBlocked = true;
                 $this->assertStringContainsStringIgnoringCase(
-                    'statement_timeout',
+                    'statement timeout',
                     $e->getMessage(),
                     'Expected a statement_timeout cancellation, got a different QueryException: ' . $e->getMessage(),
                 );

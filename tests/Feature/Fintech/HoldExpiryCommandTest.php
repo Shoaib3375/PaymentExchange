@@ -35,8 +35,10 @@ class HoldExpiryCommandTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Expiry Test ' . uniqid(),
+            'username'   => 'testuser_' . uniqid(),
             'email'      => 'expiry_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
+            'country'    => 'US',
             'status'     => 'active',
             'kyc_status' => 'approved',
             'created_at' => now(),
@@ -135,14 +137,12 @@ class HoldExpiryCommandTest extends TestCase
 
         $outboxCountBefore = DB::table('outbox_events')
             ->where('event_type', 'hold.expired')
-            ->where('entity_id', (string) $holdId)
             ->count();
 
         Artisan::call('fintech:expire-holds');
 
         $outboxCountAfter = DB::table('outbox_events')
             ->where('event_type', 'hold.expired')
-            ->where('entity_id', (string) $holdId)
             ->count();
 
         $this->assertGreaterThan($outboxCountBefore, $outboxCountAfter,

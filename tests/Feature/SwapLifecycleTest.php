@@ -105,8 +105,9 @@ class SwapLifecycleTest extends TestCase
         $this->assertNotNull($order->deposit_confirmed_at);
 
         // ── 4. Provider execution pending ─────────────────────────────────────
+        $provider = $this->makeOrGetTestProvider();
         $order = $orderService->markProviderExecutionPending(
-            $order, 'EXEC_ID_XYZ789', 1, 'system',
+            $order, 'EXEC_ID_XYZ789', $provider->id, 'system',
         );
         $this->assertSame('provider_execution_pending', $order->status);
         $this->assertSame('EXEC_ID_XYZ789', $order->provider_execution_id);
@@ -114,7 +115,7 @@ class SwapLifecycleTest extends TestCase
         // Create the ProviderExecution row (normally created by ProvisionDepositAddress)
         $execution = ProviderExecution::create([
             'order_id'              => $order->id,
-            'provider_id'           => 1,
+            'provider_id'           => $provider->id,
             'provider_execution_id' => 'EXEC_ID_XYZ789',
             'status'                => 'pending',
         ]);
@@ -333,12 +334,13 @@ class SwapLifecycleTest extends TestCase
         $orderService = app(OrderService::class);
 
         // Drive to settlement_pending
+        $provider = $this->makeOrGetTestProvider();
         $order = $orderService->markDepositDetected($order, 'TXIN123', 'system');
         $order = $orderService->markDepositConfirmed($order, 1, 'system');
-        $order = $orderService->markProviderExecutionPending($order, 'PROV_EXEC_001', 1, 'system');
+        $order = $orderService->markProviderExecutionPending($order, 'PROV_EXEC_001', $provider->id, 'system');
         ProviderExecution::create([
             'order_id'              => $order->id,
-            'provider_id'           => 1,
+            'provider_id'           => $provider->id,
             'provider_execution_id' => 'PROV_EXEC_001',
             'status'                => 'pending',
             'settlement_txid'       => 'TXOUT456',

@@ -36,10 +36,12 @@ class WalletBalanceReaderTest extends TestCase
         // Create a minimal wallet row for testing
         $userId = DB::table('users')->insertGetId([
             'name'       => 'Hold Test User ' . uniqid(),
+            'username'   => 'holdtest_' . uniqid(),
             'email'      => 'holdtest_' . uniqid() . '@example.com',
             'password'   => bcrypt('password'),
             'status'     => 'active',
             'kyc_status' => 'approved',
+            'country'    => 'US',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

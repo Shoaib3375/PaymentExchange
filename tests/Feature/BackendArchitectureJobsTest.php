@@ -155,7 +155,7 @@ class BackendArchitectureJobsTest extends TestCase
     {
         // Just verify the job runs without throwing
         $job = new \App\Jobs\ReconcileWalletBalances();
-        $job->handle(app(\App\Services\ReconciliationService::class));
+        $job->handle(app(\App\Services\ReconciliationService::class), app(\App\Services\OperatorAlert::class));
 
         $this->assertTrue(true);
     }

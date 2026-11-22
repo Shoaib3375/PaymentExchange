@@ -1,0 +1,20 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "advisory",
+      "area": "IdempotencyService.complete()",
+      "description": "Line 224 contains a dead-code ternary: `$snapshot = is_array($responseSnapshot) ? $responseSnapshot : $responseSnapshot;`. Both branches assign the same value. The comment says 'arrays are JSON-encoded' but no encoding occurs. No functional impact for current callers (WorkflowEngine passes null), but the intent is misleading and will cause silent data bugs when the HTTP middleware is wired with real response bodies.",
+      "recommendation": "Remove the ternary and either assign $responseSnapshot directly, or implement the intended JSON encoding before activating IdempotencyMiddleware on live routes."
+    },
+    {
+      "id": "F-02",
+      "severity": "advisory",
+      "area": "WorkflowEngine.start() transaction boundary",
+      "description": "Steps 5 (idempotency complete()) and 6 (RUNNING state transition) run outside the creation DB::transaction. A crash in window A leaves the idempotency record in PROCESSING permanently, returning 'concurrent_duplicate' on retry. A crash in window B leaves the workflow in PENDING state, which recover() cannot advance (it guards on state=RUNNING). Both windows are narrow and acknowledged in the milestone report, but neither is auto-recovered.",
+      "recommendation": "Before activating fintech.workflows.enabled=true, collapse idempotency complete() and the RUNNING transition into the creation transaction to eliminate both crash windows."
+    }
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\.agents\\tasks\\fintech-m00\\review-m05.md"
+}

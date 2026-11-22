@@ -19,6 +19,7 @@ class ReferralSystemTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        config(['mail.default' => 'array']);
     }
 
     public function test_user_registration_with_referral_code_sets_referrer(): void

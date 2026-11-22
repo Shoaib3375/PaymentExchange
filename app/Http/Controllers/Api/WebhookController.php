@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Jobs\ProcessWebhookEvent;
 use App\Models\LiquidityProvider;
 use App\Models\WebhookEvent;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -67,24 +66,29 @@ class WebhookController
             ?? $payload['event']
             ?? 'unknown';
 
-        // ── Persist (idempotent via unique constraint) ────────────────────────
-        try {
-            $event = WebhookEvent::create([
-                'provider_id'       => $providerModel->id,
-                'provider_event_id' => (string) $providerEventId,
-                'event_type'        => $eventType,
-                'payload'           => $payload,
-                'raw_body'          => $rawBody,
-                'signature'         => $request->header('X-Signature')
-                    ?? $request->header('X-Webhook-Signature')
-                    ?? $request->header('X-Signature-256'),
-                'status'            => 'received',
-            ]);
-        } catch (UniqueConstraintViolationException $e) {
-            // Duplicate event — return 200 silently (provider retried)
+        // ── Persist (idempotent via pre-check to avoid aborting PostgreSQL transaction) ──
+        // Pre-check for duplicate before attempting insert, to avoid aborting the
+        // PostgreSQL transaction on a unique constraint violation.
+        $existing = WebhookEvent::where('provider_id', $providerModel->id)
+            ->where('provider_event_id', (string) $providerEventId)
+            ->exists();
+
+        if ($existing) {
             Log::info("Webhook [{$provider}]: duplicate event_id '{$providerEventId}' — ignored.");
             return response()->json(['received' => true, 'duplicate' => true]);
         }
+
+        $event = WebhookEvent::create([
+            'provider_id'       => $providerModel->id,
+            'provider_event_id' => (string) $providerEventId,
+            'event_type'        => $eventType,
+            'payload'           => $payload,
+            'raw_body'          => $rawBody,
+            'signature'         => $request->header('X-Signature')
+                ?? $request->header('X-Webhook-Signature')
+                ?? $request->header('X-Signature-256'),
+            'status'            => 'received',
+        ]);
 
         // ── Dispatch async processing ─────────────────────────────────────────
         ProcessWebhookEvent::dispatch($event->id);

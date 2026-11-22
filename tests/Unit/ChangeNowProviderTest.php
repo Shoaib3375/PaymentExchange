@@ -530,7 +530,7 @@ class ChangeNowProviderTest extends TestCase
         ]);
         $quote = $quoteService->acceptQuote($user, $quote);
 
-        $orderService = new \App\Services\OrderService($quoteService);
+        $orderService = new \App\Services\OrderService($quoteService, new \App\Services\QuoteRevalidationService());
         return $orderService->createFromQuote($user, $quote, [
             'destination_address' => 'TDestinationAddress123',
         ]);

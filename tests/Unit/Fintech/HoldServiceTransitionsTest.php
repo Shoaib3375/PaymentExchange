@@ -53,10 +53,12 @@ class HoldServiceTransitionsTest extends TestCase
 
         $this->userId = DB::table('users')->insertGetId([
             'name'       => 'Transition Test ' . uniqid(),
+            'username'   => 'trans_' . uniqid(),
             'email'      => 'trans_' . uniqid() . '@example.com',
             'password'   => bcrypt('pass'),
             'status'     => 'active',
             'kyc_status' => 'approved',
+            'country'    => 'US',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

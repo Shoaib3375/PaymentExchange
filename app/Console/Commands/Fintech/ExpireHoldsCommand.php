@@ -50,7 +50,7 @@ class ExpireHoldsCommand extends Command
 
         $count = 0;
 
-        WalletHold::scopeExpired(WalletHold::query())
+        WalletHold::expired()
             ->chunkById(100, function ($holds) use ($dryRun, &$count) {
                 foreach ($holds as $hold) {
                     if ($dryRun) {
