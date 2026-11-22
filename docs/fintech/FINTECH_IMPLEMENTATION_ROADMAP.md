@@ -1562,6 +1562,44 @@ flowchart LR
 | ID | Test |
 |---|---|
 | AT-QA-01 | CI runs PHPUnit (pg), frontend tests and lint, Python tests, static analysis; deploy is blocked on failure |
+
+---
+
+## FE-M05 — Idempotency and Durable Transaction Engine
+
+**Status:** IMPLEMENTED (shadow-only, feature flags disabled)  
+**Branch:** fintechEngineeringIntegration  
+**Date:** 2026-11-22  
+**Commit:** see `git log --oneline` for FE-M05 commits
+
+### Delivered
+
+- **Idempotency framework:** `idempotency_requests` table, `IdempotencyRequest` model, `IdempotencyService`, `IdempotencyMiddleware` (alias `fintech.idempotency`), `IdempotencyConflictException`, `IdempotencyReplayException`
+- **Durable workflow engine:** `financial_workflows`, `workflow_steps`, `workflow_events` tables; `FinancialWorkflow`, `WorkflowStep`, `WorkflowEvent` models; `WorkflowEngine`; `WorkflowTypeRegistry` with 10 workflow types
+- **Artisan commands:** `fintech:recover-workflows` (with `--dry-run`), `fintech:workflow-status`
+- **Stub job:** `RetryWorkflowStep` (ShouldQueue stub — logs and returns; real queue dispatch deferred)
+- **Config:** `fintech.idempotency` block and `fintech.workflows` block added to `config/fintech.php` (all flags default `false`)
+- **Scheduler:** `fintech:recover-workflows` registered on 10-minute schedule in `routes/console.php`
+- **Bug fix:** `IdempotencyService::begin()` — INSERT wrapped in nested `DB::transaction()` (SAVEPOINT) to prevent PostgreSQL transaction abort on unique constraint violation
+- **Documentation:** `docs/fintech/IDEMPOTENCY.md`, `docs/fintech/TRANSACTION_STATE_MACHINES.md`
+- **Tests:** 16 tests in `tests/Feature/Fintech/IdempotencyServiceTest.php` (6) and `tests/Feature/Fintech/WorkflowEngineTest.php` (10) — all passing
+
+### Open decisions before FE-M06
+
+| Decision | Detail |
+|---|---|
+| Q12 | Idempotency TTL — PROPOSED 7 days; owner must decide before activating `FINTECH_IDEMPOTENCY_ENABLED=true` |
+| Q33 | Workflow max_retries defaults — PROPOSED 3; owner must decide per-type retry budget before activating `FINTECH_WORKFLOWS_ENABLED=true` |
+
+### Production-activation gates
+
+Both `fintech.idempotency.enabled=true` and `fintech.workflows.enabled=true` require ALL of:
+
+1. Owner written approval (Q12 and Q33 decided)
+2. Legal/compliance review of idempotency and retry behaviour
+3. FE-M09a governance gate (INV-GATE-1 cleared)
+4. Independent security review of `IdempotencyService` concurrency logic
+5. QA sign-off on 16 FE-M05 tests passing in staging
 | AT-QA-02 | Secret scan, repo-hygiene scan (tracked env files, key material in fixtures, TLS/HSTS in production config) |
 | AT-QA-03 | Real-commit pg harness runs concurrency, trigger and immutability suites |
 | AT-QA-04 | Full migration set runs on empty PostgreSQL and on a restored dump with audit queries |

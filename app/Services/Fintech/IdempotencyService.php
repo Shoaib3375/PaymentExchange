@@ -68,18 +68,36 @@ final class IdempotencyService
         return DB::transaction(function () use (
             $actorId, $actorType, $operationType, $key, $fingerprint, $expiresAt,
         ): array {
-            // ── 1. Attempt fresh INSERT ───────────────────────────────────────
+            // ── 1. Attempt fresh INSERT via nested transaction (SAVEPOINT) ────
+            // PostgreSQL marks the outer transaction aborted when a constraint
+            // violation occurs; wrapping the INSERT in a nested transaction
+            // (which Laravel translates to SAVEPOINT/RELEASE SAVEPOINT) lets
+            // the outer transaction continue when we catch the exception.
+            $insertedRecord = null;
             try {
-                $record = IdempotencyRequest::create([
-                    'actor_id'            => $actorId,
-                    'actor_type'          => $actorType,
-                    'operation_type'      => $operationType,
-                    'idempotency_key'     => $key,
-                    'request_fingerprint' => $fingerprint,
-                    'status'              => IdempotencyRequest::STATUS_PROCESSING,
-                    'created_at'          => now(),
-                    'expires_at'          => $expiresAt,
-                ]);
+                $insertedRecord = DB::transaction(function () use (
+                    $actorId, $actorType, $operationType, $key, $fingerprint, $expiresAt,
+                ): IdempotencyRequest {
+                    return IdempotencyRequest::create([
+                        'actor_id'            => $actorId,
+                        'actor_type'          => $actorType,
+                        'operation_type'      => $operationType,
+                        'idempotency_key'     => $key,
+                        'request_fingerprint' => $fingerprint,
+                        'status'              => IdempotencyRequest::STATUS_PROCESSING,
+                        'created_at'          => now(),
+                        'expires_at'          => $expiresAt,
+                    ]);
+                });
+            } catch (QueryException $e) {
+                // Unique constraint violation → key already exists. Fall through.
+                if (! $this->isUniqueViolation($e)) {
+                    throw $e;
+                }
+            }
+
+            if ($insertedRecord !== null) {
+                $record = $insertedRecord;
 
                 Log::debug('idempotency.begin.new', [
                     'id'             => $record->id,
@@ -89,12 +107,6 @@ final class IdempotencyService
                 ]);
 
                 return ['status' => 'new', 'record' => $record];
-
-            } catch (QueryException $e) {
-                // Unique constraint violation → key already exists. Fall through.
-                if (! $this->isUniqueViolation($e)) {
-                    throw $e;
-                }
             }
 
             // ── 2. Conflict: SELECT existing row FOR UPDATE ───────────────────
