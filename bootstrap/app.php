@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->alias([
+            // FE-M05: database-backed idempotency (shadow — fintech.idempotency.enabled=false).
+            // Not applied to any route group or specific route. Opt-in per route when enabled.
+            'fintech.idempotency' => \App\Http\Middleware\IdempotencyMiddleware::class,
             'admin'            => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'api.maintenance'  => \App\Http\Middleware\CheckMaintenanceMode::class,
             'webhook.provider' => \App\Http\Middleware\VerifyProviderWebhook::class,

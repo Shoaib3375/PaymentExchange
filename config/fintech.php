@@ -49,6 +49,16 @@ return [
         'pii_retention_days' => (int) env('FINTECH_AUDIT_PII_RETENTION_DAYS', 365),
     ],
 
+    // Idempotency framework (FE-M05). Shadow-only. No route uses the
+    // 'fintech.idempotency' middleware alias while enabled is false.
+    // ttl_days and transient_backoff_seconds are PROPOSED defaults and open
+    // decisions (Q12); they require owner review before production activation.
+    'idempotency' => [
+        'enabled'                    => (bool) env('FINTECH_IDEMPOTENCY_ENABLED', false),
+        'ttl_days'                   => (int) env('FINTECH_IDEMPOTENCY_TTL_DAYS', 7),         // PROPOSED — open decision Q12
+        'transient_backoff_seconds'  => (int) env('FINTECH_IDEMPOTENCY_TRANSIENT_BACKOFF_SECONDS', 60), // PROPOSED
+    ],
+
     // Wallet holds (FE-M04). Shadow-only. No live flow reads this block while
     // holds_enabled is false. Enable only after M09a governance gate is passed and
     // the project owner provides written approval.
