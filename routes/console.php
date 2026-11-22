@@ -93,3 +93,11 @@ Schedule::command('fintech:expire-holds')
     ->everyFifteenMinutes()
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// FE-M05 — Recover stale RUNNING workflows every 10 minutes.
+// Shadow-only: the command is a no-op when there are no stale rows.
+// withoutOverlapping(9) prevents a second recovery run before the first finishes.
+Schedule::command('fintech:recover-workflows')
+    ->everyTenMinutes()
+    ->withoutOverlapping(9)
+    ->runInBackground();

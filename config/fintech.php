@@ -59,6 +59,16 @@ return [
         'transient_backoff_seconds'  => (int) env('FINTECH_IDEMPOTENCY_TRANSIENT_BACKOFF_SECONDS', 60), // PROPOSED
     ],
 
+    // Durable workflow engine (FE-M05). Shadow-only. No route or scheduler uses
+    // workflow types while enabled is false.
+    // recovery_staleness_minutes and max_retries_default are PROPOSED defaults
+    // (open decision Q33); they require owner review before production activation.
+    'workflows' => [
+        'enabled'                      => (bool) env('FINTECH_WORKFLOWS_ENABLED', false),
+        'recovery_staleness_minutes'   => (int)  env('FINTECH_WORKFLOWS_RECOVERY_STALENESS_MINUTES', 10), // PROPOSED — open decision Q33
+        'max_retries_default'          => (int)  env('FINTECH_WORKFLOWS_MAX_RETRIES_DEFAULT', 3),          // PROPOSED — open decision Q33
+    ],
+
     // Wallet holds (FE-M04). Shadow-only. No live flow reads this block while
     // holds_enabled is false. Enable only after M09a governance gate is passed and
     // the project owner provides written approval.
