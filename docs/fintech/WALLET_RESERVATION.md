@@ -177,7 +177,7 @@ public function release(int $holdId, string $reason, int $actorId, string $corre
 
 Transitions hold to `RELEASED`. Available increases by remaining amount. No journal entry.
 
-**Allowed source states:** PENDING, RESERVED, PARTIALLY_SETTLED, DISPUTED.
+**Allowed source states:** PENDING, RESERVED, PARTIALLY_SETTLED.
 
 ### 5.5 `expire()`
 

@@ -100,18 +100,6 @@ final class HoldService
         $this->assertNotGuestExchange($referenceType);
         $this->assertAmountPositive($amount, 'reserve');
 
-        // ── Idempotency: return existing non-terminal hold for same reference ──
-        $existing = WalletHold::where('wallet_id', $walletId)
-            ->where('asset_id', $assetId)
-            ->where('reference_type', $referenceType)
-            ->where('reference_id', $referenceId)
-            ->where('purpose', $purpose)
-            ->first();
-
-        if ($existing !== null && ! $existing->isTerminal()) {
-            return $existing;
-        }
-
         $correlationId = (string) Str::uuid();
 
         return DB::transaction(function () use (
@@ -123,6 +111,23 @@ final class HoldService
             $wallet = DB::table('wallets')->where('id', $walletId)->lockForUpdate()->first();
             if ($wallet === null) {
                 throw new \RuntimeException("HoldService::reserve: wallet #{$walletId} not found.");
+            }
+
+            // ── Idempotency: return existing non-terminal hold for same reference ──
+            // This read is intentionally placed AFTER the wallet row lock so that
+            // two concurrent reserve() calls for the same (wallet, reference) tuple
+            // are serialised by the lock. Without the lock, both callers could read
+            // "no existing hold", pass the available-balance check independently,
+            // and each insert a new row — creating a double reservation (F-01).
+            $existing = WalletHold::where('wallet_id', $walletId)
+                ->where('asset_id', $assetId)
+                ->where('reference_type', $referenceType)
+                ->where('reference_id', $referenceId)
+                ->where('purpose', $purpose)
+                ->first();
+
+            if ($existing !== null && ! $existing->isTerminal()) {
+                return $existing;
             }
 
             // 2. Compute available balance (wallet lock already held)
