@@ -89,6 +89,21 @@ Schedule::command('app:publish-outbox-events')
 // FE-M07 — fintech:replay-outbox is intentionally NOT scheduled.
 // It requires explicit operator invocation only (dry-run by default; --confirm to replay).
 
+// FE-M07 §5 — Outbox health check every 5 minutes (read-only; exits 1 on threshold breach).
+// withoutOverlapping(4) prevents pile-up if DB is slow.
+Schedule::command('fintech:outbox-status')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4)
+    ->runInBackground();
+
+// FE-M07 §6 — Detect (and auto-reset) PUBLISHING rows stuck past staleness threshold.
+// Runs every 5 minutes; resets stuck rows to PENDING so the relay picks them up.
+// withoutOverlapping(4) prevents pile-up under slow DB conditions.
+Schedule::command('fintech:detect-stuck-outbox')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4)
+    ->runInBackground();
+
 // FE-M04 — Expire wallet holds whose expires_at has passed.
 // Shadow-only: the command itself guards on fintech.wallet.holds_enabled.
 // withoutOverlapping(10) prevents overlap if the hold set is large.

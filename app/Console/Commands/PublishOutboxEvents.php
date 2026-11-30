@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Audit\FinancialAuditEntry;
+use App\Domain\Audit\FinancialAuditWriter;
 use App\Exceptions\BrokerUnavailableException;
 use App\Models\OutboxEvent;
 use App\Services\OperatorAlert;
@@ -59,6 +61,7 @@ class PublishOutboxEvents extends Command
             //       We keep whereNull('published_at') for backward-compat with pre-M07 rows
             //       (which have no status column value set to PUBLISHED).
             //       FE-M07 adds scheduled_at filter and retry_count / max_retries gate.
+            $queryStart = microtime(true);
             $events = OutboxEvent::whereNull('published_at')
                 ->where('attempts', '<', self::MAX_ATTEMPTS)
                 ->where(function ($q) {
@@ -82,7 +85,13 @@ class PublishOutboxEvents extends Command
                 return 0;
             }
 
-            // ── 2. Attempt broker connection (no attempt is consumed if the broker is down)
+            // ── FE-M07 §9a: Batch start log (no payload content) ─────────
+            $queryTimeMs = (int) round((microtime(true) - $queryStart) * 1000);
+            Log::info('outbox.relay.batch_start', [
+                'batch_size'    => $events->count(),
+                'query_time_ms' => $queryTimeMs,
+            ]);
+
             try {
                 $publisher->connect();
             } catch (BrokerUnavailableException $e) {
@@ -155,6 +164,11 @@ class PublishOutboxEvents extends Command
      * FE-M07: Move rows where retry_count >= max_retries to DEAD status and
      * emit a system.dead_letter_detected outbox row for each.
      *
+     * Covers FE-M07 §7 poison-message requirements:
+     *   a) FinancialAuditWriter::write() when outbox.audit.enabled is true.
+     *   b) Log::critical('outbox.poison_message', [...]) with required fields.
+     *   c) Insert system.dead_letter_detected outbox event (never drop silently).
+     *
      * Returns the number of rows dead-lettered in this pass.
      */
     private function processDeadLetterRows(): int
@@ -168,30 +182,55 @@ class PublishOutboxEvents extends Command
             ->whereRaw('retry_count >= max_retries')
             ->orderBy('created_at')
             ->limit(100)
-            ->get(['id', 'event_id', 'event_type', 'retry_count', 'max_retries', 'last_error']);
+            ->get(['id', 'event_id', 'event_type', 'aggregate_id', 'retry_count', 'max_retries', 'last_error']);
 
         $count = 0;
 
         foreach ($deadRows as $row) {
             DB::transaction(function () use ($row, &$count) {
-                // Mark original row DEAD.
+                // ── a) Mark original row DEAD ─────────────────────────────
                 $row->update(['status' => 'DEAD']);
 
-                // Emit a system.dead_letter_detected outbox row.
+                // ── b) Log::critical with required fields (no payload content) ─
+                Log::critical('outbox.poison_message', [
+                    'outbox_event_id' => $row->event_id,
+                    'event_type'      => $row->event_type,
+                    'aggregate_id'    => $row->aggregate_id,
+                    'retry_count'     => $row->retry_count,
+                    'last_error'      => $row->last_error,
+                ]);
+
+                // ── c) Insert system.dead_letter_detected outbox event ────
                 // Payload contains only identifiers, never the original payload.
                 OutboxEvent::create([
                     'event_id'       => (string) Str::uuid(),
                     'event_type'     => 'system.dead_letter_detected',
                     'payload'        => [
-                        'original_event_id'   => $row->event_id,
-                        'original_event_type' => $row->event_type,
-                        'last_error'          => $row->last_error,
+                        'original_event_id' => $row->event_id,
+                        'event_type'        => $row->event_type,
+                        'reason'            => $row->last_error,
+                        'retry_count'       => $row->retry_count,
                     ],
                     'status'         => 'PENDING',
                     'retry_count'    => 0,
                     'max_retries'    => 5,
                     'schema_version' => '1.0',
                 ]);
+
+                // ── a) Audit write (guarded by flag) ──────────────────────
+                if (config('outbox.audit.enabled', false)) {
+                    app(FinancialAuditWriter::class)->write(new FinancialAuditEntry(
+                        action:     'outbox_dead_letter',
+                        entityType: $row->event_type,
+                        entityId:   $row->event_id,
+                        actorType:  'system',
+                        afterState: [
+                            'reason'      => $row->last_error,
+                            'retry_count' => $row->retry_count,
+                            'last_error'  => $row->last_error,
+                        ],
+                    ));
+                }
 
                 $count++;
             });
