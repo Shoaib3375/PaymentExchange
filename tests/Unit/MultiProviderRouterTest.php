@@ -111,6 +111,8 @@ class MultiProviderRouterTest extends TestCase
             public function getExecutionStatus(string $id): array                 { return ['status' => 'pending', 'provider_execution_id' => $id, 'raw' => []]; }
             public function getSettlementStatus(string $id): array                { return ['status' => 'pending', 'settlement_txid' => null, 'raw' => []]; }
             public function cancelExecution(string $id): array                    { return ['cancelled' => false, 'raw' => []]; }
+            public function supportsClientReferenceLookup(): bool                 { return false; }
+            public function findExecutionByClientReference(string $ref): \App\DTOs\ProviderResponse { throw new \App\Exceptions\ProviderLookupNotSupportedException($this->id); }
         };
 
         return $adapter;
@@ -137,6 +139,8 @@ class MultiProviderRouterTest extends TestCase
             public function getExecutionStatus(string $id): array                 { return []; }
             public function getSettlementStatus(string $id): array                { return []; }
             public function cancelExecution(string $id): array                    { return []; }
+            public function supportsClientReferenceLookup(): bool                 { return false; }
+            public function findExecutionByClientReference(string $ref): \App\DTOs\ProviderResponse { throw new \App\Exceptions\ProviderLookupNotSupportedException($this->id); }
         };
     }
 

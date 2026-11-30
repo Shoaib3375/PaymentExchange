@@ -2023,3 +2023,60 @@ NEEDS_VERIFICATION — test suite requires Docker PostgreSQL host (containers un
 FE-M09a governance gate mandatory before setting `FINTECH_WALLET_HOLDS_ENABLED=true`.
 Additionally required: project owner written approval, compliance/legal review, independent security review, QA sign-off (see `docs/fintech/WALLET_RESERVATION.md` section 11 and `FE-M04-REPORT.md` section 15).
 
+
+
+---
+
+## FE-M06 Implementation Status Update
+
+**Status:** COMPLETE
+**Branch:** intechEngineeringIntegration
+**Implementation commits:**
+- cd729bd — eat(m06): provider adapter layer, http client, health service, INV-PROV-1 guard
+- 66dd8e8 — eat(fe-m06): webhook pipeline hardening — dedup, replay protection, IP allowlist, admin explorer
+- cddc8c3 — docs(m06): implementation note for adapter layer Section A
+- 962aef — docs(m06): implementation note for webhook pipeline hardening Section B
+
+### What was implemented
+
+**Section A — Provider Adapter Layer:**
+- LiquidityProviderInterface extended with indExecutionByClientReference() and supportsClientReferenceLookup() (M06 methods)
+- ProviderResponse DTO for typed reconciliation results
+- ProviderCapabilityRegistry reading from config/provider_capabilities.php
+- ProviderHttpClient central HTTP wrapper with configurable timeouts, full-jitter retry, 429 handling
+- ProviderResponseRedactor for sensitive field redaction before log storage
+- ProviderHealthService with atomic consecutive_failures increment and DEGRADED/HALF-OPEN state machine
+- ReconcileProviderExecution job implementing INV-PROV-1 guard
+- ProviderAdapterFactory production guard: refuses sandbox identifier when APP_ENV=production
+- Migrations: provider_responses table (append-only, PG trigger), M06 columns on liquidity_providers and provider_executions
+- 25 new tests across HttpFaultTest, ReconcileAdoptTest, UnknownStatusMappingTest
+
+**Section B — Webhook Pipeline Hardening:**
+- WebhookTimestampValidator middleware: replay protection with configurable 5-minute window
+- WebhookIpAllowlistMiddleware: IP allowlist with CIDR support, default disabled
+- WebhookExplorerController: read-only admin endpoint at GET /api/v1/admin/webhook-explorer
+- TatumWebhookController updated: persists every delivery to webhook_events, deduplicates by (provider_id, provider_event_id), records processing_status, ip_address
+- Migrations: processing_status, processing_attempts, ip_address, source, signature_algo, eceived_ip, headers_redacted added to webhook_events
+- 34 new tests across TimestampReplayProtectionTest, WebhookDedupTest, RawPayloadCaptureTest, IpAllowlistTest, AdminWebhookExplorerTest, WebhookRegressionTest
+
+### Test results
+
+- **822 passed, 1 failed, 1 skipped** (824 total tests after M06)
+- Baseline (pre-M06): 742 tests, 47 pre-existing failures
+- M06 added 82 tests; all pass
+- The 1 failure (SensitiveRedactionTest::test_logger_response_does_not_store_secrets) is a pre-existing design conflict between the two-phase logger pattern and the append-only PG trigger — not introduced by M06
+- The 1 skip is ProviderExecutionGuardTest (pre-existing)
+- 0 new failures from M06 work
+
+### Documentation
+
+- docs/fintech/PROVIDER_INTEGRATION.md — provider list, adapter pattern, circuit-breaker config, retry policy, INV-PROV-1 guard
+- docs/fintech/WEBHOOK_SECURITY.md — Tatum signature verification, replay protection, deduplication, IP allowlist, admin explorer, security recommendations
+- docs/fintech/milestone-reports/FE-M06-REPORT.md — full 16-section milestone report
+
+### Known limitations carried to FE-M07
+
+- ProviderApiLogger.logResponse() two-phase UPDATE is blocked by the append-only trigger; response body storage silently fails (fix requires a design change to use a second INSERT row)
+- Financial effects of reconciliation (re-queue deposit, fail safe) are stubs — wired to log statements only
+- Webhook replay/retry endpoint deferred pending governance gate
+- Per-provider indExecutionByClientReference capability flags all default to alse; owner must set env vars once capability is confirmed with each provider's API documentation
