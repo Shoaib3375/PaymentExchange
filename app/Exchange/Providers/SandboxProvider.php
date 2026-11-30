@@ -3,6 +3,7 @@
 namespace App\Exchange\Providers;
 
 use App\Contracts\LiquidityProviderInterface;
+use App\DTOs\ProviderResponse;
 use App\Exceptions\ProviderException;
 use App\Models\Order;
 use Illuminate\Support\Str;
@@ -205,5 +206,57 @@ class SandboxProvider implements LiquidityProviderInterface
                 self::IDENTIFIER,
             );
         }
+    }
+
+    // ── FE-M06: client reference lookup ──────────────────────────────────────
+
+    /**
+     * Sandbox always supports client reference lookup (for test suite exercises).
+     * Never makes network calls.
+     */
+    public function supportsClientReferenceLookup(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Return a deterministic ProviderResponse based on the client reference.
+     *
+     * References ending in '-NOT-FOUND' return not_found.
+     * All others return 'found' with a fake execution id.
+     *
+     * Never makes network calls.
+     */
+    public function findExecutionByClientReference(string $clientReference): ProviderResponse
+    {
+        $this->assertEnabled();
+
+        if (str_ends_with($clientReference, '-NOT-FOUND')) {
+            return ProviderResponse::failure(
+                provider:    self::IDENTIFIER,
+                operation:   'findByClientReference',
+                data:        ['status' => 'not_found'],
+                rawResponse: ['sandbox' => true],
+                httpStatus:  200,
+                durationMs:  0,
+            );
+        }
+
+        $fakeExecutionId = 'SBX-EX-' . strtoupper(substr($clientReference, 0, 8));
+
+        return ProviderResponse::success(
+            provider:    self::IDENTIFIER,
+            operation:   'findByClientReference',
+            data:        [
+                'status'                => 'found',
+                'provider_execution_id' => $fakeExecutionId,
+                'normalized_status'     => 'pending',
+                'raw_status'            => 'waiting',
+                'client_reference'      => $clientReference,
+            ],
+            rawResponse: ['sandbox' => true, 'execution_id' => $fakeExecutionId],
+            httpStatus:  200,
+            durationMs:  0,
+        );
     }
 }

@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Represents a contracted external liquidity / settlement provider.
@@ -31,6 +33,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class LiquidityProvider extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'identifier',
         'legal_name',
@@ -157,15 +160,8 @@ class LiquidityProvider extends Model
         }
 
         if ($this->circuit_open) {
-            // Auto-reset if the open window has expired
+            // Check if we are past the open window (half-open — allow as routable)
             if ($this->circuit_open_until && now()->isAfter($this->circuit_open_until)) {
-                $this->update([
-                    'circuit_open'         => false,
-                    'circuit_open_until'   => null,
-                    'degraded'             => false,
-                    'consecutive_failures' => 0,
-                ]);
-
                 return true;
             }
 
@@ -177,36 +173,46 @@ class LiquidityProvider extends Model
 
     /**
      * Record a provider failure.
-     * - At floor(threshold/2) failures: mark degraded (half-open).
-     * - At threshold failures: trip the circuit open.
+     *
+     * FE-M06: uses atomic PostgreSQL UPDATE with consecutive_failures + 1 to
+     * prevent read-modify-write race conditions when multiple workers report
+     * failures concurrently. The in-memory $this->consecutive_failures is NOT
+     * used to decide state transitions — the value from the DB is used.
      */
     public function recordFailure(): void
     {
-        $threshold    = (int) config('providers.circuit_breaker.failure_threshold', 5);
-        $openSeconds  = (int) config('providers.circuit_breaker.open_seconds', 60);
-        $newCount     = $this->consecutive_failures + 1;
-        $halfThreshold = (int) floor($threshold / 2);
+        $threshold        = (int) config('providers.circuit_breaker.failure_threshold', 5);
+        $degradedThreshold = (int) config('providers.circuit_breaker.degraded_threshold', 2);
+        $openSeconds      = (int) config('providers.circuit_breaker.open_seconds', 60);
 
-        $update = ['consecutive_failures' => $newCount];
+        // Atomic increment — prevents race between concurrent workers
+        DB::table('liquidity_providers')
+            ->where('id', $this->id)
+            ->update([
+                'consecutive_failures' => DB::raw('consecutive_failures + 1'),
+                'updated_at'           => now(),
+            ]);
 
-        // Half-threshold: enter degraded state
-        if ($newCount >= $halfThreshold && ! $this->degraded) {
+        // Reload from DB to get the new authoritative count
+        $this->refresh();
+        $newCount = $this->consecutive_failures;
+
+        $update = [];
+
+        if ($newCount >= $degradedThreshold && ! $this->degraded) {
             $update['degraded'] = true;
         }
 
-        // Full threshold: open the circuit
-        if ($newCount >= $threshold) {
+        if ($newCount >= $threshold && ! $this->circuit_open) {
             $update['circuit_open']       = true;
             $update['circuit_open_until'] = now()->addSeconds($openSeconds);
 
-            // Fire operator alert — this is a service-impacting event
             \Illuminate\Support\Facades\Log::critical('provider.circuit_opened', [
                 'provider'      => $this->identifier,
                 'failure_count' => $newCount,
                 'open_until'    => now()->addSeconds($openSeconds)->toIso8601String(),
             ]);
 
-            // Also alert via OperatorAlert (Slack + Sentry) if bound
             if (app()->bound(\App\Services\OperatorAlert::class)) {
                 app(\App\Services\OperatorAlert::class)->critical('provider.circuit_opened', [
                     'provider'      => $this->identifier,
@@ -217,7 +223,9 @@ class LiquidityProvider extends Model
             }
         }
 
-        $this->update($update);
+        if (! empty($update)) {
+            $this->update($update);
+        }
     }
 
     /**
@@ -247,21 +255,25 @@ class LiquidityProvider extends Model
 
     // ── Scopes ────────────────────────────────────────────────────────────────
 
+    /**
+     * Scope: providers that are currently degraded (elevated failure rate but circuit not open).
+     */
+    public function scopeDegraded($query)
+    {
+        return $query->where('degraded', true)->where('circuit_open', false);
+    }
+
     public function scopeRoutable($query)
     {
-        // Auto-reset any providers whose circuit window has expired before
-        // running the query, so stale circuit_open=true rows don't block routing.
-        static::where('circuit_open', true)
-            ->where('circuit_open_until', '<=', now())
-            ->update([
-                'circuit_open'         => false,
-                'circuit_open_until'   => null,
-                'degraded'             => false,
-                'consecutive_failures' => 0,
-            ]);
-
+        // Note: The write-on-read (UPDATE inside scope) is intentionally removed
+        // per FE-M06 design. The ProviderHealthService::sweep() job handles
+        // transitioning expired circuits to half-open on its scheduled run.
+        // This scope is now a pure read filter.
         return $query->where('active', true)
             ->whereIn('status', ['approved', 'production'])
-            ->where('circuit_open', false);
+            ->where(function ($q) {
+                $q->where('circuit_open', false)
+                  ->orWhere('circuit_open_until', '<=', now());
+            });
     }
 }

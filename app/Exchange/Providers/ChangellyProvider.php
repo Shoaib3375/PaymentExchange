@@ -3,8 +3,10 @@
 namespace App\Exchange\Providers;
 
 use App\Contracts\LiquidityProviderInterface;
+use App\DTOs\ProviderResponse;
 use App\Exceptions\ProviderException;
 use App\Exceptions\ProviderFatalException;
+use App\Exceptions\ProviderLookupNotSupportedException;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -249,15 +251,6 @@ class ChangellyProvider implements LiquidityProviderInterface
 
     /**
      * Get execution status via Changelly's getStatus method.
-     *
-     * Status mapping (instruction §11):
-     *   new/waiting/confirming/exchanging → pending
-     *   sending                           → settlement_pending
-     *   finished                          → completed
-     *   failed/overdue                    → failed
-     *   refunded                          → failed  (refunded — recovery path)
-     *   hold                              → pending  (AML hold — flagged separately in metadata)
-     *   expired                           → failed
      */
     public function getExecutionStatus(string $providerExecutionId): array
     {
@@ -327,12 +320,6 @@ class ChangellyProvider implements LiquidityProviderInterface
 
     /**
      * Fetch all currencies supported by Changelly.
-     *
-     * JSON-RPC method: getCurrencies
-     * Response: array of currency objects with ticker, name, enabled, etc.
-     *
-     * Returns a normalized array:
-     *   [['ticker' => 'btc', 'network' => 'btc', 'name' => 'Bitcoin', 'enabled' => true], ...]
      */
     public function getCurrencies(): array
     {
@@ -350,7 +337,6 @@ class ChangellyProvider implements LiquidityProviderInterface
         $normalized = [];
 
         foreach ($result as $c) {
-            // Changelly returns objects with ticker, name, enabled, etc.
             $ticker  = strtolower(trim($c['ticker'] ?? $c['name'] ?? ''));
             $name    = trim($c['fullName'] ?? $c['name'] ?? $ticker);
             $enabled = (bool) ($c['enabled'] ?? true);
@@ -359,9 +345,6 @@ class ChangellyProvider implements LiquidityProviderInterface
                 continue;
             }
 
-            // Changelly encodes network inside the ticker (e.g. usdttrx).
-            // We keep the ticker as-is and set network = ticker since
-            // Changelly's API doesn't separate them.
             $normalized[] = [
                 'ticker'  => $ticker,
                 'network' => $ticker,
@@ -375,11 +358,6 @@ class ChangellyProvider implements LiquidityProviderInterface
 
     /**
      * Fetch all supported trading pairs from Changelly.
-     *
-     * JSON-RPC method: getPairs
-     * Response: array of pairs, each with from/to fields.
-     *
-     * @return array<int, array{from_ticker: string, from_network: string, to_ticker: string, to_network: string}>
      */
     public function getPairs(): array
     {
@@ -387,7 +365,6 @@ class ChangellyProvider implements LiquidityProviderInterface
         $result   = $response->json('result');
 
         if (! is_array($result)) {
-            // Fallback: derive from currencies (cross-product)
             $currencies = $this->getCurrencies();
             $pairs      = [];
 
@@ -427,6 +404,69 @@ class ChangellyProvider implements LiquidityProviderInterface
         }
 
         return $normalized;
+    }
+
+    // ── FE-M06: client reference lookup ──────────────────────────────────────
+
+    /**
+     * Whether Changelly supports lookup by our client reference.
+     * Defaults to false until confirmed via CHANGELLY_LOOKUP_BY_CLIENT_REF=true.
+     */
+    public function supportsClientReferenceLookup(): bool
+    {
+        return (bool) config('providers.changelly.capabilities.lookup_by_client_reference', false);
+    }
+
+    /**
+     * Look up a Changelly transaction by our client reference UUID.
+     *
+     * When enabled: calls getTransactions RPC with the client reference as
+     * the external id field. Returns 'found' or 'not_found' ProviderResponse.
+     *
+     * @throws ProviderLookupNotSupportedException when capability is not enabled.
+     * @throws ProviderException on transient failures.
+     */
+    public function findExecutionByClientReference(string $clientReference): ProviderResponse
+    {
+        if (! $this->supportsClientReferenceLookup()) {
+            throw new ProviderLookupNotSupportedException(self::IDENTIFIER);
+        }
+
+        $start    = now();
+        $response = $this->rpc('getTransactions', ['externalId' => $clientReference]);
+        $txList   = $response->json('result');
+        $duration = (int) $start->diffInMilliseconds(now());
+
+        $tx = is_array($txList) ? ($txList[0] ?? null) : null;
+
+        if (empty($tx)) {
+            return ProviderResponse::failure(
+                provider:    self::IDENTIFIER,
+                operation:   'findByClientReference',
+                data:        ['status' => 'not_found'],
+                rawResponse: [],
+                httpStatus:  $response->status(),
+                durationMs:  $duration,
+            );
+        }
+
+        $rawStatus        = $tx['status'] ?? 'waiting';
+        $normalizedStatus = self::PROVIDER_STATUS_MAP[strtolower($rawStatus)] ?? 'reconciliation_required';
+
+        return ProviderResponse::success(
+            provider:    self::IDENTIFIER,
+            operation:   'findByClientReference',
+            data:        [
+                'status'                => 'found',
+                'provider_execution_id' => $tx['id'] ?? null,
+                'normalized_status'     => $normalizedStatus,
+                'raw_status'            => $rawStatus,
+                'client_reference'      => $clientReference,
+            ],
+            rawResponse: $tx,
+            httpStatus:  $response->status(),
+            durationMs:  $duration,
+        );
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
@@ -603,7 +643,6 @@ class ChangellyProvider implements LiquidityProviderInterface
 
     /**
      * Resolve an asset+network pair to a Changelly ticker.
-     * e.g. USDT + TRC20 → "usdttrx"
      */
     private function resolveTicker(string $assetCode, string $networkIdentifier): string
     {
@@ -613,13 +652,11 @@ class ChangellyProvider implements LiquidityProviderInterface
             return self::TICKER_MAP[$key];
         }
 
-        // Fallback: try with empty network
         $keyNoNetwork = strtoupper($assetCode) . '_';
         if (isset(self::TICKER_MAP[$keyNoNetwork])) {
             return self::TICKER_MAP[$keyNoNetwork];
         }
 
-        // Last resort: lowercase ticker (may work for many assets)
         return strtolower($assetCode);
     }
 
@@ -627,20 +664,6 @@ class ChangellyProvider implements LiquidityProviderInterface
      * Map Changelly status strings to our internal vocabulary.
      *
      * PUBLIC so LiquidityRouter::normalizeProviderStatus() can access it.
-     * Note: 'hold' → 'provider_hold' (AML/KYC hold — not a failure).
-     *
-     * Changelly statuses:
-     *   waiting    → pending
-     *   confirming → pending
-     *   exchanging → pending
-     *   sending    → settlement_pending
-     *   finished   → completed
-     *   failed     → failed
-     *   refunded   → failed   (recovery flow handles refund separately)
-     *   hold       → provider_hold  (AML; flagged for compliance review)
-     *   overdue    → failed
-     *   expired    → failed
-     *   new        → pending  (returned by createTransaction; equivalent to waiting)
      */
     public const PROVIDER_STATUS_MAP = [
         'new'        => 'pending',

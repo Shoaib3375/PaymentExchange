@@ -3,8 +3,10 @@
 namespace App\Exchange\Providers;
 
 use App\Contracts\LiquidityProviderInterface;
+use App\DTOs\ProviderResponse;
 use App\Exceptions\ProviderException;
 use App\Exceptions\ProviderFatalException;
+use App\Exceptions\ProviderLookupNotSupportedException;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -717,5 +719,82 @@ class FixedFloatProvider implements LiquidityProviderInterface
         Log::debug("FixedFloatProvider: no explicit mapping for {$key} — using {$baseAsset}.");
 
         return $baseAsset;
+    }
+
+    // ── FE-M06: client reference lookup ──────────────────────────────────────
+
+    /**
+     * Whether FixedFloat supports lookup by our client reference.
+     * Defaults to false until confirmed via FIXEDFLOAT_LOOKUP_BY_CLIENT_REF=true.
+     */
+    public function supportsClientReferenceLookup(): bool
+    {
+        return (bool) config('providers.fixedfloat.capabilities.lookup_by_client_reference', false);
+    }
+
+    /**
+     * Look up a FixedFloat order by our client reference UUID.
+     *
+     * When enabled: calls POST /v2/order with the client reference as the token.
+     * FixedFloat requires both id and token for order lookup; the client reference
+     * is treated as the token here.
+     *
+     * @throws ProviderLookupNotSupportedException when capability is not enabled.
+     * @throws ProviderException on transient failures.
+     */
+    public function findExecutionByClientReference(string $clientReference): ProviderResponse
+    {
+        if (! $this->supportsClientReferenceLookup()) {
+            throw new ProviderLookupNotSupportedException(self::IDENTIFIER);
+        }
+
+        $start = now();
+        try {
+            // FixedFloat requires both id and token; use client reference as the token
+            // The combined execution id format is "id:token". If the reference is a UUID
+            // used as the token, we cannot split it — treat as not_found in that case.
+            if (! str_contains($clientReference, ':')) {
+                $duration = (int) $start->diffInMilliseconds(now());
+                return ProviderResponse::failure(
+                    provider:    self::IDENTIFIER,
+                    operation:   'findByClientReference',
+                    data:        ['status' => 'not_found', 'reason' => 'token_format_unsupported'],
+                    rawResponse: [],
+                    httpStatus:  0,
+                    durationMs:  $duration,
+                );
+            }
+
+            $data     = $this->fetchOrder($clientReference);
+            $duration = (int) $start->diffInMilliseconds(now());
+
+            $rawStatus = strtoupper($data['status'] ?? 'NEW');
+            $normalizedStatus = self::PROVIDER_STATUS_MAP[$rawStatus] ?? 'reconciliation_required';
+
+            return ProviderResponse::success(
+                provider:    self::IDENTIFIER,
+                operation:   'findByClientReference',
+                data:        [
+                    'status'                => 'found',
+                    'provider_execution_id' => $clientReference,
+                    'normalized_status'     => $normalizedStatus,
+                    'raw_status'            => $rawStatus,
+                    'client_reference'      => $clientReference,
+                ],
+                rawResponse: $data,
+                httpStatus:  200,
+                durationMs:  $duration,
+            );
+        } catch (ProviderFatalException $e) {
+            $duration = (int) $start->diffInMilliseconds(now());
+            return ProviderResponse::failure(
+                provider:    self::IDENTIFIER,
+                operation:   'findByClientReference',
+                data:        ['status' => 'not_found'],
+                rawResponse: $e->getProviderResponse() ?? [],
+                httpStatus:  0,
+                durationMs:  $duration,
+            );
+        }
     }
 }

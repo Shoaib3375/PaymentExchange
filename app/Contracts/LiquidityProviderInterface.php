@@ -2,6 +2,7 @@
 
 namespace App\Contracts;
 
+use App\DTOs\ProviderResponse;
 use App\Models\Order;
 
 /**
@@ -191,4 +192,28 @@ interface LiquidityProviderInterface
      * Return true if this provider is currently available (circuit breaker check).
      */
     public function isAvailable(): bool;
+
+    // ── FE-M06 additions ──────────────────────────────────────────────────────
+
+    /**
+     * Query the provider for an execution by our client_reference (UUID).
+     * Used by ReconcileProviderExecution when execution state is 'unknown'.
+     *
+     * Return behaviour:
+     *   - Found: ProviderResponse with data['status'] = 'found' and execution details.
+     *   - Authoritatively NOT found: ProviderResponse with data['status'] = 'not_found'.
+     *   - Not supported: throw ProviderLookupNotSupportedException.
+     *
+     * @throws \App\Exceptions\ProviderException on transient failures.
+     * @throws \App\Exceptions\ProviderLookupNotSupportedException when the provider
+     *         has no findByClientReference capability.
+     */
+    public function findExecutionByClientReference(string $clientReference): ProviderResponse;
+
+    /**
+     * Whether this provider supports findExecutionByClientReference().
+     * Consulted by ReconcileProviderExecution before attempting a lookup.
+     * Implementations that return false will trigger the human-resolution path.
+     */
+    public function supportsClientReferenceLookup(): bool;
 }
