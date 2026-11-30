@@ -203,4 +203,56 @@ class ReconcileAdoptTest extends TestCase
         // ReconcileProviderExecution must have been dispatched
         Queue::assertPushed(ReconcileProviderExecution::class);
     }
+
+    /**
+     * @test
+     * LiquidityRouter::executeOrder() must throw ProviderExecutionAmbiguousException
+     * when an existing execution row has intent_state = 'case_open'.
+     * ReconcileProviderExecution must NOT be dispatched for case_open (already in review).
+     */
+    public function test_router_refuses_retry_while_case_open(): void
+    {
+        Queue::fake();
+
+        $provider = $this->makeProvider('sandbox');
+        $order    = $this->makeOrder();
+
+        $this->makeExecution($order->id, $provider->id, [
+            'intent_state'    => 'case_open',
+            'client_reference' => (string) Str::uuid(),
+        ]);
+
+        $this->expectException(ProviderExecutionAmbiguousException::class);
+
+        $router = app(\App\Exchange\LiquidityRouter::class);
+        $router->executeOrder($order);
+    }
+
+    /**
+     * @test
+     * When intent_state = 'case_open', ReconcileProviderExecution must NOT be
+     * dispatched — the case is already under human review.
+     */
+    public function test_router_does_not_redispatch_reconcile_while_case_open(): void
+    {
+        Queue::fake();
+
+        $provider = $this->makeProvider('sandbox');
+        $order    = $this->makeOrder();
+
+        $this->makeExecution($order->id, $provider->id, [
+            'intent_state'    => 'case_open',
+            'client_reference' => (string) Str::uuid(),
+        ]);
+
+        try {
+            $router = app(\App\Exchange\LiquidityRouter::class);
+            $router->executeOrder($order);
+        } catch (ProviderExecutionAmbiguousException) {
+            // expected
+        }
+
+        // For case_open, reconciliation must NOT be re-dispatched.
+        Queue::assertNotPushed(ReconcileProviderExecution::class);
+    }
 }

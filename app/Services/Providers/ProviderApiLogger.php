@@ -78,7 +78,12 @@ class ProviderApiLogger
     }
 
     /**
-     * Update an existing log row with the response details.
+     * Write a second 'response' row for an outbound call.
+     *
+     * The provider_responses table is append-only (enforced by a PG trigger).
+     * Instead of updating the original 'outbound' request row, we insert a
+     * companion row with direction='response' that carries the response details.
+     * Both rows share the same request_log_id FK so they can be joined.
      *
      * @param  int|null     $logId               Row ID returned by logRequest()
      * @param  int          $httpStatus           HTTP response status code
@@ -98,20 +103,28 @@ class ProviderApiLogger
         }
 
         try {
-            // Use DB::table to bypass the Eloquent updating guard on this append-only model.
-            // The guard prevents save()/update() on the Eloquent model; direct DB writes
-            // for the response half of a row are intentional and tracked by this logger.
-            \Illuminate\Support\Facades\DB::table('provider_responses')
-                ->where('id', $logId)
-                ->update([
-                    'http_status'               => $httpStatus,
-                    'latency_ms'                => $latencyMs,
-                    'response_headers_redacted' => json_encode($this->redactor->redactHeaders($responseHeaders)),
-                    'response_body_redacted'    => json_encode($this->redactor->redactArray(
-                        (array) json_decode($responseBody ?? '{}', true)
-                    )),
-                    'is_error'                  => $httpStatus >= 400,
-                ]);
+            // Fetch the original request row so we can copy context columns.
+            $requestRow = ProviderApiLog::find($logId);
+            if (! $requestRow) {
+                return;
+            }
+
+            ProviderApiLog::create([
+                'provider_id'               => $requestRow->provider_id,
+                'provider_execution_id'     => $requestRow->provider_execution_id,
+                'order_id'                  => $requestRow->order_id,
+                'direction'                 => 'response',
+                'http_method'               => $requestRow->http_method,
+                'endpoint_url'              => $requestRow->endpoint_url,
+                'operation'                 => $requestRow->operation,
+                'http_status'               => $httpStatus,
+                'latency_ms'                => $latencyMs,
+                'response_headers_redacted' => $this->redactor->redactHeaders($responseHeaders),
+                'response_body_redacted'    => $this->redactor->redactArray(
+                    (array) json_decode($responseBody ?? '{}', true)
+                ),
+                'is_error'                  => $httpStatus >= 400,
+            ]);
         } catch (\Throwable $e) {
             Log::error('ProviderApiLogger: failed to write response log', [
                 'log_id'  => $logId,
@@ -122,7 +135,7 @@ class ProviderApiLogger
     }
 
     /**
-     * Mark an existing log row as errored and record exception details.
+     * Write a 'response' row recording an exception from an outbound call.
      */
     public function logError(
         ?int        $logId,
@@ -134,14 +147,24 @@ class ProviderApiLogger
         }
 
         try {
-            \Illuminate\Support\Facades\DB::table('provider_responses')
-                ->where('id', $logId)
-                ->update([
-                    'latency_ms'              => $latencyMs,
-                    'is_error'                => true,
-                    'error_class'             => get_class($exception),
-                    'error_message_redacted'  => $this->redactor->redactErrorMessage($exception->getMessage()),
-                ]);
+            $requestRow = ProviderApiLog::find($logId);
+            if (! $requestRow) {
+                return;
+            }
+
+            ProviderApiLog::create([
+                'provider_id'            => $requestRow->provider_id,
+                'provider_execution_id'  => $requestRow->provider_execution_id,
+                'order_id'               => $requestRow->order_id,
+                'direction'              => 'response',
+                'http_method'            => $requestRow->http_method,
+                'endpoint_url'           => $requestRow->endpoint_url,
+                'operation'              => $requestRow->operation,
+                'latency_ms'             => $latencyMs,
+                'is_error'               => true,
+                'error_class'            => get_class($exception),
+                'error_message_redacted' => $this->redactor->redactErrorMessage($exception->getMessage()),
+            ]);
         } catch (\Throwable $e) {
             Log::error('ProviderApiLogger: failed to write error log', [
                 'log_id' => $logId,

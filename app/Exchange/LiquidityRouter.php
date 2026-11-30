@@ -199,16 +199,19 @@ class LiquidityRouter
         // ── Idempotency ──────────────────────────────────────────────────────
         $existing = ProviderExecution::where('order_id', $order->id)->first();
         if ($existing) {
-            // FE-M06 INV-PROV-1 guard: if an existing execution has unknown outcome,
-            // block any retry or failover until reconciliation resolves it.
-            if (($existing->intent_state ?? null) === 'unknown') {
-                // Dispatch reconciliation job if not already running
-                \App\Jobs\ReconcileProviderExecution::dispatch($existing->id);
+            // FE-M06 INV-PROV-1 guard: block any retry while the execution outcome is
+            // ambiguous ('unknown') or already under human review ('case_open').
+            if (in_array($existing->intent_state ?? null, ['unknown', 'case_open'], true)) {
+                if (($existing->intent_state ?? null) === 'unknown') {
+                    // Only dispatch reconciliation for 'unknown'; a case_open execution
+                    // is already under human review and must not be re-dispatched.
+                    \App\Jobs\ReconcileProviderExecution::dispatch($existing->id);
+                }
 
                 throw new ProviderExecutionAmbiguousException(
                     $existing->provider->identifier ?? 'unknown',
                     $existing->client_reference ?? $existing->id,
-                    'intent_state_unknown',
+                    $existing->intent_state === 'case_open' ? 'intent_state_case_open' : 'intent_state_unknown',
                 );
             }
 

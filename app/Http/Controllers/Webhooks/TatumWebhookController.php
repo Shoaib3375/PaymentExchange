@@ -66,7 +66,7 @@ class TatumWebhookController extends Controller
             Log::warning("[TatumWebhook] timestamp outside replay window for network={$network}", [
                 'ip' => $request->ip(),
             ]);
-            return response()->json(['message' => 'Timestamp out of tolerance.'], 400);
+            return response()->json(['error' => 'webhook_replay_rejected'], 422);
         }
 
         // ── 3. Network sanity check ───────────────────────────────────────────
