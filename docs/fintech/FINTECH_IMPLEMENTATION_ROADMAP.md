@@ -2080,3 +2080,17 @@ Additionally required: project owner written approval, compliance/legal review, 
 - Financial effects of reconciliation (re-queue deposit, fail safe) are stubs — wired to log statements only
 - Webhook replay/retry endpoint deferred pending governance gate
 - Per-provider indExecutionByClientReference capability flags all default to alse; owner must set env vars once capability is confirmed with each provider's API documentation
+
+
+---
+
+## FE-M07 Status: COMPLETED
+
+**Implemented:** 2026-11-30
+**Branch:** `fintechEngineeringIntegration`
+
+**Key deliverables:** outbox table hardening, relay hardening, consumer idempotency guard, replay command, monitoring commands, schema registry, poison message handling, metrics stubs.
+
+**Test results:** 852 passed, 1 pre-existing failure (SensitiveRedactionTest), 1 skipped (ProviderExecutionGuardTest — awaiting M09a), 28 new M07 tests, 0 regressions.
+
+**Production activation:** requires FE-M09a governance gate.
