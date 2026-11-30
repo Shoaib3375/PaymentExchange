@@ -1,0 +1,27 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "INV-PROV-1-CASE-OPEN-GAP",
+      "severity": "MEDIUM",
+      "confirmed": true,
+      "summary": "LiquidityRouter::executeOrder() blocks intent_state='unknown' but not 'case_open'",
+      "detail": "When ReconcileProviderExecution exhausts its attempts or the provider does not support client-reference lookup, it sets intent_state='case_open'. The router guard only checks for 'unknown', so a caller can re-submit an execution that is already under human review. Fix: in_array($existing->intent_state ?? null, ['unknown', 'case_open'], true). For case_open do not redispatch ReconcileProviderExecution."
+    },
+    {
+      "id": "PROVIDER-API-LOGGER-UPDATE-BLOCKED",
+      "severity": "MEDIUM",
+      "confirmed": true,
+      "summary": "ProviderApiLogger.logResponse() issues UPDATE against append-only table; response columns always null",
+      "detail": "logResponse() and logError() call DB::table('provider_responses')->update(...). The PG append-only trigger created in this same M06 migration blocks every UPDATE. The logger silently catches the exception. http_status, latency_ms, response_headers_redacted, and response_body_redacted are always null. The redaction guarantee for response bodies is unverifiable. Fix: write a second INSERT row (direction='response') instead of an UPDATE."
+    },
+    {
+      "id": "TIMESTAMP-STATUS-CODE-MISMATCH",
+      "severity": "LOW",
+      "confirmed": true,
+      "summary": "TatumWebhookController::verifyTimestamp() returns 400; WebhookTimestampValidator middleware returns 422",
+      "detail": "The middleware fires first on the production route, so the checklist's 422 requirement is met. The controller's internal path returns 400 with a different error body. If the middleware is bypassed in a test or future route reconfiguration, the behaviour will be inconsistent. Align the controller to return 422 with {\"error\": \"webhook_replay_rejected\"}."
+    }
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\.agents\\tasks\\fintech-m00\\review-m06.md"
+}

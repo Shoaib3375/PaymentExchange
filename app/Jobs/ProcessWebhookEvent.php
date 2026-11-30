@@ -7,6 +7,7 @@ use App\Jobs\RecordBlockchainDeposit;
 use App\Models\BlockchainDeposit;
 use App\Models\Order;
 use App\Models\ProviderExecution;
+use App\Models\UnmatchedDeposit;
 use App\Models\WebhookEvent;
 use App\Services\OrderService;
 use Illuminate\Bus\Queueable;
@@ -161,14 +162,19 @@ class ProcessWebhookEvent implements ShouldQueue
     // ── Deposit events ────────────────────────────────────────────────────────
 
     /**
-     * Handle deposit.detected and deposit.confirmed webhook events.
+     * Handle deposit.detected, deposit.confirmed, and deposit.incoming webhook events.
      *
-     * M9 upgrade: instead of calling OrderService directly, we now delegate to
-     * RecordBlockchainDeposit which:
+     * FE-M06 changes:
+     *   - Guest orders (user_id = NULL) follow the same path as registered users.
+     *   - Missing amount is NOT defaulted to sell_amount — stored in unmatched_deposits.
+     *   - Asset/network gate is added behind config('fintech.webhooks.verify_onchain') flag.
+     *   - For the Tatum path (source='tatum'), RecordBlockchainDeposit is dispatched
+     *     with the data from the WebhookEvent payload.
+     *
+     * M9 pipeline: delegates to RecordBlockchainDeposit which:
      *   1. Creates/updates the BlockchainDeposit record.
      *   2. Validates the received amount against the expected amount.
-     *   3. Enforces the per-network confirmation threshold before calling
-     *      markDepositConfirmed (which triggers ExecuteProviderOrder).
+     *   3. Enforces the per-network confirmation threshold.
      *   4. Flags amount_mismatch when the amount is outside tolerance.
      */
     private function handleDeposit(
@@ -180,7 +186,37 @@ class ProcessWebhookEvent implements ShouldQueue
         $order = $this->resolveOrderFromPayload($payload);
 
         if (! $order) {
-            $event->markIgnored('Cannot resolve order from deposit payload.');
+            // No order found — store in unmatched_deposits (FE-M06 step l)
+            $depositAddress = $payload['deposit_address']
+                ?? $payload['address']
+                ?? $payload['toAddress']
+                ?? '';
+            UnmatchedDeposit::create([
+                'deposit_address'    => $depositAddress,
+                'tx_hash'            => $payload['txid'] ?? $payload['tx_hash'] ?? $payload['hash'] ?? null,
+                'network_identifier' => strtoupper($payload['network'] ?? $payload['network_identifier'] ?? ''),
+                'received_amount'    => isset($payload['amount']) ? (string) $payload['amount'] : null,
+                'declared_amount'    => isset($payload['amount']) ? (string) $payload['amount'] : null,
+                'reason'             => 'no_matching_order',
+                'raw_payload'        => $payload,
+            ]);
+            $event->markIgnored('Cannot resolve order from deposit payload — stored in unmatched_deposits.');
+            return;
+        }
+
+        // If the order is in a terminal state, record as late deposit
+        if ($order->isTerminal()) {
+            UnmatchedDeposit::create([
+                'order_id'           => $order->id,
+                'deposit_address'    => $order->deposit_address ?? '',
+                'tx_hash'            => $payload['txid'] ?? $payload['tx_hash'] ?? $payload['hash'] ?? null,
+                'network_identifier' => strtoupper($payload['network'] ?? $payload['network_identifier'] ?? ''),
+                'received_amount'    => isset($payload['amount']) ? (string) $payload['amount'] : null,
+                'declared_amount'    => isset($payload['amount']) ? (string) $payload['amount'] : null,
+                'reason'             => 'late_deposit',
+                'raw_payload'        => $payload,
+            ]);
+            $event->markIgnored("Late deposit to terminal order #{$order->id} — stored in unmatched_deposits.");
             return;
         }
 
@@ -194,12 +230,17 @@ class ProcessWebhookEvent implements ShouldQueue
             ?? $payload['hash']
             ?? null;
 
+        // FE-M06: do NOT default missing amount to sell_amount.
+        // A missing amount is unknown — store in unmatched_deposits.
         $receivedAmount = $payload['amount']
             ?? $payload['received_amount']
             ?? $payload['deposit_amount']
             ?? null;
 
-        $confirmations = (int) ($payload['confirmations'] ?? 0);
+        // Null confirmations are treated as 'unverified' (not 1) per FE-M06.
+        // Pass null through to RecordBlockchainDeposit which handles it.
+        $confirmationsRaw = $payload['confirmations'] ?? null;
+        $confirmations    = ($confirmationsRaw !== null) ? (int) $confirmationsRaw : null;
 
         // Network/currency from payload or fall back to order's sell asset
         $networkIdentifier = strtoupper(
@@ -220,9 +261,20 @@ class ProcessWebhookEvent implements ShouldQueue
             return;
         }
 
-        // Normalize received amount — if provider didn't include it, use expected
+        // FE-M06: missing amount is NOT defaulted — store in unmatched_deposits.
         if ($receivedAmount === null) {
-            $receivedAmount = (string) $order->sell_amount;
+            UnmatchedDeposit::create([
+                'order_id'           => $order->id,
+                'deposit_address'    => $order->deposit_address ?? '',
+                'tx_hash'            => $txHash,
+                'network_identifier' => $networkIdentifier,
+                'received_amount'    => null,
+                'declared_amount'    => null,
+                'reason'             => 'missing_amount',
+                'raw_payload'        => $payload,
+            ]);
+            $event->markIgnored("Missing amount in deposit payload for order #{$order->id} — stored in unmatched_deposits.");
+            return;
         }
 
         // Dispatch RecordBlockchainDeposit to handle the full M9 pipeline:
