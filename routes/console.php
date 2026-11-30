@@ -86,6 +86,9 @@ Schedule::command('app:publish-outbox-events')
     ->withoutOverlapping(1)
     ->runInBackground();
 
+// FE-M07 — fintech:replay-outbox is intentionally NOT scheduled.
+// It requires explicit operator invocation only (dry-run by default; --confirm to replay).
+
 // FE-M04 — Expire wallet holds whose expires_at has passed.
 // Shadow-only: the command itself guards on fintech.wallet.holds_enabled.
 // withoutOverlapping(10) prevents overlap if the hold set is large.

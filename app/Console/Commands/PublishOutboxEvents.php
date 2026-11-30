@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 #[Signature('app:publish-outbox-events')]
 #[Description('Publish pending outbox events to RabbitMQ (transactional outbox publisher)')]
@@ -29,17 +30,50 @@ class PublishOutboxEvents extends Command
      * transaction spans select, publish and mark, so a concurrent relay skips
      * rows this run is publishing. A crash between broker ACK and commit still
      * re-publishes those rows (at-least-once); consumers must dedupe on event_id.
+     *
+     * FE-M07 additions (all additive — original logic preserved):
+     *   - Batch size from config('outbox.relay.batch_size', 100).
+     *   - scheduled_at support: WHERE scheduled_at IS NULL OR scheduled_at <= NOW().
+     *   - max_retries enforcement: rows exceeding retry_count >= max_retries are dead-lettered.
+     *   - Dead-letter rows: status=DEAD + system.dead_letter_detected outbox row.
+     *   - Structured log at end of batch (no payload content).
+     *   - Log::critical when dead-letter count exceeds configured threshold.
      */
     public function handle(OutboxPublisherService $publisher): int
     {
+        $startTime = microtime(true);
+
         $this->alertCappedRows();
 
-        return DB::transaction(function () use ($publisher): int {
-            // ── 1. Fetch up to 100 unpublished events, skipping rows locked by another relay
+        // ── FE-M07: Dead-letter rows whose retry_count >= max_retries ─────────
+        $deadLettered = $this->processDeadLetterRows();
+
+        $published    = 0;
+        $failed       = 0;
+        $brokerDown   = false;
+
+        $batchSize = (int) app('config')->get('outbox.relay.batch_size', 100);
+
+        $exitCode = DB::transaction(function () use ($publisher, $batchSize, &$published, &$failed, &$brokerDown): int {
+            // ── 1. Fetch up to N unpublished events, skipping rows locked by another relay.
+            //       We keep whereNull('published_at') for backward-compat with pre-M07 rows
+            //       (which have no status column value set to PUBLISHED).
+            //       FE-M07 adds scheduled_at filter and retry_count / max_retries gate.
             $events = OutboxEvent::whereNull('published_at')
                 ->where('attempts', '<', self::MAX_ATTEMPTS)
+                ->where(function ($q) {
+                    // FE-M07: respect scheduled_at for delayed retries
+                    $q->whereNull('scheduled_at')
+                      ->orWhere('scheduled_at', '<=', now());
+                })
+                ->where(function ($q) {
+                    // FE-M07: exclude rows whose retry_count has hit max_retries
+                    // NULL retry_count means pre-M07 row; allow it through.
+                    $q->whereNull('retry_count')
+                      ->orWhereRaw('retry_count < max_retries');
+                })
                 ->orderBy('created_at')
-                ->limit(100)
+                ->limit($batchSize)
                 ->lock('FOR UPDATE SKIP LOCKED')
                 ->get();
 
@@ -53,11 +87,9 @@ class PublishOutboxEvents extends Command
                 $publisher->connect();
             } catch (BrokerUnavailableException $e) {
                 Log::warning('PublishOutboxEvents: broker unavailable — ' . $e->getMessage());
+                $brokerDown = true;
                 return 1;
             }
-
-            $published = 0;
-            $failed    = 0;
 
             try {
                 // ── 3. Publish batch; on failure retry row by row so one NACK does not fail all
@@ -78,8 +110,10 @@ class PublishOutboxEvents extends Command
                             $published++;
                         } catch (\Throwable $rowError) {
                             $event->update([
-                                'attempts'   => $event->attempts + 1,
-                                'last_error' => $rowError->getMessage(),
+                                'attempts'    => $event->attempts + 1,
+                                'retry_count' => ($event->retry_count ?? 0) + 1,
+                                'last_error'  => $rowError->getMessage(),
+                                'status'      => 'FAILED',
                             ]);
                             $failed++;
                         }
@@ -94,12 +128,85 @@ class PublishOutboxEvents extends Command
 
             return 0;
         });
+
+        // ── FE-M07: Structured batch-complete log (no payload content) ────────
+        $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+
+        Log::info('outbox.relay.batch_complete', [
+            'batch_size'    => $batchSize,
+            'published'     => $published,
+            'failed'        => $failed,
+            'dead_lettered' => $deadLettered,
+            'duration_ms'   => $durationMs,
+        ]);
+
+        // ── FE-M07: Alert if dead-letter count exceeds configured threshold ───
+        $threshold = (int) config('outbox.relay.dead_letter_alert_threshold', 3);
+        if ($deadLettered > $threshold) {
+            Log::critical('outbox.relay.dead_letter_threshold_exceeded', [
+                'count' => $deadLettered,
+            ]);
+        }
+
+        return $exitCode;
+    }
+
+    /**
+     * FE-M07: Move rows where retry_count >= max_retries to DEAD status and
+     * emit a system.dead_letter_detected outbox row for each.
+     *
+     * Returns the number of rows dead-lettered in this pass.
+     */
+    private function processDeadLetterRows(): int
+    {
+        $deadRows = OutboxEvent::whereNull('published_at')
+            ->where(function ($q) {
+                $q->whereNull('status')
+                  ->orWhereNotIn('status', ['PUBLISHED', 'DEAD']);
+            })
+            ->whereNotNull('retry_count')
+            ->whereRaw('retry_count >= max_retries')
+            ->orderBy('created_at')
+            ->limit(100)
+            ->get(['id', 'event_id', 'event_type', 'retry_count', 'max_retries', 'last_error']);
+
+        $count = 0;
+
+        foreach ($deadRows as $row) {
+            DB::transaction(function () use ($row, &$count) {
+                // Mark original row DEAD.
+                $row->update(['status' => 'DEAD']);
+
+                // Emit a system.dead_letter_detected outbox row.
+                // Payload contains only identifiers, never the original payload.
+                OutboxEvent::create([
+                    'event_id'       => (string) Str::uuid(),
+                    'event_type'     => 'system.dead_letter_detected',
+                    'payload'        => [
+                        'original_event_id'   => $row->event_id,
+                        'original_event_type' => $row->event_type,
+                        'last_error'          => $row->last_error,
+                    ],
+                    'status'         => 'PENDING',
+                    'retry_count'    => 0,
+                    'max_retries'    => 5,
+                    'schema_version' => '1.0',
+                ]);
+
+                $count++;
+            });
+        }
+
+        return $count;
     }
 
     /** Success does not consume an attempt: attempts counts failures only. */
     private function markPublished(OutboxEvent $event): void
     {
-        $event->update(['published_at' => now()]);
+        $event->update([
+            'published_at' => now(),
+            'status'       => 'PUBLISHED',
+        ]);
     }
 
     /**
