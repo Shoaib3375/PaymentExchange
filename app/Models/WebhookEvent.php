@@ -44,14 +44,25 @@ class WebhookEvent extends Model
         'attempt_count',
         'last_error',
         'processed_at',
+        // FE-M06 Section B — hardening columns
+        'processing_status',
+        'processing_attempts',
+        'ip_address',
+        // FE-M06 design columns (from m06 alter migration)
+        'source',
+        'signature_algo',
+        'received_ip',
+        'headers_redacted',
     ];
 
     protected function casts(): array
     {
         return [
-            'payload'      => 'array',
-            'attempt_count'=> 'integer',
-            'processed_at' => 'datetime',
+            'payload'             => 'array',
+            'attempt_count'       => 'integer',
+            'processed_at'        => 'datetime',
+            'processing_attempts' => 'integer',
+            'headers_redacted'    => 'array',
         ];
     }
 

@@ -38,7 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'request.id'       => \App\Http\Middleware\RequestId::class,
             'log.context'      => \App\Http\Middleware\LogContext::class,
             'db.replica.log'   => \App\Http\Middleware\DbReplicaLogger::class,
-            'auth.internal'    => \App\Http\Middleware\VerifyInternalServiceToken::class,
+            'auth.internal'          => \App\Http\Middleware\VerifyInternalServiceToken::class,
+            // FE-M06 Section B — webhook pipeline hardening
+            'webhook.timestamp'      => \App\Http\Middleware\WebhookTimestampValidator::class,
+            'webhook.ip_allowlist'   => \App\Http\Middleware\WebhookIpAllowlistMiddleware::class,
         ]);
 
         // Middleware execution order per API request:

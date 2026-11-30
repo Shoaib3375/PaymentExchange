@@ -69,6 +69,23 @@ return [
         'max_retries_default'          => (int)  env('FINTECH_WORKFLOWS_MAX_RETRIES_DEFAULT', 3),          // PROPOSED — open decision Q33
     ],
 
+    // Webhook pipeline hardening (FE-M06 Section B).
+    'webhooks' => [
+        // Replay protection: reject webhooks with a timestamp older than
+        // replay_window_seconds. Default true; set to false in local/testing
+        // when no timestamp header is present on synthetic requests.
+        'replay_protection_enabled' => (bool) env('FINTECH_WEBHOOK_REPLAY_PROTECTION', true),
+
+        // Window in seconds within which a webhook timestamp is considered valid.
+        // Industry standard is 300 (5 minutes). Mirrors providers.webhook.timestamp_tolerance_seconds.
+        'replay_window_seconds' => (int) env('FINTECH_WEBHOOK_REPLAY_WINDOW_SECONDS', 300),
+
+        // Independent on-chain verification gate (Q8 resolution). Shadow: fetch and log
+        // but do not block when false. Must stay false until Q8 is resolved and M09a
+        // governance is active.
+        'verify_onchain' => (bool) env('FINTECH_WEBHOOK_VERIFY_ONCHAIN', false),
+    ],
+
     // Wallet holds (FE-M04). Shadow-only. No live flow reads this block while
     // holds_enabled is false. Enable only after M09a governance gate is passed and
     // the project owner provides written approval.
