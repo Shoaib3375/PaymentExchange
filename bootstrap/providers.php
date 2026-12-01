@@ -2,8 +2,18 @@
 
 use App\Providers\AppServiceProvider;
 use App\Providers\AuditServiceProvider;
+use App\Providers\ReconciliationServiceProvider;
 
-return [
+$providers = [
     AppServiceProvider::class,
     AuditServiceProvider::class,
 ];
+
+// FE-M08: Reconciliation engine is shadow-only. Register the provider only
+// when the feature flag is explicitly enabled. This prevents any reconciliation
+// code from binding or executing in production until the flag is turned on.
+if (config('fintech.reconciliation.enabled', false)) {
+    $providers[] = ReconciliationServiceProvider::class;
+}
+
+return $providers;

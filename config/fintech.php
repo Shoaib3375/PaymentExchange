@@ -95,6 +95,12 @@ return [
         'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
     ],
 
+    // Financial reconciliation engine (FE-M08). Shadow-only. No reconciliation
+    // source or matcher runs while enabled is false.
+    'reconciliation' => [
+        'enabled' => env('FINTECH_RECONCILIATION_ENABLED', false),
+    ],
+
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company

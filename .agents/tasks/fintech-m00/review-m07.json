@@ -1,0 +1,21 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "severity": "LOW",
+      "description": "Relay batch query does not explicitly exclude status='DEAD'. It is guarded by retry_count < max_retries, which works for rows dead-lettered by processDeadLetterRows() (they always have retry_count >= max_retries). The gap opens if an operator manually resets retry_count on a DEAD row without clearing status — that row would be re-published. Add ->where('status', '!=', 'DEAD') to the batch query to close this.",
+      "file": "app/Console/Commands/PublishOutboxEvents.php"
+    },
+    {
+      "severity": "LOW",
+      "description": "processDeadLetterRows() runs outside the main relay transaction and processes each row in its own nested transaction. A crash mid-loop leaves some rows as DEAD and others still PENDING/FAILED with no batch-level recovery boundary. The method is idempotent on re-run so the next relay pass will complete the set, but the lack of all-or-nothing guarantee should be noted in the runbook.",
+      "file": "app/Console/Commands/PublishOutboxEvents.php"
+    },
+    {
+      "severity": "LOW",
+      "description": "EventSchemaRegistry::isCompatible() returns false for event types not in config/outbox_schemas.php. Any PHP consumer extending ProcessOutboxEventJob that receives a new event type added to OutboxEventFactory without a corresponding registry entry will silently dead-letter it. All currently-emitted types are registered; this is a process requirement for future additions.",
+      "file": "app/Services/Outbox/EventSchemaRegistry.php"
+    }
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\.agents\\tasks\\fintech-m00\\review-m07.md"
+}
