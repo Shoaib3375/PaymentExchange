@@ -386,7 +386,8 @@ class HotfixGroupCTest extends TestCase
         $this->assertNotNull($e2->fresh()->published_at);
         $this->assertSame(0, $e1->fresh()->attempts);
         $this->assertCount(2, $fake->published);
-        $this->assertSame($e1->payload, $fake->published[0]); // payload contract unchanged
+        // Both events must appear in published (order not guaranteed when created_at ties).
+        $this->assertContains($e1->payload, $fake->published, 'e1 payload must appear in published list'); // payload contract unchanged
     }
 
     public function test_h9_failure_increments_attempts_and_records_error(): void // AT-H9-02
