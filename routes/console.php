@@ -119,3 +119,16 @@ Schedule::command('fintech:recover-workflows')
     ->everyTenMinutes()
     ->withoutOverlapping(9)
     ->runInBackground();
+
+// FE-M08 — Daily full reconciliation run (shadow-only; command guards on feature flag).
+// Runs at 01:00 to avoid overlap with the midnight wallet balance job.
+Schedule::command('fintech:reconcile WALLET_BALANCE')
+    ->dailyAt('01:00')
+    ->withoutOverlapping(55)
+    ->runInBackground();
+
+// FE-M08 — Reconciliation status check every 5 minutes (read-only; always exits 0).
+Schedule::command('fintech:reconciliation-status')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4)
+    ->runInBackground();

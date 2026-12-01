@@ -99,6 +99,23 @@ return [
     // source or matcher runs while enabled is false.
     'reconciliation' => [
         'enabled' => env('FINTECH_RECONCILIATION_ENABLED', false),
+
+        // Dead-man switch: how many hours before we alert if no full run has completed.
+        'dead_man_threshold_hours' => (int) env('FINTECH_RECONCILIATION_DEAD_MAN_HOURS', 25),
+
+        // SLA hours by severity level (used when no reconciliation_rules row overrides them)
+        'default_sla_hours' => [
+            'critical' => 4,
+            'high'     => 12,
+            'medium'   => 24,
+            'low'      => 72,
+        ],
+
+        // Matching tolerances (applied when no reconciliation_rules row overrides them)
+        // amount_tolerance_pct: max allowed % discrepancy before flagging (0 = exact match required)
+        // time_window_minutes: for fuzzy time matching (0 = disabled; exact timestamp required)
+        'amount_tolerance_pct'  => env('FINTECH_RECONCILIATION_AMOUNT_TOLERANCE_PCT', '0.0000'),
+        'time_window_minutes'   => (int) env('FINTECH_RECONCILIATION_TIME_WINDOW_MINUTES', 0),
     ],
 
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,

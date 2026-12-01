@@ -2,16 +2,23 @@
 
 namespace App\Services;
 
+use App\Exceptions\ReconciliationDisabledException;
 use App\Models\LedgerPosting;
 use App\Models\Order;
+use App\Models\OutboxEvent;
 use App\Models\ProviderExecution;
+use App\Models\ReconciliationCase;
 use App\Models\ReconciliationItem;
 use App\Models\ReconciliationRun;
 use App\Models\Wallet;
 use App\Models\WebhookEvent;
+use App\Services\Reconciliation\DateRange;
+use App\Services\Reconciliation\ReconciliationMatcher;
+use App\Services\Reconciliation\SourceRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 /**
  * ReconciliationService
  *
@@ -33,6 +40,270 @@ use Illuminate\Support\Facades\Log;
  */
 class ReconciliationService
 {
+    // ── FE-M08 Public API ─────────────────────────────────────────────────────
+
+    /**
+     * Run a named reconciliation type over a period.
+     *
+     * Guards: throws ReconciliationDisabledException when feature flag is off.
+     * Creates a reconciliation_run row, fetches source records, persists snapshots,
+     * runs the matcher, creates cases for discrepancies, emits outbox events.
+     *
+     * Transaction strategy:
+     *   - Run creation: single transaction
+     *   - Each snapshot: individual insert
+     *   - Each case: individual insert
+     *   - Run completion update: single transaction + outbox event in same tx
+     *
+     * @param  string      $type         e.g. 'WALLET_BALANCE', 'BLOCKCHAIN_DEPOSIT'
+     * @param  Carbon      $periodFrom
+     * @param  Carbon      $periodTo
+     * @param  int|string  $initiatedBy  user_id (int) or 'system' (string)
+     * @param  array       $options      ['dry_run' => bool, 'asset_codes' => string[]]
+     */
+    public function run(
+        string $type,
+        Carbon $periodFrom,
+        Carbon $periodTo,
+        int|string $initiatedBy,
+        array $options = []
+    ): ReconciliationRun {
+        if (! config('fintech.reconciliation.enabled', false)) {
+            throw new ReconciliationDisabledException();
+        }
+
+        // Create the run row (single small transaction)
+        $run = DB::transaction(function () use ($type, $periodFrom, $periodTo, $initiatedBy) {
+            return ReconciliationRun::create([
+                'uuid'         => (string) Str::uuid(),
+                'type'         => $type,
+                'period_from'  => $periodFrom,
+                'period_to'    => $periodTo,
+                'initiated_by' => is_int($initiatedBy) ? (string) $initiatedBy : $initiatedBy,
+                'is_dry_run'   => false,
+                'status'       => 'pending',
+                'started_at'   => now(),
+                // Legacy scope column — set to 'wallet_balance' as placeholder (not null constraint)
+                'scope'        => 'wallet_balance',
+            ]);
+        });
+
+        $run->update(['status' => 'running']);
+
+        $totalFetched  = 0;
+        $totalMatched  = 0;
+        $totalUnmatched = 0;
+        $casesCreated  = [];
+        $hadError      = false;
+
+        try {
+            $registry = $this->buildSourceRegistry();
+            $sources  = $registry->getForType($type);
+            $range    = new DateRange($periodFrom, $periodTo);
+            $matcher  = ReconciliationMatcher::make();
+
+            $allRecords = [];
+
+            foreach ($sources as $source) {
+                try {
+                    $records = $source->fetch($range, $options);
+                    $totalFetched += count($records);
+
+                    // Persist snapshot for this source (individual insert per source)
+                    DB::statement(
+                        "INSERT INTO reconciliation_snapshots 
+                            (uuid, run_id, source_name, snapshot_data, fetched_at, record_count, created_at)
+                         VALUES (gen_random_uuid(), ?, ?, ?::jsonb, NOW(), ?, NOW())",
+                        [
+                            $run->id,
+                            $source->getName(),
+                            json_encode(['records' => array_map(fn ($r) => $r->toArray(), $records)]),
+                            count($records),
+                        ]
+                    );
+
+                    $allRecords[$source->getName()] = $records;
+                } catch (\Throwable $e) {
+                    $hadError = true;
+                    Log::error("ReconciliationService run [{$type}] source [{$source->getName()}] failed: {$e->getMessage()}");
+                }
+            }
+
+            // Split records into internal vs external for matching
+            $internalSources = ['ledger', 'wallet'];
+            $internalRecords = [];
+            $externalRecords = [];
+
+            foreach ($allRecords as $sourceName => $records) {
+                if (in_array($sourceName, $internalSources, true)) {
+                    $internalRecords = array_merge($internalRecords, $records);
+                } else {
+                    $externalRecords = array_merge($externalRecords, $records);
+                }
+            }
+
+            // Run matcher if we have records on both sides
+            if (! empty($internalRecords) && ! empty($externalRecords)) {
+                $matchResults = $matcher->match($internalRecords, $externalRecords);
+
+                foreach ($matchResults as $result) {
+                    if ($result->isUnmatched() || $result->requiresReview()) {
+                        $totalUnmatched++;
+
+                        // Create a reconciliation case for each discrepancy
+                        try {
+                            $caseType = $result->isUnmatched() ? 'MISSING_INTERNAL' : 'AMOUNT_MISMATCH';
+                            $severity = 'medium';
+
+                            $case = DB::transaction(function () use ($run, $result, $caseType, $severity) {
+                                return ReconciliationCase::create([
+                                    'reconciliation_run_id' => $run->id,
+                                    'case_type'             => $caseType,
+                                    'severity'              => $severity,
+                                    'status'                => ReconciliationCase::STATUS_OPEN,
+                                    'internal_ref'          => $result->leftRef,
+                                    'external_ref'          => $result->rightRef,
+                                    'description'           => $result->discrepancyNote ?? 'Reconciliation discrepancy detected',
+                                    'evidence'              => json_encode($result->evidence),
+                                ]);
+                            });
+
+                            $casesCreated[] = $case;
+
+                            // Emit outbox event for CRITICAL cases
+                            if ($severity === 'critical') {
+                                $this->emitCriticalCaseEvent($case);
+                            }
+                        } catch (\Throwable $e) {
+                            $hadError = true;
+                            Log::error("ReconciliationService: failed to create case: {$e->getMessage()}");
+                        }
+                    } else {
+                        $totalMatched++;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $hadError = true;
+            Log::error("ReconciliationService run [{$type}] failed: {$e->getMessage()}");
+            $run->markFailed($e->getMessage());
+        }
+
+        if (! $run->wasChanged('status') || $run->status === 'running') {
+            // Complete the run and emit outbox event in the same transaction
+            DB::transaction(function () use ($run, $totalFetched, $totalMatched, $totalUnmatched, $hadError, $casesCreated) {
+                $finalStatus = $hadError ? 'partial' : 'completed';
+                $run->update([
+                    'status'            => $finalStatus,
+                    'records_fetched'   => $totalFetched,
+                    'records_matched'   => $totalMatched,
+                    'records_unmatched' => $totalUnmatched,
+                    'completed_at'      => now(),
+                ]);
+
+                // Emit run.completed outbox event
+                OutboxEvent::create([
+                    'event_id'       => (string) Str::uuid(),
+                    'event_type'     => 'reconciliation.run.completed',
+                    'aggregate_type' => 'reconciliation_run',
+                    'aggregate_id'   => $run->uuid,
+                    'schema_version' => '1.0',
+                    'payload'        => [
+                        'run_id'        => $run->uuid,
+                        'type'          => $run->type,
+                        'status'        => $finalStatus,
+                        'total_checked' => $totalFetched,
+                        'total_matched' => $totalMatched,
+                        'total_breaks'  => $totalUnmatched,
+                        'is_dry_run'    => false,
+                        'period_from'   => $run->period_from?->toIso8601String(),
+                        'period_to'     => $run->period_to?->toIso8601String(),
+                        'completed_at'  => now()->toIso8601String(),
+                    ],
+                    'status'         => 'PENDING',
+                    'retry_count'    => 0,
+                    'max_retries'    => 3,
+                ]);
+            });
+        }
+
+        Log::info("ReconciliationService run [{$type}] complete: fetched={$totalFetched} matched={$totalMatched} unmatched={$totalUnmatched} cases=" . count($casesCreated));
+
+        return $run->fresh();
+    }
+
+    /**
+     * Dry run: fetch all sources but write NOTHING to DB.
+     *
+     * Returns summary: ['records_fetched', 'estimated_matches', 'estimated_cases', 'by_case_type']
+     *
+     * @throws ReconciliationDisabledException
+     */
+    public function runDry(
+        string $type,
+        Carbon $periodFrom,
+        Carbon $periodTo
+    ): array {
+        if (! config('fintech.reconciliation.enabled', false)) {
+            throw new ReconciliationDisabledException();
+        }
+
+        $registry = $this->buildSourceRegistry();
+        $sources  = $registry->getForType($type);
+        $range    = new DateRange($periodFrom, $periodTo);
+        $matcher  = ReconciliationMatcher::make();
+
+        $totalFetched   = 0;
+        $allRecords     = [];
+
+        foreach ($sources as $source) {
+            try {
+                $records = $source->fetch($range);
+                $totalFetched += count($records);
+                $allRecords[$source->getName()] = $records;
+            } catch (\Throwable $e) {
+                Log::warning("ReconciliationService runDry source [{$source->getName()}] error: {$e->getMessage()}");
+            }
+        }
+
+        $internalSources = ['ledger', 'wallet'];
+        $internalRecords = [];
+        $externalRecords = [];
+
+        foreach ($allRecords as $sourceName => $records) {
+            if (in_array($sourceName, $internalSources, true)) {
+                $internalRecords = array_merge($internalRecords, $records);
+            } else {
+                $externalRecords = array_merge($externalRecords, $records);
+            }
+        }
+
+        $estimatedMatches = 0;
+        $estimatedCases   = 0;
+        $byCaseType       = [];
+
+        if (! empty($internalRecords) && ! empty($externalRecords)) {
+            $matchResults = $matcher->match($internalRecords, $externalRecords);
+
+            foreach ($matchResults as $result) {
+                if ($result->isUnmatched() || $result->requiresReview()) {
+                    $estimatedCases++;
+                    $caseType = $result->isUnmatched() ? 'MISSING_INTERNAL' : 'AMOUNT_MISMATCH';
+                    $byCaseType[$caseType] = ($byCaseType[$caseType] ?? 0) + 1;
+                } else {
+                    $estimatedMatches++;
+                }
+            }
+        }
+
+        return [
+            'records_fetched'   => $totalFetched,
+            'estimated_matches' => $estimatedMatches,
+            'estimated_cases'   => $estimatedCases,
+            'by_case_type'      => $byCaseType,
+        ];
+    }
+
     // ── Public API ────────────────────────────────────────────────────────────
 
     /**
@@ -100,7 +371,7 @@ class ReconciliationService
 
         try {
             match ($scope) {
-                'wallet_balance'    => $this->reconcileWalletBalances($run),
+                'wallet_balance'    => $this->runWalletBalanceScope($run),
                 'ledger_invariant'  => $this->reconcileLedgerInvariant($run),
                 'order_ledger'      => $this->reconcileOrderLedger($run, $date),
                 'provider_exposure' => $this->reconcileProviderExposure($run),
@@ -117,7 +388,75 @@ class ReconciliationService
 
     // ── Scope 1: Wallet balance vs transaction sum ────────────────────────────
 
-    private function reconcileWalletBalances(ReconciliationRun $run): void
+    /**
+     * M08 public API: compare wallet balances (vs tx sum AND vs ledger).
+     *
+     * @param  int[]  $walletIds  empty = all wallets
+     * @return array{checked: int, discrepancies: int, cases_created: array}
+     */
+    public function reconcileWalletBalances(array $walletIds = []): array
+    {
+        $checked      = 0;
+        $discrepancies = 0;
+        $casesCreated = [];
+
+        $query = Wallet::with('currency');
+        if (! empty($walletIds)) {
+            $query->whereIn('id', $walletIds);
+        }
+
+        $query->chunk(200, function ($wallets) use (&$checked, &$discrepancies, &$casesCreated) {
+            foreach ($wallets as $wallet) {
+                $checked++;
+
+                $txSum   = (string) DB::table('wallet_transactions')
+                    ->where('wallet_id', $wallet->id)
+                    ->sum('amount');
+                $txSum   = $txSum ?: '0';
+                $balance = (string) $wallet->balance;
+
+                // Check wallet.balance vs SUM(wallet_transactions.amount)
+                if (bccomp($balance, $txSum, 8) !== 0) {
+                    $discrepancies++;
+                    $diff = bcsub($balance, $txSum, 8);
+
+                    // Create a ReconciliationCase with MISSING_INTERNAL type, severity=CRITICAL
+                    // INV-REC-1: NO auto-correction
+                    try {
+                        $case = DB::transaction(function () use ($wallet, $balance, $txSum, $diff) {
+                            return ReconciliationCase::create([
+                                'case_type'       => 'MISSING_INTERNAL',
+                                'severity'        => ReconciliationCase::SEVERITY_CRITICAL,
+                                'status'          => ReconciliationCase::STATUS_OPEN,
+                                'internal_ref'    => 'wallet:' . $wallet->id,
+                                'expected_amount' => $txSum,
+                                'actual_amount'   => $balance,
+                                'difference_amount' => $diff,
+                                'asset_code'      => $wallet->currency?->code,
+                                'description'     => "Wallet {$wallet->id} (user {$wallet->user_id}, {$wallet->currency?->code}): balance={$balance} txSum={$txSum} diff={$diff}",
+                            ]);
+                        });
+
+                        $casesCreated[] = $case->id;
+                    } catch (\Throwable $e) {
+                        Log::error("ReconciliationService reconcileWalletBalances: failed to create case for wallet {$wallet->id}: {$e->getMessage()}");
+                    }
+
+                    Log::critical("ReconciliationService: wallet_drift wallet_id={$wallet->id} user_id={$wallet->user_id} diff={$diff}");
+                }
+            }
+        });
+
+        return [
+            'checked'       => $checked,
+            'discrepancies' => $discrepancies,
+            'cases_created' => $casesCreated,
+        ];
+    }
+
+    // ── Legacy scope 1 (used by runScope) ────────────────────────────────────
+
+    private function runWalletBalanceScope(ReconciliationRun $run): void
     {
         $checked = $matched = $breaks = 0;
 
@@ -364,5 +703,73 @@ class ReconciliationService
 
         $run->markCompleted($checked, $checked, 0, $breaks);
         Log::info("ReconciliationService webhook_events: checked={$checked} breaks={$breaks}");
+    }
+
+    // ── M08 Private helpers ───────────────────────────────────────────────────
+
+    /**
+     * Build a SourceRegistry with all registered real sources.
+     * Sources that cannot be constructed are skipped silently.
+     */
+    private function buildSourceRegistry(): SourceRegistry
+    {
+        $registry = new SourceRegistry();
+
+        $sourceClasses = [
+            \App\Services\Reconciliation\Sources\LedgerSource::class,
+            \App\Services\Reconciliation\Sources\WalletBalanceSource::class,
+            \App\Services\Reconciliation\Sources\BlockchainDepositSource::class,
+            \App\Services\Reconciliation\Sources\BlockchainPayoutSource::class,
+            \App\Services\Reconciliation\Sources\ProviderApiLogSource::class,
+            \App\Services\Reconciliation\Sources\WebhookEventSource::class,
+            \App\Services\Reconciliation\Sources\TatumSource::class,
+            \App\Services\Reconciliation\Sources\LiquidityProviderSource::class,
+            \App\Services\Reconciliation\Sources\LocalPaymentSource::class,
+            \App\Services\Reconciliation\Sources\BankSettlementSource::class,
+            \App\Services\Reconciliation\Sources\ProviderFeeSource::class,
+            \App\Services\Reconciliation\Sources\NetworkFeeSource::class,
+        ];
+
+        foreach ($sourceClasses as $class) {
+            try {
+                $source = app($class);
+                $registry->register($source);
+            } catch (\Throwable $e) {
+                Log::warning("ReconciliationService: could not register source {$class}: {$e->getMessage()}");
+            }
+        }
+
+        return $registry;
+    }
+
+    /**
+     * Emit a reconciliation.case.critical outbox event.
+     * Written outside any outer transaction — each case gets its own commit.
+     */
+    private function emitCriticalCaseEvent(ReconciliationCase $case): void
+    {
+        try {
+            OutboxEvent::create([
+                'event_id'       => (string) Str::uuid(),
+                'event_type'     => 'reconciliation.case.critical',
+                'aggregate_type' => 'reconciliation_case',
+                'aggregate_id'   => $case->uuid,
+                'schema_version' => '1.0',
+                'payload'        => [
+                    'case_id'           => $case->uuid,
+                    'case_type'         => $case->case_type,
+                    'severity'          => $case->severity,
+                    'asset_code'        => $case->asset_code ?? null,
+                    'difference_amount' => $case->difference_amount ? (string) $case->difference_amount : null,
+                    'sla_due_at'        => $case->sla_due_at?->toIso8601String(),
+                    'created_at'        => $case->created_at?->toIso8601String(),
+                ],
+                'status'         => 'PENDING',
+                'retry_count'    => 0,
+                'max_retries'    => 3,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("ReconciliationService: failed to emit critical case event for case {$case->id}: {$e->getMessage()}");
+        }
     }
 }

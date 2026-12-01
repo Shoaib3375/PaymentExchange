@@ -95,13 +95,38 @@ class ReconciliationCase extends Model
         'resolved_by',
         'resolved_at',
         'metadata',
+        // M08 additions
+        'reconciliation_run_id',
+        'internal_ref',
+        'external_ref',
+        'expected_amount',
+        'actual_amount',
+        'asset_code',
+        'difference_amount',
+        'root_cause',
+        'correcting_journal_ref',
+        'responsible_operator_id',
+        'approver_id',
+        'evidence',
+        'opened_at',
+        'escalated_at',
+        'owner_id',
+        'sla_due_at',
+        'source_a',
+        'source_b',
+        'amount_a',
+        'amount_b',
     ];
 
     protected function casts(): array
     {
         return [
             'metadata'    => 'array',
+            'evidence'    => 'array',
             'resolved_at' => 'datetime',
+            'opened_at'   => 'datetime',
+            'escalated_at'=> 'datetime',
+            'sla_due_at'  => 'datetime',
         ];
     }
 

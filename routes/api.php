@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Admin\QuoteController as AdminQuoteController;
 use App\Http\Controllers\Api\Admin\ReconciliationController as AdminReconciliationController;
 use App\Http\Controllers\Api\Admin\ReconciliationCasesController as AdminReconciliationCasesController;
 use App\Http\Controllers\Api\Admin\RecoveryActionsController as AdminRecoveryActionsController;
+use App\Http\Controllers\Admin\ReconciliationController as M08ReconciliationController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\WebhookEventController as AdminWebhookEventController;
 use App\Http\Controllers\Admin\WebhookExplorerController;
@@ -343,6 +344,18 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('cases/{reconciliationCase}/resolve', [AdminReconciliationCasesController::class, 'resolve']);
                 Route::post('cases/{reconciliationCase}/escalate', [AdminReconciliationCasesController::class, 'escalate']);
                 Route::post('cases/{reconciliationCase}/investigate', [AdminReconciliationCasesController::class, 'investigate']);
+            });
+
+            // ── Admin: Reconciliation (FE-M08 engine) ────────────────────────────────
+            // Routes gated by feature flag — returns 503 when disabled.
+            // Gate stub: always permits for now (FE-M09 will add real enforcement).
+            Route::prefix('reconciliation-engine')->group(function () {
+                Route::get('runs', [M08ReconciliationController::class, 'index']);
+                Route::get('runs/{id}', [M08ReconciliationController::class, 'show']);
+                Route::get('runs/{id}/cases', [M08ReconciliationController::class, 'cases']);
+                Route::get('cases/{caseId}', [M08ReconciliationController::class, 'showCase']);
+                Route::patch('cases/{caseId}/status', [M08ReconciliationController::class, 'updateCaseStatus']);
+                Route::get('dashboard', [M08ReconciliationController::class, 'dashboard']);
             });
 
             // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
