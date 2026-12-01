@@ -477,6 +477,11 @@ class QuoteOrderFlowTest extends TestCase
                 public function getExecutionStatus(string $id): array { return []; }
                 public function getSettlementStatus(string $id): array { return []; }
                 public function cancelExecution(string $id): array { return []; }
+                public function supportsClientReferenceLookup(): bool { return false; }
+                public function findExecutionByClientReference(string $ref): \App\DTOs\ProviderResponse
+                {
+                    throw new \App\Exceptions\ProviderLookupNotSupportedException($this->id);
+                }
             };
         }
 

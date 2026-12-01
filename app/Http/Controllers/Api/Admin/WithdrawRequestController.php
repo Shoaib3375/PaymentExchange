@@ -21,6 +21,16 @@ class WithdrawRequestController extends Controller
     ) {}
 
     /**
+     * Lock the request row (must run inside a transaction) and load its current
+     * state into the route-bound instance, so status checks see committed data.
+     */
+    private function lockAndRefresh(WithdrawRequest $withdrawRequest): void
+    {
+        $locked = WithdrawRequest::whereKey($withdrawRequest->getKey())->lockForUpdate()->firstOrFail();
+        $withdrawRequest->setRawAttributes($locked->getAttributes(), true);
+    }
+
+    /**
      * Get all withdrawal requests with filtering
      */
     public function index(Request $request): JsonResponse
@@ -96,13 +106,16 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        if ($withdrawRequest->status !== 'pending') {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending withdrawals can be approved'
-            ]);
-        }
-
         DB::transaction(function () use ($withdrawRequest, $request) {
+            // Lock order: request row first, wallet row second. Status is re-checked on the locked row.
+            $this->lockAndRefresh($withdrawRequest);
+
+            if ($withdrawRequest->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending withdrawals can be approved'
+                ]);
+            }
+
             // Get user's wallet
             $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
                 ->where('currency_id', $withdrawRequest->currency_id)
@@ -161,21 +174,25 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        if ($withdrawRequest->status !== 'approved') {
-            throw ValidationException::withMessages([
-                'status' => 'Only approved withdrawals can be marked as processing'
-            ]);
-        }
+        DB::transaction(function () use ($withdrawRequest, $request) {
+            $this->lockAndRefresh($withdrawRequest);
 
-        $withdrawRequest->update([
-            'status' => 'processing',
-            'transaction_hash' => $request->transaction_hash,
-            'admin_notes' => $request->admin_notes ? 
-                ($withdrawRequest->admin_notes . "\n\n" . $request->admin_notes) : 
-                $withdrawRequest->admin_notes,
-            'processed_by' => auth()->id(),
-            'processed_at' => now()
-        ]);
+            if ($withdrawRequest->status !== 'approved') {
+                throw ValidationException::withMessages([
+                    'status' => 'Only approved withdrawals can be marked as processing'
+                ]);
+            }
+
+            $withdrawRequest->update([
+                'status' => 'processing',
+                'transaction_hash' => $request->transaction_hash,
+                'admin_notes' => $request->admin_notes ? 
+                    ($withdrawRequest->admin_notes . "\n\n" . $request->admin_notes) : 
+                    $withdrawRequest->admin_notes,
+                'processed_by' => auth()->id(),
+                'processed_at' => now()
+            ]);
+        });
 
         return response()->json([
             'success' => true,
@@ -194,21 +211,25 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        if (!in_array($withdrawRequest->status, ['approved', 'processing'])) {
-            throw ValidationException::withMessages([
-                'status' => 'Only approved or processing withdrawals can be completed'
-            ]);
-        }
+        DB::transaction(function () use ($withdrawRequest, $request) {
+            $this->lockAndRefresh($withdrawRequest);
 
-        $withdrawRequest->update([
-            'status' => 'completed',
-            'transaction_hash' => $request->transaction_hash,
-            'admin_notes' => $request->admin_notes ? 
-                ($withdrawRequest->admin_notes . "\n\n" . $request->admin_notes) : 
-                $withdrawRequest->admin_notes,
-            'processed_by' => auth()->id(),
-            'processed_at' => now()
-        ]);
+            if (!in_array($withdrawRequest->status, ['approved', 'processing'])) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only approved or processing withdrawals can be completed'
+                ]);
+            }
+
+            $withdrawRequest->update([
+                'status' => 'completed',
+                'transaction_hash' => $request->transaction_hash,
+                'admin_notes' => $request->admin_notes ? 
+                    ($withdrawRequest->admin_notes . "\n\n" . $request->admin_notes) : 
+                    $withdrawRequest->admin_notes,
+                'processed_by' => auth()->id(),
+                'processed_at' => now()
+            ]);
+        });
 
         return response()->json([
             'success' => true,
@@ -226,13 +247,15 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'required|string|max:1000'
         ]);
 
-        if (in_array($withdrawRequest->status, ['completed', 'rejected'])) {
-            throw ValidationException::withMessages([
-                'status' => 'Completed or already rejected withdrawals cannot be rejected'
-            ]);
-        }
-
         DB::transaction(function () use ($withdrawRequest, $request) {
+            $this->lockAndRefresh($withdrawRequest);
+
+            if (in_array($withdrawRequest->status, ['completed', 'rejected'])) {
+                throw ValidationException::withMessages([
+                    'status' => 'Completed or already rejected withdrawals cannot be rejected'
+                ]);
+            }
+
             // If withdrawal was approved, refund the user
             if (in_array($withdrawRequest->status, ['approved', 'processing'])) {
                 $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
@@ -256,8 +279,8 @@ class WithdrawRequestController extends Controller
             $withdrawRequest->update([
                 'status' => 'rejected',
                 'admin_notes' => $request->admin_notes,
-                'approved_by' => auth()->id(),
-                'approved_at' => now()
+                'rejected_by' => auth()->id(),
+                'rejected_at' => now(),
             ]);
 
             OutboxEvent::create([
@@ -305,6 +328,15 @@ class WithdrawRequestController extends Controller
         DB::transaction(function () use ($withdrawals, $request, &$processed, &$errors) {
             foreach ($withdrawals as $withdrawal) {
                 try {
+                    // Savepoint per item: a failing item cannot abort the outer PostgreSQL transaction.
+                    DB::transaction(function () use ($withdrawal, $request, &$processed, &$errors) {
+                    $this->lockAndRefresh($withdrawal);
+
+                    if ($withdrawal->status !== 'pending') {
+                        $errors[] = "Withdrawal {$withdrawal->reference}: No longer pending";
+                        return;
+                    }
+
                     if ($request->action === 'approve') {
                         // Get user's wallet
                         $wallet = Wallet::where('user_id', $withdrawal->user_id)
@@ -315,7 +347,7 @@ class WithdrawRequestController extends Controller
                         // Check if user still has sufficient balance
                         if (bccomp($withdrawal->amount, $wallet->balance, 8) > 0) {
                             $errors[] = "Withdrawal {$withdrawal->reference}: Insufficient balance";
-                            continue;
+                            return;
                         }
 
                         // Debit the wallet
@@ -339,6 +371,7 @@ class WithdrawRequestController extends Controller
                     ]);
 
                     $processed++;
+                    });
                 } catch (\Exception $e) {
                     $errors[] = "Withdrawal {$withdrawal->reference}: " . $e->getMessage();
                 }

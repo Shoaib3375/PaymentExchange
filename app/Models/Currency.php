@@ -21,9 +21,13 @@ class Currency extends Model
         'status', 'image_path', 'gateway',
     ];
 
+    /** FE-M01 registry columns are internal: hidden to keep the serialised shape unchanged. */
+    protected $hidden = ['asset_key', 'asset_type', 'underlying_currency_id', 'legacy_pooled'];
+
     protected function casts(): array
     {
         return [
+            'legacy_pooled' => 'boolean',
             'rate_to_base' => 'decimal:8',
             'conversion_rate' => 'decimal:8',
             'buy_at' => 'decimal:8',

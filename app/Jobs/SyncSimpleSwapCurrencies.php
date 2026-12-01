@@ -130,6 +130,7 @@ class SyncSimpleSwapCurrencies implements ShouldQueue
             // so FeeCalculator doesn't use the default 1.0 for live currencies
             $initialRate = $this->seedRateFromSibling($ticker);
 
+            try {
             Currency::create([
                 'code'                      => $internalCode,
                 'name'                      => substr($name, 0, 191),
@@ -158,7 +159,11 @@ class SyncSimpleSwapCurrencies implements ShouldQueue
                 'instruction'               => 'Sourced from SimpleSwap' . ($network ? " ({$network})" : ''),
             ]);
 
-            $created++;
+                $created++;
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                // Already inserted by a concurrent run or previous partial sync — skip silently
+                $skipped++;
+            }
         }
 
         Log::info("SyncSimpleSwapCurrencies: created={$created} skipped={$skipped} total=" . count($currencies));

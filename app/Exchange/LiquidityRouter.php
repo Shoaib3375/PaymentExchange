@@ -3,6 +3,7 @@
 namespace App\Exchange;
 
 use App\Exceptions\ProviderException;
+use App\Exceptions\ProviderExecutionAmbiguousException;
 use App\Exceptions\ProviderFatalException;
 use App\Models\LiquidityProvider;
 use App\Models\Order;
@@ -10,10 +11,10 @@ use App\Models\ProviderExecution;
 use App\Models\ProviderQuote;
 use App\Models\Quote;
 use App\Services\OrderService;
+use App\Services\Providers\ProviderHealthService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-use App\Exchange\QuoteEngine;
 
 /**
  * LiquidityRouter — concurrent multi-provider quote fetching and order execution.
@@ -35,11 +36,19 @@ use App\Exchange\QuoteEngine;
  */
 class LiquidityRouter
 {
+    private readonly ProviderCapabilityRegistry $capabilityRegistry;
+    private readonly ProviderHealthService      $healthService;
+
     public function __construct(
         private readonly ProviderAdapterFactory $adapterFactory,
-        private readonly OrderService $orderService,
-        private readonly QuoteEngine $quoteEngine,
-    ) {}
+        private readonly OrderService           $orderService,
+        private readonly QuoteEngine            $quoteEngine,
+        ?ProviderCapabilityRegistry             $capabilityRegistry = null,
+        ?ProviderHealthService                  $healthService = null,
+    ) {
+        $this->capabilityRegistry = $capabilityRegistry ?? app(ProviderCapabilityRegistry::class);
+        $this->healthService      = $healthService      ?? app(ProviderHealthService::class);
+    }
 
     // ── Multi-provider quote fetching ─────────────────────────────────────────
 
@@ -190,6 +199,22 @@ class LiquidityRouter
         // ── Idempotency ──────────────────────────────────────────────────────
         $existing = ProviderExecution::where('order_id', $order->id)->first();
         if ($existing) {
+            // FE-M06 INV-PROV-1 guard: block any retry while the execution outcome is
+            // ambiguous ('unknown') or already under human review ('case_open').
+            if (in_array($existing->intent_state ?? null, ['unknown', 'case_open'], true)) {
+                if (($existing->intent_state ?? null) === 'unknown') {
+                    // Only dispatch reconciliation for 'unknown'; a case_open execution
+                    // is already under human review and must not be re-dispatched.
+                    \App\Jobs\ReconcileProviderExecution::dispatch($existing->id);
+                }
+
+                throw new ProviderExecutionAmbiguousException(
+                    $existing->provider->identifier ?? 'unknown',
+                    $existing->client_reference ?? $existing->id,
+                    $existing->intent_state === 'case_open' ? 'intent_state_case_open' : 'intent_state_unknown',
+                );
+            }
+
             Log::info("LiquidityRouter: idempotent — returning existing execution [{$existing->provider_execution_id}]");
             return $existing;
         }

@@ -3,10 +3,15 @@
 namespace App\Providers;
 
 use App\Contracts\Blockchain\BlockchainScannerInterface;
+use App\Domain\Audit\FinancialAuditWriter;
+use App\Domain\Ledger\LedgerOutboxWriter;
+use App\Domain\Ledger\OutboxTableWriter;
 use App\Exchange\LiquidityRouter;
 use App\Exchange\ProviderAdapterFactory;
 use App\Services\Blockchain\BlockchainScannerManager;
 use App\Services\Blockchain\TatumBlockchainScanner;
+use App\Services\Fintech\HoldService;
+use App\Services\Fintech\WalletBalanceReader;
 use App\Services\LedgerService;
 use App\Services\WalletLedgerService;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -58,6 +63,25 @@ class AppServiceProvider extends ServiceProvider
         // Compliance services
         $this->app->singleton(\App\Services\JurisdictionService::class);
         $this->app->singleton(\App\Services\ScreeningService::class);
+
+        // ── FE-M04: Wallet holds (shadow-only) ───────────────────────────────
+        // Bind LedgerOutboxWriter interface to the table-backed implementation.
+        // This binding is shared with the existing domain services (LedgerPostingService,
+        // AccountingPeriodService). Callers that need a different implementation
+        // can override in tests via $this->app->bind(LedgerOutboxWriter::class, ...).
+        $this->app->singleton(LedgerOutboxWriter::class, OutboxTableWriter::class);
+
+        $this->app->singleton(WalletBalanceReader::class);
+
+        $this->app->singleton(HoldService::class, function ($app) {
+            return new HoldService(
+                balanceReader: $app->make(WalletBalanceReader::class),
+                audit:         class_exists(FinancialAuditWriter::class)
+                                   ? $app->make(FinancialAuditWriter::class)
+                                   : null,
+                outbox:        $app->make(LedgerOutboxWriter::class),
+            );
+        });
 
         // ── Blockchain scanner (Tatum adapter) ────────────────────────────────
         // Bind the interface to the Tatum implementation.

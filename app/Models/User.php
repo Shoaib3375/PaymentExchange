@@ -76,7 +76,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logFillable()->logOnlyDirty();
+        // Allow-list (H8): no credentials, contact details or names reach the activity log.
+        return LogOptions::defaults()
+            ->logOnly(['status', 'account_type', 'kyc_status', 'email_verified_at', 'phone_verified_at', 'two_factor_enabled_at', 'referred_by'])
+            ->logOnlyDirty();
     }
 
     public function wallets(): HasMany

@@ -7,18 +7,22 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
  * Verifies provider webhook authenticity before the controller runs.
  *
  * Per 10_security.md webhook security checklist:
- *   1. Verify HMAC signature using the provider's webhook_secret.
- *   2. Verify timestamp is within tolerance window (replay protection).
- *   3. Event ID uniqueness is enforced at the DB level (unique constraint).
+ *   1. IP allowlist check (enabled=false by default; records received_ip when disabled).
+ *   2. Verify HMAC signature using per-provider header and algorithm config.
+ *   3. Verify timestamp is within tolerance window (replay protection).
+ *   4. Event ID uniqueness is enforced at the DB level (unique constraint).
  *
- * This middleware reads the raw body before it is consumed by the framework,
- * stores it on the request for use by the controller, and rejects requests
- * that fail signature or timestamp checks with 401/400.
+ * FE-M06 changes:
+ *   - Per-provider webhook_header config key (default X-Signature).
+ *   - Dispatches to hmac_sha256 or rsa_sha256 path based on webhook_algo config key.
+ *   - IP allowlist check (enabled=false by default; store received_ip on request attributes).
+ *   - Stores received_ip and signature_algo on request attributes for controllers.
  *
  * IMPORTANT: If the provider does not include a signature header, the request
  * is rejected unless PROVIDER_SANDBOX_ENABLED=true (dev mode only).
@@ -43,15 +47,33 @@ class VerifyProviderWebhook
         $request->attributes->set('webhook_raw_body', $rawBody);
         $request->attributes->set('webhook_provider', $provider);
 
+        // ── IP allowlist check (FE-M06) ──────────────────────────────────────
+        $receivedIp = $request->ip();
+        $request->attributes->set('webhook_received_ip', $receivedIp);
+
+        $allowlistEnabled = (bool) config('providers.ip_allowlist.enabled', false);
+
+        if ($allowlistEnabled) {
+            $providerCidrs = config("providers.ip_allowlist.providers.{$providerIdentifier}", []);
+            if (! empty($providerCidrs) && ! $this->ipIsAllowed($receivedIp, $providerCidrs)) {
+                Log::warning("Webhook: IP {$receivedIp} not in allowlist for provider '{$providerIdentifier}'");
+                return response()->json(['message' => 'Webhook IP not allowed.'], 401);
+            }
+        }
+
         // ── Signature verification ───────────────────────────────────────────
-        // In development with sandbox, skip signature check if no secret configured.
         $isSandbox = $provider->identifier === 'sandbox'
-            && (bool) config('providers.sandbox.enabled', false);
+            && (bool) config('providers.sandbox.enabled', false)
+            && app()->environment('local', 'testing');
 
         $webhookSecret = $this->resolveWebhookSecret($providerIdentifier);
+        $webhookAlgo   = $this->resolveWebhookAlgo($providerIdentifier);
+
+        // Store algo on request attributes for controller use
+        $request->attributes->set('webhook_signature_algo', $webhookAlgo);
 
         if (! $isSandbox || $webhookSecret !== '') {
-            if (! $this->verifySignature($request, $rawBody, $webhookSecret, $providerIdentifier)) {
+            if (! $this->verifySignature($request, $rawBody, $webhookSecret, $providerIdentifier, $webhookAlgo)) {
                 Log::warning("Webhook: signature verification failed for provider '{$providerIdentifier}'");
                 return response()->json(['message' => 'Webhook signature invalid.'], 401);
             }
@@ -71,36 +93,55 @@ class VerifyProviderWebhook
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**
-     * Verify HMAC-SHA256 signature.
+     * Verify signature using the configured algorithm for this provider.
      *
-     * Providers typically send:
-     *   X-Signature: sha256=<hex>
-     *   X-Webhook-Signature: <hex>
-     *   X-Signature-256: <hex>
-     *
-     * The exact header and format is provider-specific. Adapters should
-     * document their signature header; this implementation tries common patterns.
+     * Supported algorithms:
+     *   hmac_sha256 (default) — HMAC-SHA256
+     *   rsa_sha256            — RSA-SHA256 (requires webhook_public_key config)
      */
     private function verifySignature(
         Request $request,
         string $rawBody,
         string $secret,
         string $providerIdentifier,
+        string $algo,
+    ): bool {
+        if ($algo === 'rsa_sha256') {
+            return $this->verifyRsaSha256($request, $rawBody, $providerIdentifier);
+        }
+
+        // Default: hmac_sha256
+        return $this->verifyHmacSha256($request, $rawBody, $secret, $providerIdentifier);
+    }
+
+    /**
+     * Verify HMAC-SHA256 signature.
+     *
+     * Reads the per-provider webhook_header config key (default X-Signature).
+     * Also tries X-Webhook-Signature and X-Signature-256 as fallbacks for providers
+     * that don't yet have an explicit config entry.
+     */
+    private function verifyHmacSha256(
+        Request $request,
+        string $rawBody,
+        string $secret,
+        string $providerIdentifier,
     ): bool {
         if (empty($secret)) {
-            // No secret configured — cannot verify; reject for safety
             Log::error("Webhook: no secret configured for provider '{$providerIdentifier}' — rejecting.");
             return false;
         }
 
         $expected = hash_hmac('sha256', $rawBody, $secret);
 
-        // Try common signature header formats
-        $candidates = [
+        // Per-provider header first, then common fallbacks
+        $primaryHeader = config("providers.{$providerIdentifier}.webhook_header", 'X-Signature');
+        $candidates    = array_unique(array_filter([
+            $request->header($primaryHeader),
             $request->header('X-Signature'),
             $request->header('X-Webhook-Signature'),
             $request->header('X-Signature-256'),
-        ];
+        ]));
 
         foreach ($candidates as $candidate) {
             if (empty($candidate)) {
@@ -108,8 +149,9 @@ class VerifyProviderWebhook
             }
 
             // Strip "sha256=" prefix if present
-            $candidate = ltrim($candidate, 'sha256=');
-            $candidate = preg_replace('/^sha256=/', '', $candidate);
+            if (str_starts_with($candidate, 'sha256=')) {
+                $candidate = substr($candidate, strlen('sha256='));
+            }
 
             if (hash_equals($expected, strtolower($candidate))) {
                 return true;
@@ -117,6 +159,48 @@ class VerifyProviderWebhook
         }
 
         return false;
+    }
+
+    /**
+     * Verify RSA-SHA256 signature.
+     *
+     * NEEDS_VERIFICATION: Changelly uses RSA for outbound requests; whether it uses
+     * the same scheme for webhook deliveries must be confirmed from their documentation.
+     * Uses webhook_public_key config key.
+     */
+    private function verifyRsaSha256(
+        Request $request,
+        string $rawBody,
+        string $providerIdentifier,
+    ): bool {
+        $publicKeyPem = (string) config("providers.{$providerIdentifier}.webhook_public_key", '');
+
+        if (empty($publicKeyPem)) {
+            Log::error("Webhook: no RSA public key configured for provider '{$providerIdentifier}' — rejecting.");
+            return false;
+        }
+
+        $primaryHeader = config("providers.{$providerIdentifier}.webhook_header", 'X-Signature');
+        $signatureB64  = $request->header($primaryHeader)
+            ?? $request->header('X-Signature')
+            ?? '';
+
+        if (empty($signatureB64)) {
+            return false;
+        }
+
+        $signatureRaw = base64_decode($signatureB64, strict: true);
+        if ($signatureRaw === false) {
+            return false;
+        }
+
+        $key = openssl_pkey_get_public($publicKeyPem);
+        if ($key === false) {
+            Log::error("Webhook: invalid RSA public key for provider '{$providerIdentifier}'");
+            return false;
+        }
+
+        return openssl_verify($rawBody, $signatureRaw, $key, OPENSSL_ALGO_SHA256) === 1;
     }
 
     /**
@@ -133,9 +217,6 @@ class VerifyProviderWebhook
             ?? $request->header('X-Webhook-Timestamp');
 
         if (empty($tsHeader) || ! is_numeric($tsHeader)) {
-            // No timestamp header — cannot verify; accept in non-production for
-            // providers that don't send timestamps, reject for production providers.
-            // Log a warning either way.
             Log::warning("Webhook: missing timestamp header for provider '{$providerIdentifier}'");
             return app()->environment('local', 'testing'); // pass in dev, fail in production
         }
@@ -147,10 +228,32 @@ class VerifyProviderWebhook
 
     /**
      * Resolve the webhook secret for a provider.
-     * Currently reads from config; in production use a secrets manager.
      */
     private function resolveWebhookSecret(string $providerIdentifier): string
     {
         return (string) config("providers.{$providerIdentifier}.webhook_secret", '');
+    }
+
+    /**
+     * Resolve the webhook signing algorithm for a provider.
+     * Reads per-provider webhook_algo config key; defaults to 'hmac_sha256'.
+     */
+    private function resolveWebhookAlgo(string $providerIdentifier): string
+    {
+        return (string) config("providers.{$providerIdentifier}.webhook_algo", 'hmac_sha256');
+    }
+
+    /**
+     * Check if an IP address is in the allowed CIDR list.
+     */
+    private function ipIsAllowed(string $ip, array $cidrs): bool
+    {
+        foreach ($cidrs as $cidr) {
+            if (IpUtils::checkIp($ip, $cidr)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

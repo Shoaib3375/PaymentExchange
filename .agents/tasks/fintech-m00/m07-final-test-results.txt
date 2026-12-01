@@ -1,0 +1,56 @@
+FE-M07 Final Test Results
+=========================
+Date: 2026-11-30
+Branch: fintechEngineeringIntegration
+
+--- FE-M07 New Tests (targeted run) ---
+
+Tests run: docker exec payment-exchange-app php artisan test tests/Feature/Outbox tests/Unit/Outbox
+
+Test classes:
+  PASS  Tests\Feature\Outbox\ConsumerIdempotencyGuardTest     (5 tests)
+  PASS  Tests\Feature\Outbox\DetectStuckOutboxCommandTest     (3 tests)
+  PASS  Tests\Feature\Outbox\OutboxRelayDeadLetterTest        (1 test)
+  PASS  Tests\Feature\Outbox\OutboxRelayLoggingTest           (1 test)
+  PASS  Tests\Feature\Outbox\OutboxRelayScheduledAtTest       (2 tests)
+  PASS  Tests\Feature\Outbox\OutboxStatusCommandTest          (5 tests)
+  PASS  Tests\Feature\Outbox\PoisonMessageAlertTest           (1 test)
+  PASS  Tests\Feature\Outbox\ReplayOutboxEventsCommandTest    (3 tests)
+  PASS  Tests\Unit\Outbox\EventSchemaRegistryTest             (7 tests)
+
+M07 total:  28 tests, 28 passed, 0 failed, 108 assertions
+
+--- Guest Exchange Regression ---
+
+Tests run: docker exec payment-exchange-app php artisan test tests/Feature/GuestLiveOrderTest.php tests/Feature/Ledger/GuestRegressionTest.php
+
+  PASS  Tests\Feature\GuestLiveOrderTest
+  PASS  Tests\Feature\Ledger\GuestRegressionTest
+
+Guest regression: PASS (zero regressions)
+
+--- Full Suite (run prior to this step) ---
+
+Result:
+  Tests:    852 passed, 1 failed, 1 skipped
+  Duration: 421.47s
+
+Failures (pre-existing, not caused by FE-M07):
+  FAILED  Tests\Feature\Providers\SensitiveRedactionTest > logger response does not store secrets
+    Cause: pre-existing assertion mismatch; documented in m07-baseline.md
+
+Skipped (pre-existing):
+  SKIPPED Tests\Feature\Providers\ProviderExecutionGuardTest
+    Cause: awaiting M09a governance gate
+
+--- Summary ---
+
+Baseline (FE-M06 post-implementation):  824 total, 822 passed, 1 failed, 1 skipped
+FE-M07 final:                            854 total, 852 passed, 1 failed, 1 skipped
+New tests added by FE-M07:               28 (all passing)
+Regressions introduced by FE-M07:       0
+
+--- Git diff — Guest Exchange files ---
+
+Command: git -C e:\laravel\payments\PaymentExchange diff fintechEngineeringIntegration -- resources/js/Pages/Exchange/ app/Http/Controllers/ExchangeController.php
+Result: (empty — zero changes)

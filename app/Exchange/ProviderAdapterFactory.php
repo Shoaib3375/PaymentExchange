@@ -37,13 +37,23 @@ class ProviderAdapterFactory
     /**
      * Resolve an adapter by identifier string.
      *
-     * @throws InvalidArgumentException when identifier is unknown.
+     * FE-M06: Refuse the sandbox adapter when APP_ENV is production.
+     *
+     * @throws InvalidArgumentException when identifier is unknown or sandbox in production.
      */
     public function make(string $identifier): LiquidityProviderInterface
     {
         if (! array_key_exists($identifier, self::ADAPTERS)) {
             throw new InvalidArgumentException(
                 "No adapter registered for provider identifier '{$identifier}'."
+            );
+        }
+
+        // FE-M06 safety gate: sandbox must never be used in production.
+        if ($identifier === SandboxProvider::IDENTIFIER && app()->environment('production')) {
+            throw new InvalidArgumentException(
+                "SandboxProvider cannot be used in production. " .
+                "Set PROVIDER_SANDBOX_ENABLED=false and remove the sandbox from routing."
             );
         }
 

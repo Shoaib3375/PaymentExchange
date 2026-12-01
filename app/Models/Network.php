@@ -33,6 +33,9 @@ class Network extends Model
         'active',
     ];
 
+    /** FE-M01 registry columns are internal: hidden to keep the serialised shape unchanged. */
+    protected $hidden = ['code', 'family'];
+
     protected function casts(): array
     {
         return [

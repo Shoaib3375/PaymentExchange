@@ -1,0 +1,170 @@
+<?php
+
+/**
+ * Fintech engineering configuration (FE-M01).
+ *
+ * Every value here is PROPOSED and pending owner approval (roadmap Q4). Nothing in
+ * the existing exchange, quote, wallet or guest code reads this file.
+ */
+return [
+    'money' => [
+        // PROPOSED (Q4): per-operation/asset rounding overrides are ignored while false.
+        'rounding_policies' => (bool) env('FINTECH_ROUNDING_POLICIES', false),
+
+        // PROPOSED (Q4): FLOOR equals today's truncation for positive values.
+        'default_rounding_mode' => env('FINTECH_DEFAULT_ROUNDING_MODE', 'FLOOR'),
+
+        // Keys "operation" or "operation|asset_key" => HALF_UP|HALF_EVEN|FLOOR|CEILING.
+        // Empty until the owner answers Q4.
+        'rounding_overrides' => [],
+    ],
+
+    // Rate snapshot writer. Off: no code path calls the recorder. Execution wiring is a
+    // separate, owner-approved step (AT-M01-04 "after the flag is on").
+    'rate_snapshots' => [
+        'enabled' => (bool) env('FINTECH_RATE_SNAPSHOTS', false),
+    ],
+
+    // Governance gate (FE-M09a). Both flags default OFF and must be explicitly enabled by the
+    // M09a build. LedgerFlags::assertAuthoritativeAllowed() reads these keys; having explicit
+    // defaults here ensures a reliable false even when env vars are absent.
+    'governance' => [
+        'enforce'    => (bool) env('FINTECH_GOVERNANCE_ENFORCE', false),
+        'signed_off' => (bool) env('FINTECH_GOVERNANCE_SIGNED_OFF', false),
+    ],
+
+    // Financial audit trail (FE-M03). Shadow build. No live flow reads this until
+    // config('fintech.audit.enabled') is true. Retention values are PROPOSED and
+    // require legal/owner review (Q10) before production activation. Ordinary
+    // profile deletion requests MUST NOT delete financial_audit_entries rows.
+    'audit' => [
+        'enabled'          => (bool) env('FINTECH_AUDIT_ENABLED', false),
+
+        // PROPOSED default: 2555 days (7 years). Legal/owner decision required before
+        // changing. Ordinary profile deletion requests MUST NOT delete
+        // financial_audit_entries rows; only audit_pii_details rows are redacted.
+        'retention_days'     => (int) env('FINTECH_AUDIT_RETENTION_DAYS', 2555),
+
+        // PROPOSED default: 365 days for PII detail rows. Legal review required (Q10).
+        'pii_retention_days' => (int) env('FINTECH_AUDIT_PII_RETENTION_DAYS', 365),
+    ],
+
+    // Idempotency framework (FE-M05). Shadow-only. No route uses the
+    // 'fintech.idempotency' middleware alias while enabled is false.
+    // ttl_days and transient_backoff_seconds are PROPOSED defaults and open
+    // decisions (Q12); they require owner review before production activation.
+    'idempotency' => [
+        'enabled'                    => (bool) env('FINTECH_IDEMPOTENCY_ENABLED', false),
+        'ttl_days'                   => (int) env('FINTECH_IDEMPOTENCY_TTL_DAYS', 7),         // PROPOSED — open decision Q12
+        'transient_backoff_seconds'  => (int) env('FINTECH_IDEMPOTENCY_TRANSIENT_BACKOFF_SECONDS', 60), // PROPOSED
+    ],
+
+    // Durable workflow engine (FE-M05). Shadow-only. No route or scheduler uses
+    // workflow types while enabled is false.
+    // recovery_staleness_minutes and max_retries_default are PROPOSED defaults
+    // (open decision Q33); they require owner review before production activation.
+    'workflows' => [
+        'enabled'                      => (bool) env('FINTECH_WORKFLOWS_ENABLED', false),
+        'recovery_staleness_minutes'   => (int)  env('FINTECH_WORKFLOWS_RECOVERY_STALENESS_MINUTES', 10), // PROPOSED — open decision Q33
+        'max_retries_default'          => (int)  env('FINTECH_WORKFLOWS_MAX_RETRIES_DEFAULT', 3),          // PROPOSED — open decision Q33
+    ],
+
+    // Webhook pipeline hardening (FE-M06 Section B).
+    'webhooks' => [
+        // Replay protection: reject webhooks with a timestamp older than
+        // replay_window_seconds. Default true; set to false in local/testing
+        // when no timestamp header is present on synthetic requests.
+        'replay_protection_enabled' => (bool) env('FINTECH_WEBHOOK_REPLAY_PROTECTION', true),
+
+        // Window in seconds within which a webhook timestamp is considered valid.
+        // Industry standard is 300 (5 minutes). Mirrors providers.webhook.timestamp_tolerance_seconds.
+        'replay_window_seconds' => (int) env('FINTECH_WEBHOOK_REPLAY_WINDOW_SECONDS', 300),
+
+        // Independent on-chain verification gate (Q8 resolution). Shadow: fetch and log
+        // but do not block when false. Must stay false until Q8 is resolved and M09a
+        // governance is active.
+        'verify_onchain' => (bool) env('FINTECH_WEBHOOK_VERIFY_ONCHAIN', false),
+    ],
+
+    // Wallet holds (FE-M04). Shadow-only. No live flow reads this block while
+    // holds_enabled is false. Enable only after M09a governance gate is passed and
+    // the project owner provides written approval.
+    'wallet' => [
+        // INV-GATE-1: holds change available balance; blocked until governance enforced.
+        // HoldService refuses to place or modify holds while this is false.
+        'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
+    ],
+
+    // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
+    // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
+    // Production activation additionally needs business/regulatory approval of the company
+    // and the FE-M09a governance gate.
+    'ledger' => [
+        // Shadow capability. The posting service (Part 2) refuses to post while false.
+        'enabled' => (bool) env('FINTECH_LEDGER_ENABLED', false),
+
+        // INV-GATE-1. Must stay false until governance is enforced and signed off (M09a).
+        'authoritative' => (bool) env('FINTECH_LEDGER_AUTHORITATIVE', false),
+
+        // Max decimal places accepted for a v2 posting. ledger_postings stores 18 after the
+        // widening migration; keep 8 until that migration is approved outside the test DB.
+        'amount_scale' => (int) env('FINTECH_LEDGER_AMOUNT_SCALE', 8),
+
+        'require_approver' => (bool) env('FINTECH_LEDGER_REQUIRE_APPROVER', true),
+        'allow_manual_kinds' => (bool) env('FINTECH_LEDGER_ALLOW_MANUAL_KINDS', false),
+        'auto_create_periods' => false,
+        'max_backdate_days' => 31,
+        'max_lines' => 100,
+        // PROPOSED source transaction reference types: type => table (null = manual type, no
+        // table to check). Guest Exchange types are deliberately absent. Needs owner review.
+        'reference_types' => [
+            'deposit_request'    => 'deposit_requests',
+            'withdraw_request'   => 'withdraw_requests',
+            'order'              => 'orders',
+            'provider_execution' => 'provider_executions',
+            'opening_balance'    => null,
+            'asset_reclass'      => null,
+            'adjustment'         => null,
+            'fx_conversion'      => null,
+            'ledger_period'      => null,
+        ],
+
+        // PROPOSED chart of accounts. Synced into ledger_account_types and
+        // ledger_account_mappings as enabled=false, status=PROPOSED. A human enables rows
+        // after accounting review; nothing here enables anything.
+        'chart_of_accounts' => [
+            // code => [class, normal side, allowed owner types, allow_negative default]
+            'types' => [
+                'CASH'                => ['ASSET', 'D', ['platform'], false],
+                'BANK'                => ['ASSET', 'D', ['platform', 'treasury'], false],
+                'CUSTODY'             => ['ASSET', 'D', ['platform', 'treasury'], false],
+                'USER_LIABILITY'      => ['LIABILITY', 'C', ['user'], false],
+                'PROVIDER_RECEIVABLE' => ['ASSET', 'D', ['provider'], true],
+                'PROVIDER_PAYABLE'    => ['LIABILITY', 'C', ['provider'], true],
+                'CLEARING'            => ['ASSET', 'D', ['platform'], true],
+                'SUSPENSE'            => ['LIABILITY', 'C', ['platform'], true],
+                'FEE_REVENUE'         => ['REVENUE', 'C', ['platform'], false],
+                'NETWORK_FEE_EXPENSE' => ['EXPENSE', 'D', ['platform'], false],
+                'FX_GAIN'             => ['REVENUE', 'C', ['platform'], false],
+                'FX_LOSS'             => ['EXPENSE', 'D', ['platform'], false],
+                'OPERATIONAL_EXPENSE' => ['EXPENSE', 'D', ['platform'], false],
+                'FX_CLEARING'         => ['ASSET', 'D', ['platform'], true],
+                'ROUNDING_ADJUSTMENT' => ['EXPENSE', 'D', ['platform'], false],
+                'FUNDS_IN_TRANSIT'    => ['ASSET', 'D', ['platform', 'provider'], false],
+                'OPENING_BALANCE_EQUITY' => ['EQUITY', 'C', ['platform'], false],
+            ],
+
+            // [event_type, leg_role, side, account_type_code, owner_scope]
+            'mappings' => [
+                ['deposit_confirmed',     'customer', 'C', 'USER_LIABILITY',      'user'],
+                ['deposit_confirmed',     'treasury', 'D', 'CUSTODY',             'platform'],
+                ['withdrawal_completed',  'customer', 'D', 'USER_LIABILITY',      'user'],
+                ['withdrawal_completed',  'treasury', 'C', 'CUSTODY',             'platform'],
+                ['fee_charged',           'customer', 'D', 'USER_LIABILITY',      'user'],
+                ['fee_charged',           'fee',      'C', 'FEE_REVENUE',         'platform'],
+                ['network_fee_paid',      'expense',  'D', 'NETWORK_FEE_EXPENSE', 'platform'],
+                ['network_fee_paid',      'treasury', 'C', 'CUSTODY',             'platform'],
+            ],
+        ],
+    ],
+];

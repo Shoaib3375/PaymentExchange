@@ -48,9 +48,8 @@ abstract class TestCase extends BaseTestCase
 
     protected function makeUser(array $overrides = []): \App\Models\User
     {
-        if (!\Spatie\Permission\Models\Role::where('name', 'customer')->exists()) {
-            \Spatie\Permission\Models\Role::create(['name' => 'customer']);
-        }
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'customer', 'guard_name' => 'web']);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         $user = \App\Models\User::factory()->create(array_merge([
             'status'     => 'active',
@@ -65,9 +64,8 @@ abstract class TestCase extends BaseTestCase
 
     protected function makeAdmin(array $overrides = []): \App\Models\User
     {
-        if (!\Spatie\Permission\Models\Role::where('name', 'admin')->exists()) {
-            \Spatie\Permission\Models\Role::create(['name' => 'admin']);
-        }
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         $admin = \App\Models\User::factory()->create(array_merge([
             'status'   => 'active',
@@ -76,6 +74,24 @@ abstract class TestCase extends BaseTestCase
 
         $admin->assignRole('admin');
         return $admin;
+    }
+
+    protected function makeOrGetTestProvider(): \App\Models\LiquidityProvider
+    {
+        return \App\Models\LiquidityProvider::firstOrCreate(
+            ['identifier' => 'test_provider_fixture'],
+            [
+                'legal_name'             => 'Test Provider Fixture',
+                'status'                 => 'production',
+                'risk_rating'            => 'low',
+                'max_unsettled_exposure' => '9999.00',
+                'max_daily_volume'       => '9999.00',
+                'active'                 => true,
+                'circuit_open'           => false,
+                'consecutive_failures'   => 0,
+                'degraded'               => false,
+            ]
+        );
     }
 
     protected function makeStablecoins(): array

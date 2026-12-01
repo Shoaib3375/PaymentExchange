@@ -215,6 +215,11 @@ class WalletLedgerService
 
     private function normalize(string $value): string
     {
-        return rtrim(rtrim($value, '0'), '.') ?: '0';
+        // Strip trailing zeros only from a fractional part. Integer zeros are significant ('100' != '1').
+        if (str_contains($value, '.')) {
+            $value = rtrim(rtrim($value, '0'), '.');
+        }
+
+        return $value === '' ? '0' : $value;
     }
 }

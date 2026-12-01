@@ -21,6 +21,11 @@ return [
     'sandbox' => [
         'enabled'         => env('PROVIDER_SANDBOX_ENABLED', false),
         'deposit_address' => env('PROVIDER_SANDBOX_DEPOSIT_ADDRESS', ''),
+        'capabilities'    => [
+            'lookup_by_client_reference' => true,
+            'webhooks_enabled'           => false,
+            'fixed_rate_supported'       => true,
+        ],
     ],
 
     /*
@@ -45,106 +50,116 @@ return [
     |--------------------------------------------------------------------------
     | ChangeNOW provider
     |--------------------------------------------------------------------------
-    | https://changenow.io/api
-    |
-    | Security: API key must come from a secrets manager in production.
-    | Never commit a real API key to source control.
-    |
-    | fixed_rate: true  → use fixed-rate flow (rateId-based, price guaranteed)
-    |             false → standard flow (estimated amount, no guarantee)
-    |
-    | quote_ttl_seconds: validity window for the quoted rate.
     */
     'changenow' => [
         'enabled'           => env('CHANGENOW_ENABLED', false),
         'api_key'           => env('CHANGENOW_API_KEY', ''),         // never log
         'webhook_secret'    => env('CHANGENOW_WEBHOOK_SECRET', ''),  // for webhook verification
+        'webhook_header'    => env('CHANGENOW_WEBHOOK_HEADER', 'X-Signature'),
+        'webhook_algo'      => env('CHANGENOW_WEBHOOK_ALGO', 'hmac_sha256'),
         'fixed_rate'        => env('CHANGENOW_FIXED_RATE', false),
         'quote_ttl_seconds' => (int) env('CHANGENOW_QUOTE_TTL', 30),
         'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
         'max_unsettled'     => env('CHANGENOW_MAX_UNSETTLED_EXPOSURE', '1000'),
+        'capabilities'      => [
+            'lookup_by_client_reference' => env('CHANGENOW_LOOKUP_BY_CLIENT_REF', false),
+            'webhooks_enabled'           => env('CHANGENOW_WEBHOOKS_ENABLED', false),
+            'fixed_rate_supported'       => true,
+        ],
     ],
 
     /*
     |--------------------------------------------------------------------------
     | Changelly provider
     |--------------------------------------------------------------------------
-    | https://docs.changelly.com/
-    |
-    | Authentication: RSA-SHA256. The private key is PKCS8 DER hex-encoded.
-    |   X-Api-Key       = base64(SHA256(public_key_der))
-    |   X-Api-Signature = base64(RSA-SHA256(request_body, private_key))
-    |
-    | NEVER commit real keys. Store in .env or a secrets manager.
-    | Both api_key and private_key are derived from the same RSA keypair
-    | generated on the Changelly partner dashboard.
     */
     'changelly' => [
         'enabled'           => env('CHANGELLY_ENABLED', false),
         'private_key'       => env('CHANGELLY_PRIVATE_KEY', ''),     // PKCS8 DER hex — never log
+        'webhook_secret'    => env('CHANGELLY_WEBHOOK_SECRET', ''),  // for webhook verification
+        'webhook_header'    => env('CHANGELLY_WEBHOOK_HEADER', 'X-Signature'),
+        'webhook_algo'      => env('CHANGELLY_WEBHOOK_ALGO', 'hmac_sha256'),
         'quote_ttl_seconds' => (int) env('CHANGELLY_QUOTE_TTL', 30),
         'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
         'max_unsettled'     => env('CHANGELLY_MAX_UNSETTLED_EXPOSURE', '1000'),
+        'capabilities'      => [
+            'lookup_by_client_reference' => env('CHANGELLY_LOOKUP_BY_CLIENT_REF', false),
+            'webhooks_enabled'           => env('CHANGELLY_WEBHOOKS_ENABLED', false),
+            'fixed_rate_supported'       => true,
+        ],
     ],
 
     /*
     |--------------------------------------------------------------------------
     | SimpleSwap provider
     |--------------------------------------------------------------------------
-    | https://simpleswap.io/affiliate-program/help-center
-    |
-    | Authentication: x-api-key header + api_key query param.
-    | Base URL: https://api.simpleswap.io/v3
-    |
-    | NEVER commit real API keys.
     */
     'simpleswap' => [
         'enabled'           => env('SIMPLESWAP_ENABLED', false),
         'api_key'           => env('SIMPLESWAP_API_KEY', ''),        // never log
+        'webhook_secret'    => env('SIMPLESWAP_WEBHOOK_SECRET', ''), // for webhook verification
+        'webhook_header'    => env('SIMPLESWAP_WEBHOOK_HEADER', 'X-Signature'),
+        'webhook_algo'      => env('SIMPLESWAP_WEBHOOK_ALGO', 'hmac_sha256'),
         'quote_ttl_seconds' => (int) env('SIMPLESWAP_QUOTE_TTL', 30),
         'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
         'max_unsettled'     => env('SIMPLESWAP_MAX_UNSETTLED_EXPOSURE', '1000'),
+        'capabilities'      => [
+            'lookup_by_client_reference' => env('SIMPLESWAP_LOOKUP_BY_CLIENT_REF', false),
+            'webhooks_enabled'           => env('SIMPLESWAP_WEBHOOKS_ENABLED', false),
+            'fixed_rate_supported'       => false,
+        ],
     ],
 
     /*
     |--------------------------------------------------------------------------
     | FixedFloat provider
     |--------------------------------------------------------------------------
-    | https://ff.io/api
-    |
-    | Authentication: HMAC-SHA256.
-    |   Every POST body is signed with the API secret:
-    |   X-API-KEY:  your API key
-    |   X-API-SIGN: hex( HMAC-SHA256( api_secret, json_body_string ) )
-    |
-    | Rate types:
-    |   fixed_rate: false → floating rate (market rate, 0.5% fee) [default]
-    |   fixed_rate: true  → fixed rate (locked at quote, 1.0% fee)
-    |
-    | NEVER commit real API keys or secrets to source control.
-    | Generate credentials at: https://ff.io → Account → API management
     */
     'fixedfloat' => [
         'enabled'           => env('FIXEDFLOAT_ENABLED', false),
         'api_key'           => env('FIXEDFLOAT_API_KEY', ''),        // never log
         'api_secret'        => env('FIXEDFLOAT_API_SECRET', ''),     // never log — used for HMAC signing
+        'webhook_secret'    => env('FIXEDFLOAT_WEBHOOK_SECRET', ''), // for webhook verification
+        'webhook_header'    => env('FIXEDFLOAT_WEBHOOK_HEADER', 'X-Signature'),
+        'webhook_algo'      => env('FIXEDFLOAT_WEBHOOK_ALGO', 'hmac_sha256'),
         'fixed_rate'        => env('FIXEDFLOAT_FIXED_RATE', false),
         'quote_ttl_seconds' => (int) env('FIXEDFLOAT_QUOTE_TTL', 30),
         'timeout_ms'        => (int) env('PROVIDER_TIMEOUT_MS', 10000),
         'max_unsettled'     => env('FIXEDFLOAT_MAX_UNSETTLED_EXPOSURE', '1000'),
+        'capabilities'      => [
+            'lookup_by_client_reference' => env('FIXEDFLOAT_LOOKUP_BY_CLIENT_REF', false),
+            'webhooks_enabled'           => env('FIXEDFLOAT_WEBHOOKS_ENABLED', false),
+            'fixed_rate_supported'       => true,
+        ],
     ],
 
     /*
     |--------------------------------------------------------------------------
     | Circuit breaker
     |--------------------------------------------------------------------------
-    | Controls the shared circuit-breaker logic in LiquidityRouter.
-    | When a provider exceeds failure_threshold consecutive errors it is
-    | tripped open for circuit_open_seconds before being retried.
+    | Controls the shared circuit-breaker logic in LiquidityRouter and
+    | ProviderHealthService.
     */
     'circuit_breaker' => [
-        'failure_threshold' => (int) env('PROVIDER_FAILURE_THRESHOLD', 5),
-        'open_seconds'      => (int) env('PROVIDER_CIRCUIT_OPEN_SECONDS', 60),
+        'failure_threshold'              => (int) env('PROVIDER_FAILURE_THRESHOLD', 5),
+        'degraded_threshold'             => (int) env('PROVIDER_DEGRADED_THRESHOLD', 2),
+        'open_seconds'                   => (int) env('PROVIDER_CIRCUIT_OPEN_SECONDS', 60),
+        'half_open_probe_delay_seconds'  => (int) env('PROVIDER_HALF_OPEN_PROBE_DELAY', 30),
+        'health_check_interval_seconds'  => (int) env('PROVIDER_HEALTH_CHECK_INTERVAL', 300),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | HTTP client settings (central timeout / retry config) — FE-M06
+    |--------------------------------------------------------------------------
+    */
+    'http' => [
+        'connect_timeout_seconds'        => (int) env('PROVIDER_CONNECT_TIMEOUT_SECONDS', 5),
+        'response_timeout_seconds'       => (int) env('PROVIDER_RESPONSE_TIMEOUT_SECONDS', 30),
+        'retry_base_ms'                  => (int) env('PROVIDER_RETRY_BASE_MS', 1000),
+        'retry_cap_ms'                   => (int) env('PROVIDER_RETRY_CAP_MS', 30000),
+        'retry_max_attempts'             => (int) env('PROVIDER_RETRY_MAX_ATTEMPTS', 3),
+        'rate_limit_backoff_seconds'     => (int) env('PROVIDER_RATE_LIMIT_BACKOFF_SECONDS', 60),
     ],
 
     /*
@@ -155,6 +170,29 @@ return [
     'webhook' => [
         'timestamp_tolerance_seconds' => (int) env('WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS', 300),
         'replay_window_seconds'        => (int) env('WEBHOOK_REPLAY_WINDOW_SECONDS', 86400),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | IP allowlist for webhook delivery (not enforced until M09a)
+    |--------------------------------------------------------------------------
+    */
+    'ip_allowlist' => [
+        'enabled'   => (bool) env('PROVIDER_WEBHOOK_IP_ALLOWLIST_ENABLED', false),
+        'providers' => [
+            // 'changenow' => ['203.0.113.0/24'],  // placeholder — owner must supply real CIDRs
+            // 'tatum'     => ['1.2.3.4'],          // placeholder
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reconciliation settings — FE-M06
+    |--------------------------------------------------------------------------
+    */
+    'reconcile' => [
+        'max_attempts'           => (int) env('PROVIDER_RECONCILE_MAX_ATTEMPTS', 5),
+        'visibility_delay_seconds' => (int) env('PROVIDER_RECONCILE_VISIBILITY_DELAY', 60),
     ],
 
 ];

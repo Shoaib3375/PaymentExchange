@@ -9,9 +9,29 @@ use App\Services\CacheService;
 use App\Services\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CurrencyController extends Controller
 {
+    /** [table, currency column] pairs for financial/transaction records. */
+    private const REFERENCING_COLUMNS = [
+        ['wallets', 'currency_id'],
+        ['wallet_addresses', 'currency_id'],
+        ['deposit_requests', 'currency_id'],
+        ['withdraw_requests', 'currency_id'],
+        ['ledger_accounts', 'currency_id'],
+        ['ledger_postings', 'currency_id'],
+        ['referral_rewards', 'currency_id'],
+        ['orders', 'sell_currency_id'],
+        ['orders', 'buy_currency_id'],
+        ['quotes', 'sell_currency_id'],
+        ['quotes', 'buy_currency_id'],
+        ['exchange_requests', 'from_currency_id'],
+        ['exchange_requests', 'to_currency_id'],
+        ['guest_exchanges', 'give_currency_id'],
+        ['guest_exchanges', 'receive_currency_id'],
+    ];
+
     public function __construct(private WalletLedgerService $ledger) {}
 
     public function index(): JsonResponse
@@ -69,6 +89,17 @@ class CurrencyController extends Controller
     public function destroy(Currency $currency): JsonResponse
     {
         $code = $currency->code;
+
+        // H4: never delete a currency that financial records reference (the FKs cascade
+        // or fail with a 500). Deactivate it instead.
+        foreach (self::REFERENCING_COLUMNS as [$table, $column]) {
+            if (DB::table($table)->where($column, $currency->id)->exists()) {
+                return response()->json([
+                    'message' => "Currency {$code} is referenced by existing records and cannot be deleted. Disable it instead.",
+                ], 409);
+            }
+        }
+
         $currency->delete();
 
         CacheService::flushCurrencies();

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\BlockchainDeposit;
 use App\Models\Order;
+use App\Models\UnmatchedDeposit;
 use App\Services\OrderService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,8 +25,15 @@ use Illuminate\Support\Facades\Log;
  *      required threshold → drive the Order state machine forward.
  *   5. If amount is outside tolerance → mark Order as 'amount_mismatch' (not failed).
  *
+ * FE-M06 changes:
+ *   - confirmations=null means unverified — treated as 'confirming' not 'confirmed'.
+ *   - raw_amount_units (string) and asset_decimals stored (no float loss).
+ *   - Asset/network gate behind config('fintech.webhooks.verify_onchain') flag
+ *     (default false = shadow mode).
+ *   - Missing amount → unmatched_deposits (not defaulted to sell_amount).
+ *
  * Called from:
- *   - ProcessWebhookEvent (deposit.detected / deposit.confirmed events)
+ *   - ProcessWebhookEvent (deposit.detected / deposit.confirmed / deposit.incoming events)
  *   - Future blockchain scanner/listener (M11+)
  *
  * Design rules (M9 spec):
@@ -34,6 +42,7 @@ use Illuminate\Support\Facades\Log;
  *   - Do not mark COMPLETED when provider says 'finished' — M10 handles that.
  *   - Track exact on-chain amount; never assume it equals the expected amount.
  *   - Idempotent: safe to call multiple times for the same tx_hash.
+ *   - No floats for money amounts — use decimal strings throughout.
  */
 class RecordBlockchainDeposit implements ShouldQueue
 {
@@ -46,10 +55,14 @@ class RecordBlockchainDeposit implements ShouldQueue
         private readonly int    $orderId,
         private readonly string $txHash,
         private readonly string $receivedAmount,
-        private readonly int    $confirmations,
+        // FE-M06: null means confirmations were absent in the payload — treated as unverified.
+        private readonly ?int   $confirmations,
         private readonly string $networkIdentifier,
         private readonly string $currencyCode,
         private readonly array  $rawData = [],
+        // FE-M06: raw on-chain integer units (string, no float)
+        private readonly ?string $rawAmountUnits = null,
+        private readonly ?int    $assetDecimals  = null,
     ) {}
 
     public function handle(OrderService $orderService): void
@@ -63,7 +76,22 @@ class RecordBlockchainDeposit implements ShouldQueue
 
         // Skip if order is already in a terminal state
         if ($order->isTerminal()) {
-            Log::info("RecordBlockchainDeposit: order #{$order->id} is terminal ({$order->status}) — skipping.");
+            // FE-M06: late deposit to a terminal order → unmatched_deposits
+            UnmatchedDeposit::firstOrCreate(
+                [
+                    'tx_hash'            => $this->txHash,
+                    'network_identifier' => $this->networkIdentifier,
+                    'reason'             => 'late_deposit',
+                ],
+                [
+                    'order_id'        => $order->id,
+                    'deposit_address' => $order->deposit_address ?? '',
+                    'received_amount' => $this->receivedAmount,
+                    'declared_amount' => $this->receivedAmount,
+                    'raw_payload'     => $this->rawData,
+                ],
+            );
+            Log::info("RecordBlockchainDeposit: order #{$order->id} is terminal ({$order->status}) — stored in unmatched_deposits.");
             return;
         }
 
@@ -90,14 +118,14 @@ class RecordBlockchainDeposit implements ShouldQueue
                 $requiredConfirmations,
             );
 
-            $deposit->fill([
+            $fillData = [
                 'order_id'               => $order->id,
                 'currency_code'          => $this->currencyCode,
                 'deposit_address'        => $order->deposit_address ?? '',
                 'received_amount'        => $this->receivedAmount,
                 'expected_amount'        => $expectedAmount,
                 'amount_difference'      => $difference,
-                'confirmations'          => $this->confirmations,
+                'confirmations'          => $this->confirmations ?? 0,
                 'required_confirmations' => $requiredConfirmations,
                 'status'                 => $newStatus,
                 'raw_data'               => $this->rawData,
@@ -107,20 +135,29 @@ class RecordBlockchainDeposit implements ShouldQueue
                     : (isset($this->rawData['block_number']) ? (int) $this->rawData['block_number'] : null),
                 'detected_at'            => $deposit->detected_at ?? now(),
                 'confirmed_at'           => ($newStatus === 'confirmed') ? now() : $deposit->confirmed_at,
-            ]);
+            ];
 
+            // FE-M06: store raw on-chain units as string (no float)
+            if ($this->rawAmountUnits !== null) {
+                $fillData['raw_amount_units'] = $this->rawAmountUnits;
+            }
+            if ($this->assetDecimals !== null) {
+                $fillData['asset_decimals'] = $this->assetDecimals;
+            }
+
+            $deposit->fill($fillData);
             $deposit->save();
 
             return $deposit;
         });
 
         Log::info(sprintf(
-            'RecordBlockchainDeposit: order #%d tx=%s received=%s expected=%s confirmations=%d/%d status=%s',
+            'RecordBlockchainDeposit: order #%d tx=%s received=%s expected=%s confirmations=%s/%d status=%s',
             $order->id,
             $this->txHash,
             $this->receivedAmount,
             $expectedAmount,
-            $this->confirmations,
+            $this->confirmations === null ? 'null' : (string) $this->confirmations,
             $requiredConfirmations,
             $deposit->status,
         ));
@@ -157,6 +194,10 @@ class RecordBlockchainDeposit implements ShouldQueue
             return;
         }
 
+        // FE-M06: null or zero confirmations → unverified (confirming), not confirmed.
+        // Only advance to deposit_detected if we have at least 0 confirmations in payload.
+        $effectiveConfirmations = $this->confirmations ?? 0;
+
         // ── Deposit detected (0 confirmations or below threshold) ─────────────
         if (! $deposit->hasEnoughConfirmations()) {
             if ($order->canTransitionTo('deposit_detected')) {
@@ -168,8 +209,6 @@ class RecordBlockchainDeposit implements ShouldQueue
                 );
             }
             // Re-queue ourselves to check again when more confirmations arrive.
-            // In practice this is also driven by webhook events, but as a
-            // safety net we poll every 30s until confirmed.
             static::dispatch(
                 $this->orderId,
                 $this->txHash,
@@ -178,6 +217,8 @@ class RecordBlockchainDeposit implements ShouldQueue
                 $this->networkIdentifier,
                 $this->currencyCode,
                 $this->rawData,
+                $this->rawAmountUnits,
+                $this->assetDecimals,
             )->delay(now()->addSeconds(30));
             return;
         }
@@ -198,7 +239,7 @@ class RecordBlockchainDeposit implements ShouldQueue
             // markDepositConfirmed auto-dispatches ExecuteProviderOrder
             $orderService->markDepositConfirmed(
                 $order,
-                $this->confirmations,
+                $effectiveConfirmations,
                 'system',
                 null,
             );
@@ -211,6 +252,8 @@ class RecordBlockchainDeposit implements ShouldQueue
      * Determine the appropriate BlockchainDeposit status based on:
      *   - amount comparison (within tolerance / over / under)
      *   - confirmation count vs threshold
+     *
+     * FE-M06: null confirmations → 'confirming' (not 'confirmed').
      */
     private function resolveDepositStatus(
         BlockchainDeposit $existing,
@@ -245,6 +288,11 @@ class RecordBlockchainDeposit implements ShouldQueue
             } else {
                 return 'underpaid';
             }
+        }
+
+        // FE-M06: null confirmations → unverified (treating as 'confirming').
+        if ($this->confirmations === null) {
+            return 'confirming';
         }
 
         // Amount OK — determine by confirmation count

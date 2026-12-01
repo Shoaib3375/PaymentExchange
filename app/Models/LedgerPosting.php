@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Ledger\LedgerWriteScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -34,6 +35,13 @@ class LedgerPosting extends Model
         'currency_id',
         'description',
         'created_at',
+        // FE-M02 v2 columns
+        'line_no', 'dim_user_id', 'dim_wallet_id', 'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id',
+    ];
+
+    /** FE-M02 columns are internal: hidden so existing JSON shapes stay unchanged. */
+    protected $hidden = [
+        'line_no', 'dim_user_id', 'dim_wallet_id', 'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id',
     ];
 
     protected function casts(): array
@@ -58,6 +66,15 @@ class LedgerPosting extends Model
         });
 
         static::creating(function (LedgerPosting $posting) {
+            // v2-only attributes (line number, dimensions) may only be written by the posting
+            // service. No query here: legacy postings never set them, so legacy cost is nil.
+            $v2Attributes = ['line_no', 'dim_user_id', 'dim_wallet_id', 'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id'];
+            foreach ($v2Attributes as $attribute) {
+                if ($posting->getAttribute($attribute) !== null && ! LedgerWriteScope::active()) {
+                    throw new \LogicException('v2 postings can only be written by the ledger posting service.');
+                }
+            }
+
             if (empty($posting->created_at)) {
                 $posting->created_at = now();
             }

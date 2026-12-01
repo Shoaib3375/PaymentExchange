@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->alias([
+            // FE-M05: database-backed idempotency (shadow — fintech.idempotency.enabled=false).
+            // Not applied to any route group or specific route. Opt-in per route when enabled.
+            'fintech.idempotency' => \App\Http\Middleware\IdempotencyMiddleware::class,
             'admin'            => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'api.maintenance'  => \App\Http\Middleware\CheckMaintenanceMode::class,
             'webhook.provider' => \App\Http\Middleware\VerifyProviderWebhook::class,
@@ -35,7 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'request.id'       => \App\Http\Middleware\RequestId::class,
             'log.context'      => \App\Http\Middleware\LogContext::class,
             'db.replica.log'   => \App\Http\Middleware\DbReplicaLogger::class,
-            'auth.internal'    => \App\Http\Middleware\VerifyInternalServiceToken::class,
+            'auth.internal'          => \App\Http\Middleware\VerifyInternalServiceToken::class,
+            // FE-M06 Section B — webhook pipeline hardening
+            'webhook.timestamp'      => \App\Http\Middleware\WebhookTimestampValidator::class,
+            'webhook.ip_allowlist'   => \App\Http\Middleware\WebhookIpAllowlistMiddleware::class,
         ]);
 
         // Middleware execution order per API request:

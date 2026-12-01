@@ -43,9 +43,24 @@ class AssetNetwork extends Model
         'withdrawal_enabled',
     ];
 
+    /**
+     * FE-M01 registry columns are internal: hidden so serialising this model
+     * (toArray/JSON) keeps its pre-registry shape. They are not mass-assignable.
+     */
+    protected $hidden = [
+        'contract_address_normalized',
+        'is_native',
+        'status',
+        'required_confirmations',
+        'metadata',
+    ];
+
     protected function casts(): array
     {
         return [
+            'is_native'              => 'boolean',
+            'required_confirmations' => 'integer',
+            'metadata'               => 'array',
             'decimals'           => 'integer',
             'min_deposit'        => 'decimal:8',
             'max_deposit'        => 'decimal:8',

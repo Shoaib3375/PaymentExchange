@@ -27,7 +27,9 @@ class WithdrawRequest extends Model
         'approved_by',
         'approved_at',
         'processed_by',
-        'processed_at'
+        'processed_at',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected function casts(): array
@@ -39,12 +41,16 @@ class WithdrawRequest extends Model
             'withdrawal_details' => 'array',
             'approved_at' => 'datetime',
             'processed_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logFillable()->logOnlyDirty();
+        // Allow-list (H8): no address, details, note or admin free text.
+        return LogOptions::defaults()
+            ->logOnly(['reference', 'user_id', 'currency_id', 'amount', 'fee_amount', 'net_amount', 'status', 'transaction_hash', 'approved_by', 'approved_at', 'processed_by', 'processed_at'])
+            ->logOnlyDirty();
     }
 
     public function user(): BelongsTo

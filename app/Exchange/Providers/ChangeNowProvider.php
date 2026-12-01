@@ -3,8 +3,10 @@
 namespace App\Exchange\Providers;
 
 use App\Contracts\LiquidityProviderInterface;
+use App\DTOs\ProviderResponse;
 use App\Exceptions\ProviderException;
 use App\Exceptions\ProviderFatalException;
+use App\Exceptions\ProviderLookupNotSupportedException;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -610,10 +612,6 @@ class ChangeNowProvider implements LiquidityProviderInterface
     }
 
     /**
-     * Calculate the exchange rate as a bcmath string.
-     * Returns '0' if sell_amount is zero to avoid division by zero.
-     */
-    /**
      * Split a currency code like "1INCH-BEP20" into ["1inch", "BEP20"].
      * Returns ["btc", ""] for plain codes with no network suffix.
      */
@@ -623,12 +621,90 @@ class ChangeNowProvider implements LiquidityProviderInterface
         return [strtolower($parts[0]), $parts[1] ?? ''];
     }
 
-    private function safeRate(string $sellAmount, string $buyAmount): string    {
+    private function safeRate(string $sellAmount, string $buyAmount): string
+    {
         if (bccomp($sellAmount, '0', 8) === 0) {
             return '0.00000000';
         }
 
         return bcdiv($buyAmount, $sellAmount, 8);
+    }
+
+    // ── FE-M06: client reference lookup ──────────────────────────────────────
+
+    /**
+     * Whether ChangeNOW supports lookup by our client reference.
+     * Defaults to false until confirmed via CHANGENOW_LOOKUP_BY_CLIENT_REF=true.
+     */
+    public function supportsClientReferenceLookup(): bool
+    {
+        return (bool) config('providers.changenow.capabilities.lookup_by_client_reference', false);
+    }
+
+    /**
+     * Look up a ChangeNOW exchange by our client reference UUID.
+     *
+     * When enabled: calls GET /v2/exchange/by-id using the client_reference as the id.
+     * Maps the response status via PROVIDER_STATUS_MAP.
+     *
+     * @throws ProviderLookupNotSupportedException when capability is not enabled.
+     * @throws ProviderException on transient failures.
+     */
+    public function findExecutionByClientReference(string $clientReference): ProviderResponse
+    {
+        if (! $this->supportsClientReferenceLookup()) {
+            throw new ProviderLookupNotSupportedException(self::IDENTIFIER);
+        }
+
+        $start = now();
+        try {
+            $response = $this->get('/exchange/by-id', ['id' => $clientReference]);
+            $data     = $response->json();
+            $duration = (int) $start->diffInMilliseconds(now());
+
+            if (empty($data) || empty($data['id'])) {
+                return ProviderResponse::failure(
+                    provider:   self::IDENTIFIER,
+                    operation:  'findByClientReference',
+                    data:       ['status' => 'not_found'],
+                    rawResponse: (array) $data,
+                    httpStatus: $response->status(),
+                    durationMs: $duration,
+                );
+            }
+
+            $rawStatus        = $data['status'] ?? 'unknown';
+            $normalizedStatus = self::PROVIDER_STATUS_MAP[strtolower($rawStatus)] ?? 'reconciliation_required';
+
+            return ProviderResponse::success(
+                provider:   self::IDENTIFIER,
+                operation:  'findByClientReference',
+                data:       [
+                    'status'                 => 'found',
+                    'provider_execution_id'  => $data['id'],
+                    'normalized_status'      => $normalizedStatus,
+                    'raw_status'             => $rawStatus,
+                    'client_reference'       => $clientReference,
+                ],
+                rawResponse: $data,
+                httpStatus:  $response->status(),
+                durationMs:  $duration,
+            );
+        } catch (ProviderFatalException $e) {
+            // 4xx with "not found" semantics — treat as authoritative absence
+            $duration = (int) $start->diffInMilliseconds(now());
+            if (str_contains(strtolower($e->getMessage()), 'not found')) {
+                return ProviderResponse::failure(
+                    provider:   self::IDENTIFIER,
+                    operation:  'findByClientReference',
+                    data:       ['status' => 'not_found'],
+                    rawResponse: $e->getProviderResponse() ?? [],
+                    httpStatus:  0,
+                    durationMs:  $duration,
+                );
+            }
+            throw $e;
+        }
     }
 
     /**

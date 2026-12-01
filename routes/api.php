@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Admin\ReconciliationCasesController as AdminReconci
 use App\Http\Controllers\Api\Admin\RecoveryActionsController as AdminRecoveryActionsController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\WebhookEventController as AdminWebhookEventController;
+use App\Http\Controllers\Admin\WebhookExplorerController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\Admin\SubscriptionOrderController as AdminSubscriptionOrderController;
@@ -80,7 +81,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
     Route::post(
         'webhooks/tatum/{network}',
         [TatumWebhookController::class, 'receive']
-    )->middleware('throttle:tatum-webhook');
+    )->middleware(['throttle:tatum-webhook', 'webhook.timestamp', 'webhook.ip_allowlist:tatum']);
     // Also respond to OPTIONS preflight for the Tatum webhook route
     Route::options('webhooks/tatum/{network}', fn () => response('', 204));
 
@@ -320,6 +321,11 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('webhook-events/{webhookEvent}', [AdminWebhookEventController::class, 'show']);
             Route::post('webhook-events/{webhookEvent}/retry', [AdminWebhookEventController::class, 'retry']);
 
+            // ── Admin: Webhook Explorer (FE-M06 Section B — read-only explorer) ─
+            // GET /api/v1/admin/webhook-explorer
+            // Paginated, filterable view of webhook_events with processing_status columns.
+            Route::get('webhook-explorer', [WebhookExplorerController::class, 'index']);
+
             // ── Admin: Reconciliation ─────────────────────────────────────────────
             Route::prefix('reconciliation')->group(function () {
                 Route::get('runs', [AdminReconciliationController::class, 'indexRuns']);
@@ -409,6 +415,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::post('admins', [RoleController::class, 'storeAdmin']);
 
             Route::get('activity-logs', [ActivityLogController::class, 'index']);
+
+            // ── Admin: Financial Audit Log (FE-M03, read-only) ───────────────────
+            Route::get('audit-log', [\App\Http\Controllers\Api\Admin\FinancialAuditLogController::class, 'index']);
 
             // ── Admin: Recovery Actions (M13) ─────────────────────────────────────
             Route::get('recovery-actions', [AdminRecoveryActionsController::class, 'index']);

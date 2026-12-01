@@ -19,7 +19,7 @@ class OrderServiceTest extends TestCase
     {
         parent::setUp();
         $this->quoteService = new QuoteService(new FeeCalculator());
-        $this->orderService = new OrderService($this->quoteService);
+        $this->orderService = new OrderService($this->quoteService, new \App\Services\QuoteRevalidationService());
     }
 
     private function makeAcceptedQuote(\App\Models\User $user): \App\Models\Quote
@@ -201,6 +201,8 @@ class OrderServiceTest extends TestCase
         $order = $this->orderService->transition($order, 'provider_execution_pending', 'system', null);
         $order = $this->orderService->markProviderExecuted($order);
         $order = $this->orderService->markSettlementPending($order);
+        $order = $this->orderService->markPayoutPending($order, 'SETTLE_TX_001', 'system');
+        $order = $this->orderService->markPayoutVerified($order, 'system');
         $order = $this->orderService->complete($order, 'SETTLE_TX_001');
 
         $this->assertSame('completed', $order->status);
@@ -208,8 +210,8 @@ class OrderServiceTest extends TestCase
         $this->assertNotNull($order->completed_at);
         $this->assertTrue($order->isTerminal());
 
-        // count: create(1) + detected(2) + confirmed(3) + exec_pending(4) + executed(5) + settlement_pending(6) + completed(7)
-        $this->assertSame(7, $order->events()->count());
+        // count: create(1) + detected(2) + confirmed(3) + exec_pending(4) + executed(5) + settlement_pending(6) + payout_pending(7) + payout_verified(8) + completed(9)
+        $this->assertSame(9, $order->events()->count());
     }
 
     public function test_order_event_is_immutable(): void

@@ -1,0 +1,48 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": 1,
+      "label": ".env.docker credentials in git",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "description": "Mailtrap SMTP credentials rotated in-diff; both old and new credentials are now committed history. Move MAIL_USERNAME/MAIL_PASSWORD out of tracked files."
+    },
+    {
+      "id": 2,
+      "label": "ConcurrencyTest audit-event cleanup gap",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "description": "tearDown deletes audit events by correlation_id but the fund() helper posts do not set correlationId, leaving orphaned ledger_audit_events rows in the test DB after each concurrency run. Fix: delete by journal_entry_id before deleting journals."
+    },
+    {
+      "id": 3,
+      "label": "ledger_accounts TRUNCATE trigger gap",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "description": "TRUNCATE currencies CASCADE reaching ledger_accounts is not tested. ledger_accounts has no standalone TRUNCATE trigger; the cascade is blocked downstream by the ledger_postings trigger, but the intermediate truncation of ledger_accounts itself is unasserted. Document and optionally add ledger_accounts_no_truncate."
+    },
+    {
+      "id": 4,
+      "label": "numeric scale documentation inconsistency",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "description": "m02-design.md specifies numeric(38,18) but the migration and report use numeric(40,18). Update the design document to match the implementation."
+    },
+    {
+      "id": 5,
+      "label": "dim_exchange_id referent unresolved",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "description": "Q-M02-2 is still open. If the referent is exchange_requests (Guest Exchange), the dimension would violate INV-GUEST-1. Owner confirmation required before any dimension-based reporting uses this column."
+    },
+    {
+      "id": 6,
+      "label": "M09a governance gate depends on key absence",
+      "severity": "non-blocking",
+      "confidence": "likely",
+      "description": "LedgerFlags::assertAuthoritativeAllowed() relies on fintech.governance.* keys being absent (resolving to false). If any package or migration introduces these keys with truthy values before M09a is built, authoritative mode opens silently. M09a must add both keys explicitly with false defaults."
+    }
+  ],
+  "reviewDoc": "e:/laravel/payments/PaymentExchange/.agents/tasks/fintech-m00/review-m02.md"
+}

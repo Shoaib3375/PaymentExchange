@@ -3,8 +3,10 @@
 namespace App\Exchange\Providers;
 
 use App\Contracts\LiquidityProviderInterface;
+use App\DTOs\ProviderResponse;
 use App\Exceptions\ProviderException;
 use App\Exceptions\ProviderFatalException;
+use App\Exceptions\ProviderLookupNotSupportedException;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -613,5 +615,77 @@ class SimpleSwapProvider implements LiquidityProviderInterface
         string $buyAmount,
     ): string {
         return $this->safeRate($sellAmount, $buyAmount);
+    }
+
+    // ── FE-M06: client reference lookup ──────────────────────────────────────
+
+    /**
+     * Whether SimpleSwap supports lookup by our client reference.
+     * Defaults to false until confirmed via SIMPLESWAP_LOOKUP_BY_CLIENT_REF=true.
+     */
+    public function supportsClientReferenceLookup(): bool
+    {
+        return (bool) config('providers.simpleswap.capabilities.lookup_by_client_reference', false);
+    }
+
+    /**
+     * Look up a SimpleSwap exchange by our client reference UUID.
+     *
+     * When enabled: calls GET /v3/exchanges/{clientReference}.
+     *
+     * @throws ProviderLookupNotSupportedException when capability is not enabled.
+     * @throws ProviderException on transient failures.
+     */
+    public function findExecutionByClientReference(string $clientReference): ProviderResponse
+    {
+        if (! $this->supportsClientReferenceLookup()) {
+            throw new ProviderLookupNotSupportedException(self::IDENTIFIER);
+        }
+
+        $start = now();
+        try {
+            $response = $this->get("/exchanges/{$clientReference}");
+            $data     = $response->json('result') ?? $response->json();
+            $duration = (int) $start->diffInMilliseconds(now());
+
+            if (! is_array($data) || empty($data)) {
+                return ProviderResponse::failure(
+                    provider:    self::IDENTIFIER,
+                    operation:   'findByClientReference',
+                    data:        ['status' => 'not_found'],
+                    rawResponse: [],
+                    httpStatus:  $response->status(),
+                    durationMs:  $duration,
+                );
+            }
+
+            $rawStatus        = $data['status'] ?? 'waiting';
+            $normalizedStatus = self::PROVIDER_STATUS_MAP[strtolower($rawStatus)] ?? 'reconciliation_required';
+
+            return ProviderResponse::success(
+                provider:    self::IDENTIFIER,
+                operation:   'findByClientReference',
+                data:        [
+                    'status'                => 'found',
+                    'provider_execution_id' => $data['id'] ?? null,
+                    'normalized_status'     => $normalizedStatus,
+                    'raw_status'            => $rawStatus,
+                    'client_reference'      => $clientReference,
+                ],
+                rawResponse: $data,
+                httpStatus:  $response->status(),
+                durationMs:  $duration,
+            );
+        } catch (ProviderFatalException $e) {
+            $duration = (int) $start->diffInMilliseconds(now());
+            return ProviderResponse::failure(
+                provider:    self::IDENTIFIER,
+                operation:   'findByClientReference',
+                data:        ['status' => 'not_found'],
+                rawResponse: $e->getProviderResponse() ?? [],
+                httpStatus:  0,
+                durationMs:  $duration,
+            );
+        }
     }
 }

@@ -3,11 +3,11 @@
 namespace Tests\Feature\Blockchain;
 
 use App\Contracts\Blockchain\NormalizedTransaction;
-use App\Jobs\RecordBlockchainDeposit;
+use App\Jobs\ProcessWebhookEvent;
 use App\Models\BlockchainDeposit;
+use App\Models\LiquidityProvider;
 use App\Models\Order;
 use App\Services\Blockchain\BlockchainScannerManager;
-use App\Services\OrderService;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -16,7 +16,7 @@ use Tests\TestCase;
  * M18.14 — Feature tests for TatumWebhookController.
  *
  * The BlockchainScannerManager is mocked so no real Tatum API calls are made.
- * All financial state changes go through the queue (RecordBlockchainDeposit).
+ * FE-M06: state changes now go through ProcessWebhookEvent (not RecordBlockchainDeposit directly).
  */
 class TatumWebhookControllerTest extends TestCase
 {
@@ -27,6 +27,23 @@ class TatumWebhookControllerTest extends TestCase
         parent::setUp();
         Queue::fake();
         $this->allowAllJurisdictions();
+        // Disable timestamp middleware for these tests (they don't supply timestamps)
+        config(['fintech.webhooks.replay_protection_enabled' => false]);
+        // Ensure a tatum provider row exists (required for webhook_events FK)
+        LiquidityProvider::firstOrCreate(
+            ['identifier' => 'tatum'],
+            [
+                'legal_name'             => 'Tatum Blockchain',
+                'status'                 => 'production',
+                'risk_rating'            => 'low',
+                'max_unsettled_exposure' => '0',
+                'max_daily_volume'       => '0',
+                'active'                 => true,
+                'circuit_open'           => false,
+                'consecutive_failures'   => 0,
+                'degraded'               => false,
+            ]
+        );
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -206,7 +223,8 @@ class TatumWebhookControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJson(['message' => 'OK']);
-        Queue::assertPushed(RecordBlockchainDeposit::class);
+        // FE-M06: controller now dispatches ProcessWebhookEvent (not RecordBlockchainDeposit directly).
+        Queue::assertPushed(ProcessWebhookEvent::class);
     }
 
     public function test_deposit_detected_order_also_dispatches_job(): void
@@ -222,7 +240,8 @@ class TatumWebhookControllerTest extends TestCase
         $response = $this->postJson('/api/v1/webhooks/tatum/trc20', ['type' => 'INCOMING_FUNGIBLE_TX']);
 
         $response->assertStatus(200);
-        Queue::assertPushed(RecordBlockchainDeposit::class);
+        // FE-M06: ProcessWebhookEvent is dispatched for deposit_detected orders.
+        Queue::assertPushed(ProcessWebhookEvent::class);
     }
 
     // ── isSuccessful guard ────────────────────────────────────────────────────

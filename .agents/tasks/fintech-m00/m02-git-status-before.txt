@@ -1,0 +1,29 @@
+ M .env.docker
+ M app/Console/Commands/PublishOutboxEvents.php
+ M app/Http/Controllers/Api/Admin/ActivityLogController.php
+ M app/Http/Controllers/Api/Admin/CurrencyController.php
+ M app/Http/Controllers/Api/Admin/DepositRequestController.php
+ M app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+ M app/Http/Controllers/Webhooks/TatumWebhookController.php
+ M app/Http/Middleware/VerifyProviderWebhook.php
+ M app/Models/AssetNetwork.php
+ M app/Models/Currency.php
+ M app/Models/DepositRequest.php
+ M app/Models/Network.php
+ M app/Models/User.php
+ M app/Models/WithdrawRequest.php
+ M app/Services/ExchangeRateService.php
+ M app/Services/WalletLedgerService.php
+?? .agents/tasks/fintech-m00/
+?? app/Console/Commands/AssetRegistryBackfillPlan.php
+?? app/Domain/
+?? app/Models/RateSnapshot.php
+?? config/fintech.php
+?? database/migrations/2026_11_21_000001_create_rate_snapshots_table.php
+?? database/migrations/2026_11_21_000002_add_asset_registry_columns.php
+?? docs/fintech/
+?? tests/Feature/Assets/
+?? tests/Feature/Hotfix/
+?? tests/Feature/Money/
+?? tests/Unit/Assets/
+?? tests/Unit/Money/
