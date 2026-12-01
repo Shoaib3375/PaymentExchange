@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
  */
 class ReconciliationRun extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'uuid', 'period_date', 'scope', 'status',
         'total_checked', 'total_matched', 'total_breaks', 'total_warnings',

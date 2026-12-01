@@ -1068,6 +1068,8 @@ Acceptance: no silent loss path; failure injection on every outbox write site pr
 
 **NEEDS_VERIFICATION.** Internals of `ReconciliationService` scopes (only existence and docblocks were read). Whether provider-reported balances or custody statements are already compared. `.agents/tasks/reconciliation-review.md` and `m18-gap-analysis.md` cross-check.
 
+**Status: COMPLETED. Completed: 2026-12-01.**
+
 ---
 
 ### FE-M09a: Mandatory governance gate (INV-GATE-1)
@@ -2056,7 +2058,8 @@ Additionally required: project owner written approval, compliance/legal review, 
 - WebhookIpAllowlistMiddleware: IP allowlist with CIDR support, default disabled
 - WebhookExplorerController: read-only admin endpoint at GET /api/v1/admin/webhook-explorer
 - TatumWebhookController updated: persists every delivery to webhook_events, deduplicates by (provider_id, provider_event_id), records processing_status, ip_address
-- Migrations: processing_status, processing_attempts, ip_address, source, signature_algo, eceived_ip, headers_redacted added to webhook_events
+- Migrations: processing_status, processing_attempts, ip_address, source, signature_algo, 
+eceived_ip, headers_redacted added to webhook_events
 - 34 new tests across TimestampReplayProtectionTest, WebhookDedupTest, RawPayloadCaptureTest, IpAllowlistTest, AdminWebhookExplorerTest, WebhookRegressionTest
 
 ### Test results

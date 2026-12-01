@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -38,6 +39,7 @@ use Illuminate\Support\Str;
  */
 class ReconciliationCase extends Model
 {
+    use HasFactory;
     // ── Case types ────────────────────────────────────────────────────────────
 
     public const TYPE_PAYOUT_MISSING             = 'payout_missing';

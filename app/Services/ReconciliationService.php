@@ -77,11 +77,12 @@ class ReconciliationService
             return ReconciliationRun::create([
                 'uuid'         => (string) Str::uuid(),
                 'type'         => $type,
+                'period_date'  => $periodFrom->toDateString(),   // legacy NOT NULL column
                 'period_from'  => $periodFrom,
                 'period_to'    => $periodTo,
                 'initiated_by' => is_int($initiatedBy) ? (string) $initiatedBy : $initiatedBy,
                 'is_dry_run'   => false,
-                'status'       => 'pending',
+                'status'       => 'running',
                 'started_at'   => now(),
                 // Legacy scope column — set to 'wallet_balance' as placeholder (not null constraint)
                 'scope'        => 'wallet_balance',
@@ -425,19 +426,22 @@ class ReconciliationService
                     try {
                         $case = DB::transaction(function () use ($wallet, $balance, $txSum, $diff) {
                             return ReconciliationCase::create([
-                                'case_type'       => 'MISSING_INTERNAL',
-                                'severity'        => ReconciliationCase::SEVERITY_CRITICAL,
-                                'status'          => ReconciliationCase::STATUS_OPEN,
-                                'internal_ref'    => 'wallet:' . $wallet->id,
-                                'expected_amount' => $txSum,
-                                'actual_amount'   => $balance,
+                                'case_type'         => 'MISSING_INTERNAL',
+                                'severity'          => ReconciliationCase::SEVERITY_CRITICAL,
+                                'status'            => ReconciliationCase::STATUS_OPEN,
+                                'internal_ref'      => 'wallet:' . $wallet->id,
+                                'expected_amount'   => $txSum,
+                                'actual_amount'     => $balance,
                                 'difference_amount' => $diff,
-                                'asset_code'      => $wallet->currency?->code,
-                                'description'     => "Wallet {$wallet->id} (user {$wallet->user_id}, {$wallet->currency?->code}): balance={$balance} txSum={$txSum} diff={$diff}",
+                                'asset_code'        => $wallet->currency?->code,
+                                'description'       => "Wallet {$wallet->id} (user {$wallet->user_id}, {$wallet->currency?->code}): balance={$balance} txSum={$txSum} diff={$diff}",
                             ]);
                         });
 
                         $casesCreated[] = $case->id;
+
+                        // Emit critical case outbox event (INV-REC-1: no balance writes)
+                        $this->emitCriticalCaseEvent($case);
                     } catch (\Throwable $e) {
                         Log::error("ReconciliationService reconcileWalletBalances: failed to create case for wallet {$wallet->id}: {$e->getMessage()}");
                     }
