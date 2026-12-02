@@ -2097,3 +2097,11 @@ eceived_ip, headers_redacted added to webhook_events
 **Test results:** 852 passed, 1 pre-existing failure (SensitiveRedactionTest), 1 skipped (ProviderExecutionGuardTest — awaiting M09a), 28 new M07 tests, 0 regressions.
 
 **Production activation:** requires FE-M09a governance gate.
+
+---
+
+## FE-M09 — Maker-Checker and Governance
+Status: COMPLETE
+Commits: 334fa27 (FE-M09a), 557a7dd (FE-M09b)
+Delivered: roles+permissions, GovernanceSeeder, StepUpAuthService+Middleware, PermissionHistoryController, ApprovalRequestService, approval_requests table, 10 admin API endpoints, fintech:expire-approval-requests command, tests, MAKER_CHECKER.md
+Production activation: see docs/fintech/milestone-reports/FE-M09-REPORT.md

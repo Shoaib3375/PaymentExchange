@@ -29,6 +29,14 @@ class AuditorRolePermissionsTest extends TestCase
         }
     }
 
+    public function test_auditor_has_at_least_one_permission(): void
+    {
+        $auditor = $this->auditorPermissions();
+
+        $this->assertGreaterThan(0, count($auditor),
+            'Auditor role must have at least one permission defined');
+    }
+
     // ── Helper ────────────────────────────────────────────────────────────────
 
     /** @return list<string> */
