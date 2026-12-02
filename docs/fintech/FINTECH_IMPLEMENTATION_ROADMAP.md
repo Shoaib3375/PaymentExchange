@@ -1225,6 +1225,8 @@ Acceptance: all material money actions above threshold execute only through an a
 
 ---
 
+**FE-M10 implementation status.** Status: IMPLEMENTED (2027-01-13, branch `fintechEngineeringIntegration`, read-only, no migrations). Components delivered: five admin pages (`/admin/finance`, `/admin/ledger`, `/admin/wallets/[id]`, `/admin/reconciliation-ops`, `/admin/governance`), extended wallets list, four sidebar entries. Endpoints added (9, all GET): `finance/summary`, `ledger/accounts`, `ledger/accounts/{id}`, `ledger/journals`, `ledger/journals/{id}`, `ledger/trial-balance`, `wallets/{wallet}/holds`, `wallets/{wallet}/transactions`, `governance/summary`. Tests: backend 941 passed, 1 skipped, 0 failed (917 baseline plus 24 new); frontend 15 new Jest render tests. Report: `docs/fintech/milestone-reports/FE-M10-REPORT.md`. Not done: `decimal.js` (Q7), dashboard `Number()` removal, token fallback removal, middleware token validation.
+
 ### FE-M11: AGIO financial investigation integration (non-authoritative)
 
 **Goal.** AGIO receives complete financial events and read-only evidence, detects the financial invariants, and routes findings to human review in Laravel. **AGIO may detect, investigate and propose cases. It never directly modifies financial balances, posts journals or approves transactions (INV-AGIO-1, D-03).**

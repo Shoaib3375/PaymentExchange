@@ -1,5 +1,5 @@
 'use client'
-import { use, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { AdminWalletApi, AdminWalletHoldsApi } from '@/lib/api/admin'
@@ -40,8 +40,8 @@ type Paginated<T> = {
   per_page: number
 }
 
-export default function WalletDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params)
+export default function WalletDetailPage({ params }: { params: { id: string } }) {
+  const { id } = params
   const [activeTab, setActiveTab] = useState<'holds' | 'transactions'>('holds')
   const [holdsPage, setHoldsPage] = useState(1)
   const [txPage, setTxPage] = useState(1)
