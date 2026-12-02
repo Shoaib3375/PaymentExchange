@@ -98,6 +98,15 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(BlockchainScannerInterface::class),
             );
         });
+
+        // ── FE-M09b: Maker-Checker approval request service ──────────────────
+        $this->app->singleton(\App\Services\ApprovalRequestService::class, function ($app) {
+            return new \App\Services\ApprovalRequestService(
+                audit:  $app->make(FinancialAuditWriter::class),
+                outbox: $app->make(OutboxTableWriter::class),
+                stepUp: $app->make(\App\Services\StepUpAuthService::class),
+            );
+        });
     }
 
     /**

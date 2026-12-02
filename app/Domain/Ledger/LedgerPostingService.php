@@ -110,6 +110,19 @@ class LedgerPostingService
     public function correct(string $originalPostingReference, JournalDraft $compensating): PostingResult
     {
         LedgerFlags::assertEnabled();
+
+        // FE-M09b shadow gate: when governance is enforced, ledger corrections require a
+        // pre-approved LEDGER_CORRECTION maker-checker request keyed on the posting reference.
+        if (config('fintech.governance.enforce')) {
+            $approved = \App\Models\ApprovalRequest::where('status', 'APPROVED')
+                ->where('operation_type', 'LEDGER_CORRECTION')
+                ->where('payload->correction_reference', $originalPostingReference)
+                ->exists();
+            if (!$approved) {
+                throw new \DomainException('Governance approval required for ledger corrections.');
+            }
+        }
+
         $original = $this->findOriginal($originalPostingReference);
         $draft = $compensating->with([
             'entryKind'      => 'correction',

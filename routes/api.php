@@ -520,6 +520,23 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('{withdrawRequest}/reject', [AdminWithdrawRequestController::class, 'reject']);
                 Route::post('bulk-action', [AdminWithdrawRequestController::class, 'bulkAction']);
             });
+
+            // ── FE-M09b: Maker-Checker Approval Requests ─────────────────────────────
+            Route::prefix('approval-requests')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'index'])->middleware('can:view-maker-checker');
+                Route::get('{id}', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'show'])->middleware('can:view-maker-checker');
+                Route::post('/', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'store'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/approve', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'approve'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/reject', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'reject'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/escalate', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'escalate'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/emergency-override', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'emergencyOverride'])->middleware('can:emergency-override');
+            });
+
+            // ── FE-M09b: User Governance (role/permission revocation) ────────────────
+            Route::prefix('users')->group(function () {
+                Route::post('{user}/revoke-role', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokeRole'])->middleware('can:manage-roles');
+                Route::post('{user}/revoke-permission', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokePermission'])->middleware('can:manage-permissions');
+            });
         });
     });
 });

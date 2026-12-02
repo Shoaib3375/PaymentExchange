@@ -132,3 +132,11 @@ Schedule::command('fintech:reconciliation-status')
     ->everyFiveMinutes()
     ->withoutOverlapping(4)
     ->runInBackground();
+
+// FE-M09b — Expire stale approval requests every 5 minutes.
+// Shadow-only: the service is a no-op when there are no stale PENDING rows.
+Schedule::command('fintech:expire-approval-requests')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4)
+    ->runInBackground();
+

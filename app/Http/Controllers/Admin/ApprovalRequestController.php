@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ApprovalRequest;
+use App\Services\ApprovalRequestService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * FE-M09b: Maker-Checker admin API endpoints.
+ *
+ * All routes require auth:api middleware (applied in routes/api.php).
+ * Individual actions are permission-gated via can: middleware.
+ */
+class ApprovalRequestController extends Controller
+{
+    public function __construct(private readonly ApprovalRequestService $service) {}
+
+    /**
+     * GET /api/v1/admin/approval-requests
+     * Paginated list with optional filters: status, type, maker_id.
+     * Requires: view-maker-checker
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorize('view-maker-checker');
+
+        $query = ApprovalRequest::with(['maker:id,name,email', 'checker:id,name,email'])
+            ->orderByDesc('created_at');
+
+        if ($status = $request->query('status')) {
+            $query->where('status', $status);
+        }
+
+        if ($type = $request->query('type')) {
+            $query->where('operation_type', $type);
+        }
+
+        if ($makerId = $request->query('maker_id')) {
+            $query->where('maker_id', (int) $makerId);
+        }
+
+        $results = $query->paginate($request->integer('per_page', 20));
+
+        return response()->json($results);
+    }
+
+    /**
+     * GET /api/v1/admin/approval-requests/{id}
+     * Requires: view-maker-checker
+     */
+    public function show(string $id): JsonResponse
+    {
+        $this->authorize('view-maker-checker');
+
+        $request = ApprovalRequest::with([
+            'maker:id,name,email',
+            'checker:id,name,email',
+            'escalatedTo:id,name,email',
+        ])->findOrFail($id);
+
+        return response()->json(['data' => $request]);
+    }
+
+    /**
+     * POST /api/v1/admin/approval-requests
+     * Submit a new approval request (maker action).
+     * Requires: approve-maker-checker
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->authorize('approve-maker-checker');
+
+        $data = $request->validate([
+            'operation_type'   => 'required|string',
+            'payload'          => 'required|array',
+            'expires_in_hours' => 'nullable|integer|min:1|max:168',
+            'requires_step_up' => 'nullable|boolean',
+            'metadata'         => 'nullable|array',
+        ]);
+
+        $expiresAt = Carbon::now()->addHours($data['expires_in_hours'] ?? 24);
+
+        $approval = $this->service->submit(
+            type:          $data['operation_type'],
+            makerId:       $request->user()->id,
+            payload:       $data['payload'],
+            expiresAt:     $expiresAt,
+            requiresStepUp: (bool) ($data['requires_step_up'] ?? false),
+        );
+
+        return response()->json(['data' => $approval], 201);
+    }
+
+    /**
+     * POST /api/v1/admin/approval-requests/{id}/approve
+     * Requires: approve-maker-checker
+     */
+    public function approve(Request $request, string $id): JsonResponse
+    {
+        $this->authorize('approve-maker-checker');
+
+        $data = $request->validate([
+            'reason'        => 'required|string|max:1000',
+            'step_up_token' => 'nullable|string',
+        ]);
+
+        $approval = $this->service->approve(
+            requestId:    $id,
+            checkerId:    $request->user()->id,
+            reason:       $data['reason'],
+            stepUpToken:  $data['step_up_token'] ?? null,
+        );
+
+        return response()->json(['data' => $approval]);
+    }
+
+    /**
+     * POST /api/v1/admin/approval-requests/{id}/reject
+     * Requires: approve-maker-checker
+     */
+    public function reject(Request $request, string $id): JsonResponse
+    {
+        $this->authorize('approve-maker-checker');
+
+        $data = $request->validate([
+            'reason' => 'required|string|max:1000',
+        ]);
+
+        $approval = $this->service->reject(
+            requestId: $id,
+            checkerId: $request->user()->id,
+            reason:    $data['reason'],
+        );
+
+        return response()->json(['data' => $approval]);
+    }
+
+    /**
+     * POST /api/v1/admin/approval-requests/{id}/escalate
+     * Requires: approve-maker-checker
+     */
+    public function escalate(Request $request, string $id): JsonResponse
+    {
+        $this->authorize('approve-maker-checker');
+
+        $data = $request->validate([
+            'escalate_to_id' => 'required|integer|exists:users,id',
+            'reason'         => 'required|string|max:1000',
+        ]);
+
+        $approval = $this->service->escalate(
+            requestId:      $id,
+            escalatedToId:  (string) $data['escalate_to_id'],
+            reason:         $data['reason'],
+        );
+
+        return response()->json(['data' => $approval]);
+    }
+
+    /**
+     * POST /api/v1/admin/approval-requests/{id}/emergency-override
+     * Requires: emergency-override
+     */
+    public function emergencyOverride(Request $request, string $id): JsonResponse
+    {
+        $this->authorize('emergency-override');
+
+        $data = $request->validate([
+            'reason' => 'required|string|max:1000',
+        ]);
+
+        $approval = $this->service->emergencyOverride(
+            requestId: $id,
+            actorId:   $request->user()->id,
+            reason:    $data['reason'],
+        );
+
+        return response()->json(['data' => $approval]);
+    }
+}
