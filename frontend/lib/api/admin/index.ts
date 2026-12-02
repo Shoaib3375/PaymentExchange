@@ -308,3 +308,37 @@ export const AdminRecoveryActionsApi = {
 export const HealthApi = {
   check: () => http.get('/health'),
 }
+
+// ── Finance Dashboard (M10) ───────────────────────────────────────────────────
+export const AdminFinanceApi = {
+  summary: () => http.get('/admin/finance/summary'),
+}
+
+// ── Ledger Browser (M10) ──────────────────────────────────────────────────────
+export const AdminLedgerApi = {
+  accounts: (params?: Record<string, unknown>) => http.get('/admin/ledger/accounts', { params }),
+  account: (id: number | string) => http.get(`/admin/ledger/accounts/${id}`),
+  journals: (params?: Record<string, unknown>) => http.get('/admin/ledger/journals', { params }),
+  journal: (id: number | string) => http.get(`/admin/ledger/journals/${id}`),
+  trialBalance: (params?: Record<string, unknown>) => http.get('/admin/ledger/trial-balance', { params }),
+}
+
+// ── Wallet Holds / Transactions (M10) ─────────────────────────────────────────
+export const AdminWalletHoldsApi = {
+  holds: (walletId: string | number, params?: Record<string, unknown>) =>
+    http.get(`/admin/wallets/${walletId}/holds`, { params }),
+  transactions: (walletId: string | number, params?: Record<string, unknown>) =>
+    http.get(`/admin/wallets/${walletId}/transactions`, { params }),
+}
+
+// ── Reconciliation Engine Dashboard (M08, actual path) ───────────────────────
+export const AdminReconEngineApi = {
+  dashboard: () => http.get('/admin/reconciliation-engine/dashboard'),
+}
+
+// ── Governance Summary (M10 / M09b) ──────────────────────────────────────────
+export const AdminGovernanceApi = {
+  summary: () => http.get('/admin/governance/summary'),
+  approvalRequests: (params?: Record<string, unknown>) => http.get('/admin/approval-requests', { params }),
+  permissionHistory: (params?: Record<string, unknown>) => http.get('/admin/permission-history', { params }),
+}
