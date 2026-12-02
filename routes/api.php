@@ -537,6 +537,25 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('{user}/revoke-role', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokeRole'])->middleware('can:manage-roles');
                 Route::post('{user}/revoke-permission', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokePermission'])->middleware('can:manage-permissions');
             });
+
+            // ── FE-M10: Finance dashboard ─────────────────────────────────────────
+            Route::get('finance/summary', [\App\Http\Controllers\Admin\FinanceDashboardController::class, 'summary']);
+
+            // ── FE-M10: Ledger browser ────────────────────────────────────────────
+            Route::prefix('ledger')->group(function () {
+                Route::get('accounts', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'accounts']);
+                Route::get('accounts/{id}', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'accountShow']);
+                Route::get('journals', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'journals']);
+                Route::get('journals/{id}', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'journalShow']);
+                Route::get('trial-balance', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'trialBalance']);
+            });
+
+            // ── FE-M10: Wallet holds and transactions sub-routes ──────────────────
+            Route::get('wallets/{wallet}/holds', [\App\Http\Controllers\Admin\WalletHoldsController::class, 'holds']);
+            Route::get('wallets/{wallet}/transactions', [\App\Http\Controllers\Admin\WalletHoldsController::class, 'transactions']);
+
+            // ── FE-M10: Governance summary ────────────────────────────────────────
+            Route::get('governance/summary', [\App\Http\Controllers\Admin\GovernanceSummaryController::class, 'summary']);
         });
     });
 });
