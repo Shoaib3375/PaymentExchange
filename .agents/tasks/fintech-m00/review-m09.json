@@ -1,0 +1,32 @@
+{
+  "verdict": "APPROVED",
+  "approved": true,
+  "reviewDoc": ".agents/tasks/fintech-m00/review-m09.md",
+  "findings": [
+    {
+      "id": 1,
+      "label": "Self-reject/self-escalate not caught at service level",
+      "detail": "reject() and escalate() do not check checkerId === maker_id. The DB CHECK constraint fires as a last resort but produces a QueryException (500) rather than a DomainException (422). Add the maker-equality guard to both methods and add corresponding test cases."
+    },
+    {
+      "id": 2,
+      "label": "PermissionChangeListener untested end-to-end",
+      "detail": "The listener is registered for Spatie events but events_enabled=false by default. test_permission_grant_revoke_logged_to_permission_changes writes the PermissionChange row manually, so it validates the schema but not the listener code path. Add a test with events_enabled=true and a real givePermissionTo() call."
+    },
+    {
+      "id": 3,
+      "label": "Withdrawal reference matching is caller-supplied and untested",
+      "detail": "The governance gate matches payload->withdrawal_reference to $withdrawRequest->reference ?? $withdrawRequest->id. A maker submitting with the wrong reference creates an ApprovalRequest that will never satisfy the gate. Add a negative test for a reference mismatch and document the required payload field in MAKER_CHECKER.md."
+    },
+    {
+      "id": 4,
+      "label": "Static callbacks bleed across requests in persistent runtimes",
+      "detail": "ApprovalRequestService::$callbacks is a static array. Under Octane or a persistent queue worker it accumulates callbacks across requests. Convert to an instance property or clear via a terminating hook."
+    },
+    {
+      "id": 5,
+      "label": "No (status, expires_at) index on approval_requests",
+      "detail": "expireStale() queries WHERE status = 'PENDING' AND expires_at < now() every 5 minutes without a covering index. This is documented as a recommendation in the report but should be a mandatory pre-flight migration in the production activation checklist."
+    }
+  ]
+}
