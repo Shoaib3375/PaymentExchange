@@ -509,6 +509,11 @@ class ReconciliationEngineTest extends TestCase
         ]);
         $admin = \App\Models\User::find($adminId);
 
+        // FE-M09a: grant the permissions required for reconciliation-engine routes.
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'view-reconciliation', 'guard_name' => 'web']);
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'resolve-reconciliation-case', 'guard_name' => 'web']);
+        $admin->givePermissionTo(['view-reconciliation', 'resolve-reconciliation-case']);
+
         $authResp = $this->actingAs($admin, 'sanctum')
             ->patchJson(
                 "/api/v1/admin/reconciliation-engine/cases/{$case->id}/status",
@@ -564,6 +569,10 @@ class ReconciliationEngineTest extends TestCase
             'updated_at' => now(),
         ]);
         $admin = \App\Models\User::find($adminId);
+
+        // FE-M09a: grant view-reconciliation for reconciliation-engine routes.
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'view-reconciliation', 'guard_name' => 'web']);
+        $admin->givePermissionTo('view-reconciliation');
 
         $response = $this->actingAs($admin, 'sanctum')
             ->getJson('/api/v1/admin/reconciliation-engine/dashboard');

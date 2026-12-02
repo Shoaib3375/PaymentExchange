@@ -9,6 +9,7 @@ use App\Domain\Audit\Observers\AssetConfigAuditObserver;
 use App\Domain\Audit\Observers\DepositRequestAuditObserver;
 use App\Domain\Audit\Observers\ExchangeRateAuditObserver;
 use App\Domain\Audit\Observers\WithdrawRequestAuditObserver;
+use App\Listeners\PermissionChangeListener;
 use App\Models\AssetNetwork;
 use App\Models\Currency;
 use App\Models\DepositRequest;
@@ -16,6 +17,8 @@ use App\Models\Network;
 use App\Models\WithdrawRequest;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Events\PermissionAttachedEvent;
+use Spatie\Permission\Events\PermissionDetachedEvent;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
 
@@ -62,5 +65,12 @@ class AuditServiceProvider extends ServiceProvider
             RoleDetachedEvent::class,
             [RoleChangeAuditListener::class, 'handleRoleDetached'],
         );
+
+        // ── FE-M09a: Permission change history (permission_changes table) ─────
+        // Records every role/permission event for auditor and compliance queries.
+        Event::listen(RoleAttachedEvent::class,         [PermissionChangeListener::class, 'handleRoleAttached']);
+        Event::listen(RoleDetachedEvent::class,         [PermissionChangeListener::class, 'handleRoleDetached']);
+        Event::listen(PermissionAttachedEvent::class,   [PermissionChangeListener::class, 'handlePermissionAttached']);
+        Event::listen(PermissionDetachedEvent::class,   [PermissionChangeListener::class, 'handlePermissionDetached']);
     }
 }

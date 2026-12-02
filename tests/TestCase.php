@@ -73,6 +73,29 @@ abstract class TestCase extends BaseTestCase
         ], $overrides));
 
         $admin->assignRole('admin');
+
+        // FE-M09a: seed and assign the granular view-* and common permissions that
+        // admin users need in tests (additive — keeps the existing 'admin' role intact).
+        $viewPermissions = [
+            'view-ledger', 'view-wallet', 'view-audit-log', 'view-reconciliation',
+            'view-webhooks', 'view-provider-logs', 'view-maker-checker',
+            'view-permission-history',
+        ];
+        $writePermissions = [
+            'post-ledger-entry', 'reverse-ledger-entry', 'freeze-wallet',
+            'adjust-wallet-balance', 'approve-withdrawal', 'reject-withdrawal',
+            'resolve-reconciliation-case', 'replay-webhooks',
+            'approve-maker-checker', 'emergency-override',
+            'manage-roles', 'manage-permissions',
+            'manage-fee-config', 'manage-rate-config', 'manage-asset-config',
+            'manage-withdrawal-limits', 'manage-provider-config',
+        ];
+        foreach (array_merge($viewPermissions, $writePermissions) as $perm) {
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        }
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $admin->givePermissionTo(array_merge($viewPermissions, $writePermissions));
+
         return $admin;
     }
 

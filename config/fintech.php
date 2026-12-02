@@ -31,6 +31,27 @@ return [
     'governance' => [
         'enforce'    => (bool) env('FINTECH_GOVERNANCE_ENFORCE', false),
         'signed_off' => (bool) env('FINTECH_GOVERNANCE_SIGNED_OFF', false),
+
+        // Step-up authentication (FE-M09a). All defaults are false/off.
+        'step_up' => [
+            'enabled'          => (bool) env('FINTECH_GOVERNANCE_STEP_UP_ENABLED', false),
+            'window_seconds'   => (int)  env('FINTECH_GOVERNANCE_STEP_UP_WINDOW', 900),
+            'required_actions' => [
+                'approve-withdrawal',
+                'adjust-wallet-balance',
+                'emergency-override',
+            ],
+        ],
+
+        // Large withdrawal threshold in USD for step-up / maker-checker decisions.
+        'large_withdrawal_threshold' => (int) env('FINTECH_GOVERNANCE_LARGE_WITHDRAWAL_THRESHOLD', 10000),
+
+        // Maker-checker thresholds (FE-M09b preparation — values are thresholds in USD).
+        'maker_checker' => [
+            'large_withdrawal_threshold' => (int) env('FINTECH_MC_WITHDRAWAL_THRESHOLD', 10000),
+            'manual_adjustment_threshold' => (int) env('FINTECH_MC_ADJUSTMENT_THRESHOLD', 1000),
+            'ledger_correction_threshold' => (int) env('FINTECH_MC_CORRECTION_THRESHOLD', 500),
+        ],
     ],
 
     // Financial audit trail (FE-M03). Shadow build. No live flow reads this until

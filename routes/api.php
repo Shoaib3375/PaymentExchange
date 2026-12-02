@@ -325,7 +325,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             // ── Admin: Webhook Explorer (FE-M06 Section B — read-only explorer) ─
             // GET /api/v1/admin/webhook-explorer
             // Paginated, filterable view of webhook_events with processing_status columns.
-            Route::get('webhook-explorer', [WebhookExplorerController::class, 'index']);
+            Route::get('webhook-explorer', [WebhookExplorerController::class, 'index'])
+                ->middleware('can:view-webhooks');
 
             // ── Admin: Reconciliation ─────────────────────────────────────────────
             Route::prefix('reconciliation')->group(function () {
@@ -348,13 +349,15 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             // ── Admin: Reconciliation (FE-M08 engine) ────────────────────────────────
             // Routes gated by feature flag — returns 503 when disabled.
-            // Gate stub: always permits for now (FE-M09 will add real enforcement).
-            Route::prefix('reconciliation-engine')->group(function () {
+            // FE-M09a: permission enforcement via can:view-reconciliation (read) and
+            // can:resolve-reconciliation-case (write).
+            Route::prefix('reconciliation-engine')->middleware('can:view-reconciliation')->group(function () {
                 Route::get('runs', [M08ReconciliationController::class, 'index']);
                 Route::get('runs/{id}', [M08ReconciliationController::class, 'show']);
                 Route::get('runs/{id}/cases', [M08ReconciliationController::class, 'cases']);
                 Route::get('cases/{caseId}', [M08ReconciliationController::class, 'showCase']);
-                Route::patch('cases/{caseId}/status', [M08ReconciliationController::class, 'updateCaseStatus']);
+                Route::patch('cases/{caseId}/status', [M08ReconciliationController::class, 'updateCaseStatus'])
+                    ->middleware('can:resolve-reconciliation-case');
                 Route::get('dashboard', [M08ReconciliationController::class, 'dashboard']);
             });
 
@@ -430,7 +433,18 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('activity-logs', [ActivityLogController::class, 'index']);
 
             // ── Admin: Financial Audit Log (FE-M03, read-only) ───────────────────
-            Route::get('audit-log', [\App\Http\Controllers\Api\Admin\FinancialAuditLogController::class, 'index']);
+            Route::get('audit-log', [\App\Http\Controllers\Api\Admin\FinancialAuditLogController::class, 'index'])
+                ->middleware('can:view-audit-log');
+
+            // ── Admin: Permission History (FE-M09a) ──────────────────────────────
+            Route::get('permission-history', [\App\Http\Controllers\Admin\PermissionHistoryController::class, 'index'])
+                ->middleware('can:view-permission-history');
+
+            // ── Admin: Step-Up Authentication (FE-M09a) ──────────────────────────
+            Route::prefix('step-up')->group(function () {
+                Route::post('request', [\App\Http\Controllers\Admin\StepUpController::class, 'request']);
+                Route::post('verify', [\App\Http\Controllers\Admin\StepUpController::class, 'verify']);
+            });
 
             // ── Admin: Recovery Actions (M13) ─────────────────────────────────────
             Route::get('recovery-actions', [AdminRecoveryActionsController::class, 'index']);
