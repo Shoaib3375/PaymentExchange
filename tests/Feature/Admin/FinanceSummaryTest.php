@@ -118,6 +118,35 @@ class FinanceSummaryTest extends TestCase
         }
     }
 
+    public function test_finance_summary_keeps_precision_and_subtracts_active_hold_once(): void
+    {
+        $admin = $this->adminUser();
+
+        $ccy  = Currency::factory()->create(['code' => 'PREC_T', 'status' => 'active']);
+        $user = User::factory()->create();
+        $wallet = Wallet::create(['user_id' => $user->id, 'currency_id' => $ccy->id, 'balance' => '12345678901.12345678', 'status' => 'active']);
+
+        \App\Models\WalletHold::create([
+            'wallet_id'      => $wallet->id,
+            'user_id'        => $user->id,
+            'asset_id'       => $ccy->id,
+            'amount'         => '0.12345678',
+            'settled_amount' => '0',
+            'purpose'        => 'WITHDRAWAL',
+            'reference_type' => 'withdraw_requests',
+            'reference_id'   => '1',
+            'state'          => \App\Models\WalletHold::STATE_RESERVED,
+        ]);
+
+        $json = $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/finance/summary')->assertOk();
+
+        $pick = fn (string $key) => collect($json->json($key))->firstWhere('asset_code', 'PREC_T')['total'];
+
+        $this->assertSame('12345678901.12345678', $pick('customer_liabilities_by_asset'));
+        $this->assertSame('0.12345678', $pick('reserved_funds_by_asset'));
+        $this->assertSame('12345678901.00000000', $pick('available_funds_by_asset'));
+    }
+
     public function test_no_cross_asset_summation_in_customer_liabilities(): void
     {
         $admin = $this->adminUser();

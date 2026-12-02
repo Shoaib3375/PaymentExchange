@@ -156,15 +156,16 @@ class LedgerBrowseController extends Controller
             ->get();
 
         $items = $rows->map(function ($r) {
-            $debit  = number_format((float) $r->total_debit,  8, '.', '');
-            $credit = number_format((float) $r->total_credit, 8, '.', '');
-            $net    = bcsub($credit, $debit, 8);
+            // Sums stay as full-precision strings; net is computed before any rounding.
+            $debit  = (string) ($r->total_debit ?? '0');
+            $credit = (string) ($r->total_credit ?? '0');
+            $net    = bcsub($credit, $debit, 18);
 
             return [
                 'asset_code'   => $r->asset_code,
-                'total_debit'  => $debit,
-                'total_credit' => $credit,
-                'net'          => $net,
+                'total_debit'  => bcadd($debit, '0', 8),
+                'total_credit' => bcadd($credit, '0', 8),
+                'net'          => bcadd($net, '0', 8),
             ];
         });
 
@@ -221,8 +222,8 @@ class LedgerBrowseController extends Controller
                 'id'               => $p->id,
                 'ledger_account_id' => $p->ledger_account_id,
                 'account_code'     => $p->ledgerAccount?->code,
-                'debit'            => number_format((float) $p->debit,  8, '.', ''),
-                'credit'           => number_format((float) $p->credit, 8, '.', ''),
+                'debit'            => (string) $p->debit,
+                'credit'           => (string) $p->credit,
                 'currency_code'    => $p->currency?->code,
                 'description'      => $p->description,
                 'created_at'       => $p->created_at,

@@ -120,6 +120,50 @@ class LedgerTrialBalanceTest extends TestCase
         $this->assertStringStartsWith('50', $testEntry['total_credit']);
     }
 
+    public function test_trial_balance_keeps_precision_for_large_high_decimal_values(): void
+    {
+        $admin    = $this->adminUser();
+        $currency = Currency::factory()->create(['code' => 'TRB_PREC', 'status' => 'active']);
+
+        $account = LedgerAccount::create([
+            'code'         => 'TEST-TRB-PREC-' . $currency->id,
+            'name'         => 'Precision Account',
+            'owner_type'   => 'platform',
+            'owner_id'     => null,
+            'currency_id'  => $currency->id,
+            'account_type' => 'fee_revenue',
+            'active'       => true,
+        ]);
+
+        $journal = JournalEntry::create([
+            'reference_type' => 'test',
+            'reference_id'   => 2,
+            'description'    => 'Precision test',
+            'status'         => 'posted',
+            'actor_type'     => 'system',
+        ]);
+
+        $amount = '1234567890123.123456789012345678';
+        foreach ([['debit' => $amount, 'credit' => '0'], ['debit' => '0', 'credit' => $amount]] as $p) {
+            LedgerPosting::create([
+                'journal_entry_id'  => $journal->id,
+                'ledger_account_id' => $account->id,
+                'currency_id'       => $currency->id,
+                'debit'             => $p['debit'],
+                'credit'            => $p['credit'],
+            ]);
+        }
+
+        $entry = collect($this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/ledger/trial-balance')
+            ->assertOk()
+            ->json('items'))->firstWhere('asset_code', 'TRB_PREC');
+
+        $this->assertSame('1234567890123.12345678', $entry['total_debit']);
+        $this->assertSame('1234567890123.12345678', $entry['total_credit']);
+        $this->assertSame('0.00000000', $entry['net']);
+    }
+
     public function test_trial_balance_accepts_as_of_date(): void
     {
         $admin = $this->adminUser();

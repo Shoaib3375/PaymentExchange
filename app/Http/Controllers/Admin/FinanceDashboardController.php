@@ -59,7 +59,7 @@ class FinanceDashboardController extends Controller
 
         return $rows->map(fn($r) => [
             'asset_code' => $r->asset_code,
-            'total'      => number_format((float) $r->total, 8, '.', ''),
+            'total'      => bcadd((string) ($r->total ?? '0'), '0', 8),
         ])->values()->toArray();
     }
 
@@ -144,7 +144,7 @@ class FinanceDashboardController extends Controller
 
         return $rows->map(fn($r) => [
             'asset_code' => $r->asset_code,
-            'total'      => number_format((float) $r->total, 8, '.', ''),
+            'total'      => bcadd((string) ($r->total ?? '0'), '0', 8),
         ])->values()->toArray();
     }
 
@@ -203,7 +203,7 @@ class FinanceDashboardController extends Controller
 
         return $rows->map(fn($r) => [
             'asset_code' => $r->asset_code,
-            'total'      => number_format((float) $r->total, 8, '.', ''),
+            'total'      => bcadd((string) ($r->total ?? '0'), '0', 8),
         ])->values()->toArray();
     }
 }
