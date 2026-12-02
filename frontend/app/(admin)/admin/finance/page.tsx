@@ -13,14 +13,13 @@ type AssetLiability = {
 
 type CustodyAsset = {
   asset_code: string
-  network: string
+  network: string | null
   total: string
 }
 
-type AvailableReserved = {
+type AssetAmount = {
   asset_code: string
-  available: string
-  reserved: string
+  total: string
 }
 
 type FeeRevenue = {
@@ -31,16 +30,15 @@ type FeeRevenue = {
 type OutstandingSettlement = {
   asset_code: string
   total: string
-  order_count: number
 }
 
 type FinanceSummary = {
-  customer_liabilities: AssetLiability[]
-  custody_assets: CustodyAsset[]
-  available_reserved: AvailableReserved[]
-  fee_revenue: FeeRevenue[]
-  outstanding_settlements: OutstandingSettlement[]
-  generated_at: string
+  customer_liabilities_by_asset: AssetLiability[]
+  custody_assets_by_asset: CustodyAsset[]
+  available_funds_by_asset: AssetAmount[]
+  reserved_funds_by_asset: AssetAmount[]
+  fee_revenue_by_asset: FeeRevenue[]
+  outstanding_settlement_balances: OutstandingSettlement[]
 }
 
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
@@ -68,6 +66,13 @@ export default function FinanceDashboardPage() {
       }),
     refetchInterval: 60_000,
   })
+
+  // API returns available and reserved as separate per-asset arrays; merge by asset_code (strings only).
+  const availableReserved = (data?.available_funds_by_asset ?? []).map((a) => ({
+    asset_code: a.asset_code,
+    available: a.total,
+    reserved: data?.reserved_funds_by_asset.find((r) => r.asset_code === a.asset_code)?.total ?? '0.00000000',
+  }))
 
   const handleRefresh = () => {
     refetch()
@@ -144,12 +149,12 @@ export default function FinanceDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-paper2">
-                  {data.customer_liabilities.length === 0 ? (
+                  {data.customer_liabilities_by_asset.length === 0 ? (
                     <tr>
                       <td colSpan={2} className="px-5 py-6 text-center text-sm text-muted">No data</td>
                     </tr>
                   ) : (
-                    data.customer_liabilities.map((row) => (
+                    data.customer_liabilities_by_asset.map((row) => (
                       <tr key={row.asset_code} className="hover:bg-paper/50">
                         <td className="px-5 py-3 font-mono font-semibold text-ink">{row.asset_code}</td>
                         <td className="px-5 py-3 text-right"><MonoCell value={row.total} /></td>
@@ -179,15 +184,15 @@ export default function FinanceDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-paper2">
-                  {data.custody_assets.length === 0 ? (
+                  {data.custody_assets_by_asset.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="px-5 py-6 text-center text-sm text-muted">No data</td>
                     </tr>
                   ) : (
-                    data.custody_assets.map((row, i) => (
-                      <tr key={`${row.asset_code}-${row.network}-${i}`} className="hover:bg-paper/50">
+                    data.custody_assets_by_asset.map((row, i) => (
+                      <tr key={`${row.asset_code}-${row.network ?? '—'}-${i}`} className="hover:bg-paper/50">
                         <td className="px-5 py-3 font-mono font-semibold text-ink">{row.asset_code}</td>
-                        <td className="px-5 py-3 text-xs text-muted">{row.network}</td>
+                        <td className="px-5 py-3 text-xs text-muted">{row.network ?? '—'}</td>
                         <td className="px-5 py-3 text-right"><MonoCell value={row.total} /></td>
                       </tr>
                     ))
@@ -215,12 +220,12 @@ export default function FinanceDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-paper2">
-                  {data.available_reserved.length === 0 ? (
+                  {availableReserved.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="px-5 py-6 text-center text-sm text-muted">No data</td>
                     </tr>
                   ) : (
-                    data.available_reserved.map((row) => (
+                    availableReserved.map((row) => (
                       <tr key={row.asset_code} className="hover:bg-paper/50">
                         <td className="px-5 py-3 font-mono font-semibold text-ink">{row.asset_code}</td>
                         <td className="px-5 py-3 text-right font-mono text-xs text-emerald-700">{row.available}</td>
@@ -250,12 +255,12 @@ export default function FinanceDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-paper2">
-                  {data.fee_revenue.length === 0 ? (
+                  {data.fee_revenue_by_asset.length === 0 ? (
                     <tr>
                       <td colSpan={2} className="px-5 py-6 text-center text-sm text-muted">No data</td>
                     </tr>
                   ) : (
-                    data.fee_revenue.map((row) => (
+                    data.fee_revenue_by_asset.map((row) => (
                       <tr key={row.asset_code} className="hover:bg-paper/50">
                         <td className="px-5 py-3 font-mono font-semibold text-ink">{row.asset_code}</td>
                         <td className="px-5 py-3 text-right font-mono text-xs text-emerald-700">{row.total}</td>
@@ -281,20 +286,18 @@ export default function FinanceDashboardPage() {
                   <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2 bg-paper">
                     <th className="font-medium px-5 py-3">Asset</th>
                     <th className="font-medium px-5 py-3 text-right">Total</th>
-                    <th className="font-medium px-5 py-3 text-right">Orders</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-paper2">
-                  {data.outstanding_settlements.length === 0 ? (
+                  {data.outstanding_settlement_balances.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="px-5 py-6 text-center text-sm text-muted">No outstanding settlements</td>
+                      <td colSpan={2} className="px-5 py-6 text-center text-sm text-muted">No outstanding settlements</td>
                     </tr>
                   ) : (
-                    data.outstanding_settlements.map((row) => (
+                    data.outstanding_settlement_balances.map((row) => (
                       <tr key={row.asset_code} className="hover:bg-paper/50">
                         <td className="px-5 py-3 font-mono font-semibold text-ink">{row.asset_code}</td>
                         <td className="px-5 py-3 text-right font-mono text-xs text-gold">{row.total}</td>
-                        <td className="px-5 py-3 text-right text-xs text-muted">{row.order_count}</td>
                       </tr>
                     ))
                   )}
@@ -302,12 +305,6 @@ export default function FinanceDashboardPage() {
               </table>
             </div>
           </div>
-
-          {data.generated_at && (
-            <p className="text-xs text-muted text-right">
-              Data generated at {new Date(data.generated_at).toLocaleString()}
-            </p>
-          )}
         </>
       ) : null}
     </div>

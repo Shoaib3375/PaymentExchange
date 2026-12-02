@@ -57,14 +57,14 @@ type JournalDetail = {
 
 type TrialBalanceRow = {
   asset_code: string
-  total_debits: string
-  total_credits: string
+  total_debit: string
+  total_credit: string
   net: string
 }
 
 type TrialBalance = {
   as_of_date: string
-  rows: TrialBalanceRow[]
+  items: TrialBalanceRow[]
 }
 
 type Paginated<T> = {
@@ -432,16 +432,16 @@ export default function LedgerExplorerPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-paper2">
-                    {(trialBalance.rows ?? []).length === 0 ? (
+                    {(trialBalance.items ?? []).length === 0 ? (
                       <tr>
                         <td colSpan={4} className="px-5 py-8 text-center text-sm text-muted">No data</td>
                       </tr>
                     ) : (
-                      (trialBalance.rows ?? []).map((row) => (
+                      (trialBalance.items ?? []).map((row) => (
                         <tr key={row.asset_code} className="hover:bg-paper/50">
                           <td className="px-5 py-3 font-mono font-semibold text-sm">{row.asset_code}</td>
-                          <td className="px-5 py-3 font-mono text-xs text-brick text-right">{row.total_debits}</td>
-                          <td className="px-5 py-3 font-mono text-xs text-emerald-700 text-right">{row.total_credits}</td>
+                          <td className="px-5 py-3 font-mono text-xs text-brick text-right">{row.total_debit}</td>
+                          <td className="px-5 py-3 font-mono text-xs text-emerald-700 text-right">{row.total_credit}</td>
                           <td className="px-5 py-3 font-mono text-xs text-right">{row.net}</td>
                         </tr>
                       ))

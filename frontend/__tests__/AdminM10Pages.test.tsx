@@ -62,14 +62,20 @@ describe('FinanceDashboardPage', () => {
     setAll(() => ok(paged))
     mockApi.finance.summary.mockImplementation(() =>
       ok({
-        customer_liabilities: [{ asset_code: 'USDT', total: '1234.56789012' }],
-        custody_assets: [], available_reserved: [], fee_revenue: [], outstanding_settlements: [],
-        generated_at: '2025-01-01T00:00:00Z',
+        // Shape mirrors FinanceDashboardController::summary()
+        customer_liabilities_by_asset: [{ asset_code: 'USDT', total: '1234.56789012' }],
+        custody_assets_by_asset: [{ asset_code: 'USDT', network: null, total: '5.00000000' }],
+        available_funds_by_asset: [{ asset_code: 'USDT', total: '1200.00000000' }],
+        reserved_funds_by_asset: [{ asset_code: 'USDT', total: '34.56789012' }],
+        fee_revenue_by_asset: [{ asset_code: 'USDT', total: '1.25000000' }],
+        outstanding_settlement_balances: [{ asset_code: 'USDT', total: '77.00000000' }],
       }),
     )
     renderPage(<FinancePage />)
     expect(screen.getByText('Finance Dashboard')).toBeInTheDocument()
     expect(await screen.findByText('1234.56789012')).toBeInTheDocument()
+    expect(screen.getByText('34.56789012')).toBeInTheDocument()
+    expect(screen.getByText('77.00000000')).toBeInTheDocument()
   })
   it('shows a loading state', () => {
     setAll(pending)
@@ -96,6 +102,18 @@ describe('LedgerExplorerPage', () => {
     const { container } = renderPage(<LedgerPage />)
     expect(container.querySelector('.animate-pulse, .skeleton')).not.toBeNull()
   })
+  it('renders trial balance rows from the backend shape', async () => {
+    setAll(() => ok(paged))
+    // Shape mirrors LedgerBrowseController::trialBalance()
+    mockApi.ledger.trialBalance.mockImplementation(() =>
+      ok({ as_of_date: '2025-01-01', items: [{ asset_code: 'BTC', total_debit: '1.00000000', total_credit: '3.50000000', net: '2.50000000' }] }),
+    )
+    renderPage(<LedgerPage />)
+    fireEvent.click(screen.getByRole('button', { name: /trial balance/i }))
+    expect(await screen.findByText('3.50000000')).toBeInTheDocument()
+    expect(screen.getByText('2.50000000')).toBeInTheDocument()
+  })
+
   it('shows an error state on the trial balance tab', async () => {
     setAll(fail)
     renderPage(<LedgerPage />)
@@ -151,10 +169,11 @@ describe('GovernanceDashboardPage', () => {
   it('renders the heading and summary', async () => {
     setAll(() => ok(paged))
     mockApi.gov.summary.mockImplementation(() =>
-      ok({ pending_approvals: 4, completed_today: 1, rejected_today: 0, emergency_overrides_last_30d: 0, permission_changes_last_7d: 2 }),
+      ok({ pending_approvals: 4, completed_approvals_today: 7, rejected_today: 0, emergency_overrides_last_30_days: 0, permission_changes_last_7_days: 2 }),
     )
     renderPage(<GovernancePage />)
     expect(screen.getByText('Governance Dashboard')).toBeInTheDocument()
+    expect(await screen.findByText('7')).toBeInTheDocument()
     await waitFor(() => expect(mockApi.gov.summary).toHaveBeenCalled())
   })
   it('shows a loading state', () => {

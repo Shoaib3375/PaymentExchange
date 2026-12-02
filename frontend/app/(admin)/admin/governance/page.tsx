@@ -8,10 +8,10 @@ import { TableRowSkeleton } from '@/components/shared/Skeleton'
 
 type GovernanceSummary = {
   pending_approvals: number
-  completed_today: number
+  completed_approvals_today: number
   rejected_today: number
-  emergency_overrides_last_30d: number
-  permission_changes_last_7d: number
+  emergency_overrides_last_30_days: number
+  permission_changes_last_7_days: number
 }
 
 type ApprovalRequest = {
@@ -139,7 +139,7 @@ export default function GovernanceDashboardPage() {
           </div>
           <div className="bg-white border border-paper2 rounded-lg p-4">
             <p className="text-xs text-muted uppercase tracking-wider mb-1">Completed Today</p>
-            <p className="text-3xl font-bold text-emerald-700">{summary.completed_today}</p>
+            <p className="text-3xl font-bold text-emerald-700">{summary.completed_approvals_today}</p>
           </div>
           <div className="bg-white border border-paper2 rounded-lg p-4">
             <p className="text-xs text-muted uppercase tracking-wider mb-1">Rejected Today</p>
@@ -149,14 +149,14 @@ export default function GovernanceDashboardPage() {
           </div>
           <div className="bg-white border border-paper2 rounded-lg p-4">
             <p className="text-xs text-muted uppercase tracking-wider mb-1">Emergency (30d)</p>
-            <p className={`text-3xl font-bold ${summary.emergency_overrides_last_30d > 0 ? 'text-red-600' : 'text-gray-400'}`}>
-              {summary.emergency_overrides_last_30d}
+            <p className={`text-3xl font-bold ${summary.emergency_overrides_last_30_days > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+              {summary.emergency_overrides_last_30_days}
             </p>
           </div>
           <div className="bg-white border border-paper2 rounded-lg p-4">
             <p className="text-xs text-muted uppercase tracking-wider mb-1">Perm Changes (7d)</p>
-            <p className={`text-3xl font-bold ${summary.permission_changes_last_7d > 0 ? 'text-gold' : 'text-gray-400'}`}>
-              {summary.permission_changes_last_7d}
+            <p className={`text-3xl font-bold ${summary.permission_changes_last_7_days > 0 ? 'text-gold' : 'text-gray-400'}`}>
+              {summary.permission_changes_last_7_days}
             </p>
           </div>
         </div>

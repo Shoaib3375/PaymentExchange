@@ -108,7 +108,7 @@ class FinanceDashboardController extends Controller
         $holds = DB::table('wallet_holds')
             ->join('currencies', 'wallet_holds.asset_id', '=', 'currencies.id')
             ->whereIn('wallet_holds.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
-            ->select('currencies.code as asset_code', DB::raw('SUM(wallet_holds.amount) as total_held'))
+            ->select('currencies.code as asset_code', DB::raw('SUM(wallet_holds.amount - wallet_holds.settled_amount) as total_held'))
             ->groupBy('currencies.code')
             ->get()
             ->keyBy('asset_code');
@@ -137,7 +137,7 @@ class FinanceDashboardController extends Controller
         $rows = DB::table('wallet_holds')
             ->join('currencies', 'wallet_holds.asset_id', '=', 'currencies.id')
             ->whereIn('wallet_holds.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
-            ->select('currencies.code as asset_code', DB::raw('SUM(wallet_holds.amount) as total'))
+            ->select('currencies.code as asset_code', DB::raw('SUM(wallet_holds.amount - wallet_holds.settled_amount) as total'))
             ->groupBy('currencies.code')
             ->orderBy('currencies.code')
             ->get();
