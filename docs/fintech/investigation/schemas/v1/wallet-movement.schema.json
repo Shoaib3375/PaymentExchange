@@ -1,0 +1,114 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^wtx_[A-Za-z0-9_-]{22}$"
+    },
+    "wallet_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^wal_[A-Za-z0-9_-]{22}$"
+    },
+    "user_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "currency": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "type": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "balance_after": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "reference": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "created_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/wallet-movement.schema.json",
+  "required": [
+    "id",
+    "wallet_id",
+    "user_id",
+    "currency",
+    "type",
+    "amount",
+    "balance_after",
+    "reference",
+    "created_by",
+    "created_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Wallet movement (transaction)"
+}

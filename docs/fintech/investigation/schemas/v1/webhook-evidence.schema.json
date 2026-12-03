@@ -1,0 +1,143 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "provider_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^prv_[A-Za-z0-9_-]{22}$"
+    },
+    "provider_event_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "event_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "order_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "processing_status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "processing_attempts": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "attempt_count": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "signature_algo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "signature_present": {
+      "type": "boolean"
+    },
+    "has_error": {
+      "type": "boolean"
+    },
+    "payload_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "payload_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "processed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "received_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/webhook-evidence.schema.json",
+  "required": [
+    "id",
+    "provider_id",
+    "provider_event_id",
+    "event_type",
+    "order_id",
+    "status",
+    "processing_status",
+    "processing_attempts",
+    "attempt_count",
+    "source",
+    "signature_algo",
+    "signature_present",
+    "has_error",
+    "payload_hash",
+    "payload_bytes",
+    "processed_at",
+    "received_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Webhook evidence metadata"
+}

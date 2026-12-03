@@ -1,0 +1,158 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scope": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "is_dry_run": {
+      "type": "boolean"
+    },
+    "period_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "period_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "period_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "total_checked": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "total_matched": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "total_breaks": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "total_warnings": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "records_fetched": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "records_matched": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "records_unmatched": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "records_disputed": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "started_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "completed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/reconciliation-run.schema.json",
+  "required": [
+    "id",
+    "type",
+    "scope",
+    "status",
+    "is_dry_run",
+    "period_date",
+    "period_from",
+    "period_to",
+    "total_checked",
+    "total_matched",
+    "total_breaks",
+    "total_warnings",
+    "records_fetched",
+    "records_matched",
+    "records_unmatched",
+    "records_disputed",
+    "started_at",
+    "completed_at",
+    "created_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Reconciliation run"
+}
