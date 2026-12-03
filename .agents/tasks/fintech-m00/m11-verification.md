@@ -22,3 +22,6 @@ git diff --stat 932acaa HEAD over all Guest Exchange paths listed in FE-M11-REPO
 
 ## Not verified
 A live Python process against a running Laravel instance with the flag on.
+
+## Iteration 1 cross-part integration check
+No review-m11.json existed. Read-only check of routes, migration, resources, docs, report, Python repo and Guest Exchange found no inconsistencies; no code changed. The full suite was not re-run because the Docker daemon was down. The recorded run above (1032 passed, 1 skipped, 0 failed) stands as verification, since no code changed after it.
