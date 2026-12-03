@@ -1,0 +1,160 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^aud_[A-Za-z0-9_-]{22}$"
+    },
+    "stream_id": {
+      "type": "string"
+    },
+    "sequence": {
+      "type": "integer"
+    },
+    "entry_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "action": {
+      "type": "string"
+    },
+    "actor": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "entity": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "related_transaction_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approval_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "has_reason": {
+      "type": "boolean"
+    },
+    "before_state_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "after_state_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "before_state_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "after_state_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "request_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/audit-event.schema.json",
+  "required": [
+    "id",
+    "stream_id",
+    "sequence",
+    "entry_hash",
+    "prev_hash",
+    "action",
+    "actor",
+    "entity",
+    "related_transaction_id",
+    "approval_reference",
+    "has_reason",
+    "before_state_keys",
+    "after_state_keys",
+    "before_state_hash",
+    "after_state_hash",
+    "request_id",
+    "created_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Financial audit event"
+}

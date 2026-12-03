@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { AdminWalletApi } from '@/lib/api/admin'
 import StatusStamp from '@/components/shared/StatusStamp'
 import { TableRowSkeleton } from '@/components/shared/Skeleton'
@@ -10,6 +11,7 @@ import { createPortal } from 'react-dom'
 
 export default function AdminWalletsPage() {
   const qc = useQueryClient()
+  const [search, setSearch] = useState('')
   const { data, isLoading } = useQuery({
     queryKey: ['admin-wallets'],
     queryFn: () => AdminWalletApi.list().then((r) => r.data.data ?? r.data),
@@ -42,6 +44,14 @@ export default function AdminWalletsPage() {
   })
 
   const wallets: AdminWallet[] = Array.isArray(data) ? data : []
+  const filtered = search.trim()
+    ? wallets.filter(
+        (w) =>
+          w.user?.email?.toLowerCase().includes(search.toLowerCase()) ||
+          w.user?.name?.toLowerCase().includes(search.toLowerCase()) ||
+          w.currency?.toLowerCase().includes(search.toLowerCase()),
+      )
+    : wallets
 
   const closeModal = () => {
     setAdjustId(null)
@@ -55,12 +65,22 @@ export default function AdminWalletsPage() {
     <>
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Wallet Management</h1>
-        <p className="text-sm text-muted mt-0.5">Freeze or unfreeze a user's wallet to pause their exchanges. Shares status with Users.</p>
+        <p className="text-sm text-muted mt-0.5">Freeze or unfreeze a user's wallet to pause their exchanges. Click Detail to view holds and transactions.</p>
       </div>
 
-      <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-4">
+      <div className="flex gap-2 mt-4">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by email, name, or asset…"
+          className="border border-paper2 rounded-md px-3 py-2 text-sm outline-none focus:border-gold w-72"
+        />
+      </div>
+
+      <div className="bg-white border border-paper2 rounded-lg overflow-hidden mt-3">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[700px]">
+          <table className="w-full text-sm min-w-[750px]">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide border-b border-paper2">
                 <th className="font-medium px-5 py-3">User</th>
@@ -73,20 +93,21 @@ export default function AdminWalletsPage() {
             <tbody className="divide-y divide-paper2">
               {isLoading
                 ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={5} />)
-                : wallets.length === 0
+                : filtered.length === 0
                   ? <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-muted">No wallets found.</td></tr>
-                  : wallets.map((w) => (
+                  : filtered.map((w) => (
                     <tr key={w.id} className="hover:bg-paper/50">
                       <td className="px-5 py-3">
                         <p className="font-medium">{w.user?.name}</p>
                         <p className="text-xs text-muted font-mono">{w.user?.email}</p>
                       </td>
                       <td className="px-5 py-3 font-mono font-semibold">{w.currency}</td>
-                      <td className="px-5 py-3 font-mono font-tab">{parseFloat(w.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-5 py-3 font-mono text-xs">{w.balance}</td>
                       <td className="px-5 py-3">
                         <StatusStamp status={w.frozen ? 'Frozen' : 'Active'} />
                       </td>
                       <td className="px-5 py-3 text-right whitespace-nowrap">
+                        <Link href={`/admin/wallets/${w.id}`} className="text-xs font-medium text-muted hover:text-ink mr-3">Detail</Link>
                         {w.frozen
                           ? <button onClick={() => unfreeze.mutate(String(w.id))} className="text-xs font-medium text-emerald hover:underline mr-3">Unfreeze</button>
                           : <button onClick={() => freeze.mutate(String(w.id))} className="text-xs font-medium text-brick hover:underline mr-3">Freeze</button>

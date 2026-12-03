@@ -1,0 +1,41 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "file": "app/Services/ReconciliationService.php",
+      "line": "~157",
+      "description": "Dead critical-case outbox branch: run() hardcodes $severity = 'medium' for all matcher-generated cases, making the if ($severity === 'critical') check immediately below it unreachable. Matcher-discovered discrepancies will never emit reconciliation.case.critical events.",
+      "suggested_fix": "Derive severity from $result properties (e.g. promote unmatched to HIGH, batch mismatches over a threshold to CRITICAL), then remove the hardcoded 'medium' literal."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "app/Services/ReconciliationService.php",
+      "line": "~117",
+      "description": "Snapshot INSERT uses PostgreSQL-specific gen_random_uuid() and ?::jsonb syntax with no DB driver guard. The migrations correctly branch on DB::getDriverName() but the service does not, breaking portability to MySQL/SQLite.",
+      "suggested_fix": "Replace gen_random_uuid() with a bound Str::uuid() parameter and drop the ::jsonb cast, or use DB::table('reconciliation_snapshots')->insert([...]) to stay portable."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "app/Models/Fintech/ReconciliationCase.php and app/Models/ReconciliationCase.php",
+      "line": "class-level",
+      "description": "Two ReconciliationCase models write to the same table with opposite constant casing (lowercase vs UPPERCASE). Any code using the Fintech model's constants will silently write rows that existing queries miss.",
+      "suggested_fix": "Consolidate to one model with one casing convention, backed by a migration that normalises existing rows and a test that asserts round-trip consistency."
+    },
+    {
+      "severity": "LOW",
+      "file": "app/Http/Controllers/Admin/ReconciliationController.php",
+      "line": "updateCaseStatus()",
+      "description": "PATCH status transition guard only blocks RESOLVED → OPEN. Terminal states (RESOLVED, REJECTED) can be transitioned to INVESTIGATING or AWAITING_PROVIDER without restriction.",
+      "suggested_fix": "Add a source-state whitelist mapping each from-status to its allowed to-statuses; terminal states should have no outgoing transitions."
+    },
+    {
+      "severity": "LOW",
+      "file": "app/Services/ReconciliationService.php",
+      "line": "~92",
+      "description": "run() calls $run->update(['status' => 'running']) immediately after the create transaction that already set status = 'running'. The write is a no-op and adds a redundant DB round-trip.",
+      "suggested_fix": "Remove the second $run->update(['status' => 'running']) call."
+    }
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\.agents\\tasks\\fintech-m00\\review-m08.md"
+}

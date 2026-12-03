@@ -209,6 +209,17 @@ return [
         'description'         => 'A manual balance adjustment was approved.',
     ],
 
+    // ── FE-M11.3: events already written to the outbox but previously unregistered ─
+    'reconciliation.run.completed' => [
+        'current_version'     => '1.0',
+        'compatible_versions' => ['1.0'],
+        'description'         => 'A reconciliation run finished (counts only).',
+    ],
+    'reconciliation.case.critical' => [
+        'current_version'     => '1.0',
+        'compatible_versions' => ['1.0'],
+        'description'         => 'A critical-severity reconciliation case was opened.',
+    ],
     'config.changed' => [
         'current_version'     => '1.0',
         'compatible_versions' => ['1.0'],

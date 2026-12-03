@@ -25,7 +25,10 @@ const ADMIN_NAV = [
   { href: '/admin/recovery-actions', label: 'Recovery Actions', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> },
   { href: '/admin/blockchain-deposits', label: 'Deposits Monitor', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 2v14M8 12l4 4 4-4"/><rect x="3" y="19" width="18" height="2" rx="1"/></svg> },
   { href: '/admin/blockchain-payouts', label: 'Payouts Monitor', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 22V8M8 12l4-4 4 4"/><rect x="3" y="3" width="18" height="2" rx="1"/></svg> },
+  { href: '/admin/reconciliation-ops', label: 'Recon Operations', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 6h18M9 6V4h6v2"/><path d="M5 6v14h14V6"/><path d="M9 10h6M9 14h4"/></svg> },
   { href: '/admin/compliance', label: 'Compliance', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg> },
+  { href: '/admin/finance', label: 'Finance Dashboard', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg> },
+  { href: '/admin/ledger', label: 'Ledger Explorer', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg> },
   { href: '/admin/wallets', label: 'Wallets', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg> },
   { href: '/admin/wallet-addresses', label: 'Wallet Addresses', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M2 10h4M18 10h4"/></svg> },
   { href: '/admin/deposit-requests', label: 'Deposits', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M3 17v2a2 2 0 002 2h14a2 2 0 002-2v-2"/></svg> },
@@ -41,6 +44,7 @@ const ADMIN_NAV = [
   { href: '/admin/notifications', label: 'Broadcasts', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 21a2.5 2.5 0 005 0"/></svg> },
   { href: '/admin/settings', label: 'Settings', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83M4.6 15a1.7 1.7 0 01-.34 1.87M12 3v2M12 19v2M3 12h2M19 12h2"/></svg> },
   { href: '/admin/roles', label: 'Roles & Admins', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg> },
+  { href: '/admin/governance', label: 'Governance', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><circle cx="12" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg> },
   { href: '/admin/logs', label: 'Activity Logs', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg> },
 ]
 
@@ -220,7 +224,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Exchange Platform</p>
-            {ADMIN_NAV.slice(6, 17).map((n) => {
+            {ADMIN_NAV.slice(6, 19).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -230,7 +234,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Accounts &amp; Finance</p>
-            {ADMIN_NAV.slice(17, 26).map((n) => {
+            {ADMIN_NAV.slice(19, 30).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -240,7 +244,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">Insights</p>
-            {ADMIN_NAV.slice(26, 29).map((n) => {
+            {ADMIN_NAV.slice(30, 33).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}
@@ -250,7 +254,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               )
             })}
             <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-1.5 mt-4">System</p>
-            {ADMIN_NAV.slice(29).map((n) => {
+            {ADMIN_NAV.slice(33).map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + '/')
               return (
                 <Link key={n.href} href={n.href} onClick={() => setSidebarOpen(false)}

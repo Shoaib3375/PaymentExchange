@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/investigation-reference.schema.json",
+  "title": "Investigation reference (optional, READ-ONLY linkage)",
+  "description": "The investigation_ref field that every v1 resource carries. It is an opaque reference to a case that lives in the separate investigation service. Laravel only ever READS it (today from reconciliation_cases.metadata.investigation_ref). Laravel never accepts, stores or changes findings through this API. Writing findings back is out of scope for FE-M11.1/11.2 and needs a separately authorized interface. A human reviewer, not the investigation service, makes the operational decision.",
+  "type": ["string", "null"],
+  "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+  "x-read-only": true
+}

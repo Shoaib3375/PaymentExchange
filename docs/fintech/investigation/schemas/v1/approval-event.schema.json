@@ -1,0 +1,120 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "operation_type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "maker_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "checker_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "escalated_to_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "requires_step_up": {
+      "type": "boolean"
+    },
+    "emergency_override": {
+      "type": "boolean"
+    },
+    "has_override_reason": {
+      "type": "boolean"
+    },
+    "has_decision_reason": {
+      "type": "boolean"
+    },
+    "payload_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "decided_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "updated_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/approval-event.schema.json",
+  "required": [
+    "id",
+    "operation_type",
+    "status",
+    "maker_id",
+    "checker_id",
+    "escalated_to_id",
+    "requires_step_up",
+    "emergency_override",
+    "has_override_reason",
+    "has_decision_reason",
+    "payload_hash",
+    "expires_at",
+    "decided_at",
+    "created_at",
+    "updated_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Maker-checker approval event"
+}

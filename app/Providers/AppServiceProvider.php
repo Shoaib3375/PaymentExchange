@@ -98,6 +98,15 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(BlockchainScannerInterface::class),
             );
         });
+
+        // ── FE-M09b: Maker-Checker approval request service ──────────────────
+        $this->app->singleton(\App\Services\ApprovalRequestService::class, function ($app) {
+            return new \App\Services\ApprovalRequestService(
+                audit:  $app->make(FinancialAuditWriter::class),
+                outbox: $app->make(OutboxTableWriter::class),
+                stepUp: $app->make(\App\Services\StepUpAuthService::class),
+            );
+        });
     }
 
     /**
@@ -122,6 +131,12 @@ class AppServiceProvider extends ServiceProvider
             $request->user()
                 ? Limit::perMinute(600)->by('user:' . $request->user()->id)
                 : Limit::perMinute(120)->by('ip:' . $request->ip())
+        );
+
+        // FE-M11: AGIO investigation read-only API, limited per service token (or per IP when anonymous).
+        RateLimiter::for('investigation', fn (Request $request) =>
+            Limit::perMinute((int) config('fintech.investigation.rate_limit_per_minute', 300))
+                ->by('inv:' . sha1((string) ($request->bearerToken() ?: $request->ip())))
         );
 
         // Reference data (currencies, networks, exchange-pairs, fee-tiers, images).

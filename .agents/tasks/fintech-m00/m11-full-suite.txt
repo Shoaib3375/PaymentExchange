@@ -1,0 +1,1269 @@
+
+
+   PASS  Tests\Unit\Architecture\AuditorRolePermissionsTest
+  Γ£ô auditor role has only view permissions                               0.04s  
+  Γ£ô auditor has at least one permission
+
+   PASS  Tests\Unit\Architecture\AuditorRoleTest
+  Γ£ô auditor role exists in seeder                                        0.27s  
+  Γ£ô every auditor permission is a view permission
+  Γ£ô auditor role contains no write or modify permissions
+  Γ£ô auditor does not hold all permissions sentinel
+  Γ£ô super admin uses all sentinel
+
+   PASS  Tests\Unit\Architecture\NoDirectBalanceUpdateTest
+  Γ£ô scanner flags known violations and ignores comments
+  Γ£ô new code does not write ledger tables or balances outside the frozeΓÇª 6.49s  
+  Γ£ô only the ledger domain references the posting service                5.69s  
+  Γ£ô ledger domain is isolated from holds wallet models and guest exchanΓÇª 5.14s  
+  Γ£ô the two commands are read only and do not use the posting service    0.01s  
+  Γ£ô agio is never an authoritative actor                                 0.03s  
+
+   PASS  Tests\Unit\Assets\ContractAddressTest
+  Γ£ô keccak256 matches published vectors                                  0.03s  
+  Γ£ô evm valid checksum is stored lower case with data set #0             0.01s  
+  Γ£ô evm valid checksum is stored lower case with data set #1
+  Γ£ô evm valid checksum is stored lower case with data set #2
+  Γ£ô evm valid checksum is stored lower case with data set #3
+  Γ£ô evm valid checksum is stored lower case with data set #4
+  Γ£ô evm valid checksum is stored lower case with data set #5
+  Γ£ô evm valid checksum is stored lower case with data set #6
+  Γ£ô evm all lower or all upper hex is accepted and equal
+  Γ£ô evm mixed case with bad checksum is rejected                         0.01s  
+  Γ£ô evm rejects malformed input with data set "empty"
+  Γ£ô evm rejects malformed input with data set "no prefix"
+  Γ£ô evm rejects malformed input with data set "short"
+  Γ£ô evm rejects malformed input with data set "long"
+  Γ£ô evm rejects malformed input with data set "non hex"
+  Γ£ô evm rejects malformed input with data set "uppercase prefix"
+  Γ£ô tron case is preserved and checksum checked                          0.05s  
+  Γ£ô solana case is preserved and length checked
+  Γ£ô bitcoin has no contracts
+  Γ£ô asset key format and usdt on two networks differ                     0.01s  
+  Γ£ô asset key rejects invalid parts
+  Γ£ô asset type validation                                                0.01s  
+  Γ£ô network family fallback is explicit and never guesses
+
+   PASS  Tests\Unit\Blockchain\NormalizedTransactionTest
+  Γ£ô all spec fields exist                                                0.06s  
+  Γ£ô deduplication key format
+  Γ£ô deduplication key uppercases network
+  Γ£ô deduplication key is unique for different transfer indexes
+  Γ£ô native transaction type
+  Γ£ô token transaction type
+  Γ£ô is successful defaults true
+  Γ£ô is successful can be false
+  Γ£ô nullable fields accept null
+  Γ£ô canonical networks with data set #0
+  Γ£ô canonical networks with data set #1
+  Γ£ô canonical networks with data set #2
+  Γ£ô canonical networks with data set #3
+  Γ£ô canonical networks with data set #4
+  Γ£ô canonical networks with data set #5
+  Γ£ô backward compat network identifier alias
+  Γ£ô backward compat currency code alias
+  Γ£ô backward compat contract address alias
+  Γ£ô backward compat block height alias
+  Γ£ô undefined property throws
+  Γ£ô properties are readonly
+
+   PASS  Tests\Unit\Blockchain\TatumBlockchainScannerTest
+  Γ£ô normalize new format eth usdt                                        4.26s  
+  Γ£ô normalize new format tron usdt                                       0.40s  
+  Γ£ô normalize new format solana native                                   0.22s  
+  Γ£ô normalize new format solana usdc spl                                 0.19s  
+  Γ£ô normalize new format polygon usdt                                    0.25s  
+  Γ£ô normalize new format failed tx returns null                          0.44s  
+  Γ£ô normalize new format zero value returns null                         0.61s  
+  Γ£ô normalize new format missing txid returns null                       0.74s  
+  Γ£ô normalize legacy format                                              0.76s  
+  Γ£ô normalize legacy zero amount returns null                            0.57s  
+  Γ£ô known eth usdt contract is accepted                                  0.29s  
+  Γ£ô known eth usdc contract is accepted                                  0.35s  
+  Γ£ô unknown eth usdt contract is rejected                                0.30s  
+  Γ£ô known bsc usdt contract is accepted                                  0.20s  
+  Γ£ô known polygon usdt contract is accepted                              0.20s  
+  Γ£ô known tron usdt contract is accepted                                 0.23s  
+  Γ£ô known solana usdc mint is accepted                                   0.44s  
+  Γ£ô unknown solana usdc mint is rejected                                 0.34s  
+  Γ£ô unknown token symbol on known network is accepted                    0.34s  
+  Γ£ô raw to decimal conversions with data set " s o l 1 lamport"          0.22s  
+  Γ£ô raw to decimal conversions with data set " s o l 0.5"                0.21s  
+  Γ£ô raw to decimal conversions with data set " u s d t 1000"             0.26s  
+  Γ£ô raw to decimal conversions with data set " u s d t 0.01"             0.22s  
+  Γ£ô raw to decimal conversions with data set " e t h 1 wei"              0.20s  
+  Γ£ô subscribe address returns subscription id                            0.83s  
+  Γ£ô subscribe address unsupported network returns null                   0.86s  
+  Γ£ô subscribe address api failure returns null                           0.37s  
+  Γ£ô unsubscribe returns true on success                                  0.23s  
+  Γ£ô unsubscribe returns false on failure                                 0.19s  
+  Γ£ô get incoming transactions returns normalized array                   0.21s  
+  Γ£ô get incoming transactions api failure returns empty                  0.29s  
+  Γ£ô get incoming transactions unsupported network returns empty          0.19s  
+  Γ£ô name returns tatum                                                   0.28s  
+
+   PASS  Tests\Unit\ChangeNowProviderTest
+  Γ£ô identifier returns changenow                                         0.69s  
+  Γ£ô is available when enabled                                            0.24s  
+  Γ£ô is not available when disabled                                       0.24s  
+  Γ£ô get quote returns normalized quote                                   0.22s  
+  Γ£ô get quote sends api key header                                       0.21s  
+  Γ£ô get quote uses correct tickers for trc20                             0.36s  
+  Γ£ô get quote uses correct tickers for erc20                             0.21s  
+  Γ£ô get quote throws fatal for unknown ticker                            0.33s  
+  Γ£ô get quote throws fatal on 4xx response                               0.49s  
+  Γ£ô get quote throws recoverable on 5xx response                         0.52s  
+  Γ£ô get quote throws recoverable on rate limit                           0.29s  
+  Γ£ô lock quote returns same id with refreshed ttl                        0.24s  
+  Γ£ô create execution posts to exchange endpoint                          2.04s  
+  Γ£ô create execution sends correct body                                  0.75s  
+  Γ£ô create execution throws when no id returned                          0.43s  
+  Γ£ô get deposit instructions returns payin address                       0.36s  
+  Γ£ô get deposit instructions throws when no execution id                 0.34s  
+  Γ£ô get execution status maps changenow statuses with data set "new ΓåÆ pΓÇª 0.59s  
+  Γ£ô get execution status maps changenow statuses with data set "waitingΓÇª 0.35s  
+  Γ£ô get execution status maps changenow statuses with data set "confirmΓÇª 0.32s  
+  Γ£ô get execution status maps changenow statuses with data set "exchangΓÇª 0.23s  
+  Γ£ô get execution status maps changenow statuses with data set "verifyiΓÇª 0.23s  
+  Γ£ô get execution status maps changenow statuses with data set "sendingΓÇª 0.42s  
+  Γ£ô get execution status maps changenow statuses with data set "finisheΓÇª 0.25s  
+  Γ£ô get execution status maps changenow statuses with data set "failedΓÇª  0.47s  
+  Γ£ô get execution status maps changenow statuses with data set "refundeΓÇª 0.49s  
+  Γ£ô get execution status maps changenow statuses with data set "expiredΓÇª 0.56s  
+  Γ£ô get settlement status returns txid when finished                     0.26s  
+  Γ£ô get settlement status returns null txid when pending                 0.33s  
+  Γ£ô cancel execution returns false with note                             0.20s  
+  Γ£ô throws fatal when api key not configured                             0.32s  
+  Γ£ô fixed rate flow uses fixed rate param                                0.35s  
+  Γ£ô connection error throws recoverable exception                        0.34s  
+
+   PASS  Tests\Unit\ChangellyProviderTest
+  Γ£ô identifier returns changelly                                         0.66s  
+  Γ£ô is available when enabled                                            0.28s  
+  Γ£ô is not available when disabled                                       0.30s  
+  Γ£ô get quote returns normalised quote                                   0.31s  
+  Γ£ô get quote sends x api key and x api signature headers                0.22s  
+  Γ£ô get quote sends correct rpc method                                   0.22s  
+  Γ£ô get quote uses ticker map for usdt trc20                             0.31s  
+  Γ£ô get quote throws provider exception when amount missing              0.45s  
+  Γ£ô get quote throws fatal on rpc invalid params error                   0.37s  
+  Γ£ô get quote throws recoverable on rpc internal error                   0.48s  
+  Γ£ô get quote throws recoverable on 5xx                                  0.21s  
+  Γ£ô get quote throws fatal on 4xx                                        0.20s  
+  Γ£ô get quote throws recoverable on connection error                     0.23s  
+  Γ£ô lock quote returns same id with future ttl                           0.27s  
+  Γ£ô get execution status maps statuses correctly with data set "new ΓåÆ pΓÇª 0.42s  
+  Γ£ô get execution status maps statuses correctly with data set "waitingΓÇª 0.22s  
+  Γ£ô get execution status maps statuses correctly with data set "confirmΓÇª 0.33s  
+  Γ£ô get execution status maps statuses correctly with data set "exchangΓÇª 0.36s  
+  Γ£ô get execution status maps statuses correctly with data set "hold ΓåÆΓÇª  0.59s  
+  Γ£ô get execution status maps statuses correctly with data set "sendingΓÇª 1.14s  
+  Γ£ô get execution status maps statuses correctly with data set "finisheΓÇª 0.89s  
+  Γ£ô get execution status maps statuses correctly with data set "failedΓÇª  0.41s  
+  Γ£ô get execution status maps statuses correctly with data set "refundeΓÇª 0.34s  
+  Γ£ô get execution status maps statuses correctly with data set "overdueΓÇª 0.36s  
+  Γ£ô get execution status maps statuses correctly with data set "expiredΓÇª 0.27s  
+  Γ£ô get settlement status returns txid when finished                     0.30s  
+  Γ£ô get settlement status returns null txid when pending                 0.27s  
+  Γ£ô get settlement status returns pending when transaction not found     0.57s  
+  Γ£ô cancel execution always returns false without http call              0.33s  
+  Γ£ô throws fatal when private key not configured                         0.37s  
+
+   PASS  Tests\Unit\ExampleTest
+  Γ£ô that true is true                                                    0.18s  
+
+   PASS  Tests\Unit\Fintech\HoldServiceReserveTest
+  Γ£ô successful reserve creates hold in reserved state                    0.45s  
+  Γ£ô insufficient funds throws exception and no hold created              0.61s  
+  Γ£ô idempotent reserve returns existing hold                             0.37s  
+  Γ£ô guest exchange reference type throws exception                       0.36s  
+  Γ£ô holds disabled throws exception                                      0.54s  
+
+   PASS  Tests\Unit\Fintech\HoldServiceTransitionsTest
+  Γ£ô reserved to settled via full settle                                  0.81s  
+  Γ£ô reserved to released                                                 0.55s  
+  Γ£ô reserved to expired via expire                                       0.47s  
+  Γ£ô pending to released                                                  0.46s  
+  Γ£ô partially settled to settled via full settle                         1.76s  
+  Γ£ô partially settled to released                                        0.29s  
+  Γ£ô settled to released throws invalid transition                        0.33s  
+  Γ£ô expired cannot be expired again                                      0.32s  
+  Γ£ô released cannot be full settled                                      0.99s  
+
+   PASS  Tests\Unit\Fintech\InvariantEnforcementTest
+  Γ£ô direct db insert bypasses holdservice but lacks audit trail          5.06s  
+
+   PASS  Tests\Unit\Fintech\WalletBalanceReaderTest
+  Γ£ô available equals total minus reserved                                0.81s  
+  Γ£ô reserved includes active states excludes terminal states             0.33s  
+  Γ£ô negative available sets negative flag and logs warning               1.17s  
+  Γ£ô zero available does not trigger negative flag                        0.41s  
+
+   PASS  Tests\Unit\Governance\MakerCheckerServiceTest
+  Γ£ô maker cannot approve own request                                    13.43s  
+  Γ£ô checker can approve valid request                                    0.95s  
+  Γ£ô rejection transitions to rejected                                    0.85s  
+  Γ£ô escalation transitions to escalated                                  0.74s  
+  Γ£ô emergency override creates critical audit entry                      1.11s  
+  Γ£ô emergency override emits alert outbox event                          0.78s  
+  Γ£ô expire stale transitions to expired                                  0.70s  
+  Γ£ô expired request cannot be approved                                   0.84s  
+
+   PASS  Tests\Unit\Governance\StepUpAuthTest
+  Γ£ô step up token required when enabled                                  0.27s  
+  Γ£ô step up token valid when issued                                      0.20s  
+  Γ£ô step up token expires                                                0.25s  
+  Γ£ô step up token consumed after use                                     0.20s  
+  Γ£ô middleware passthrough when disabled                                 0.70s  
+
+   PASS  Tests\Unit\JurisdictionServiceTest
+  Γ£ô allows country with matching rule                                    0.75s  
+  Γ£ô blocks restricted country                                            0.29s  
+  Γ£ô default deny when no rule                                            0.21s  
+  Γ£ô wildcard rule matches any country                                    0.24s  
+  Γ£ô specific rule wins over wildcard                                     0.24s  
+  Γ£ô returns limits from rule                                             0.24s  
+  Γ£ô assert kyc level passes when approved                                0.27s  
+  Γ£ô assert kyc level throws when insufficient                            0.22s  
+  Γ£ô assert transaction limit passes within limit                         0.22s  
+  Γ£ô assert transaction limit throws when exceeded                        0.22s  
+  Γ£ô upsert rule flushes cache                                            0.21s  
+
+   PASS  Tests\Unit\LedgerFlagsGovernanceTest
+  Γ£ô asserts authoritative allowed throws when both flags are false       0.21s  
+  Γ£ô asserts authoritative allowed throws when only enforce is false      0.26s  
+  Γ£ô asserts authoritative allowed throws when only signed off is false   0.19s  
+  Γ£ô asserts authoritative allowed passes when both flags are true        0.40s  
+  Γ£ô governance config defaults are false                                 0.37s  
+  Γ£ô step up config defaults are safe                                     0.38s  
+  Γ£ô maker checker config defaults exist                                  0.24s  
+
+   PASS  Tests\Unit\LedgerServiceTest
+  Γ£ô post creates balanced journal entry                                  0.42s  
+  Γ£ô post rejects unbalanced entry                                        0.37s  
+  Γ£ô posting is immutable                                                 0.35s  
+  Γ£ô compute balance from postings                                        0.78s  
+  Γ£ô negative balance rejected for asset account                          0.68s  
+  Γ£ô reverse creates compensating entry                                   1.74s  
+  Γ£ô cannot reverse already reversed entry                                0.52s  
+  Γ£ô place and release hold                                               0.66s  
+  Γ£ô hold cannot exceed available balance                                 0.53s  
+  Γ£ô verify global balance is clean after deposits                        0.68s  
+  Γ£ô find or create for is idempotent                                     0.65s  
+
+   PASS  Tests\Unit\Money\FxTest
+  Γ£ô rate derives mid and spread                                          0.11s  
+  Γ£ô rate validation                                                      0.02s  
+  Γ£ô customer quote golden buy and sell                                   0.06s  
+  Γ£ô quote expiry and timestamps
+  Γ£ô quote rejects wrong assets and bad input                             0.01s  
+  Γ£ô convert to rejects same asset and bad rate
+  Γ£ô token decimals in conversion
+
+   PASS  Tests\Unit\Money\MoneyTest
+  Γ£ô canonical string round trip and scale                                0.01s  
+  Γ£ô add subtract exact
+  Γ£ô large integers and token decimals
+  Γ£ô property add then subtract is identity                               0.01s  
+  Γ£ô property allocate conserves total                                    0.02s  
+  Γ£ô allocate golden cases
+  Γ£ô allocate rejects bad weights
+  Γ£ô no float input accepted
+  Γ£ô money source contains no float casts                                 0.08s  
+  Γ£ô compare and sign
+  Γ£ô different assets are rejected everywhere
+  Γ£ô same key different decimals is a mismatch
+  Γ£ô strict validator rejects with data set "exponent"
+  Γ£ô strict validator rejects with data set "upper exponent"
+  Γ£ô strict validator rejects with data set "plus sign"
+  Γ£ô strict validator rejects with data set "leading zero"
+  Γ£ô strict validator rejects with data set "double zero"
+  Γ£ô strict validator rejects with data set "trailing dot"
+  Γ£ô strict validator rejects with data set "leading dot"
+  Γ£ô strict validator rejects with data set "comma"
+  Γ£ô strict validator rejects with data set "thousands"
+  Γ£ô strict validator rejects with data set "space"
+  Γ£ô strict validator rejects with data set "trailing space"
+  Γ£ô strict validator rejects with data set "newline"
+  Γ£ô strict validator rejects with data set "empty"
+  Γ£ô strict validator rejects with data set "word"
+  Γ£ô strict validator rejects with data set "hex"
+  Γ£ô strict validator rejects with data set "nan"
+  Γ£ô strict validator rejects with data set "inf"
+  Γ£ô strict validator rejects with data set "double minus"
+  Γ£ô strict validator rejects with data set "two dots"
+  Γ£ô strict validator rejects with data set "over precision"
+  Γ£ô strict validator rejects with data set "over precision zeros"
+  Γ£ô strict validator rejects with data set "unicode digit"
+  Γ£ô strict validator rejects with data set "float"
+  Γ£ô strict validator rejects with data set "int"
+  Γ£ô strict validator rejects with data set "null"
+  Γ£ô negative allowed for money but not when disabled
+  Γ£ô rounding golden boundaries with data set " h a l f u p 0.004"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 0.004"
+  Γ£ô rounding golden boundaries with data set " f l o o r 0.004"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 0.004"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 0.005"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 0.005"
+  Γ£ô rounding golden boundaries with data set " f l o o r 0.005"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 0.005"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 0.006"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 0.006"
+  Γ£ô rounding golden boundaries with data set " f l o o r 0.006"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 0.006"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 0.015"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 0.015"
+  Γ£ô rounding golden boundaries with data set " f l o o r 0.015"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 0.015"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 0.025"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 0.025"
+  Γ£ô rounding golden boundaries with data set " f l o o r 0.025"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 0.025"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 0.035"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 0.035"
+  Γ£ô rounding golden boundaries with data set " f l o o r 0.035"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 0.035"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 1.000"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 1.000"
+  Γ£ô rounding golden boundaries with data set " f l o o r 1.000"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 1.000"
+  Γ£ô rounding golden boundaries with data set " h a l f u p -0.004"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n -0.004"
+  Γ£ô rounding golden boundaries with data set " f l o o r -0.004"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g -0.004"
+  Γ£ô rounding golden boundaries with data set " h a l f u p -0.005"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n -0.005"
+  Γ£ô rounding golden boundaries with data set " f l o o r -0.005"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g -0.005"
+  Γ£ô rounding golden boundaries with data set " h a l f u p -0.015"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n -0.015"
+  Γ£ô rounding golden boundaries with data set " f l o o r -0.015"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g -0.015"
+  Γ£ô rounding golden boundaries with data set " h a l f u p -0.025"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n -0.025"
+  Γ£ô rounding golden boundaries with data set " f l o o r -0.025"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g -0.025"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 2.675"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 2.675"
+  Γ£ô rounding golden boundaries with data set " f l o o r 2.675"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 2.675"
+  Γ£ô rounding golden boundaries with data set " h a l f u p 999999999999999.995"
+  Γ£ô rounding golden boundaries with data set " h a l f e v e n 999999999999999.995"
+  Γ£ô rounding golden boundaries with data set " f l o o r 999999999999999.995"
+  Γ£ô rounding golden boundaries with data set " c e i l i n g 999999999999999.995"
+  Γ£ô adjustment is zero when nothing is lost and exact otherwise
+  Γ£ô intermediate precision is kept until round
+  Γ£ô intermediate amount cannot be serialized
+  Γ£ô policy default is floor and overrides resolve most specific first    0.01s  
+  Γ£ô overrides are disabled by default via flag
+  Γ£ô floor matches truncation for positive values
+  Γ£ô division rejects zero and low scale
+  Γ£ô array and json serialization round trip
+  Γ£ô from array rejects float amounts and missing keys
+  Γ£ô minor units validation
+  Γ£ô asset id validation
+
+   PASS  Tests\Unit\MultiProviderRouterTest
+  Γ£ô winner is provider with highest buy amount                           0.68s  
+  Γ£ô tiebreak prefers provider with fewer consecutive failures            0.60s  
+  Γ£ô failing provider is skipped and others still considered              0.51s  
+  Γ£ô all providers failing returns quote unchanged                        0.51s  
+  Γ£ô no eligible providers returns quote unchanged                        0.62s  
+  Γ£ô circuit open provider is excluded from routing                       0.91s  
+  Γ£ô provider quotes snapshot contains all successful providers           0.79s  
+  Γ£ô provider quote rows persisted for each successful provider           0.95s  
+  Γ£ô winner buy amount is written to quote row                            0.62s  
+  Γ£ô single provider available is selected without comparison             1.24s  
+  Γ£ô inactive provider excluded even if production status                 1.00s  
+  Γ£ô preferred provider wins even with lower output                       0.52s  
+  Γ£ô unquotable preferred provider throws                                 0.66s  
+  Γ£ô snapshot entries contain extended fields and exclude failed          0.59s  
+
+   PASS  Tests\Unit\OrderServiceTest
+  Γ£ô create order from accepted quote                                     0.59s  
+  Γ£ô create order records creation event                                  0.62s  
+  Γ£ô create order rejects non accepted quote                              0.71s  
+  Γ£ô create order prevents duplicate for same quote                       0.59s  
+  Γ£ô create order idempotency key returns same order                      0.57s  
+  Γ£ô deposit detected transition                                          0.51s  
+  Γ£ô deposit confirmed transition                                         0.80s  
+  Γ£ô invalid transition throws exception                                  0.94s  
+  Γ£ô cancel allowed from awaiting deposit                                 0.79s  
+  Γ£ô cancel not allowed after deposit detected                            0.67s  
+  Γ£ô full happy path transitions                                          0.99s  
+  Γ£ô order event is immutable                                             1.00s  
+  Γ£ô refund flow                                                          0.98s  
+
+   PASS  Tests\Unit\Outbox\EventSchemaRegistryTest
+  Γ£ô is compatible returns false for unknown version                      1.10s  
+  Γ£ô is compatible returns false for unknown event type                   0.39s  
+  Γ£ô is compatible returns true for known version                         0.43s  
+  Γ£ô current version returns 1 0 for known type                           0.39s  
+  Γ£ô current version returns 1 0 for unknown type                         0.59s  
+  Γ£ô all schemas returns array with known entries                         0.48s  
+  Γ£ô consumer moves incompatible schema event to dead                     0.44s  
+
+   PASS  Tests\Unit\Outbox\InvestigationEventContractTest
+  Γ£ô every investigation event type is registered with v1                 0.71s  
+  Γ£ô previously unregistered emitted types are now registered             0.79s  
+  Γ£ô personal data and guest related types are excluded                   0.54s  
+  Γ£ô order events require guest filter on user id                         0.51s  
+  Γ£ô every entry declares emitted envelope and entity type                0.35s  
+  Γ£ô dedicated queue does not alter existing topology                     0.36s  
+  Γ£ô delivery semantics and flag default                                  0.70s  
+
+   PASS  Tests\Unit\ProviderAdapterFactoryTest
+  Γ£ô make returns sandbox provider                                        0.87s  
+  Γ£ô make returns changenow provider                                      0.37s  
+  Γ£ô make throws for unknown identifier                                   0.35s  
+  Γ£ô make for provider requires approved status                           0.34s  
+  Γ£ô make for provider succeeds for production status                     0.33s  
+  Γ£ô registered identifiers includes both providers                       0.38s  
+
+   PASS  Tests\Unit\QuoteServiceTest
+  Γ£ô request quote creates pending quote                                  0.49s  
+  Γ£ô quote has correct ttl                                                0.56s  
+  Γ£ô request quote validates sell network                                 0.58s  
+  Γ£ô request quote validates network deposit enabled                      0.76s  
+  Γ£ô request quote rejects same asset pair                                0.83s  
+  Γ£ô request quote rejects unsupported asset                              0.38s  
+  Γ£ô bare native ticker resolves to suffixed code                         0.75s  
+  Γ£ô exact code wins over native alias                                    0.84s  
+  Γ£ô unknown asset without alias still rejected                           0.65s  
+  Γ£ô request quote enforces min amount                                    0.47s  
+  Γ£ô request quote enforces max amount                                    0.41s  
+  Γ£ô accept quote transitions to accepted                                 0.77s  
+  Γ£ô accept quote rejects expired quote                                   0.46s  
+  Γ£ô accept quote rejects wrong user                                      0.47s  
+  Γ£ô accept quote is idempotent via row lock                              0.47s  
+  Γ£ô expire stale quotes bulk marks expired                               0.69s  
+  Γ£ô is valid returns false after expiry                                  0.57s  
+
+   PASS  Tests\Unit\SimpleSwapProviderTest
+  Γ£ô identifier returns simpleswap                                        0.91s  
+  Γ£ô is available when enabled                                            0.53s  
+  Γ£ô is not available when disabled                                       0.30s  
+  Γ£ô get quote returns normalised quote                                   0.40s  
+  Γ£ô get quote also accepts object response                               0.43s  
+  Γ£ô get quote sends x api key header                                     0.37s  
+  Γ£ô get quote sends api key as query param                               0.39s  
+  Γ£ô get quote sends correct currency and network params                  0.33s  
+  Γ£ô get quote throws provider exception when amount is zero              0.30s  
+  Γ£ô get quote throws fatal on 4xx                                        0.39s  
+  Γ£ô get quote throws recoverable on 5xx                                  0.41s  
+  Γ£ô get quote throws recoverable on 429                                  0.23s  
+  Γ£ô get quote throws recoverable on connection error                     0.55s  
+  Γ£ô lock quote returns same id with future ttl                           0.44s  
+  Γ£ô create execution returns exchange id                                 0.76s  
+  Γ£ô create execution sends correct body                                  0.92s  
+  Γ£ô create execution throws when no id returned                          0.69s  
+  Γ£ô get deposit instructions returns address from                        0.42s  
+  Γ£ô get deposit instructions throws when no execution id                 0.47s  
+  Γ£ô get execution status maps statuses correctly with data set "waitingΓÇª 0.33s  
+  Γ£ô get execution status maps statuses correctly with data set "confirmΓÇª 0.34s  
+  Γ£ô get execution status maps statuses correctly with data set "exchangΓÇª 0.33s  
+  Γ£ô get execution status maps statuses correctly with data set "sendingΓÇª 0.31s  
+  Γ£ô get execution status maps statuses correctly with data set "finisheΓÇª 0.36s  
+  Γ£ô get execution status maps statuses correctly with data set "failedΓÇª  0.96s  
+  Γ£ô get execution status maps statuses correctly with data set "refundeΓÇª 1.02s  
+  Γ£ô get execution status maps statuses correctly with data set "expiredΓÇª 0.40s  
+  Γ£ô get settlement status returns tx to when finished                    0.38s  
+  Γ£ô get settlement status returns null txid when pending                 0.45s  
+  Γ£ô cancel execution always returns false without http call              0.45s  
+  Γ£ô throws fatal when api key not configured                             0.51s  
+  Γ£ô erc20 network resolves to eth                                        0.36s  
+  Γ£ô bep20 network resolves to bsc                                        0.53s  
+
+   PASS  Tests\Unit\StepUpAuthServiceTest
+  Γ£ô issue stores token in cache                                          0.53s  
+  Γ£ô validate returns false when no token exists                          0.31s  
+  Γ£ô revoke removes token                                                 0.36s  
+  Γ£ô different sessions are independent                                   0.37s  
+  Γ£ô different actions are independent                                    0.60s  
+  Γ£ô token expires after ttl                                              0.36s  
+
+   PASS  Tests\Feature\Admin\FinanceSummaryTest
+  Γ£ô finance summary requires authentication                              2.05s  
+  Γ£ô finance summary returns all required keys                            1.52s  
+  Γ£ô customer liabilities is per asset array                              1.07s  
+  Γ£ô all amounts are strings not floats                                   1.63s  
+  Γ£ô finance summary keeps precision and subtracts active hold once       1.28s  
+  Γ£ô no cross asset summation in customer liabilities                     1.06s  
+  Γ£ô reserved funds exclude settled portion of partially settled hold     1.26s  
+
+   PASS  Tests\Feature\Admin\GovernanceSummaryTest
+  Γ£ô governance summary requires authentication                           0.85s  
+  Γ£ô governance summary returns all required keys                         0.86s  
+  Γ£ô governance summary counts are integers                               1.24s  
+  Γ£ô governance summary counts pending approvals                          0.74s  
+  Γ£ô governance summary counts permission changes last 7 days             0.82s  
+  Γ£ô governance summary counts emergency overrides                        0.84s  
+
+   PASS  Tests\Feature\Admin\LedgerTrialBalanceTest
+  Γ£ô ledger accounts requires authentication                              0.76s  
+  Γ£ô ledger accounts returns paginated list                               1.08s  
+  Γ£ô trial balance requires authentication                                0.80s  
+  Γ£ô trial balance returns per asset totals                               0.96s  
+  Γ£ô trial balance items have string amounts                              0.91s  
+  Γ£ô trial balance keeps precision for large high decimal values          0.76s  
+  Γ£ô trial balance accepts as of date                                     0.94s  
+  Γ£ô ledger journals returns paginated list                               0.68s  
+
+   PASS  Tests\Feature\Admin\WalletHoldsTest
+  Γ£ô wallet holds requires authentication                                 0.55s  
+  Γ£ô wallet holds returns paginated holds                                 0.79s  
+  Γ£ô wallet holds returns active holds                                    1.01s  
+  Γ£ô wallet holds can filter by state                                     1.06s  
+  Γ£ô wallet transactions requires authentication                          0.71s  
+  Γ£ô wallet transactions returns paginated list                           0.68s  
+
+   PASS  Tests\Feature\Assets\AssetRegistryTest
+  Γ£ô network contract pair is unique                                      0.46s  
+  Γ£ô same contract on a different network is allowed                      0.39s  
+  Γ£ô asset key is unique but null keys may repeat                         0.22s  
+  Γ£ô one native asset per network and native cannot have contract         0.47s  
+  Γ£ô database rejects invalid type status family and decimals             0.41s  
+  Γ£ô wrapped and bridged link to underlying and it cannot be deleted      0.34s  
+  Γ£ô usdt on two networks are two assets with own decimals                0.34s  
+  Γ£ô resolve normalises input per family                                  0.37s  
+  Γ£ô resolve rejects bad checksum and wrong family contract               0.31s  
+  Γ£ô resolve rejects tron lowercase contract                              0.25s  
+  Γ£ô native asset resolves with null contract                             0.23s  
+  Γ£ô decimals come from asset networks not the display hint               0.69s  
+  Γ£ô over precision for registry decimals is rejected                     0.32s  
+  Γ£ô unbackfilled rows are not resolvable                                 0.35s  
+  Γ£ô fallback code and family work for unbackfilled networks              0.23s  
+  Γ£ô legacy pooled currency is never resolved as an asset                 0.21s  
+  Γ£ô inconsistent currency key is reported                                0.20s  
+  Γ£ô inconsistent type is reported                                        0.39s  
+  Γ£ô confirmation policy override and status flags                        0.22s  
+  Γ£ô fiat asset id uses configured places                                 0.46s  
+  Γ£ô existing rows have safe defaults and unchanged serialisation         0.26s  
+  Γ£ô migration up down leaves existing rows untouched                     0.63s  
+  Γ£ô legacy pooled usdt balance rows are not modified                     0.37s  
+  Γ£ô backfill command reports without writing                             0.30s  
+  Γ£ô backfill command refuses apply and reports collisions                0.37s  
+
+   PASS  Tests\Feature\Audit\AuditAppendOnlyTest
+  Γ£ô insert financial audit entry succeeds                                1.19s  
+  Γ£ô update financial audit entry is rejected at db level                 0.28s  
+  Γ£ô delete financial audit entry is rejected at db level                 0.29s  
+  Γ£ô truncate financial audit entries is rejected                         0.30s  
+
+   PASS  Tests\Feature\Audit\AuditObserverTest
+  Γ£ô withdrawal approval creates audit entry                              0.55s  
+  Γ£ô withdrawal rejection creates audit entry                             1.15s  
+  Γ£ô deposit confirmation creates audit entry                             0.80s  
+  Γ£ô exchange rate change creates audit entry                             0.68s  
+  Γ£ô guest order does not create audit entry                              0.33s  
+
+   PASS  Tests\Feature\Audit\ConcurrentAuditTest
+  Γ£ô concurrent writes to same stream maintain sequence uniqueness        0.42s  
+
+   PASS  Tests\Feature\Audit\HashChainTest
+  Γ£ô sequential records chain correctly                                   0.21s  
+  Γ£ô tampered record detected by verify command                           0.39s  
+  Γ£ô verify command exits zero on clean data                              0.40s  
+
+   PASS  Tests\Feature\Audit\PiiSeparationTest
+  Γ£ô financial record uses opaque id not name or email                    0.50s  
+  Γ£ô pii detail row is in separate table                                  0.37s  
+  Γ£ô redaction workflow does not delete financial entry                   0.32s  
+  Γ£ô retention policy config loaded                                       0.27s  
+
+   PASS  Tests\Feature\Audit\RouteAuditCoverageTest
+  Γ£ô deposit confirm route exists                                         0.19s  
+  Γ£ô withdraw approve route exists                                        0.25s  
+  Γ£ô withdraw reject route exists                                         0.30s  
+  Γ£ô deposit confirm action produces audit entry                          0.41s  
+  Γ£ô withdrawal approve action produces audit entry                       0.60s  
+  Γ£ô withdrawal reject action produces audit entry                        0.62s  
+  Γ£ô needs verification note for remaining routes                         0.21s  
+
+   PASS  Tests\Feature\BackendArchitectureJobsTest
+  Γ£ô seeder initialized currencies and roles                              1.04s  
+  Γ£ô sync exchange rates job dispatches correctly                         2.03s  
+  Γ£ô kyc upload dispatches kyc process job                                1.10s  
+  Γ£ô broadcast creation dispatches send broadcast job                     1.22s  
+  Γ£ô exchange status transitions dispatch notification job                0.90s  
+  Γ£ô expire guest account process                                         1.04s  
+  Γ£ô reconcile wallet balances runs without error                         1.25s  
+
+   PASS  Tests\Feature\Blockchain\TatumWebhookControllerTest
+  Γ£ô valid request without secret returns 200                             0.45s  
+  Γ£ô invalid hmac signature returns 401                                   0.22s  
+  Γ£ô valid hmac signature passes                                          0.33s  
+  Γ£ô unsupported network returns 200 no job                               0.29s  
+  Γ£ô non relevant transfer returns 200 no job                             0.53s  
+  Γ£ô no matching order returns 200 no job                                 0.39s  
+  Γ£ô matching awaiting order dispatches record job                        0.37s  
+  Γ£ô deposit detected order also dispatches job                           0.31s  
+  Γ£ô failed transaction is ignored                                        0.54s  
+  Γ£ô terminal order is not found in deposit lookup                        0.71s  
+  Γ£ô all supported networks return 200 with data set #0                   0.59s  
+  Γ£ô all supported networks return 200 with data set #1                   0.34s  
+  Γ£ô all supported networks return 200 with data set #2                   0.21s  
+  Γ£ô all supported networks return 200 with data set #3                   0.26s  
+  Γ£ô all supported networks return 200 with data set #4                   0.28s  
+  Γ£ô all supported networks return 200 with data set #5                   0.20s  
+  Γ£ô all supported networks return 200 with data set #6                   0.22s  
+  Γ£ô all supported networks return 200 with data set #7                   0.34s  
+  Γ£ô all supported networks return 200 with data set #8                   0.23s  
+  Γ£ô all supported networks return 200 with data set #9                   0.26s  
+  Γ£ô all supported networks return 200 with data set #10                  0.25s  
+
+   PASS  Tests\Feature\ExampleTest
+  Γ£ô the application returns a successful response                        0.53s  
+
+   PASS  Tests\Feature\ExchangeEstimateTest
+  Γ£ô exchange estimate requires valid parameters                          0.39s  
+  Γ£ô exchange estimate returns live provider estimate                     0.51s  
+
+   PASS  Tests\Feature\Fintech\HoldAuditEventTest
+  Γ£ô reserve writes audit entry with hold reserved action                 0.23s  
+  Γ£ô full settle writes audit entry with hold settled action              0.25s  
+  Γ£ô release writes audit entry with hold released action                 0.54s  
+
+   PASS  Tests\Feature\Fintech\HoldConcurrencyTest
+  Γ£ô two concurrent reserves only one succeeds                            0.26s  
+  Γ£ô wallet lock blocks concurrent reserve                                1.39s  
+
+   PASS  Tests\Feature\Fintech\HoldExpiryCommandTest
+  Γ£ô command expires overdue reserved hold                                0.64s  
+  Γ£ô command writes outbox event on expiry                                0.25s  
+  Γ£ô command is idempotent on second run                                  0.32s  
+
+   PASS  Tests\Feature\Fintech\HoldOutboxAtomicityTest
+  Γ£ô failed reserve does not write outbox event                           0.24s  
+  Γ£ô successful reserve writes outbox event                               0.31s  
+
+   PASS  Tests\Feature\Fintech\IdempotencyServiceTest
+  Γ£ô duplicate request returns stored result                              0.44s  
+  Γ£ô concurrent duplicate requests only one processing row                0.42s  
+  Γ£ô same key different fingerprint throws conflict exception             0.27s  
+  Γ£ô transient error replay after backoff                                 0.24s  
+  Γ£ô permanent error no replay                                            0.21s  
+  Γ£ô expired key treated as new                                           0.28s  
+
+   PASS  Tests\Feature\Fintech\OrphanDetectionCommandTest
+  Γ£ô command warns about hold with nonexistent reference                  0.26s  
+  Γ£ô command does not modify orphan hold state                            0.38s  
+
+   PASS  Tests\Feature\Fintech\OverdraftFlaggingTest
+  Γ£ô negative flag set when reserved exceeds total                        0.31s  
+  Γ£ô warning logged on negative balance                                   0.25s  
+  Γ£ô no auto correction on negative balance                               0.23s  
+
+   PASS  Tests\Feature\Fintech\PropertyBasedHoldTest
+  Γ£ô hold invariants hold after random operations                         0.50s  
+
+   PASS  Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest
+  Γ£ô reconciliation run creates snapshot before matching                  0.44s  
+  Γ£ô case created for missing internal record                             0.26s  
+  Γ£ô case created for missing external record                             0.39s  
+  Γ£ô case created for amount mismatch                                     0.78s  
+  Γ£ô heuristic match marked with confidence not auto approved             0.26s  
+  Γ£ô duplicate detection creates case                                     0.24s  
+  Γ£ô wallet balance cross check detects discrepancy                       0.88s  
+  Γ£ô patch case status requires permission                                0.68s  
+  Γ£ô dashboard returns correct counts                                     0.40s  
+  Γ£ô dry run creates no db rows                                           0.23s  
+  Γ£ô outbox event emitted on critical case                                0.59s  
+  Γ£ô outbox event emitted on run completed                                0.29s  
+  Γ£ô guest exchange regression code not touched                           0.41s  
+
+   PASS  Tests\Feature\Fintech\WalletIntegrityCheckCommandTest
+  Γ£ô clean wallet passes integrity check                                  0.67s  
+  Γ£ô wallet with reserved greater than total fails inv hold 1             0.63s  
+  Γ£ô wallet with reserved mismatch fails inv hold 2                       0.23s  
+
+   PASS  Tests\Feature\Fintech\WorkflowEngineTest
+  Γ£ô workflow start idempotency same key returns same workflow id         0.24s  
+  Γ£ô crash after step recovery                                            0.24s  
+  Γ£ô retry with exponential backoff                                       0.31s  
+  Γ£ô compensation runs in reverse order                                   0.22s  
+  Γ£ô dead letter on max retries exhaustion                                0.23s  
+  Γ£ô recover workflows command finds stale running workflows              0.29s  
+  Γ£ô workflow status command reports correct counts                       0.26s  
+  Γ£ô all 10 workflow types instantiable                                   0.35s  
+  Γ£ô guest exchange type rejected                                         0.25s  
+  Γ£ô middleware not wired to live routes                                  0.21s  
+
+   PASS  Tests\Feature\Governance\ApprovalRequestApiTest
+  Γ£ô unauthorized role cannot approve withdrawal                          0.83s  
+  Γ£ô large withdrawal blocked without approval when governance enforced   0.82s  
+  Γ£ô large withdrawal passes with approved request                        0.84s  
+  Γ£ô permission grant revoke logged to permission changes                 1.03s  
+  Γ£ô guest exchange routes unaffected                                     1.07s  
+
+   PASS  Tests\Feature\Governance\PermissionHistoryTest
+  Γ£ô permission history requires authentication                           0.67s  
+  Γ£ô permission history requires view permission history permission       0.93s  
+  Γ£ô permission history returns paginated list                            0.83s  
+  Γ£ô permission history filters by user id                                0.66s  
+
+   PASS  Tests\Feature\Governance\PermissionSeederTest
+  Γ£ô all required roles are created                                       0.65s  
+  Γ£ô all required permissions are created                                 0.51s  
+  Γ£ô auditor has only view permissions                                    0.60s  
+  Γ£ô auditor has no write permissions                                     0.61s  
+  Γ£ô super admin has all permissions                                      0.83s  
+  Γ£ô service account has only read permissions                            0.60s  
+  Γ£ô seeder is idempotent                                                 0.94s  
+  Γ£ô finance admin cannot manage provider config                          0.91s  
+  Γ£ô support operator cannot approve withdrawals                          1.38s  
+
+   PASS  Tests\Feature\GuestLiveOrderTest
+  Γ£ô guest creates order with chosen provider without token or kyc        0.64s  
+  Γ£ô guest reads own order and bad tokens are indistinguishable 404       0.62s  
+  Γ£ô logged in users quote is rejected by guest endpoint                  0.59s  
+  Γ£ô reused quote returns 409 and expired quote 422                       0.49s  
+  Γ£ô amount above provider no kyc limit is rejected and at limit passes   0.53s  
+  Γ£ô lower platform cap wins over higher provider limit                   0.68s  
+  Γ£ô unvaluable amount fails closed                                       0.32s  
+  Γ£ô blocked country header is rejected on quotes and guest orders whenΓÇª  0.41s  
+  Γ£ô country header is ignored when not trusted                           0.37s  
+  Γ£ô unknown country follows policy                                       0.40s  
+  Γ£ô logged in endpoints still require auth and isolate users             0.70s  
+  Γ£ô classic pair is not available to guests                              0.26s  
+  Γ£ô kill switch disables guest orders                                    0.29s  
+  Γ£ô guest cancel requires token                                          0.49s  
+  Γ£ô eleventh create from one ip is throttled                             0.70s  
+  Γ£ô deposit confirmation on guest order writes no ledger rows            0.51s  
+  Γ£ô admin order list includes guest order without user                   0.74s  
+  Γ£ô email and refund address are persisted and reach the adapter         0.84s  
+  Γ£ô invalid email is rejected                                            0.66s  
+
+   PASS  Tests\Feature\Hotfix\HotfixGroupATest
+  Γ£ô h1 debit removes exact amount with data set "integer 100"            0.31s  
+  Γ£ô h1 debit removes exact amount with data set "integer 1000"           0.30s  
+  Γ£ô h1 debit removes exact amount with data set "integer 10"             0.35s  
+  Γ£ô h1 debit removes exact amount with data set "integer 250"            0.46s  
+  Γ£ô h1 debit removes exact amount with data set "zero"                   0.56s  
+  Γ£ô h1 debit removes exact amount with data set "fraction 100.50"        0.54s  
+  Γ£ô h1 debit removes exact amount with data set "padded 100.0..0"        0.63s  
+  Γ£ô h1 debit removes exact amount with data set "fraction 250.50"        0.30s  
+  Γ£ô h1 sell exchange debits full amount and reject refunds exactly       4.13s  
+  Γ£ô h2 currency without source rate keeps previous rate                  0.55s  
+  Γ£ô h4 referenced currency is not deleted                                0.36s  
+  Γ£ô h4 unreferenced currency is deleted                                  0.69s  
+
+   PASS  Tests\Feature\Hotfix\HotfixGroupBTest
+  Γ£ô h3 valid signatures accepted including leading prefix charset        2.81s  
+  Γ£ô h3 altered or wrong signatures rejected                              0.63s  
+  Γ£ô h5 tatum unsigned accepted only in local or testing with data set "ΓÇª 0.25s  
+  Γ£ô h5 tatum unsigned accepted only in local or testing with data set "ΓÇª 0.22s  
+  Γ£ô h5 tatum unsigned accepted only in local or testing with data set "ΓÇª 0.26s  
+  Γ£ô h5 tatum unsigned accepted only in local or testing with data set "ΓÇª 0.27s  
+  Γ£ô h5 tatum unsigned accepted only in local or testing with data set "ΓÇª 0.23s  
+  Γ£ô h5 tatum unsigned accepted only in local or testing with data set "ΓÇª 0.23s  
+  Γ£ô h5 sandbox provider unsigned accepted only in local or testing withΓÇª 0.21s  
+  Γ£ô h5 sandbox provider unsigned accepted only in local or testing withΓÇª 0.21s  
+  Γ£ô h5 sandbox provider unsigned accepted only in local or testing withΓÇª 0.21s  
+  Γ£ô h5 sandbox provider unsigned accepted only in local or testing withΓÇª 0.21s  
+  Γ£ô h5 sandbox provider unsigned accepted only in local or testing withΓÇª 0.25s  
+  Γ£ô h5 sandbox provider unsigned accepted only in local or testing withΓÇª 0.19s  
+  Γ£ô h5 non sandbox provider without secret is rejected everywhere        0.22s  
+
+   PASS  Tests\Feature\Hotfix\HotfixGroupCTest
+  Γ£ô h7 double approve of stale instances debits once                     0.79s  
+  Γ£ô h7 double deposit confirm credits once                               0.72s  
+  Γ£ô h7 deposit confirm then stale reject is refused                      0.46s  
+  Γ£ô h7 approve then stale rejects refund exactly once                    0.99s  
+  Γ£ô h7 complete and mark processing recheck status on locked row         0.76s  
+  Γ£ô h7 bulk withdraw failing item does not abort others                  0.67s  
+  Γ£ô h7 request row is locked before status check                         0.61s  
+  Γ£ô h8 user activity log has no credentials or contact data              0.75s  
+  Γ£ô h8 withdraw and deposit logs have no address details or notes        0.44s  
+  Γ£ô h8 read endpoint masks credentials and addresses in existing rows    0.46s  
+  Γ£ô h9 success marks published without consuming an attempt              0.28s  
+  Γ£ô h9 failure increments attempts and records error                     0.35s  
+  Γ£ô h9 mixed ack nack marks only acked rows                              0.43s  
+  Γ£ô h9 second run does not republish published rows                      0.44s  
+  Γ£ô h9 broker down consumes no attempt                                   0.41s  
+  Γ£ô h9 selection uses skip locked                                        0.33s  
+  Γ£ô h9 rows at cap alert once and stay queryable                         0.28s  
+
+   PASS  Tests\Feature\Investigation\InvestigationApiAccessTest
+  Γ£ô flag defaults to false                                               0.31s  
+  Γ£ô returns 503 when flag is off even with a valid token                 0.66s  
+  Γ£ô unauthenticated request is 401                                       0.81s  
+  Γ£ô valid service token is 200                                           0.84s  
+  Γ£ô normal user token is rejected                                        0.64s  
+  Γ£ô admin token without the ability is rejected                          0.90s  
+  Γ£ô admin token with the ability is still rejected                       0.62s  
+  Γ£ô service account token with extra abilities is rejected               0.68s  
+  Γ£ô wildcard token is rejected                                           0.87s  
+  Γ£ô legacy internal ability is rejected                                  0.86s  
+  Γ£ô token without expiry is rejected                                     0.77s  
+  Γ£ô expired token is 401                                                 0.79s  
+  Γ£ô stateful session cannot reach the api                                0.65s  
+  Γ£ô service user with an extra role is rejected                          0.68s  
+  Γ£ô revoked token is 401                                                 1.10s  
+  Γ£ô write methods are not routable                                       0.83s  
+  Γ£ô unknown query parameter is 422                                       0.72s  
+  Γ£ô limit above maximum is 422                                           0.69s  
+
+   PASS  Tests\Feature\Investigation\InvestigationArchitectureTest
+  Γ£ô no route in the investigation group accepts a non get method         0.23s  
+  Γ£ô investigation prefix is only declared in routes api                  0.19s  
+  Γ£ô new routes carry the full middleware stack in order                  0.29s  
+  Γ£ô every route under the prefix requires authentication                 0.38s  
+  Γ£ô investigation controllers never write                                0.54s  
+  Γ£ô the only write of the api is the request audit row                   0.48s  
+  Γ£ô investigation controllers do not reference guest or financial writeΓÇª 0.30s  
+  Γ£ô a read run changes no financial table                                1.29s  
+  Γ£ô investigation token is refused on every route outside its api        2.09s  
+  Γ£ô ordinary user tokens are not affected by the scope guard             1.33s  
+
+   PASS  Tests\Feature\Investigation\InvestigationAuditTest
+  Γ£ô successful request is audited with identity and hashed params        0.82s  
+  Γ£ô params hash ignores key order and differs by value                   0.27s  
+  Γ£ô failures are audited too                                             1.12s  
+  Γ£ô forbidden request is audited with outcome forbidden                  0.82s  
+  Γ£ô audit row never contains token or raw query                          1.06s  
+  Γ£ô requests outside the investigation prefix are not audited            1.03s  
+  Γ£ô audit log is append only                                             0.58s  
+  Γ£ô response is withheld when the audit row cannot be written            0.96s  
+
+   PASS  Tests\Feature\Investigation\InvestigationCommandsTest
+  Γ£ô seeder creates least privilege user and is idempotent                0.66s  
+  Γ£ô issue token mints one read only expiring token                       1.03s  
+  Γ£ô issued token works against the api                                   0.71s  
+  Γ£ô default expiry comes from configuration                              0.77s  
+  Γ£ô expiry outside bounds is refused                                     0.61s  
+  Γ£ô rotate revokes earlier tokens                                        0.71s  
+  Γ£ô revoke command removes all or one token                              1.15s  
+  Γ£ô command refuses a service user that gained privileges                0.79s  
+  Γ£ô command requires the service account role                            0.49s  
+  Γ£ô token is never written to the log                                    0.62s  
+  Γ£ô service account holds no write permission                            0.93s  
+
+   PASS  Tests\Feature\Investigation\InvestigationContractTest
+  Γ£ô every endpoint has a schema and list and detail conform              1.50s  
+  Γ£ô journal entries conform to the entry schema                          1.13s  
+  Γ£ô investigation reference schema is read only and matches the field    0.71s  
+  Γ£ô every schema is closed and carries id correlation and reference      0.86s  
+  Γ£ô schemas reject unexpected and wrongly typed fields                   0.82s  
+  Γ£ô amounts are decimal strings and no float is emitted                  1.16s  
+  Γ£ô no forbidden field name appears in any response                      1.04s  
+  Γ£ô every resource carries a stable identifier and correlation field     1.29s  
+
+   PASS  Tests\Feature\Investigation\InvestigationEndpointsTest
+  Γ£ô every list returns exactly the non guest rows                        1.56s  
+  Γ£ô every detail endpoint returns the record and 404 for unknown ids     1.56s  
+  Γ£ô guest records are not retrievable by id                              0.89s  
+  Γ£ô guest filters cannot surface guest rows                              0.83s  
+  Γ£ô journal detail has entries with decimal string amounts               0.75s  
+  Γ£ô workflow detail has steps and events but no payloads                 0.72s  
+  Γ£ô correlation filters                                                  1.10s  
+  Γ£ô entity filters use opaque ids                                        0.95s  
+  Γ£ô date range filter                                                    1.06s  
+  Γ£ô cursor pagination walks every row once                               0.94s  
+  Γ£ô reconciliation case exposes the read only investigation reference    0.92s  
+  Γ£ô provider record exposes host and path only                           1.07s  
+  Γ£ô webhook evidence is metadata with payload hash                       1.15s  
+  Γ£ô audit event exposes keys and hashes not state                        0.85s  
+  Γ£ô no response contains planted pii or secrets                          1.13s  
+  Γ£ô ids are opaque not internal integers                                 1.03s  
+
+   PASS  Tests\Feature\Investigation\InvestigationPythonClientTest
+  Γ£ô every authorized endpoint is retrievable with the service token      1.24s  
+  Γ£ô write methods are rejected on every list and detail endpoint         1.45s  
+  Γ£ô token without the ability is rejected on every endpoint              1.03s  
+  Γ£ô admin and user tokens are rejected on every endpoint                 1.40s  
+  Γ£ô flag off returns 503 on every endpoint and with every token kind     0.97s  
+  Γ£ô every request produces exactly one audit record                      1.43s  
+  Γ£ô guest exchange records never appear in any response                  0.96s  
+  Γ£ô financial tables are unchanged after a full sweep                    1.64s  
+  Γ£ô rate limiting returns 429 and is audited                             0.72s  
+  Γ£ô rate limit is per token                                              0.93s  
+
+   PASS  Tests\Feature\Ledger\GuestRegressionTest
+  Γ£ô guest order reference is rejected by type and by null user           0.44s  
+  Γ£ô guest exchange types are not in the reference allow list             0.23s  
+  Γ£ô no new v2 ledger rows appear after a guest deposit scenario          0.45s  
+  Γ£ô guest exchange files are not modified by fe m02                      0.24s  
+
+   PASS  Tests\Feature\Ledger\LedgerGatesTest
+  Γ£ô the flags default to off                                             0.31s  
+  Γ£ô every operation refuses to run while disabled                        0.49s  
+  Γ£ô authoritative mode is refused until governance exists                0.25s  
+  Γ£ô the service has no hold or reservation api and never touches holds   0.74s  
+  Γ£ô posting does not change balance holds                                0.93s  
+
+   PASS  Tests\Feature\Ledger\LedgerSchemaTest
+  Γ£ô ledger flags default off                                             0.32s  
+  Γ£ô seeded chart is proposed and disabled                                0.27s  
+  Γ£ô database refuses enabled without approval                            0.20s  
+  Γ£ô sync is idempotent and never overwrites approved rows                0.29s  
+  Γ£ô proposed type cannot create account                                  0.21s  
+  Γ£ô unknown type cannot create account                                   0.53s  
+  Γ£ô enabled type creates v2 account idempotently                         0.30s  
+  Γ£ô owner type and owner id rules                                        0.28s  
+  Γ£ô currency rules and negative escalation                               0.29s  
+  Γ£ô currency without asset key is rejected                               0.32s  
+  Γ£ô parent must match currency and class                                 0.26s  
+  Γ£ô mapping resolves only when mapping and type are approved             0.23s  
+  Γ£ô type class and side must be consistent                               0.49s  
+  Γ£ô dimensions default from account and reject contradictions            0.32s  
+  Γ£ô dimension ids must be positive                                       0.17s  
+  Γ£ô periods reject overlap and bad range                                 0.24s  
+  Γ£ô period closes once and is final                                      0.26s  
+  Γ£ô balanced v2 journal posts and is then immutable                      0.33s  
+  Γ£ô cannot add postings to posted journal                                0.34s  
+  Γ£ô unbalanced or short journal cannot be posted                         0.33s  
+  Γ£ô v2 posting rules are enforced by the database                        0.27s  
+  Γ£ô period must be open and contain booking time to post                 0.29s  
+  Γ£ô booking time outside period cannot post                              0.30s  
+  Γ£ô v2 journal must be inserted pending and complete when posted         0.23s  
+  Γ£ô audit events are append only                                         0.94s  
+  Γ£ô account identity is frozen once it has postings                      0.66s  
+  Γ£ô account type class frozen once used                                  0.63s  
+  Γ£ô v2 models reject writes outside the scope                            0.31s  
+  Γ£ô v2 posting attributes need the scope                                 0.25s  
+  Γ£ô new columns are hidden from serialised legacy shape                  0.38s  
+  Γ£ô new foreign keys use restrict                                        0.25s  
+  Γ£ô legacy ledger service still posts and reverses                       0.37s  
+  Γ£ô wide scale amounts are stored exactly                                0.26s  
+
+   PASS  Tests\Feature\Ledger\PeriodTest
+  Γ£ô close records hash actor audit and outbox event                      0.65s  
+  Γ£ô close rules                                                          0.25s  
+  Γ£ô close is refused while a journal is pending                          0.24s  
+  Γ£ô a closed period is never reopened or changed                         0.28s  
+  Γ£ô the database rejects a posted transition into a closed period        0.49s  
+  Γ£ô a correction for a closed period posts in the open period and linksΓÇª 0.91s  
+  Γ£ô periods cannot overlap                                               0.59s  
+
+   PASS  Tests\Feature\Ledger\PostingAtomicityTest
+  Γ£ô a posting writes audit evidence and one outbox event in the same trΓÇª 0.45s  
+  Γ£ô an outbox failure rolls back journal lines and audit row             0.55s  
+  Γ£ô an outer business transaction rolls back the posting too             0.43s  
+
+   PASS  Tests\Feature\Ledger\PostingBalanceTest
+  Γ£ô balanced journal is posted and returns a reference                   0.57s  
+  Γ£ô unbalanced journal is rejected and nothing is written                0.38s  
+  Γ£ô one sided journal and single line are rejected                       0.37s  
+  Γ£ô zero amount and over precision are rejected                          0.51s  
+  Γ£ô every asset group must balance on its own                            0.40s  
+  Γ£ô fx conversion balances per asset through fx clearing accounts        0.58s  
+  Γ£ô multi asset standard journal and missing clearing are rejected       0.33s  
+  Γ£ô line asset must match the account asset                              0.27s  
+  Γ£ô account validation                                                   0.48s  
+  Γ£ô non negative account cannot be overdrawn                             0.52s  
+  Γ£ô source reference is validated and guest orders are refused           0.75s  
+  Γ£ô no open period fails closed                                          0.29s  
+  Γ£ô value date window                                                    0.36s  
+
+   PASS  Tests\Feature\Ledger\PostingIdempotencyTest
+  Γ£ô replay returns the original reference and creates nothing            0.47s  
+  Γ£ô replay ignores trace ids and line order                              0.35s  
+  Γ£ô same key with different content is a conflict                        0.42s  
+  Γ£ô the database unique key rejects a second row with the same key       0.56s  
+  Γ£ô key format is validated                                              0.39s  
+  Γ£ô replay does not hit the overdraft check                              0.44s  
+
+   PASS  Tests\Feature\Ledger\ReversalTest
+  Γ£ô full reversal restores balances and links both journals              0.67s  
+  Γ£ô reversal replay returns the same reference                           0.67s  
+  Γ£ô reason actor and approver rules                                      0.40s  
+  Γ£ô agio can never act or approve                                        0.43s  
+  Γ£ô a journal cannot be reversed twice and a reversal cannot be reverseΓÇª 0.42s  
+  Γ£ô the database allows only one reversal per original                   1.00s  
+  Γ£ô reversal is refused when it would overdraw                           1.21s  
+  Γ£ô partial correction posts compensating lines and keeps the original   0.92s  
+  Γ£ô reversal is blocked by an unreversed correction until it is reverseΓÇª 0.74s  
+  Γ£ô difference adjustment posts only the delta                           0.57s  
+  Γ£ô difference adjustment rejects zero delta and missing accounts        0.78s  
+  Γ£ô reversal kinds cannot be posted directly and manual kinds are disabΓÇª 0.42s  
+
+   PASS  Tests\Feature\Ledger\ShadowCompareCommandTest
+  Γ£ô reports a difference and a proposed opening balance without writing  0.48s  
+  Γ£ô a matching wallet is not reported                                    0.66s  
+  Γ£ô pooled legacy wallets are listed separately                          0.47s  
+  Γ£ô apply is refused                                                     0.56s  
+
+   PASS  Tests\Feature\Ledger\TrialBalanceCommandTest
+  Γ£ô reports totals per asset and never mixes assets                      1.08s  
+  Γ£ô filters by asset and period                                          0.97s  
+  Γ£ô the command writes nothing and has no fix option                     0.83s  
+  Γ£ô detects an unbalanced journal and missing evidence                   1.81s  
+  Γ£ô detects pending journal negative balance and tampered closed period  0.71s  
+  Γ£ô detects a reversal pair that does not cancel                         0.89s  
+  Γ£ô detects a non negative account below zero                            0.83s  
+  Γ£ô text output mentions that nothing was changed                        0.89s  
+
+   PASS  Tests\Feature\Ledger\TrialBalancePropertyTest
+  Γ£ô random operations keep the trial balance at zero per asset           2.94s  
+
+   PASS  Tests\Feature\Money\RateSnapshotTest
+  Γ£ô table exists without touching existing tables                        0.62s  
+  Γ£ô record and rehydrate returns stored values not a recalculation       0.33s  
+  Γ£ô idempotency key returns first row                                    0.27s  
+  Γ£ô precision survives postgres numeric                                  0.29s  
+  Γ£ô model refuses update and delete                                      0.74s  
+  Γ£ô database trigger blocks update and delete                            0.72s  
+  Γ£ô check constraints reject inconsistent rows                           0.46s  
+
+   PASS  Tests\Feature\Outbox\ConsumerIdempotencyGuardTest
+  Γ£ô is duplicate returns true for existing row                           0.30s  
+  Γ£ô is duplicate returns false for new event                             0.28s  
+  Γ£ô mark processed inserts row and subsequent check returns true         0.42s  
+  Γ£ô consumer returns early on duplicate without business logic           0.42s  
+  Γ£ô different consumers process same event independently                 0.34s  
+
+   PASS  Tests\Feature\Outbox\DetectStuckOutboxCommandTest
+  Γ£ô stuck publishing event is reset to pending                           0.50s  
+  Γ£ô dry run does not reset stuck event                                   0.60s  
+  Γ£ô idempotency running twice is safe                                    0.30s  
+
+   PASS  Tests\Feature\Outbox\OutboxRelayDeadLetterTest
+  Γ£ô exhausted event is moved to dead and notification inserted           0.78s  
+
+   PASS  Tests\Feature\Outbox\OutboxRelayLoggingTest
+  Γ£ô batch complete log contains required fields                          0.37s  
+
+   PASS  Tests\Feature\Outbox\OutboxRelayScheduledAtTest
+  Γ£ô event with future scheduled at is not published                      0.56s  
+  Γ£ô event with null scheduled at is processed                            0.49s  
+
+   PASS  Tests\Feature\Outbox\OutboxStatusCommandTest
+  Γ£ô json output contains correct counts                                  0.52s  
+  Γ£ô exit code 0 when dead count within threshold                         0.52s  
+  Γ£ô exit code 1 when dead count exceeds threshold                        0.31s  
+  Γ£ô healthy key is true when within thresholds                           0.33s  
+  Γ£ô healthy key is false when threshold exceeded                         0.32s  
+
+   PASS  Tests\Feature\Outbox\PoisonMessageAlertTest
+  Γ£ô dead lettered event triggers critical log with required fields       0.41s  
+
+   PASS  Tests\Feature\Outbox\ReplayOutboxEventsCommandTest
+  Γ£ô replay inserts new pending row and does not mutate original          0.55s  
+  Γ£ô without confirm nothing is inserted                                  0.52s  
+  Γ£ô replay works for dead events too                                     0.35s  
+
+   PASS  Tests\Feature\OutboxEventTest
+  Γ£ô order creation creates outbox event                                  0.69s  
+  Γ£ô order transition creates outbox event                                0.64s  
+  Γ£ô risk case opened creates outbox event                                0.87s  
+  Γ£ô successful login creates outbox event                                1.07s  
+  Γ£ô withdrawal submission creates outbox event                           0.75s  
+  Γ£ô outbox event not created on transaction rollback                     0.30s  
+
+   PASS  Tests\Feature\Providers\HttpFaultTest
+  Γ£ô timeout sets intent state unknown                                    0.34s  
+  Γ£ô 429 response does not increment consecutive failures                 0.27s  
+  Γ£ô 429 response retried with retry after                                0.31s  
+  Γ£ô 5xx response records evidence and increments failure                 0.32s  
+  Γ£ô malformed json response treated as unknown                           0.47s  
+  Γ£ô circuit breaker half open probe                                      0.67s  
+  Γ£ô circuit breaker counters are atomic                                  0.37s  
+  Γ£ô circuit breaker success resets counter                               0.32s  
+
+   PASS  Tests\Feature\Providers\ProviderAdapterInterfaceTest
+  Γ£ô all adapters implement the interface                                 0.26s  
+  Γ£ô all adapters supports client reference lookup is callable            0.33s  
+  Γ£ô sandbox supports client reference lookup                             0.30s  
+  Γ£ô production adapters default to no lookup support                     0.45s  
+  Γ£ô unsupported adapters throw on find by reference                      0.98s  
+  Γ£ô sandbox find by reference returns provider response                  0.39s  
+  Γ£ô sandbox returns not found for sentinel reference                     0.40s  
+  Γ£ô provider response not supported factory                              0.31s  
+
+   WARN  Tests\Feature\Providers\ProviderExecutionGuardTest
+  Γ£ô guard passes when state is not ambiguous                             0.37s  
+  Γ£ô guard throws on unknown state when provider missing                  0.33s  
+  - guard creates reconciliation case when lookup unsupported ΓåÆ changenΓÇª 0.51s  
+  Γ£ô exception carries provider and reference                             0.39s  
+
+   PASS  Tests\Feature\Providers\ProviderHealthServiceTest
+  Γ£ô fresh provider is healthy                                            0.36s  
+  Γ£ô consecutive failures mark degraded                                   0.91s  
+  Γ£ô circuit opens at failure threshold                                   2.26s  
+  Γ£ô success resets to healthy                                            3.06s  
+  Γ£ô success on healthy provider is noop                                  0.80s  
+  Γ£ô unknown provider is not healthy                                      0.80s  
+  Γ£ô expired circuit transitions to half open                             0.61s  
+  Γ£ô cache invalidated after failure                                      0.36s  
+
+   PASS  Tests\Feature\Providers\ReconcileAdoptTest
+  Γ£ô reconcile adopts execution found at original provider                0.46s  
+  Γ£ô router refuses retry while unknown                                   0.36s  
+  Γ£ô router refuses failover while unknown                                0.52s  
+  Γ£ô router refuses retry while case open                                 0.43s  
+  Γ£ô router does not redispatch reconcile while case open                 0.69s  
+
+   PASS  Tests\Feature\Providers\RetryBackoffTest
+  Γ£ô non idempotent operations have max one attempt                       0.27s  
+  Γ£ô idempotent operations allow multiple attempts                        0.32s  
+  Γ£ô 429 handling respects idempotency                                    0.34s  
+  Γ£ô 429 is not a health failure                                          0.36s  
+  Γ£ô 5xx counts as health failure                                         0.38s  
+  Γ£ô backoff attempt zero within base range                               0.48s  
+  Γ£ô backoff stays within cap                                             0.49s  
+  Γ£ô rate limit backoff uses retry after header                           0.26s  
+  Γ£ô rate limit backoff uses default when no header                       0.39s  
+  Γ£ô rate limit backoff capped at cap seconds                             0.29s  
+
+   PASS  Tests\Feature\Providers\SensitiveRedactionTest
+  Γ£ô api key in url is redacted                                           0.30s  
+  Γ£ô auth header is redacted                                              0.28s  
+  Γ£ô sensitive body keys are redacted                                     0.39s  
+  Γ£ô non json body is replaced with placeholder                           0.42s  
+  Γ£ô error message hex runs are redacted                                  0.40s  
+  Γ£ô logger does not store api key in log row                             0.90s  
+  Γ£ô logger response does not store secrets                               0.53s  
+  Γ£ô changenow header is redacted                                         0.24s  
+
+   PASS  Tests\Feature\Providers\UnknownStatusMappingTest
+  Γ£ô unknown status maps to reconciliation required in every adapter      0.18s  
+  Γ£ô sandbox adapter refuses in production                                0.27s  
+  Γ£ô sandbox adapter accessible in non production                         0.35s  
+  Γ£ô known changenow status maps correctly                                0.28s  
+  Γ£ô known simpleswap status maps correctly                               0.49s  
+  Γ£ô known changelly status maps correctly                                0.42s  
+
+   PASS  Tests\Feature\QuoteOrderFlowTest
+  Γ£ô post quotes creates quote                                            0.35s  
+  Γ£ô post quotes validates required fields                                0.39s  
+  Γ£ô get quote by uuid                                                    0.35s  
+  Γ£ô cannot view another users quote                                      0.49s  
+  Γ£ô accept quote transitions to accepted                                 0.42s  
+  Γ£ô cannot accept expired quote via api                                  0.30s  
+  Γ£ô post orders creates order from accepted quote                        0.44s  
+  Γ£ô post orders requires accepted quote                                  0.28s  
+  Γ£ô post orders requires destination address                             0.33s  
+  Γ£ô get order shows details                                              0.85s  
+  Γ£ô customer can cancel awaiting deposit order                           0.81s  
+  Γ£ô order list only returns own orders                                   0.44s  
+  Γ£ô quote blocked for restricted jurisdiction                            0.40s  
+  Γ£ô admin can view all quotes                                            0.49s  
+  Γ£ô admin can view all orders                                            0.42s  
+  Γ£ô guest quote has public provider quotes but no snapshot               0.63s  
+  Γ£ô bearer token quote stores user and can be accepted                   0.46s  
+  Γ£ô provider quotes are sanitized sorted and flag selected and best      0.29s  
+  Γ£ô invalid provider param is rejected                                   0.30s  
+  Γ£ô guest sees populated sanitized provider quotes without snapshot      0.74s  
+  Γ£ô unroutable provider is rejected without creating a quote             0.56s  
+  Γ£ô chosen provider is selected and quote can be accepted                1.15s  
+  Γ£ô bearer token user from blocked country gets 403 on quotes            0.35s  
+  Γ£ô currencies expose native display code and network label              0.26s  
+
+   PASS  Tests\Feature\ReferralSystemTest
+  Γ£ô user registration with referral code sets referrer                   0.70s  
+  Γ£ô user registration with username sets referrer                        0.33s  
+  Γ£ô completed exchange awards two percent commission to referrer         0.59s  
+  Γ£ô customer can fetch referral stats                                    0.39s  
+  Γ£ô admin can view stats and update settings                             0.35s  
+  Γ£ô admin can manually credit referral reward                            0.55s  
+
+   PASS  Tests\Feature\SwapFailureTest
+  Γ£ô quote engine falls back when provider fails                          0.49s  
+  Γ£ô provider unavailable after deposit does not switch provider          0.65s  
+  Γ£ô provider api down does not mark order failed                         0.86s  
+  Γ£ô duplicate webhook is idempotent                                      0.74s  
+  Γ£ô deposit amount mismatch flags order correctly                        0.40s  
+  Γ£ô payout amount mismatch triggers reconciliation                       0.53s  
+  Γ£ô refund flow from failed to refunded                                  0.90s  
+
+   PASS  Tests\Feature\SwapLifecycleTest
+  Γ£ô full swap lifecycle from quote to completed                          0.92s  
+  Γ£ô duplicate order request returns same order via idempotency key       0.50s  
+  Γ£ô order can be cancelled before deposit                                0.36s  
+  Γ£ô state machine rejects invalid transition                             0.48s  
+  Γ£ô verify payout completes order when all checks pass                   0.83s  
+
+Test A passed
+
+Test B passed
+
+Test C passed
+
+   PASS  Tests\Feature\SwapMinimalTest
+  Γ£ô a quote creation works                                               0.39s  
+  Γ£ô b order service direct                                               0.29s  
+  Γ£ô c http order creation                                                0.36s  
+
+   PASS  Tests\Feature\TwoFactor\TwoFactorEnrollmentTest
+  Γ£ô setup generates qr and pending secret                                0.69s  
+  Γ£ô enable promotes pending to active and returns recovery codes         3.82s  
+  Γ£ô enable rejects expired pending secret                                0.74s  
+  Γ£ô enable rejects wrong code                                            0.47s  
+  Γ£ô status returns correct shape                                         3.41s  
+  Γ£ô status when disabled                                                 0.57s  
+  Γ£ô disable requires correct password and code                           6.65s  
+  Γ£ô recovery codes are hidden from api                                   3.75s  
+
+   PASS  Tests\Feature\TwoFactor\TwoFactorLoginTest
+  Γ£ô login with 2fa enabled returns challenge not token                   3.95s  
+  Γ£ô login without 2fa returns token directly                             0.35s  
+  Γ£ô verify with valid totp issues sanctum token                          3.54s  
+  Γ£ô verify with wrong code returns 422                                   3.72s  
+  Γ£ô verify challenge is single use                                       3.74s  
+  Γ£ô recovery code flow                                                   3.77s  
+  Γ£ô recovery code is single use                                          3.86s  
+
+   PASS  Tests\Feature\TwoFactor\TwoFactorSecurityTest
+  Γ£ô replay protection rejects same step twice                            3.72s  
+  Γ£ô rate limiting on verify endpoint                                     0.67s  
+  Γ£ô expired challenge token rejected                                     3.58s  
+  Γ£ô regenerate recovery codes invalidates old codes                      3.58s  
+  Γ£ô disable with recovery code                                           7.15s  
+  Γ£ô qr code not exposed after enrollment                                 3.93s  
+
+   PASS  Tests\Feature\WebhookTest
+  Γ£ô webhook rejected without valid signature                             0.68s  
+  Γ£ô webhook accepted with valid signature                                0.31s  
+  Γ£ô webhook rejected for unknown provider                                0.21s  
+  Γ£ô duplicate webhook returns 200 without creating second record         0.26s  
+  Γ£ô webhook persists raw body before processing                          0.23s  
+  Γ£ô admin can retry failed webhook                                       0.28s  
+  Γ£ô admin cannot retry already processed webhook                         0.41s  
+
+   PASS  Tests\Feature\Webhooks\AdminWebhookExplorerTest
+  Γ£ô unauthenticated request is rejected                                  0.23s  
+  Γ£ô non admin user is rejected                                           0.25s  
+  Γ£ô returns paginated results                                            0.43s  
+  Γ£ô filter by provider                                                   0.46s  
+  Γ£ô filter by processing status                                          0.72s  
+  Γ£ô filter by event type                                                 0.47s  
+  Γ£ô filter by date from                                                  0.52s  
+  Γ£ô filter by date to                                                    0.48s  
+  Γ£ô no replay endpoint exists                                            0.49s  
+
+   PASS  Tests\Feature\Webhooks\IpAllowlistTest
+  Γ£ô blocked ip returns 403 when allowlist configured                     0.35s  
+  Γ£ô allowed ip passes through                                            0.84s  
+  Γ£ô all ips allowed when no allowlist configured                         1.03s  
+  Γ£ô cidr range allows matching ip                                        0.30s  
+
+   PASS  Tests\Feature\Webhooks\RawPayloadCaptureTest
+  Γ£ô webhook events row persisted with raw body before dispatch           0.44s  
+  Γ£ô processing status is received before dispatch                        0.52s  
+  Γ£ô ip address is recorded                                               0.48s  
+
+   PASS  Tests\Feature\Webhooks\TimestampReplayProtectionTest
+  Γ£ô missing timestamp returns 422 when protection enabled                0.19s  
+  Γ£ô old timestamp returns 422 when protection enabled                    0.21s  
+  Γ£ô missing timestamp passes when protection disabled                    0.27s  
+  Γ£ô valid current timestamp passes when protection enabled               0.20s  
+  Γ£ô x timestamp header also accepted                                     0.44s  
+
+   PASS  Tests\Feature\Webhooks\WebhookDedupTest
+  Γ£ô same event id twice returns 200 both times                           0.34s  
+  Γ£ô only one webhook events record created                               0.40s  
+  Γ£ô second delivery marks processing status duplicate                    0.37s  
+
+   PASS  Tests\Feature\Webhooks\WebhookRegressionTest
+  Γ£ô webhook rejected without valid signature                             0.22s  
+  Γ£ô webhook accepted with valid signature                                0.22s  
+  Γ£ô webhook rejected for unknown provider                                0.39s  
+  Γ£ô admin can retry failed webhook                                       0.87s  
+  Γ£ô admin cannot retry already processed webhook                         0.49s  
+  Γ£ô webhook persists raw body before processing                          0.24s  
+
+  Tests:    1 skipped, 1032 passed (9231 assertions)
+  Duration: 587.22s
+
+

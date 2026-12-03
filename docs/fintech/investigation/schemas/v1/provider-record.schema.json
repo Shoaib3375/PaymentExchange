@@ -1,0 +1,149 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "provider_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^prv_[A-Za-z0-9_-]{22}$"
+    },
+    "provider_execution_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^pex_[A-Za-z0-9_-]{22}$"
+    },
+    "order_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "direction": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "operation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "http_method": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "endpoint": {
+      "required": [
+        "host",
+        "path"
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "http_status": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "latency_ms": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "is_error": {
+      "type": "boolean"
+    },
+    "error_class": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "request_body_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "response_body_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "recorded_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/provider-record.schema.json",
+  "required": [
+    "id",
+    "provider_id",
+    "provider_execution_id",
+    "order_id",
+    "direction",
+    "operation",
+    "http_method",
+    "endpoint",
+    "http_status",
+    "latency_ms",
+    "is_error",
+    "error_class",
+    "request_body_hash",
+    "response_body_hash",
+    "recorded_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Provider API record"
+}

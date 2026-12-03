@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^pch_[A-Za-z0-9_-]{22}$"
+    },
+    "user_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "changed_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+    },
+    "action": {
+      "type": "string"
+    },
+    "permission_or_role": {
+      "type": "string"
+    },
+    "has_reason": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/permission-change.schema.json",
+  "required": [
+    "id",
+    "user_id",
+    "changed_by",
+    "action",
+    "permission_or_role",
+    "has_reason",
+    "created_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Configuration / permission change"
+}

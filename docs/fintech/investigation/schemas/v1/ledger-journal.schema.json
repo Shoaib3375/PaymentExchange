@@ -1,0 +1,354 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "status": {
+      "type": "string"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "entry_kind": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "posting_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "content_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reference": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "reversal_of": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "reversed_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "actor": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "approver": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "workflow_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_event_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entry_count": {
+      "type": "integer"
+    },
+    "total_debit": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "total_credit": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "booked_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "value_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "posted_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "reversed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "investigation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "required": [
+          "id",
+          "line_no",
+          "currency",
+          "debit",
+          "credit",
+          "account",
+          "dimensions"
+        ],
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^lpo_[A-Za-z0-9_-]{22}$"
+          },
+          "line_no": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "debit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?\\d+(\\.\\d+)?$"
+          },
+          "credit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?\\d+(\\.\\d+)?$"
+          },
+          "account": {
+            "required": [
+              "id",
+              "account_type",
+              "account_class",
+              "purpose",
+              "owner"
+            ],
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^lac_[A-Za-z0-9_-]{22}$"
+              },
+              "account_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "account_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "purpose": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "owner": {
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "dimensions": {
+            "required": [
+              "user_id",
+              "wallet_id",
+              "provider_id"
+            ],
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "user_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+              },
+              "wallet_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^wal_[A-Za-z0-9_-]{22}$"
+              },
+              "provider_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^prv_[A-Za-z0-9_-]{22}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/ledger-journal.schema.json",
+  "required": [
+    "id",
+    "status",
+    "engine",
+    "entry_kind",
+    "posting_reference",
+    "content_hash",
+    "reference",
+    "reversal_of",
+    "reversed_by",
+    "actor",
+    "approver",
+    "workflow_id",
+    "source_event_id",
+    "entry_count",
+    "total_debit",
+    "total_credit",
+    "booked_at",
+    "value_date",
+    "posted_at",
+    "reversed_at",
+    "created_at",
+    "correlation_id",
+    "investigation_ref"
+  ],
+  "title": "Ledger journal (list item and detail; entries only on detail)"
+}

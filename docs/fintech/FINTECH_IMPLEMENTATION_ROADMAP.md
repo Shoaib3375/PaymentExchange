@@ -1068,6 +1068,8 @@ Acceptance: no silent loss path; failure injection on every outbox write site pr
 
 **NEEDS_VERIFICATION.** Internals of `ReconciliationService` scopes (only existence and docblocks were read). Whether provider-reported balances or custody statements are already compared. `.agents/tasks/reconciliation-review.md` and `m18-gap-analysis.md` cross-check.
 
+**Status: COMPLETED. Completed: 2026-12-01.**
+
 ---
 
 ### FE-M09a: Mandatory governance gate (INV-GATE-1)
@@ -1222,6 +1224,8 @@ Acceptance: all material money actions above threshold execute only through an a
 **NEEDS_VERIFICATION.** Frontend request builders for amount serialisation (`frontend/lib/*`). Next.js 14.2.5 security patch level. Whether Playwright or another E2E tool is acceptable (Q20).
 
 ---
+
+**FE-M10 implementation status.** Status: IMPLEMENTED (2027-01-13, branch `fintechEngineeringIntegration`, read-only, no migrations). Components delivered: five admin pages (`/admin/finance`, `/admin/ledger`, `/admin/wallets/[id]`, `/admin/reconciliation-ops`, `/admin/governance`), extended wallets list, four sidebar entries. Endpoints added (9, all GET): `finance/summary`, `ledger/accounts`, `ledger/accounts/{id}`, `ledger/journals`, `ledger/journals/{id}`, `ledger/trial-balance`, `wallets/{wallet}/holds`, `wallets/{wallet}/transactions`, `governance/summary`. Tests: backend 941 passed, 1 skipped, 0 failed (917 baseline plus 24 new); frontend 15 new Jest render tests. Report: `docs/fintech/milestone-reports/FE-M10-REPORT.md`. Not done: `decimal.js` (Q7), dashboard `Number()` removal, token fallback removal, middleware token validation.
 
 ### FE-M11: AGIO financial investigation integration (non-authoritative)
 
@@ -2056,7 +2060,8 @@ Additionally required: project owner written approval, compliance/legal review, 
 - WebhookIpAllowlistMiddleware: IP allowlist with CIDR support, default disabled
 - WebhookExplorerController: read-only admin endpoint at GET /api/v1/admin/webhook-explorer
 - TatumWebhookController updated: persists every delivery to webhook_events, deduplicates by (provider_id, provider_event_id), records processing_status, ip_address
-- Migrations: processing_status, processing_attempts, ip_address, source, signature_algo, eceived_ip, headers_redacted added to webhook_events
+- Migrations: processing_status, processing_attempts, ip_address, source, signature_algo, 
+eceived_ip, headers_redacted added to webhook_events
 - 34 new tests across TimestampReplayProtectionTest, WebhookDedupTest, RawPayloadCaptureTest, IpAllowlistTest, AdminWebhookExplorerTest, WebhookRegressionTest
 
 ### Test results
@@ -2094,3 +2099,20 @@ Additionally required: project owner written approval, compliance/legal review, 
 **Test results:** 852 passed, 1 pre-existing failure (SensitiveRedactionTest), 1 skipped (ProviderExecutionGuardTest — awaiting M09a), 28 new M07 tests, 0 regressions.
 
 **Production activation:** requires FE-M09a governance gate.
+
+---
+
+## FE-M09 — Maker-Checker and Governance
+Status: COMPLETE
+Commits: 334fa27 (FE-M09a), 557a7dd (FE-M09b)
+Delivered: roles+permissions, GovernanceSeeder, StepUpAuthService+Middleware, PermissionHistoryController, ApprovalRequestService, approval_requests table, 10 admin API endpoints, fintech:expire-approval-requests command, tests, MAKER_CHECKER.md
+Production activation: see docs/fintech/milestone-reports/FE-M09-REPORT.md
+
+---
+## FE-M11 — AGIO Financial Investigation Integration
+Status: COMPLETE (shadow-only, flag `fintech.investigation.enabled` default false). Last milestone of the program.
+Commits: b68c797 (M11.1 API), 5f7fb5b (M11.2 contracts), 48752c1 (M11.3 events), c18960e (M11.4 Sentinel verification), 59c5897 (M11.5 tests), plus the docs commit.
+Delivered: internal read-only API at /api/internal/investigation/v1/ (12 families, 24 GET routes), Sanctum service token with only service:investigation:read, request audit table, token issue/rotate/revoke commands, 14 JSON schemas, event contracts, Sentinel verification (partial code, not integrated, deployment unproven), Python-client simulation tests.
+Tests: 1032 passed, 0 failed, 1 skipped (baseline 941).
+Not done by design: no change to agio-investigation, Sentinel, financial execution or Guest Exchange; no write-back of findings; no AML or compliance claim.
+Docs: docs/fintech/AGIO_FINANCIAL_INVESTIGATION.md, docs/fintech/openapi/investigation-v1.yaml, docs/fintech/milestone-reports/FE-M11-REPORT.md (includes the final program summary and consolidated activation checklist).

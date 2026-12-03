@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Admin\QuoteController as AdminQuoteController;
 use App\Http\Controllers\Api\Admin\ReconciliationController as AdminReconciliationController;
 use App\Http\Controllers\Api\Admin\ReconciliationCasesController as AdminReconciliationCasesController;
 use App\Http\Controllers\Api\Admin\RecoveryActionsController as AdminRecoveryActionsController;
+use App\Http\Controllers\Admin\ReconciliationController as M08ReconciliationController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\WebhookEventController as AdminWebhookEventController;
 use App\Http\Controllers\Admin\WebhookExplorerController;
@@ -324,7 +325,8 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             // ── Admin: Webhook Explorer (FE-M06 Section B — read-only explorer) ─
             // GET /api/v1/admin/webhook-explorer
             // Paginated, filterable view of webhook_events with processing_status columns.
-            Route::get('webhook-explorer', [WebhookExplorerController::class, 'index']);
+            Route::get('webhook-explorer', [WebhookExplorerController::class, 'index'])
+                ->middleware('can:view-webhooks');
 
             // ── Admin: Reconciliation ─────────────────────────────────────────────
             Route::prefix('reconciliation')->group(function () {
@@ -343,6 +345,20 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('cases/{reconciliationCase}/resolve', [AdminReconciliationCasesController::class, 'resolve']);
                 Route::post('cases/{reconciliationCase}/escalate', [AdminReconciliationCasesController::class, 'escalate']);
                 Route::post('cases/{reconciliationCase}/investigate', [AdminReconciliationCasesController::class, 'investigate']);
+            });
+
+            // ── Admin: Reconciliation (FE-M08 engine) ────────────────────────────────
+            // Routes gated by feature flag — returns 503 when disabled.
+            // FE-M09a: permission enforcement via can:view-reconciliation (read) and
+            // can:resolve-reconciliation-case (write).
+            Route::prefix('reconciliation-engine')->middleware('can:view-reconciliation')->group(function () {
+                Route::get('runs', [M08ReconciliationController::class, 'index']);
+                Route::get('runs/{id}', [M08ReconciliationController::class, 'show']);
+                Route::get('runs/{id}/cases', [M08ReconciliationController::class, 'cases']);
+                Route::get('cases/{caseId}', [M08ReconciliationController::class, 'showCase']);
+                Route::patch('cases/{caseId}/status', [M08ReconciliationController::class, 'updateCaseStatus'])
+                    ->middleware('can:resolve-reconciliation-case');
+                Route::get('dashboard', [M08ReconciliationController::class, 'dashboard']);
             });
 
             // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
@@ -417,7 +433,18 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('activity-logs', [ActivityLogController::class, 'index']);
 
             // ── Admin: Financial Audit Log (FE-M03, read-only) ───────────────────
-            Route::get('audit-log', [\App\Http\Controllers\Api\Admin\FinancialAuditLogController::class, 'index']);
+            Route::get('audit-log', [\App\Http\Controllers\Api\Admin\FinancialAuditLogController::class, 'index'])
+                ->middleware('can:view-audit-log');
+
+            // ── Admin: Permission History (FE-M09a) ──────────────────────────────
+            Route::get('permission-history', [\App\Http\Controllers\Admin\PermissionHistoryController::class, 'index'])
+                ->middleware('can:view-permission-history');
+
+            // ── Admin: Step-Up Authentication (FE-M09a) ──────────────────────────
+            Route::prefix('step-up')->group(function () {
+                Route::post('request', [\App\Http\Controllers\Admin\StepUpController::class, 'request']);
+                Route::post('verify', [\App\Http\Controllers\Admin\StepUpController::class, 'verify']);
+            });
 
             // ── Admin: Recovery Actions (M13) ─────────────────────────────────────
             Route::get('recovery-actions', [AdminRecoveryActionsController::class, 'index']);
@@ -493,6 +520,42 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('{withdrawRequest}/reject', [AdminWithdrawRequestController::class, 'reject']);
                 Route::post('bulk-action', [AdminWithdrawRequestController::class, 'bulkAction']);
             });
+
+            // ── FE-M09b: Maker-Checker Approval Requests ─────────────────────────────
+            Route::prefix('approval-requests')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'index'])->middleware('can:view-maker-checker');
+                Route::get('{id}', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'show'])->middleware('can:view-maker-checker');
+                Route::post('/', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'store'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/approve', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'approve'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/reject', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'reject'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/escalate', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'escalate'])->middleware('can:approve-maker-checker');
+                Route::post('{id}/emergency-override', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'emergencyOverride'])->middleware('can:emergency-override');
+            });
+
+            // ── FE-M09b: User Governance (role/permission revocation) ────────────────
+            Route::prefix('users')->group(function () {
+                Route::post('{user}/revoke-role', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokeRole'])->middleware('can:manage-roles');
+                Route::post('{user}/revoke-permission', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokePermission'])->middleware('can:manage-permissions');
+            });
+
+            // ── FE-M10: Finance dashboard ─────────────────────────────────────────
+            Route::get('finance/summary', [\App\Http\Controllers\Admin\FinanceDashboardController::class, 'summary']);
+
+            // ── FE-M10: Ledger browser ────────────────────────────────────────────
+            Route::prefix('ledger')->group(function () {
+                Route::get('accounts', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'accounts']);
+                Route::get('accounts/{id}', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'accountShow']);
+                Route::get('journals', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'journals']);
+                Route::get('journals/{id}', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'journalShow']);
+                Route::get('trial-balance', [\App\Http\Controllers\Admin\LedgerBrowseController::class, 'trialBalance']);
+            });
+
+            // ── FE-M10: Wallet holds and transactions sub-routes ──────────────────
+            Route::get('wallets/{wallet}/holds', [\App\Http\Controllers\Admin\WalletHoldsController::class, 'holds']);
+            Route::get('wallets/{wallet}/transactions', [\App\Http\Controllers\Admin\WalletHoldsController::class, 'transactions']);
+
+            // ── FE-M10: Governance summary ────────────────────────────────────────
+            Route::get('governance/summary', [\App\Http\Controllers\Admin\GovernanceSummaryController::class, 'summary']);
         });
     });
 });
@@ -522,4 +585,40 @@ Route::prefix('internal/investigation/v1')
         Route::get('risk-cases/{uuid}',               [InternalInvestigationController::class, 'riskCaseDetail']);
         Route::get('providers/{identifier}',          [InternalInvestigationController::class, 'providerDetail']);
         Route::get('providers/{identifier}/executions', [InternalInvestigationController::class, 'providerExecutions']);
+    });
+
+// ── FE-M11.1: AGIO investigation read-only API (explicit allow-list, GET only) ───────────────
+// Order: flag gate (503 while fintech.investigation.enabled=false), throttle, Sanctum auth, the
+// service:investigation:read ability, then the strict service-identity check. Every request under
+// this prefix is audited by the global AuditInvestigationRequest middleware.
+// Guest Exchange records are excluded by each endpoint. Exposing them would REQUIRE EXPLICIT OWNER AUTHORIZATION.
+Route::prefix('internal/investigation/v1')
+    ->middleware([
+        'investigation.enabled',
+        'throttle:investigation',
+        'auth:sanctum',
+        'abilities:service:investigation:read',
+        'investigation.identity',
+    ])
+    ->name('investigation.')
+    ->group(function () {
+        $routes = [
+            ['ledger/journals',          'ledger-journals',      \App\Http\Controllers\Api\Internal\Investigation\LedgerJournalController::class],
+            ['wallet-movements',         'wallet-movements',     \App\Http\Controllers\Api\Internal\Investigation\WalletMovementController::class],
+            ['wallet-holds',             'wallet-holds',         \App\Http\Controllers\Api\Internal\Investigation\WalletHoldController::class],
+            ['workflows',                'workflows',            \App\Http\Controllers\Api\Internal\Investigation\WorkflowController::class],
+            ['webhook-evidence',         'webhook-evidence',     \App\Http\Controllers\Api\Internal\Investigation\WebhookEvidenceController::class],
+            ['provider-records',         'provider-records',     \App\Http\Controllers\Api\Internal\Investigation\ProviderRecordController::class],
+            ['reconciliation/runs',      'reconciliation-runs',  \App\Http\Controllers\Api\Internal\Investigation\ReconciliationRunController::class],
+            ['reconciliation/cases',     'reconciliation-cases', \App\Http\Controllers\Api\Internal\Investigation\ReconciliationCaseController::class],
+            ['audit-events',             'audit-events',         \App\Http\Controllers\Api\Internal\Investigation\AuditEventController::class],
+            ['approval-events',          'approval-events',      \App\Http\Controllers\Api\Internal\Investigation\ApprovalEventController::class],
+            ['permission-changes',       'permission-changes',   \App\Http\Controllers\Api\Internal\Investigation\PermissionChangeController::class],
+            ['outbox-events',            'outbox-events',        \App\Http\Controllers\Api\Internal\Investigation\OutboxEventController::class],
+        ];
+
+        foreach ($routes as [$path, $name, $controller]) {
+            Route::get($path, [$controller, 'index'])->name($name . '.index');
+            Route::get($path . '/{id}', [$controller, 'show'])->name($name . '.show');
+        }
     });

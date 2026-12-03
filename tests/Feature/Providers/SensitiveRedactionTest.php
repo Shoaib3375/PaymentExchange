@@ -206,7 +206,14 @@ class SensitiveRedactionTest extends TestCase
             responseBody:    $responseBody,
         );
 
-        $log  = ProviderApiLog::find($logId);
+        // logResponse() inserts a companion row with direction='response'.
+        // The original outbound row ($logId) has no response_body_redacted.
+        // Find the response row by provider + direction + operation.
+        $log  = ProviderApiLog::where('provider_id', $provider->id)
+            ->where('direction', 'response')
+            ->where('operation', 'getQuote')
+            ->latest('id')
+            ->firstOrFail();
         $body = $log->response_body_redacted ?? [];
 
         $this->assertEquals('[REDACTED]', $body['secret'] ?? null);

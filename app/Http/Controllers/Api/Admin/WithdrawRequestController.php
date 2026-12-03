@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApprovalRequest;
 use App\Models\OutboxEvent;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
@@ -105,6 +106,18 @@ class WithdrawRequestController extends Controller
         $request->validate([
             'admin_notes' => 'nullable|string|max:1000'
         ]);
+
+        // FE-M09b shadow gate: when governance is enforced and the amount exceeds the threshold,
+        // require a pre-approved LARGE_WITHDRAWAL maker-checker request.
+        if (config('fintech.governance.enforce') && $withdrawRequest->amount > config('fintech.governance.large_withdrawal_threshold', 10000)) {
+            $approved = ApprovalRequest::where('status', 'APPROVED')
+                ->where('operation_type', 'LARGE_WITHDRAWAL')
+                ->where('payload->withdrawal_reference', $withdrawRequest->reference ?? $withdrawRequest->id)
+                ->exists();
+            if (!$approved) {
+                return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
+            }
+        }
 
         DB::transaction(function () use ($withdrawRequest, $request) {
             // Lock order: request row first, wallet row second. Status is re-checked on the locked row.

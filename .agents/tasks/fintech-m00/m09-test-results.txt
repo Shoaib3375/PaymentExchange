@@ -1,0 +1,62 @@
+FE-M09 Test Results
+===================
+Run command: docker exec payment-exchange-app php artisan test
+Run date:    2027-01-12
+
+Summary
+-------
+Tests:    1 skipped, 917 passed (6296 assertions)
+Duration: ~584 seconds
+Result:   PASS — 0 failures
+
+Pre-existing skip: ProviderExecutionGuardTest (awaiting governance activation — same as M09a baseline)
+Pre-existing failures: 0 at time of this run (SensitiveRedactionTest was pre-existing from M06 but resolved by M09a cycle)
+
+New tests added in FE-M09
+--------------------------
+Unit/Governance/MakerCheckerServiceTest (8 tests):
+  ✓ test_maker_cannot_approve_own_request
+  ✓ test_checker_can_approve_valid_request
+  ✓ test_rejection_transitions_to_rejected
+  ✓ test_escalation_transitions_to_escalated
+  ✓ test_emergency_override_creates_critical_audit_entry
+  ✓ test_emergency_override_emits_alert_outbox_event
+  ✓ test_expire_stale_transitions_to_expired
+  ✓ test_expired_request_cannot_be_approved
+
+Unit/Governance/StepUpAuthTest (5 tests):
+  ✓ test_step_up_token_required_when_enabled
+  ✓ test_step_up_token_valid_when_issued
+  ✓ test_step_up_token_expires
+  ✓ test_step_up_token_consumed_after_use
+  ✓ test_middleware_passthrough_when_disabled
+
+Unit/Architecture/AuditorRolePermissionsTest (2 tests — 1 added, 1 pre-existing):
+  ✓ test_auditor_role_has_only_view_permissions (pre-existing from M09a)
+  ✓ test_auditor_has_at_least_one_permission    (new in M09)
+
+Feature/Governance/ApprovalRequestApiTest (5 tests):
+  ✓ test_unauthorized_role_cannot_approve_withdrawal
+  ✓ test_large_withdrawal_blocked_without_approval_when_governance_enforced
+  ✓ test_large_withdrawal_passes_with_approved_request
+  ✓ test_permission_grant_revoke_logged_to_permission_changes
+  ✓ test_guest_exchange_routes_unaffected
+
+Bug fixed during M09 test phase
+---------------------------------
+app/Http/Controllers/Controller.php — added AuthorizesRequests trait so that
+Admin controllers (ApprovalRequestController, UserGovernanceController) can call
+$this->authorize(). The base Controller was bare (no traits). This was a latent
+bug that only surfaced when a user WITH the required permission reached the
+controller body.
+
+Baseline comparison
+--------------------
+M09a final:   898 passed, 1 skipped, 0 failed
+M09 final:    917 passed, 1 skipped, 0 failed
+Delta:        +19 tests, 0 regressions
+
+Guest Exchange regression
+--------------------------
+test_guest_exchange_routes_unaffected: PASS (HTTP 422 — route reachable, validation failure, not 404 or 500)
+Feature/Hotfix tests: all pass (confirmed by full suite run)

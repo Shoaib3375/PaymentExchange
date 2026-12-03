@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -24,10 +25,15 @@ use Illuminate\Support\Str;
  */
 class ReconciliationRun extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'uuid', 'period_date', 'scope', 'status',
         'total_checked', 'total_matched', 'total_breaks', 'total_warnings',
         'notes', 'started_at', 'completed_at',
+        // M08 additions
+        'type', 'period_from', 'period_to', 'initiated_by', 'is_dry_run',
+        'records_fetched', 'records_matched', 'records_unmatched', 'records_disputed',
+        'error_message',
     ];
 
     protected function casts(): array
@@ -36,6 +42,9 @@ class ReconciliationRun extends Model
             'period_date'   => 'date',
             'started_at'    => 'datetime',
             'completed_at'  => 'datetime',
+            'period_from'   => 'datetime',
+            'period_to'     => 'datetime',
+            'is_dry_run'    => 'boolean',
         ];
     }
 

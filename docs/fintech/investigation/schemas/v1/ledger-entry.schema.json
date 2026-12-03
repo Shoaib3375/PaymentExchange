@@ -1,0 +1,137 @@
+{
+  "type": "object",
+  "$id": "https://paymentexchange.local/schemas/investigation/v1/ledger-entry.schema.json",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^lpo_[A-Za-z0-9_-]{22}$"
+    },
+    "line_no": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "currency": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "debit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "credit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "account": {
+      "required": [
+        "id",
+        "account_type",
+        "account_class",
+        "purpose",
+        "owner"
+      ],
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^lac_[A-Za-z0-9_-]{22}$"
+        },
+        "account_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "account_class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purpose": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "dimensions": {
+      "required": [
+        "user_id",
+        "wallet_id",
+        "provider_id"
+      ],
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^usr_[A-Za-z0-9_-]{22}$"
+        },
+        "wallet_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^wal_[A-Za-z0-9_-]{22}$"
+        },
+        "provider_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^prv_[A-Za-z0-9_-]{22}$"
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "line_no",
+    "currency",
+    "debit",
+    "credit",
+    "account",
+    "dimensions"
+  ],
+  "title": "Ledger posting line"
+}

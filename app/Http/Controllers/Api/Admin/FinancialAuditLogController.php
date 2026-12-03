@@ -55,9 +55,8 @@ final class FinancialAuditLogController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        // ── Permission stub (M09a) ────────────────────────────────────────────
-        // Uncomment when M09a enforces the permission:
-        // abort_if(! $request->user()?->can('view-audit-log'), 403, 'Forbidden: view-audit-log');
+        // FE-M09a: Permission enforcement via Spatie.
+        abort_if(! $request->user()?->can('view-audit-log'), 403, 'Forbidden: view-audit-log');
 
         $validated = $request->validate([
             'entity_type'    => 'nullable|string|max:128',

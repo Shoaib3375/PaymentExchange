@@ -31,6 +31,27 @@ return [
     'governance' => [
         'enforce'    => (bool) env('FINTECH_GOVERNANCE_ENFORCE', false),
         'signed_off' => (bool) env('FINTECH_GOVERNANCE_SIGNED_OFF', false),
+
+        // Step-up authentication (FE-M09a). All defaults are false/off.
+        'step_up' => [
+            'enabled'          => (bool) env('FINTECH_GOVERNANCE_STEP_UP_ENABLED', false),
+            'window_seconds'   => (int)  env('FINTECH_GOVERNANCE_STEP_UP_WINDOW', 900),
+            'required_actions' => [
+                'approve-withdrawal',
+                'adjust-wallet-balance',
+                'emergency-override',
+            ],
+        ],
+
+        // Large withdrawal threshold in USD for step-up / maker-checker decisions.
+        'large_withdrawal_threshold' => (int) env('FINTECH_GOVERNANCE_LARGE_WITHDRAWAL_THRESHOLD', 10000),
+
+        // Maker-checker thresholds (FE-M09b preparation — values are thresholds in USD).
+        'maker_checker' => [
+            'large_withdrawal_threshold' => (int) env('FINTECH_MC_WITHDRAWAL_THRESHOLD', 10000),
+            'manual_adjustment_threshold' => (int) env('FINTECH_MC_ADJUSTMENT_THRESHOLD', 1000),
+            'ledger_correction_threshold' => (int) env('FINTECH_MC_CORRECTION_THRESHOLD', 500),
+        ],
     ],
 
     // Financial audit trail (FE-M03). Shadow build. No live flow reads this until
@@ -93,6 +114,29 @@ return [
         // INV-GATE-1: holds change available balance; blocked until governance enforced.
         // HoldService refuses to place or modify holds while this is false.
         'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
+    ],
+
+    // Financial reconciliation engine (FE-M08). Shadow-only. No reconciliation
+    // source or matcher runs while enabled is false.
+    'reconciliation' => [
+        'enabled' => env('FINTECH_RECONCILIATION_ENABLED', false),
+
+        // Dead-man switch: how many hours before we alert if no full run has completed.
+        'dead_man_threshold_hours' => (int) env('FINTECH_RECONCILIATION_DEAD_MAN_HOURS', 25),
+
+        // SLA hours by severity level (used when no reconciliation_rules row overrides them)
+        'default_sla_hours' => [
+            'critical' => 4,
+            'high'     => 12,
+            'medium'   => 24,
+            'low'      => 72,
+        ],
+
+        // Matching tolerances (applied when no reconciliation_rules row overrides them)
+        // amount_tolerance_pct: max allowed % discrepancy before flagging (0 = exact match required)
+        // time_window_minutes: for fuzzy time matching (0 = disabled; exact timestamp required)
+        'amount_tolerance_pct'  => env('FINTECH_RECONCILIATION_AMOUNT_TOLERANCE_PCT', '0.0000'),
+        'time_window_minutes'   => (int) env('FINTECH_RECONCILIATION_TIME_WINDOW_MINUTES', 0),
     ],
 
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
@@ -166,5 +210,24 @@ return [
                 ['network_fee_paid',      'treasury', 'C', 'CUSTODY',             'platform'],
             ],
         ],
+    ],
+
+    // AGIO financial investigation integration (FE-M11). Shadow-only: while enabled is false
+    // every route under /api/internal/investigation/v1/ that FE-M11 added answers 503.
+    // Read-only by construction (GET routes only, no DB credential for the Python service).
+    // Production activation requires business/regulatory approval (owner decision).
+    'investigation' => [
+        'enabled'          => (bool) env('FINTECH_INVESTIGATION_ENABLED', false),
+        'ability'          => 'service:investigation:read',
+        'service_email'    => env('FINTECH_INVESTIGATION_SERVICE_EMAIL', 'service-investigation-read@internal.agio'),
+        // Token lifetime in days when the issue command is run without --expires-days.
+        'token_ttl_days'   => (int) env('FINTECH_INVESTIGATION_TOKEN_TTL_DAYS', 30),
+        'max_token_ttl_days' => 365,
+        'rate_limit_per_minute' => (int) env('FINTECH_INVESTIGATION_RATE_LIMIT', 300),
+        'default_page_size' => 50,
+        'max_page_size'    => 200,
+        // Key material for opaque identifiers. Falls back to the application key. Rotating it
+        // changes every opaque id (documented in docs/fintech/investigation/README.md).
+        'opaque_id_key'    => env('FINTECH_INVESTIGATION_ID_KEY'),
     ],
 ];
