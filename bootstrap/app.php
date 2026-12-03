@@ -44,7 +44,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhook.ip_allowlist'   => \App\Http\Middleware\WebhookIpAllowlistMiddleware::class,
             // FE-M09a — step-up authentication gate
             'step-up'                => \App\Http\Middleware\StepUpAuthMiddleware::class,
+            // FE-M11 — AGIO investigation read-only API
+            'abilities'                    => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
+            'ability'                      => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
+            'investigation.enabled'        => \App\Http\Middleware\Investigation\EnsureInvestigationEnabled::class,
+            'investigation.identity'       => \App\Http\Middleware\Investigation\EnsureInvestigationServiceIdentity::class,
         ]);
+
+        // FE-M11.1: audit every request under /api/internal/investigation/v1/* (global so that
+        // 401, 404, 405, 429 and flag-off 503 responses are audited too). No-op for other paths.
+        $middleware->append(\App\Http\Middleware\Investigation\AuditInvestigationRequest::class);
 
         // Middleware execution order per API request:
         //   1. RequestMetrics — record HTTP latency, status, error rate (first in, last out)
@@ -53,6 +62,8 @@ return Application::configure(basePath: dirname(__DIR__))
         //   4. DbReplicaLogger — attach DB::listen() to track primary vs replica usage
         $middleware->prependToGroup('api', \App\Http\Middleware\RequestMetrics::class);
         $middleware->prependToGroup('api', \App\Http\Middleware\RequestId::class);
+        // FE-M11.1: the read-only investigation token is refused on every route outside its own API.
+        $middleware->prependToGroup('api', \App\Http\Middleware\Investigation\RestrictInvestigationTokenScope::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogContext::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\DbReplicaLogger::class);
     })

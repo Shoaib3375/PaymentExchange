@@ -586,3 +586,39 @@ Route::prefix('internal/investigation/v1')
         Route::get('providers/{identifier}',          [InternalInvestigationController::class, 'providerDetail']);
         Route::get('providers/{identifier}/executions', [InternalInvestigationController::class, 'providerExecutions']);
     });
+
+// ── FE-M11.1: AGIO investigation read-only API (explicit allow-list, GET only) ───────────────
+// Order: flag gate (503 while fintech.investigation.enabled=false), throttle, Sanctum auth, the
+// service:investigation:read ability, then the strict service-identity check. Every request under
+// this prefix is audited by the global AuditInvestigationRequest middleware.
+// Guest Exchange records are excluded by each endpoint. Exposing them would REQUIRE EXPLICIT OWNER AUTHORIZATION.
+Route::prefix('internal/investigation/v1')
+    ->middleware([
+        'investigation.enabled',
+        'throttle:investigation',
+        'auth:sanctum',
+        'abilities:service:investigation:read',
+        'investigation.identity',
+    ])
+    ->name('investigation.')
+    ->group(function () {
+        $routes = [
+            ['ledger/journals',          'ledger-journals',      \App\Http\Controllers\Api\Internal\Investigation\LedgerJournalController::class],
+            ['wallet-movements',         'wallet-movements',     \App\Http\Controllers\Api\Internal\Investigation\WalletMovementController::class],
+            ['wallet-holds',             'wallet-holds',         \App\Http\Controllers\Api\Internal\Investigation\WalletHoldController::class],
+            ['workflows',                'workflows',            \App\Http\Controllers\Api\Internal\Investigation\WorkflowController::class],
+            ['webhook-evidence',         'webhook-evidence',     \App\Http\Controllers\Api\Internal\Investigation\WebhookEvidenceController::class],
+            ['provider-records',         'provider-records',     \App\Http\Controllers\Api\Internal\Investigation\ProviderRecordController::class],
+            ['reconciliation/runs',      'reconciliation-runs',  \App\Http\Controllers\Api\Internal\Investigation\ReconciliationRunController::class],
+            ['reconciliation/cases',     'reconciliation-cases', \App\Http\Controllers\Api\Internal\Investigation\ReconciliationCaseController::class],
+            ['audit-events',             'audit-events',         \App\Http\Controllers\Api\Internal\Investigation\AuditEventController::class],
+            ['approval-events',          'approval-events',      \App\Http\Controllers\Api\Internal\Investigation\ApprovalEventController::class],
+            ['permission-changes',       'permission-changes',   \App\Http\Controllers\Api\Internal\Investigation\PermissionChangeController::class],
+            ['outbox-events',            'outbox-events',        \App\Http\Controllers\Api\Internal\Investigation\OutboxEventController::class],
+        ];
+
+        foreach ($routes as [$path, $name, $controller]) {
+            Route::get($path, [$controller, 'index'])->name($name . '.index');
+            Route::get($path . '/{id}', [$controller, 'show'])->name($name . '.show');
+        }
+    });

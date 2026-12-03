@@ -211,4 +211,23 @@ return [
             ],
         ],
     ],
+
+    // AGIO financial investigation integration (FE-M11). Shadow-only: while enabled is false
+    // every route under /api/internal/investigation/v1/ that FE-M11 added answers 503.
+    // Read-only by construction (GET routes only, no DB credential for the Python service).
+    // Production activation requires business/regulatory approval (owner decision).
+    'investigation' => [
+        'enabled'          => (bool) env('FINTECH_INVESTIGATION_ENABLED', false),
+        'ability'          => 'service:investigation:read',
+        'service_email'    => env('FINTECH_INVESTIGATION_SERVICE_EMAIL', 'service-investigation-read@internal.agio'),
+        // Token lifetime in days when the issue command is run without --expires-days.
+        'token_ttl_days'   => (int) env('FINTECH_INVESTIGATION_TOKEN_TTL_DAYS', 30),
+        'max_token_ttl_days' => 365,
+        'rate_limit_per_minute' => (int) env('FINTECH_INVESTIGATION_RATE_LIMIT', 300),
+        'default_page_size' => 50,
+        'max_page_size'    => 200,
+        // Key material for opaque identifiers. Falls back to the application key. Rotating it
+        // changes every opaque id (documented in docs/fintech/investigation/README.md).
+        'opaque_id_key'    => env('FINTECH_INVESTIGATION_ID_KEY'),
+    ],
 ];
