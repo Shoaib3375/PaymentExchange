@@ -1,0 +1,729 @@
+openapi: 3.0.3
+info:
+  title: PaymentExchange AGIO Investigation API (read-only)
+  version: v1
+  description: |
+    Internal, read-only API for the AGIO investigation service (FE-M11). GET only. Disabled (503) while
+    fintech.investigation.enabled is false. Authenticated with a Sanctum personal access token whose only
+    ability is service:investigation:read. Every request is audited. Guest Exchange records are excluded.
+    No certified AML or compliance claim is made. Response field schemas are in
+    docs/fintech/investigation/schemas/v1/*.schema.json.
+servers:
+  - url: https://{host}/api/internal/investigation/v1
+    variables:
+      host:
+        default: payment-exchange.internal.example
+security:
+  - serviceToken: []
+tags:
+  - name: investigation
+paths:
+  /ledger/journals:
+    get:
+      tags: [investigation]
+      summary: List Ledger journals
+      operationId: list_ledger_journals
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Ledger journals (item schema schemas/v1/ledger-journal.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /ledger/journals/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Ledger journals record (uuid id)
+      operationId: get_ledger_journals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/ledger-journal.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /wallet-movements:
+    get:
+      tags: [investigation]
+      summary: List Wallet movements
+      operationId: list_wallet_movements
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Wallet movements (item schema schemas/v1/wallet-movement.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /wallet-movements/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Wallet movements record (opaque id)
+      operationId: get_wallet_movements
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/wallet-movement.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /wallet-holds:
+    get:
+      tags: [investigation]
+      summary: List Wallet holds (reservations)
+      operationId: list_wallet_holds
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Wallet holds (reservations) (item schema schemas/v1/reservation.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /wallet-holds/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Wallet holds (reservations) record (opaque id)
+      operationId: get_wallet_holds
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/reservation.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /workflows:
+    get:
+      tags: [investigation]
+      summary: List Financial workflows
+      operationId: list_workflows
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Financial workflows (item schema schemas/v1/workflow.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /workflows/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Financial workflows record (uuid id)
+      operationId: get_workflows
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/workflow.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /webhook-evidence:
+    get:
+      tags: [investigation]
+      summary: List Webhook evidence
+      operationId: list_webhook_evidence
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Webhook evidence (item schema schemas/v1/webhook-evidence.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /webhook-evidence/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Webhook evidence record (uuid id)
+      operationId: get_webhook_evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/webhook-evidence.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /provider-records:
+    get:
+      tags: [investigation]
+      summary: List Provider call records
+      operationId: list_provider_records
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Provider call records (item schema schemas/v1/provider-record.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /provider-records/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Provider call records record (uuid id)
+      operationId: get_provider_records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/provider-record.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reconciliation/runs:
+    get:
+      tags: [investigation]
+      summary: List Reconciliation runs
+      operationId: list_reconciliation_runs
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Reconciliation runs (item schema schemas/v1/reconciliation-run.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reconciliation/runs/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Reconciliation runs record (uuid id)
+      operationId: get_reconciliation_runs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/reconciliation-run.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reconciliation/cases:
+    get:
+      tags: [investigation]
+      summary: List Reconciliation cases
+      operationId: list_reconciliation_cases
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Reconciliation cases (item schema schemas/v1/reconciliation-case.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reconciliation/cases/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Reconciliation cases record (uuid id)
+      operationId: get_reconciliation_cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/reconciliation-case.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /audit-events:
+    get:
+      tags: [investigation]
+      summary: List Financial audit events
+      operationId: list_audit_events
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Financial audit events (item schema schemas/v1/audit-event.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /audit-events/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Financial audit events record (opaque id)
+      operationId: get_audit_events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/audit-event.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /approval-events:
+    get:
+      tags: [investigation]
+      summary: List Approval (maker-checker) events
+      operationId: list_approval_events
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Approval (maker-checker) events (item schema schemas/v1/approval-event.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /approval-events/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Approval (maker-checker) events record (uuid id)
+      operationId: get_approval_events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/approval-event.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /permission-changes:
+    get:
+      tags: [investigation]
+      summary: List Permission changes
+      operationId: list_permission_changes
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Permission changes (item schema schemas/v1/permission-change.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /permission-changes/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Permission changes record (opaque id)
+      operationId: get_permission_changes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/permission-change.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /outbox-events:
+    get:
+      tags: [investigation]
+      summary: List Outbox events
+      operationId: list_outbox_events
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Page of Outbox events (item schema schemas/v1/outbox-event.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /outbox-events/{id}:
+    get:
+      tags: [investigation]
+      summary: Get one Outbox events record (event id id)
+      operationId: get_outbox_events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Record (schema schemas/v1/outbox-event.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailEnvelope'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: Sanctum personal access token, single ability service:investigation:read, mandatory expiry. Never place a token in this file.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque value from meta.next_cursor.
+      schema: { type: string }
+    From:
+      name: from
+      in: query
+      description: Lower bound on the resource date column.
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      description: Upper bound on the resource date column.
+      schema: { type: string, format: date-time }
+  schemas:
+    Meta:
+      type: object
+      properties:
+        schema_version: { type: string, example: v1 }
+        correlation_id: { type: string }
+        per_page: { type: integer }
+        has_more: { type: boolean }
+        next_cursor: { type: string, nullable: true }
+    ListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { type: object, additionalProperties: true }
+        meta: { $ref: '#/components/schemas/Meta' }
+    DetailEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: object, additionalProperties: true }
+        meta: { $ref: '#/components/schemas/Meta' }
+    Error:
+      type: object
+      properties:
+        message: { type: string }
+        code: { type: string, example: INVESTIGATION_API_DISABLED }
+  responses:
+    E401: { description: Missing, unknown, revoked or expired token, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    E403: { description: Token, ability or identity not acceptable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    E404: { description: Unknown id or guest record, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    E422: { description: Unknown query parameter or invalid filter value, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    E429: { description: Rate limit exceeded; see Retry-After, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    E503: { description: API disabled by feature flag (INVESTIGATION_API_DISABLED) or audit unavailable (AUDIT_UNAVAILABLE), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

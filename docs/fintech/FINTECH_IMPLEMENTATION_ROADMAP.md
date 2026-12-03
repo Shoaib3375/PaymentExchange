@@ -2107,3 +2107,12 @@ Status: COMPLETE
 Commits: 334fa27 (FE-M09a), 557a7dd (FE-M09b)
 Delivered: roles+permissions, GovernanceSeeder, StepUpAuthService+Middleware, PermissionHistoryController, ApprovalRequestService, approval_requests table, 10 admin API endpoints, fintech:expire-approval-requests command, tests, MAKER_CHECKER.md
 Production activation: see docs/fintech/milestone-reports/FE-M09-REPORT.md
+
+---
+## FE-M11 — AGIO Financial Investigation Integration
+Status: COMPLETE (shadow-only, flag `fintech.investigation.enabled` default false). Last milestone of the program.
+Commits: b68c797 (M11.1 API), 5f7fb5b (M11.2 contracts), 48752c1 (M11.3 events), c18960e (M11.4 Sentinel verification), 59c5897 (M11.5 tests), plus the docs commit.
+Delivered: internal read-only API at /api/internal/investigation/v1/ (12 families, 24 GET routes), Sanctum service token with only service:investigation:read, request audit table, token issue/rotate/revoke commands, 14 JSON schemas, event contracts, Sentinel verification (partial code, not integrated, deployment unproven), Python-client simulation tests.
+Tests: 1032 passed, 0 failed, 1 skipped (baseline 941).
+Not done by design: no change to agio-investigation, Sentinel, financial execution or Guest Exchange; no write-back of findings; no AML or compliance claim.
+Docs: docs/fintech/AGIO_FINANCIAL_INVESTIGATION.md, docs/fintech/openapi/investigation-v1.yaml, docs/fintech/milestone-reports/FE-M11-REPORT.md (includes the final program summary and consolidated activation checklist).
