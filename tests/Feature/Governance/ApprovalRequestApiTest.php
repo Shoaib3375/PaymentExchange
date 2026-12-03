@@ -245,6 +245,63 @@ class ApprovalRequestApiTest extends TestCase
     }
 
     /**
+     * Item 1: maker acting as checker on reject/escalate/approve returns 422 and
+     * leaves the request untouched. A different checker still succeeds.
+     */
+    public function test_maker_self_decisions_return_422_and_change_nothing(): void
+    {
+        $maker   = $this->makeAdminWithPermissions(['approve-maker-checker']);
+        $other   = User::factory()->create(['is_admin' => true]);
+        $service = app(ApprovalRequestService::class);
+
+        $make = fn () => $service->submit(
+            type: 'LARGE_WITHDRAWAL',
+            makerId: $maker->id,
+            payload: ['withdrawal_reference' => 'WD-SELF-' . Str::random(6)],
+            expiresAt: Carbon::now()->addHours(24),
+        );
+
+        $this->actingAs($maker, 'sanctum');
+
+        $r = $make();
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/reject", ['reason' => 'self'])
+            ->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+        $this->assertNull($r->fresh()->checker_id);
+
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/escalate", [
+            'escalate_to_id' => $other->id,
+            'reason'         => 'self',
+        ])->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/approve", ['reason' => 'self'])
+            ->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+
+        // Escalating to the maker is also refused.
+        $checker = $this->makeAdminWithPermissions(['approve-maker-checker']);
+        $this->actingAs($checker, 'sanctum');
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/escalate", [
+            'escalate_to_id' => $maker->id,
+            'reason'         => 'loop',
+        ])->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+
+        // Checker != maker still works.
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/reject", ['reason' => 'ok'])
+            ->assertOk();
+        $this->assertSame('REJECTED', $r->fresh()->status);
+
+        $r2 = $make();
+        $this->postJson("/api/v1/admin/approval-requests/{$r2->id}/escalate", [
+            'escalate_to_id' => $other->id,
+            'reason'         => 'senior',
+        ])->assertOk();
+        $this->assertSame('ESCALATED', $r2->fresh()->status);
+    }
+
+    /**
      * Regression test: Guest Exchange routes must remain unaffected by M09 changes.
      * POST /api/v1/guest/exchange should still respond (not 500/404 from routing errors).
      */

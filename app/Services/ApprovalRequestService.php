@@ -121,6 +121,10 @@ final class ApprovalRequestService
 
         $this->assertPending($request);
 
+        if ($checkerId === (int) $request->maker_id) {
+            throw new DomainException('Checker cannot be the same as the maker.');
+        }
+
         $request->update([
             'status'          => 'REJECTED',
             'checker_id'      => $checkerId,
@@ -140,16 +144,29 @@ final class ApprovalRequestService
     /**
      * Escalate a pending request to another user.
      *
-     * @param string $escalatedToId  String UUID or int (user id as string)
+     * @param string   $escalatedToId  String UUID or int (user id as string)
+     * @param int|null $actorId        The user performing the escalation. When given it must
+     *                                 not be the maker. The escalatee must never be the maker.
+     *
+     * @throws DomainException if actor or escalatee is the maker, or request not PENDING
      */
     public function escalate(
         string $requestId,
         string $escalatedToId,
         string $reason,
+        ?int $actorId = null,
     ): ApprovalRequest {
         $request = ApprovalRequest::findOrFail($requestId);
 
         $this->assertPending($request);
+
+        if ($actorId !== null && $actorId === (int) $request->maker_id) {
+            throw new DomainException('Checker cannot be the same as the maker.');
+        }
+
+        if ((int) $escalatedToId === (int) $request->maker_id) {
+            throw new DomainException('Cannot escalate a request to its own maker.');
+        }
 
         $request->update([
             'status'          => 'ESCALATED',
