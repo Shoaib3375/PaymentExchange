@@ -137,6 +137,40 @@ return [
         // time_window_minutes: for fuzzy time matching (0 = disabled; exact timestamp required)
         'amount_tolerance_pct'  => env('FINTECH_RECONCILIATION_AMOUNT_TOLERANCE_PCT', '0.0000'),
         'time_window_minutes'   => (int) env('FINTECH_RECONCILIATION_TIME_WINDOW_MINUTES', 0),
+        // Severity classification for cases created by ReconciliationService::run().
+        // Values are lowercase (schema CHECK constraint). Result = the highest of the
+        // case-type rule, the run-type floor and the amount-threshold escalation.
+        // Amount thresholds are decimal STRINGS compared with BCMath (no floats); the
+        // compared value is the absolute difference of the discrepancy. Per-asset
+        // thresholds go under amount_thresholds.assets.<ASSET_CODE>.
+        'severity' => [
+            'default'      => 'medium',
+            'by_case_type' => [
+                'MISSING_INTERNAL'   => 'medium',
+                'MISSING_EXTERNAL'   => 'medium',
+                'AMOUNT_MISMATCH'    => 'medium',
+                'STATUS_MISMATCH'    => 'medium',
+                'UNMATCHED_DEPOSIT'  => 'medium',
+                'FEE_DISCREPANCY'    => 'medium',
+                'ASSET_MISMATCH'     => 'high',
+                'DUPLICATE_DETECTED' => 'high',
+                'DELAYED_SETTLEMENT' => 'low',
+                'wallet_ledger_drift' => 'critical',
+                'trial_balance_break' => 'critical',
+                'duplicate_posting'   => 'high',
+            ],
+            // Floor applied to every case of a run of this type.
+            'by_run_type' => [
+                'WALLET_BALANCE'   => 'high',
+                'LEDGER_INTEGRITY' => 'high',
+            ],
+            'amount_thresholds' => [
+                'default' => ['high' => '1000', 'critical' => '10000'],
+                'assets'  => [],
+            ],
+            // DELAYED_SETTLEMENT: low until this age, medium afterwards.
+            'delayed_settlement' => ['medium_after_minutes' => 60],
+        ],
     ],
 
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
