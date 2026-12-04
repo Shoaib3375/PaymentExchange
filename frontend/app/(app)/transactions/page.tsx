@@ -147,7 +147,7 @@ function SwapOrdersTab() {
 }
 
 // ── Classic exchanges tab ─────────────────────────────────────────────────────
-const STATUSES = ['', 'Pending', 'Approved', 'Completed', 'Rejected']
+const STATUSES = ['', 'pending', 'approved', 'completed', 'rejected']
 
 function ClassicExchangesTab() {
   const searchParams = useSearchParams()
@@ -171,7 +171,7 @@ function ClassicExchangesTab() {
         {STATUSES.map((s) => (
           <button key={s} onClick={() => setParam('status', s)}
             className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-colors ${status === s ? 'bg-ink text-white border-ink' : 'border-paper2 text-muted hover:border-ink'}`}>
-            {s || 'All'}
+            {s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All'}
           </button>
         ))}
       </div>

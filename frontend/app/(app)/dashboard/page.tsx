@@ -6,16 +6,9 @@ import { CardSkeleton, TableRowSkeleton } from '@/components/shared/Skeleton'
 import StatusStamp from '@/components/shared/StatusStamp'
 import type { ExchangeRequest, UserNotification, Wallet, Order } from '@/lib/types'
 import { currencyCode } from '@/lib/types'
+import { formatDecimalString, isPositiveDecimal } from '@/lib/format'
 
-function BalanceDigits({ value }: { value: string }) {
-  return (
-    <div className="flex flex-wrap gap-1" aria-label={`${value} dollars`}>
-      {value.split('').map((ch, i) => (
-        <span key={i} className={`digit ${ch === '.' || ch === ',' ? 'punct' : ''}`}>{ch}</span>
-      ))}
-    </div>
-  )
-}
+const MAX_BALANCE_ROWS = 4
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user)
@@ -24,10 +17,16 @@ export default function DashboardPage() {
   const { data: notifications } = useNotifications()
   const { data: orders } = useOrders()
 
-  const totalUsd = wallets?.reduce((sum: number, w: Wallet) => sum + parseFloat(w.balance || '0'), 0) ?? 0
-  const balanceStr = totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const pending = exchanges?.data?.filter((e: ExchangeRequest) => e.status === 'Pending').length ?? 0
-  const completed = exchanges?.data?.filter((e: ExchangeRequest) => e.status === 'Completed').length ?? 0
+  // Stable partition: wallets holding a balance first, API order otherwise.
+  const walletList: Wallet[] = wallets ?? []
+  const sortedWallets = [
+    ...walletList.filter((w) => isPositiveDecimal(w.balance)),
+    ...walletList.filter((w) => !isPositiveDecimal(w.balance)),
+  ]
+  const shownWallets = sortedWallets.slice(0, MAX_BALANCE_ROWS)
+  const hiddenWallets = sortedWallets.length - shownWallets.length
+  const pending = exchanges?.data?.filter((e: ExchangeRequest) => e.status === 'pending').length ?? 0
+  const completed = exchanges?.data?.filter((e: ExchangeRequest) => e.status === 'completed').length ?? 0
   const recent = exchanges?.data?.slice(0, 4) ?? []
   const latestNotifs = notifications?.slice(0, 4) ?? []
 
@@ -67,11 +66,27 @@ export default function DashboardPage() {
           <>
             <div className="xl:col-span-1 sm:col-span-2 bg-ink rounded-lg p-5 relative overflow-hidden">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-paper/60 text-xs tracking-[0.1em] uppercase">Total Wallet Balance</p>
-                <span className="stamp text-gold">USD equiv.</span>
+                <p className="text-paper/60 text-xs tracking-[0.1em] uppercase">Wallet Balances</p>
               </div>
-              <BalanceDigits value={balanceStr} />
-              <p className="mt-3 text-emerald text-sm font-mono">▲ 3.2% <span className="text-paper/50">this month</span></p>
+              {shownWallets.length === 0 ? (
+                <p className="text-paper/60 text-sm">
+                  No wallets yet. <Link href="/wallets" className="text-gold hover:underline">View wallets</Link>
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {shownWallets.map((w: Wallet) => (
+                    <li key={w.currency} className="flex items-baseline justify-between gap-3 text-paper">
+                      <span className="text-sm text-paper/70">{w.currency}</span>
+                      <span className="font-mono font-tab text-lg">{formatDecimalString(w.balance)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {hiddenWallets > 0 && (
+                <p className="mt-3 text-xs">
+                  <Link href="/wallets" className="text-gold hover:underline">+{hiddenWallets} more</Link>
+                </p>
+              )}
             </div>
             <div className="bg-white border border-paper2 rounded-lg p-5">
               <p className="text-muted text-xs tracking-[0.1em] uppercase mb-3">Total Exchange</p>

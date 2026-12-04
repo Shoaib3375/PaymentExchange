@@ -22,6 +22,18 @@ describe('StatusStamp', () => {
     expect(el).toHaveClass('stamp', cls)
   })
 
+  const lowercaseCases: [string, string][] = [
+    ['pending', 'text-gold'],
+    ['approved', 'text-emerald'],
+    ['completed', 'text-emerald'],
+    ['rejected', 'text-brick'],
+  ]
+
+  test.each(lowercaseCases)('renders backend value "%s" with class %s', (status, cls) => {
+    render(<StatusStamp status={status} />)
+    expect(screen.getByText(status)).toHaveClass('stamp', cls)
+  })
+
   it('falls back to text-muted for unknown status', () => {
     render(<StatusStamp status="Unknown" />)
     expect(screen.getByText('Unknown')).toHaveClass('stamp', 'text-muted')

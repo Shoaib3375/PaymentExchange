@@ -68,7 +68,7 @@ export interface ExchangeCreatePayload {
 export interface ExchangeRequest {
     id: number; reference: string; from_currency: string | Currency; to_currency: string | Currency
     amount: string; fee: string; rate: number; you_receive: string
-    status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
+    status: 'pending' | 'approved' | 'completed' | 'rejected'
     provider?: { name: string; code: string; wallet_id: string; rate_to_bdt: number }; created_at: string
     user?: Pick<User, 'id' | 'name' | 'email'>
 }

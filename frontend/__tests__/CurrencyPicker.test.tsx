@@ -8,6 +8,8 @@ const currencies: Currency[] = [
   { id: 3, code: 'USDT', name: 'Tether',    symbol: '₮', type: 'stablecoin', wallet_id: 'usdt-wallet', rate_to_base: 1,     reserve: 5000, available_for_sell: true, available_for_buy: true, show_rate: true, auto_rate_update: false, percent_decrease_for_buy: 0, percent_increase_for_sell: 0, add_automatic_rate: 0, decimal_places: 2, min_buy: 1,     max_buy: 10000, buy_fixed_charge: 0, buy_percent_charge: 0, min_sell: 1,     max_sell: 10000, sell_fixed_charge: 0, sell_percent_charge: 0, status: 'active' },
 ]
 
+const SEARCH_PLACEHOLDER = 'Name, ticker…'
+
 function setup(value = 'USD', onChange = jest.fn()) {
   return { onChange, ...render(<CurrencyPicker currencies={currencies} value={value} onChange={onChange} />) }
 }
@@ -25,13 +27,13 @@ describe('CurrencyPicker', () => {
 
   it('dropdown is closed by default', () => {
     setup()
-    expect(screen.queryByPlaceholderText('Search…')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(SEARCH_PLACEHOLDER)).not.toBeInTheDocument()
   })
 
   it('opens dropdown on button click', () => {
     setup()
     fireEvent.click(screen.getByRole('button'))
-    expect(screen.getByPlaceholderText('Search…')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeInTheDocument()
   })
 
   it('lists all currencies when open', () => {
@@ -45,7 +47,7 @@ describe('CurrencyPicker', () => {
   it('filters by search query', () => {
     setup()
     fireEvent.click(screen.getByRole('button'))
-    fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: 'bit' } })
+    fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), { target: { value: 'bit' } })
     expect(screen.getByText('Bitcoin')).toBeInTheDocument()
     expect(screen.queryByText('US Dollar')).not.toBeInTheDocument()
   })
@@ -55,7 +57,7 @@ describe('CurrencyPicker', () => {
     fireEvent.click(screen.getByRole('button'))
     fireEvent.click(screen.getByText('Bitcoin'))
     expect(onChange).toHaveBeenCalledWith('BTC')
-    expect(screen.queryByPlaceholderText('Search…')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(SEARCH_PLACEHOLDER)).not.toBeInTheDocument()
   })
 
   it('filters by fiat category', () => {
@@ -75,10 +77,17 @@ describe('CurrencyPicker', () => {
     expect(screen.queryByText('US Dollar')).not.toBeInTheDocument()
   })
 
-  it('filters by coins category', () => {
+  it('stable category hides crypto currencies', () => {
     setup()
     fireEvent.click(screen.getByRole('button'))
-    fireEvent.click(screen.getByText('Coins'))
+    fireEvent.click(screen.getByText('Stable'))
+    expect(screen.queryByText('Bitcoin')).not.toBeInTheDocument()
+  })
+
+  it('filters by crypto category', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button'))
+    fireEvent.click(screen.getByText('Crypto'))
     expect(screen.getByText('Bitcoin')).toBeInTheDocument()
     expect(screen.queryByText('US Dollar')).not.toBeInTheDocument()
   })
@@ -86,15 +95,15 @@ describe('CurrencyPicker', () => {
   it('shows empty message when no currencies match', () => {
     setup()
     fireEvent.click(screen.getByRole('button'))
-    fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: 'zzz' } })
+    fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), { target: { value: 'zzz' } })
     expect(screen.getByText('No currencies match.')).toBeInTheDocument()
   })
 
   it('closes dropdown on outside click', () => {
     setup()
     fireEvent.click(screen.getByRole('button'))
-    expect(screen.getByPlaceholderText('Search…')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeInTheDocument()
     fireEvent.mouseDown(document.body)
-    expect(screen.queryByPlaceholderText('Search…')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(SEARCH_PLACEHOLDER)).not.toBeInTheDocument()
   })
 })

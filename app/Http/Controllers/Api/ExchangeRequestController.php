@@ -19,6 +19,10 @@ class ExchangeRequestController extends Controller
     {
         $requests = ExchangeRequest::where('user_id', $request->user()->id)
             ->with(['fromCurrency', 'toCurrency'])
+            ->when(
+                in_array($status = strtolower((string) $request->query('status')), ['pending', 'approved', 'completed', 'rejected'], true),
+                fn ($q) => $q->where('status', $status)
+            )
             ->orderByDesc('created_at')
             ->paginate($request->integer('per_page', 15));
 
