@@ -2116,3 +2116,14 @@ Delivered: internal read-only API at /api/internal/investigation/v1/ (12 familie
 Tests: 1032 passed, 0 failed, 1 skipped (baseline 941).
 Not done by design: no change to agio-investigation, Sentinel, financial execution or Guest Exchange; no write-back of findings; no AML or compliance claim.
 Docs: docs/fintech/AGIO_FINANCIAL_INVESTIGATION.md, docs/fintech/openapi/investigation-v1.yaml, docs/fintech/milestone-reports/FE-M11-REPORT.md (includes the final program summary and consolidated activation checklist).
+
+---
+## Wallet Hardening — Phase 1
+Status: COMPLETE (items 1-6 fixed, item 7 partially fixed). Phase 2 NOT started.
+Commits: 7f1fe2c, 5673df9, de062e3, e21d0c5, 1182cf8 (governance); 57e1c5b, 7e6dd6a, 301785f (reconciliation/dashboard).
+Key finding: the LARGE_WITHDRAWAL governance gate matched on reference only; it now also binds withdrawal_id/user_id/amount when present (enforce flag still default off).
+Migration: approval_requests (status, expires_at) index only (additive, idempotent).
+Tests: 1074 passed, 1 skipped, 0 failed (baseline 1032/1/0). Guest tests 23 passed. No PHPStan configured; Pint style debt noted.
+Open owner decisions: reconciliation status CHECK vs transition whitelist; mandatory LARGE_WITHDRAWAL binding fields; severity config values.
+Next: Phase 2 (HoldService wired into withdrawals behind a flag), requires explicit owner approval.
+Docs: docs/fintech/milestone-reports/WALLET-HARDENING-PHASE1-REPORT.md
