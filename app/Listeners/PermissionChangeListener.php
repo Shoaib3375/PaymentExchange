@@ -21,7 +21,9 @@ use Spatie\Permission\Events\RoleDetachedEvent;
  *   - PermissionAttachedEvent → GRANTED
  *   - PermissionDetachedEvent → REVOKED
  *
- * Registration: wired in AuditServiceProvider.
+ * Registration: Laravel event auto-discovery (public handle* methods, event type-hinted
+ * on the first parameter). There is no manual Event::listen. See docs/fintech/MAKER_CHECKER.md
+ * section "Permission change history".
  *
  * No PII stored — only user IDs and permission/role names.
  */
