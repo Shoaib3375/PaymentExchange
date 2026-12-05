@@ -91,16 +91,16 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
         $map = ReconciliationCase::STATUS_TRANSITIONS;
 
         $this->assertEqualsCanonicalizing(
-            ['investigating', 'awaiting_provider', 'awaiting_approval', 'escalated', 'rejected', 'resolved'],
+            ['open', 'investigating', 'awaiting_provider', 'awaiting_approval', 'escalated', 'rejected', 'resolved'],
             $map['open'],
         );
-        $this->assertEqualsCanonicalizing(['investigating', 'resolved', 'rejected'], $map['escalated']);
+        $this->assertEqualsCanonicalizing(['escalated', 'investigating', 'resolved', 'rejected'], $map['escalated']);
         foreach (['awaiting_provider', 'awaiting_approval'] as $s) {
-            $this->assertEqualsCanonicalizing(['investigating', 'resolved', 'rejected', 'escalated'], $map[$s]);
+            $this->assertEqualsCanonicalizing([$s, 'investigating', 'resolved', 'rejected', 'escalated'], $map[$s]);
         }
-        $this->assertSame([], $map['resolved']);
-        $this->assertSame([], $map['rejected']);
-        $this->assertSame([], $map['auto_resolved']);
+        $this->assertSame(['resolved'], $map['resolved']);
+        $this->assertSame(['rejected'], $map['rejected']);
+        $this->assertSame(['auto_resolved'], $map['auto_resolved']);
     }
 
     public function test_every_target_status_is_storable_in_the_database(): void
@@ -117,9 +117,9 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
         return [
             'escalated -> awaiting_provider' => ['escalated', 'awaiting_provider'],
             'escalated -> awaiting_approval' => ['escalated', 'awaiting_approval'],
-            'escalated -> escalated' => ['escalated', 'escalated'],
             'awaiting_provider -> awaiting_approval' => ['awaiting_provider', 'awaiting_approval'],
-            'investigating -> investigating' => ['investigating', 'investigating'],
+            'open -> action_required' => ['open', 'action_required'],
+            'investigating -> auto_resolved' => ['investigating', 'auto_resolved'],
             'resolved -> investigating' => ['resolved', 'investigating'],
             'resolved -> rejected' => ['resolved', 'rejected'],
             'rejected -> investigating' => ['rejected', 'investigating'],
@@ -146,7 +146,10 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
         foreach (['resolved', 'rejected'] as $terminal) {
             $case = $this->caseWithStatus($terminal);
             foreach (ReconciliationCase::ADMIN_TARGET_STATUSES as $target) {
-                $this->patchStatus($case, $target)->assertStatus(422)->assertJsonPath('allowed', []);
+                if ($target === $terminal) {
+                    continue; // same-status PATCH is the idempotent no-op, covered below
+                }
+                $this->patchStatus($case, $target)->assertStatus(422)->assertJsonPath('allowed', [$terminal]);
             }
             $this->assertSame($terminal, DB::table('reconciliation_cases')->where('id', $case->id)->value('status'));
         }
@@ -166,7 +169,8 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
         $case = $this->caseWithStatus('open');
 
         $this->patchStatus($case, 'BOGUS')->assertStatus(422)->assertJsonValidationErrors('status');
-        $this->patchStatus($case, 'OPEN')->assertStatus(422)->assertJsonValidationErrors('status');
+        // 'OPEN' on an open case is now a valid same-status no-op; see test_same_status_patch_is_idempotent_noop.
+        $this->patchStatus($case, 'investigating_x')->assertStatus(422)->assertJsonValidationErrors('status');
     }
 
     public function test_four_new_statuses_no_longer_cause_a_server_error(): void
@@ -217,4 +221,66 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
         $this->assertTrue($other->fresh()->isOpen());
         $this->assertTrue($this->caseWithStatus('rejected')->isResolved());
     }
-}
+
+    /** @return array<string, array{0:string}> */
+    public static function everyStatus(): array
+    {
+        $out = [];
+        foreach (array_keys(ReconciliationCase::STATUS_TRANSITIONS) as $s) {
+            $out[$s] = [$s];
+        }
+
+        return $out;
+    }
+
+    #[DataProvider('everyStatus')]
+    public function test_same_status_patch_is_idempotent_noop(string $status): void
+    {
+        $case = $this->caseWithStatus($status);
+        // Stable, old timestamps so any mutation of updated_at/resolved_at/escalated_at is visible.
+        DB::table('reconciliation_cases')->where('id', $case->id)->update([
+            'updated_at' => '2020-01-02 03:04:05',
+            'resolved_at' => null,
+            'escalated_at' => null,
+        ]);
+        $before = (array) DB::table('reconciliation_cases')->where('id', $case->id)->first();
+        $outboxBefore = DB::table('outbox_events')->count();
+        $auditBefore = DB::table('financial_audit_entries')->count();
+
+        // Run twice (idempotent), with notes that must NOT be written.
+        foreach ([1, 2] as $_) {
+            Config::set('fintech.reconciliation.enabled', true);
+            $this->actingAs($this->admin(), 'sanctum')
+                ->patchJson("/api/v1/admin/reconciliation-engine/cases/{$case->id}/status", ['status' => strtoupper($status), 'notes' => 'ignored'])
+                ->assertOk()
+                ->assertExactJson(['unchanged' => true, 'status' => $status]);
+        }
+
+        $after = (array) DB::table('reconciliation_cases')->where('id', $case->id)->first();
+        $this->assertSame($before, $after, 'row must be byte-identical (incl. updated_at/resolved_at/escalated_at/resolution)');
+        $this->assertSame($outboxBefore, DB::table('outbox_events')->count());
+        $this->assertSame($auditBefore, DB::table('financial_audit_entries')->count());
+    }
+
+    public function test_same_status_patch_fires_no_model_events(): void
+    {
+        $case = $this->caseWithStatus('resolved');
+        $fired = [];
+        ReconciliationCase::updating(function () use (&$fired) {
+            $fired[] = 'updating';
+        });
+        ReconciliationCase::saving(function () use (&$fired) {
+            $fired[] = 'saving';
+        });
+
+        $this->patchStatus($case, 'resolved')->assertOk()->assertJsonPath('unchanged', true);
+
+        $this->assertSame([], $fired);
+    }
+
+    public function test_real_transition_is_not_reported_as_unchanged(): void
+    {
+        $case = $this->caseWithStatus('open');
+
+        $this->patchStatus($case, 'investigating')->assertOk()->assertJsonMissingPath('unchanged')->assertJsonPath('status', 'investigating');
+    }}

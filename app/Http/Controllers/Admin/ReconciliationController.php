@@ -198,12 +198,17 @@ class ReconciliationController
         }
 
         $data = $request->validate([
-            'status' => ['required', 'string', 'in:' . implode(',', ReconciliationCase::ADMIN_TARGET_STATUSES)],
+            'status' => ['required', 'string', 'in:' . implode(',', array_keys(ReconciliationCase::STATUS_TRANSITIONS))],
             'notes'  => ['nullable', 'string', 'max:2000'],
         ]);
 
         $newStatus = $data['status'];
         $notes     = $data['notes'] ?? null;
+
+        // Idempotent: PATCH to the current status changes nothing and emits nothing.
+        if (strtolower((string) $case->status) === $newStatus) {
+            return response()->json(['unchanged' => true, 'status' => $case->status]);
+        }
 
         if (! $case->canTransitionTo($newStatus)) {
             $allowed = ReconciliationCase::allowedTransitionsFrom((string) $case->status);

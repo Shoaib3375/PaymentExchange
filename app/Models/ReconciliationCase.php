@@ -93,13 +93,16 @@ class ReconciliationCase extends Model
 
     /**
      * Single source of truth for admin status transitions (from => allowed targets).
-     * resolved, auto_resolved and rejected are terminal (no outgoing edges).
+     * resolved, auto_resolved and rejected are terminal (no outgoing edges except the self-edge).
+     * Every status has a self-edge: PATCH to the current status is an idempotent no-op
+     * (HTTP 200 {unchanged:true}, no write, event, audit or outbox record).
      * Edges added with the four new statuses are marked "new"; the rest existed
      * implicitly before (the old endpoint accepted any of the six target statuses
      * from any non-resolved case).
      */
     public const STATUS_TRANSITIONS = [
         self::STATUS_OPEN => [
+            self::STATUS_OPEN,              // self-edge (idempotent no-op)
             self::STATUS_INVESTIGATING,
             self::STATUS_AWAITING_PROVIDER, // new
             self::STATUS_AWAITING_APPROVAL, // new
@@ -108,6 +111,7 @@ class ReconciliationCase extends Model
             self::STATUS_RESOLVED,
         ],
         self::STATUS_INVESTIGATING => [
+            self::STATUS_INVESTIGATING,     // self-edge
             self::STATUS_AWAITING_PROVIDER,
             self::STATUS_AWAITING_APPROVAL,
             self::STATUS_ESCALATED,
@@ -115,6 +119,7 @@ class ReconciliationCase extends Model
             self::STATUS_RESOLVED,
         ],
         self::STATUS_ACTION_REQUIRED => [
+            self::STATUS_ACTION_REQUIRED,   // self-edge
             self::STATUS_INVESTIGATING,
             self::STATUS_AWAITING_PROVIDER,
             self::STATUS_AWAITING_APPROVAL,
@@ -123,25 +128,29 @@ class ReconciliationCase extends Model
             self::STATUS_RESOLVED,
         ],
         self::STATUS_AWAITING_PROVIDER => [
+            self::STATUS_AWAITING_PROVIDER, // self-edge
             self::STATUS_INVESTIGATING,
             self::STATUS_RESOLVED,
             self::STATUS_REJECTED,
             self::STATUS_ESCALATED,
         ],
         self::STATUS_AWAITING_APPROVAL => [
+            self::STATUS_AWAITING_APPROVAL, // self-edge
             self::STATUS_INVESTIGATING,
             self::STATUS_RESOLVED,
             self::STATUS_REJECTED,
             self::STATUS_ESCALATED,
         ],
         self::STATUS_ESCALATED => [
+            self::STATUS_ESCALATED,         // self-edge
             self::STATUS_INVESTIGATING,
             self::STATUS_RESOLVED,
             self::STATUS_REJECTED,
         ],
-        self::STATUS_RESOLVED      => [],
-        self::STATUS_AUTO_RESOLVED => [],
-        self::STATUS_REJECTED      => [],
+        // Terminal: the only edge is the self-edge (same-status PATCH is a no-op 200).
+        self::STATUS_RESOLVED      => [self::STATUS_RESOLVED],
+        self::STATUS_AUTO_RESOLVED => [self::STATUS_AUTO_RESOLVED],
+        self::STATUS_REJECTED      => [self::STATUS_REJECTED],
     ];
 
     /** Statuses an admin may request through the status endpoint. */
