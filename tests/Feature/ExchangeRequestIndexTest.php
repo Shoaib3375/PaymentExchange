@@ -6,11 +6,15 @@ namespace Tests\Feature;
 
 use App\Models\Currency;
 use App\Models\ExchangeRequest;
+use App\Models\GuestExchange;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** GET /api/v1/exchange-requests: status values are lowercase and filterable. */
+/**
+ * GET /api/v1/exchange-requests characterization (server-side ?status= filter reverted from 354b8da
+ * pending owner verification of Guest Exchange impact; see ExchangeRequestStatusFilterGuestLinkedTest).
+ */
 class ExchangeRequestIndexTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,26 +66,65 @@ class ExchangeRequestIndexTest extends TestCase
         $this->assertSame('pending', $res->json('data.0.status'));
     }
 
-    public function test_status_filter_is_applied_and_case_insensitive(): void
+    private function makeGuestLinked(?User $user, string $status, string $ref): ExchangeRequest
     {
-        $user = $this->makeUser();
-        $this->makeRequest($user, 'pending', 'EX-P-1');
-        $this->makeRequest($user, 'completed', 'EX-C-1');
+        // Legacy guest_exchanges columns are NOT NULL; values here only satisfy the schema and do not
+        // imply guests must register, pass KYC or upload documents (GUEST_EXCHANGE_PRODUCT_REQUIREMENT.md).
+        $guest = GuestExchange::create([
+            'reference' => 'G-' . $ref,
+            'give_currency_id' => $this->from->id,
+            'receive_currency_id' => $this->to->id,
+            'amount' => '10.00000000',
+            'receiving_address' => '0xAddress',
+            'receiving_account_name' => 'Guest Account',
+            'full_name' => 'Guest Person',
+            'national_id_number' => '1234567890',
+            'id_document_path' => 'doc.jpg',
+            'email' => $ref . '@example.test',
+            'wants_account' => $user !== null,
+            'temp_password_hash' => 'hash',
+            'password_reset_deadline' => now()->addHours(12),
+            'converted_user_id' => $user?->id,
+            'status' => 'pending_payment',
+        ]);
 
-        foreach (['pending', 'Pending'] as $q) {
-            $res = $this->actingAs($user, 'sanctum')->getJson(self::URL . '?status=' . $q)->assertOk();
-            $this->assertSame(['EX-P-1'], array_column($res->json('data'), 'reference'));
-        }
+        $req = $this->makeRequest($user ?? $this->makeUser(), $status, $ref);
+        $req->forceFill(['guest_exchange_id' => $guest->id, 'user_id' => $user?->id])->save();
+
+        return $req;
     }
 
-    public function test_unknown_status_value_is_ignored(): void
+    public function test_guest_linked_row_converted_to_account_is_returned_to_its_owner(): void
+    {
+        $user = $this->makeUser();
+        $this->makeGuestLinked($user, 'pending', 'EX-GL-1');
+
+        $res = $this->actingAs($user, 'sanctum')->getJson(self::URL)->assertOk();
+
+        $this->assertSame(['EX-GL-1'], array_column($res->json('data'), 'reference'));
+        $this->assertArrayNotHasKey('guest_exchange', $res->json('data.0'));
+    }
+
+    public function test_null_user_guest_rows_are_never_returned(): void
+    {
+        $user = $this->makeUser();
+        $this->makeGuestLinked(null, 'pending', 'EX-GL-NULL');
+        $this->makeRequest($user, 'pending', 'EX-MINE-1');
+
+        $res = $this->actingAs($user, 'sanctum')->getJson(self::URL)->assertOk();
+
+        $this->assertSame(['EX-MINE-1'], array_column($res->json('data'), 'reference'));
+    }
+
+    public function test_status_query_is_currently_ignored_and_never_errors(): void
     {
         $user = $this->makeUser();
         $this->makeRequest($user, 'pending', 'EX-P-1');
         $this->makeRequest($user, 'completed', 'EX-C-1');
 
-        $res = $this->actingAs($user, 'sanctum')->getJson(self::URL . '?status=bogus')->assertOk();
-
-        $this->assertCount(2, $res->json('data'));
+        foreach (['pending', 'Pending', 'bogus', '', 'a[]=1'] as $q) {
+            $res = $this->actingAs($user, 'sanctum')->getJson(self::URL . '?status=' . $q)->assertOk();
+            $this->assertCount(2, $res->json('data'), "status={$q}");
+        }
     }
 }
