@@ -169,9 +169,16 @@ class ReconciliationService
                             // Severity is derived from config (no hardcoded value). Classification
                             // only: it never changes balances or the ledger (INV-REC-1).
                             [$difference, $assetCode] = $this->discrepancyFor($result, $internalByRef, $externalByRef);
-                            $severity = $classifier->classify($caseType, $difference, $assetCode, null, $type);
+                            $decision = $classifier->classifyDetailed($caseType, $difference, $assetCode, null, $type);
+                            $severity = $decision['severity'];
 
-                            $case = DB::transaction(function () use ($run, $result, $caseType, $severity, $difference, $assetCode) {
+                            // Existing match evidence is kept as-is (same JSON-encoded form);
+                            // the normalization record is added next to it.
+                            $evidence = $decision['normalization'] === null
+                                ? $result->evidence
+                                : ['match_evidence' => $result->evidence, 'severity_normalization' => $decision['normalization']];
+
+                            $case = DB::transaction(function () use ($run, $result, $caseType, $severity, $difference, $assetCode, $evidence) {
                                 return ReconciliationCase::create([
                                     'reconciliation_run_id' => $run->id,
                                     'case_type'             => $caseType,
@@ -182,7 +189,7 @@ class ReconciliationService
                                     'asset_code'            => $assetCode,
                                     'difference_amount'     => $difference,
                                     'description'           => $result->discrepancyNote ?? 'Reconciliation discrepancy detected',
-                                    'evidence'              => json_encode($result->evidence),
+                                    'evidence'              => json_encode($evidence),
                                 ]);
                             });
 

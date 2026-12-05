@@ -27,3 +27,21 @@ endpoint and the gate reference LARGE_WITHDRAWAL; the feature is shadow/unused).
 | tests/Feature/Fintech/Reconciliation/ReconciliationStatusCheckMigrationTest.php | new, 5 tests (up allows 4 values, down refuses/succeeds, idempotent) | migration 2027_01_22_000001 |
 
 No existing tests were modified. Sibling suites run: Fintech, Unit/Reconciliation, Investigation, Governance, Providers, Unit/Architecture (316 passed, 1 skipped).
+
+## D3 reconciliation severity normalization
+
+Production code: `SeverityClassifier` gains amount normalization (asset_thresholds -> USD-equivalent via
+`AssetUsdRateResolver` -> fail-safe bump with reason `unnormalized_amount`); `ReconciliationService::run()` stores
+`severity_normalization` in case evidence. Thresholds 1,000 / 10,000 are now USD values, not raw units.
+
+Existing tests changed (semantics intentionally changed: raw units of an asset without a trustworthy USD rate are no longer compared with the USD thresholds):
+
+| Test | Change | Reason |
+|---|---|---|
+| tests/Unit/Reconciliation/SeverityClassifierTest::test_default_stays_medium_when_no_rule_applies | classifier built with a USDT=1 USD resolver | without a resolver 'USDT' now fails safe (medium -> high) |
+| tests/Unit/Reconciliation/SeverityClassifierTest::test_amount_thresholds_use_bcmath_on_absolute_value_at_boundaries | same resolver injected; assertions unchanged | same |
+| tests/Feature/Fintech/Reconciliation/ReconciliationSeverityTest | setUp seeds a fresh USDT stablecoin currency (rate 1); `record()`/`runWithAmounts()` take an optional asset; existing assertions unchanged | the fake records use USDT, which needs a trustworthy rate row to normalize |
+
+Unchanged and still passing: test_per_asset_thresholds_override_default (legacy `amount_thresholds.assets` alias kept), test_invalid_config_and_amounts_fall_back_safely, run-type floor, delayed settlement, case-type rules.
+
+New tests: SeverityClassifierTest +7 (unpegged raw units, low-value asset with rate, 1000 USDT, asset_thresholds precedence, missing-rate fail-safe + warning log, no resolver / zero / malformed, BCMath boundaries); ReconciliationSeverityTest +4 (evidence normalization, unpegged asset, stale rate, asset_thresholds end to end).

@@ -141,8 +141,24 @@ return [
         // Values are lowercase (schema CHECK constraint). Result = the highest of the
         // case-type rule, the run-type floor and the amount-threshold escalation.
         // Amount thresholds are decimal STRINGS compared with BCMath (no floats); the
-        // compared value is the absolute difference of the discrepancy. Per-asset
-        // thresholds go under amount_thresholds.assets.<ASSET_CODE>.
+        // compared value is the absolute difference of the discrepancy.
+        //
+        // Amount normalization (raw units of different assets are never compared with
+        // the default thresholds). In order:
+        //   1. asset_thresholds.<ASSET_CODE> = ['high' => '..', 'critical' => '..'] is
+        //      compared with the raw amount in that asset's own units.
+        //      (amount_thresholds.assets.<ASSET_CODE> is a legacy alias, same meaning.)
+        //   2. Else amount_thresholds.default is a USD value. The amount is converted with
+        //      a trustworthy USD rate: asset USD (identity), or a stablecoin whose
+        //      currencies.conversion_rate (fallback rate_to_base) is inside usd_rate.peg_band_*
+        //      and whose currencies.updated_at is newer than usd_rate.max_age_hours.
+        //   3. Else FAIL SAFE: the amount is not compared. The case-type/run-type severity
+        //      is bumped one level (low->medium, medium->high, capped at high), the case
+        //      evidence records reason 'unnormalized_amount', and a warning is logged.
+        // Other assets (BTC, ETH, fiat other than USD) need an asset_thresholds entry to
+        // be escalated by amount; their stored base rate has no verified USD direction.
+        // Each case stores evidence.severity_normalization (method, rate, rate source,
+        // rate timestamp, normalized amount) when an amount was evaluated.
         'severity' => [
             'default'      => 'medium',
             'by_case_type' => [
@@ -164,9 +180,17 @@ return [
                 'WALLET_BALANCE'   => 'high',
                 'LEDGER_INTEGRITY' => 'high',
             ],
+            // USD values (see normalization above).
             'amount_thresholds' => [
                 'default' => ['high' => '1000', 'critical' => '10000'],
                 'assets'  => [],
+            ],
+            // Per-asset overrides in the asset's own units, e.g. 'BTC' => ['high' => '0.5', 'critical' => '2'].
+            'asset_thresholds' => [],
+            'usd_rate' => [
+                'max_age_hours' => (int) env('FINTECH_RECONCILIATION_USD_RATE_MAX_AGE_HOURS', 720),
+                'peg_band_min'  => '0.90',
+                'peg_band_max'  => '1.10',
             ],
             // DELAYED_SETTLEMENT: low until this age, medium afterwards.
             'delayed_settlement' => ['medium_after_minutes' => 60],

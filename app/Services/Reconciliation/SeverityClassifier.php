@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reconciliation;
 
 use App\Models\ReconciliationCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * Phase 1 hardening (item 5) — derives a case severity from configuration.
@@ -22,6 +23,20 @@ use App\Models\ReconciliationCase;
  *     the configured default (medium), preserving the previous behaviour.
  *   - Classification only. It never changes a case, a wallet or the ledger
  *     (INV-REC-1).
+ *
+ * Amount normalization (Phase 1 decision 3). Raw units of different assets are
+ * never compared with the 1,000 / 10,000 thresholds. In order:
+ *   1. asset_thresholds[ASSET] (legacy alias amount_thresholds.assets[ASSET]) is
+ *      compared against the raw amount, in that asset's own units. Method 'asset_threshold'.
+ *   2. Else the amount is converted to USD with a trustworthy rate from the injected
+ *      resolver (AssetUsdRateResolver) and compared with amount_thresholds.default,
+ *      which is a USD value. Method 'usd_equivalent'.
+ *   3. Else FAIL SAFE: no amount comparison. The base severity (case-type rule or
+ *      run-type floor) is bumped one level, capped at 'high', and the evidence records
+ *      reason 'unnormalized_amount' plus the resolver's reason code. A structured
+ *      warning is logged (asset, case type, run type, reason; no amounts or secrets).
+ *      Zero amounts and malformed amounts are not bumped.
+ *   If no amount thresholds are configured at all, amounts do not affect severity.
  */
 final class SeverityClassifier
 {
@@ -32,24 +47,38 @@ final class SeverityClassifier
         ReconciliationCase::SEVERITY_CRITICAL => 3,
     ];
 
-    private const SCALE = 8;
+    private const SCALE = 16;
 
-    /** @param array<string, mixed> $config Shape of fintech.reconciliation.severity */
-    public function __construct(private readonly array $config = [])
-    {
+    /** @var (\Closure(string): array{ok: bool, rate: ?string, source: ?string, timestamp: ?string, reason: ?string})|null */
+    private readonly ?\Closure $rateResolver;
+
+    /**
+     * @param array<string, mixed> $config       Shape of fintech.reconciliation.severity
+     * @param \Closure|null        $rateResolver fn(string $assetCode): array as returned by AssetUsdRateResolver::resolve
+     */
+    public function __construct(
+        private readonly array $config = [],
+        ?\Closure $rateResolver = null,
+        private readonly ?LoggerInterface $logger = null,
+    ) {
+        $this->rateResolver = $rateResolver;
     }
 
     public static function fromConfig(): self
     {
         $config = config('fintech.reconciliation.severity', []);
 
-        return new self(is_array($config) ? $config : []);
+        return new self(
+            is_array($config) ? $config : [],
+            AssetUsdRateResolver::fromConfig()->resolve(...),
+            app('log'),
+        );
     }
 
     /**
      * @param  string       $caseType          e.g. 'AMOUNT_MISMATCH', 'DUPLICATE_DETECTED'
      * @param  string|null  $differenceAmount  Decimal string; sign is ignored
-     * @param  string|null  $assetCode         Selects per-asset thresholds when configured
+     * @param  string|null  $assetCode         Selects per-asset thresholds / the USD rate
      * @param  int|null     $ageMinutes        Only used for DELAYED_SETTLEMENT
      * @param  string|null  $runType           e.g. 'WALLET_BALANCE', 'LEDGER_INTEGRITY'
      */
@@ -60,17 +89,46 @@ final class SeverityClassifier
         ?int $ageMinutes = null,
         ?string $runType = null,
     ): string {
+        return $this->classifyDetailed($caseType, $differenceAmount, $assetCode, $ageMinutes, $runType)['severity'];
+    }
+
+    /**
+     * Same as classify(), plus the normalization record to store in case evidence.
+     *
+     * @return array{severity: string, normalization: array<string, mixed>|null}
+     */
+    public function classifyDetailed(
+        string $caseType,
+        ?string $differenceAmount = null,
+        ?string $assetCode = null,
+        ?int $ageMinutes = null,
+        ?string $runType = null,
+    ): array {
         $severity = $this->baseForCaseType($caseType, $ageMinutes);
 
         if ($runType !== null) {
             $severity = $this->max($severity, $this->validOrNull($this->config['by_run_type'][$runType] ?? null));
         }
 
-        if ($differenceAmount !== null) {
-            $severity = $this->max($severity, $this->severityForAmount($differenceAmount, $assetCode));
+        $normalization = null;
+
+        if ($differenceAmount !== null && $this->isDecimal($differenceAmount)) {
+            $abs = ltrim($differenceAmount, '+-');
+
+            if (bccomp($abs, '0', self::SCALE) !== 0) {
+                [$escalated, $normalization] = $this->severityForAmount($abs, $assetCode);
+
+                if ($normalization !== null && ($normalization['reason'] ?? null) === 'unnormalized_amount') {
+                    $severity = $this->bumpOneLevelCappedAtHigh($severity);
+                    $normalization['severity_after_bump'] = $severity;
+                    $this->logUnnormalized($caseType, $assetCode, $runType, $normalization);
+                } else {
+                    $severity = $this->max($severity, $escalated);
+                }
+            }
         }
 
-        return $severity;
+        return ['severity' => $severity, 'normalization' => $normalization];
     }
 
     private function baseForCaseType(string $caseType, ?int $ageMinutes): string
@@ -89,28 +147,120 @@ final class SeverityClassifier
         return $this->validOrNull($this->config['by_case_type'][$caseType] ?? null) ?? $default;
     }
 
-    private function severityForAmount(string $amount, ?string $assetCode): ?string
+    /**
+     * @param  string  $abs  Absolute decimal amount, non-zero
+     * @return array{0: ?string, 1: array<string, mixed>|null} [escalated severity|null, normalization record|null]
+     */
+    private function severityForAmount(string $abs, ?string $assetCode): array
     {
-        if (! $this->isDecimal($amount)) {
-            return null;
+        $asset = strtoupper(trim($assetCode ?? ''));
+
+        // 1. Per-asset thresholds, in the asset's own units.
+        $perAsset = $this->config['asset_thresholds'][$asset] ?? $this->config['amount_thresholds']['assets'][$asset] ?? null;
+        if ($asset !== '' && is_array($perAsset) && $this->hasUsableThreshold($perAsset)) {
+            return [
+                $this->levelFor($abs, $perAsset),
+                [
+                    'method'            => 'asset_threshold',
+                    'asset_code'        => $asset,
+                    'rate_source'       => null,
+                    'rate_timestamp'    => null,
+                    'normalized_amount' => $abs,
+                    'normalized_unit'   => $asset,
+                ],
+            ];
         }
 
-        $abs        = ltrim($amount, '+-');
-        $thresholds = $this->config['amount_thresholds']['assets'][$assetCode ?? ''] ??
-            $this->config['amount_thresholds']['default'] ?? [];
+        // No usable USD thresholds configured: amounts do not affect severity.
+        $default = $this->config['amount_thresholds']['default'] ?? [];
+        if (! is_array($default) || ! $this->hasUsableThreshold($default)) {
+            return [null, null];
+        }
 
+        // 2. USD-equivalent via a trustworthy rate.
+        $rate = ($asset !== '' && $this->rateResolver !== null) ? ($this->rateResolver)($asset) : null;
+        if (is_array($rate) && ($rate['ok'] ?? false) === true && is_string($rate['rate'] ?? null) && $this->isDecimal($rate['rate'])) {
+            $usd = bcmul($abs, $rate['rate'], self::SCALE);
+
+            return [
+                $this->levelFor($usd, $default),
+                [
+                    'method'            => 'usd_equivalent',
+                    'asset_code'        => $asset,
+                    'rate'              => $rate['rate'],
+                    'rate_source'       => $rate['source'] ?? null,
+                    'rate_timestamp'    => $rate['timestamp'] ?? null,
+                    'normalized_amount' => $usd,
+                    'normalized_unit'   => 'USD',
+                ],
+            ];
+        }
+
+        // 3. Fail safe: never compare raw units against USD thresholds.
+        return [
+            null,
+            [
+                'method'            => 'unnormalized',
+                'reason'            => 'unnormalized_amount',
+                'detail'            => $asset === '' ? 'no_asset' : ($rate['reason'] ?? 'no_rate_resolver'),
+                'asset_code'        => $asset !== '' ? $asset : null,
+                'rate_source'       => null,
+                'rate_timestamp'    => is_array($rate) ? ($rate['timestamp'] ?? null) : null,
+                'normalized_amount' => null,
+                'normalized_unit'   => null,
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $thresholds */
+    private function levelFor(string $amount, array $thresholds): ?string
+    {
         foreach ([
             ReconciliationCase::SEVERITY_CRITICAL,
             ReconciliationCase::SEVERITY_HIGH,
             ReconciliationCase::SEVERITY_MEDIUM,
         ] as $level) {
             $limit = $thresholds[$level] ?? null;
-            if (is_string($limit) && $this->isDecimal($limit) && bccomp($abs, $limit, self::SCALE) >= 0) {
+            if (is_string($limit) && $this->isDecimal($limit) && bccomp($amount, $limit, self::SCALE) >= 0) {
                 return $level;
             }
         }
 
         return null;
+    }
+
+    /** @param array<string, mixed> $thresholds */
+    private function hasUsableThreshold(array $thresholds): bool
+    {
+        foreach (['critical', 'high', 'medium'] as $level) {
+            $limit = $thresholds[$level] ?? null;
+            if (is_string($limit) && $this->isDecimal($limit)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function bumpOneLevelCappedAtHigh(string $severity): string
+    {
+        return match ($severity) {
+            ReconciliationCase::SEVERITY_LOW    => ReconciliationCase::SEVERITY_MEDIUM,
+            ReconciliationCase::SEVERITY_MEDIUM => ReconciliationCase::SEVERITY_HIGH,
+            default                             => $severity,
+        };
+    }
+
+    /** @param array<string, mixed> $normalization */
+    private function logUnnormalized(string $caseType, ?string $assetCode, ?string $runType, array $normalization): void
+    {
+        $this->logger?->warning('reconciliation.severity.unnormalized_amount', [
+            'asset_code' => $normalization['asset_code'],
+            'case_type'  => $caseType,
+            'run_type'   => $runType,
+            'detail'     => $normalization['detail'],
+            'severity'   => $normalization['severity_after_bump'],
+        ]);
     }
 
     private function defaultSeverity(): string
