@@ -36,9 +36,9 @@ class MakerCheckerServiceTest extends TestCase
     private function makePendingRequest(int $makerId, ?Carbon $expiresAt = null): ApprovalRequest
     {
         return $this->service->submit(
-            type:          'LARGE_WITHDRAWAL',
+            type:          'MANUAL_WALLET_ADJUSTMENT',
             makerId:       $makerId,
-            payload:       ['withdrawal_reference' => 'WD-TEST-001'],
+            payload:       ['reference' => 'ADJ-TEST-001'],
             expiresAt:     $expiresAt ?? Carbon::now()->addHours(24),
             requiresStepUp: false,
         );
@@ -265,9 +265,9 @@ class MakerCheckerServiceTest extends TestCase
 
         // Create a request that is already past its expiry.
         $request = $this->service->submit(
-            type:      'LARGE_WITHDRAWAL',
+            type:      'MANUAL_WALLET_ADJUSTMENT',
             makerId:   $maker->id,
-            payload:   ['withdrawal_reference' => 'WD-EXPIRE-001'],
+            payload:   ['reference' => 'ADJ-EXPIRE-001'],
             expiresAt: Carbon::now()->subMinutes(10),
         );
 
@@ -285,9 +285,9 @@ class MakerCheckerServiceTest extends TestCase
         $checker = User::factory()->create(['is_admin' => true]);
 
         $request = $this->service->submit(
-            type:      'LARGE_WITHDRAWAL',
+            type:      'MANUAL_WALLET_ADJUSTMENT',
             makerId:   $maker->id,
-            payload:   ['withdrawal_reference' => 'WD-EXPIRE-002'],
+            payload:   ['reference' => 'ADJ-EXPIRE-002'],
             expiresAt: Carbon::now()->subMinutes(10),
         );
 

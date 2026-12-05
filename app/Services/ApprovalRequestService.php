@@ -8,7 +8,9 @@ use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use App\Domain\Ledger\OutboxTableWriter;
 use App\Models\ApprovalRequest;
+use App\Exceptions\ApprovalBindingException;
 use App\Models\User;
+use App\Models\WithdrawRequest;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Str;
@@ -45,6 +47,10 @@ final class ApprovalRequestService
         Carbon $expiresAt,
         bool $requiresStepUp = false,
     ): ApprovalRequest {
+        if ($type === 'LARGE_WITHDRAWAL') {
+            $this->assertWithdrawalBinding($payload);
+        }
+
         $request = ApprovalRequest::create([
             'id'               => (string) Str::uuid(),
             'operation_type'   => $type,
@@ -273,6 +279,58 @@ final class ApprovalRequestService
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    /**
+     * LARGE_WITHDRAWAL requests must be bound to a specific, still-pending withdrawal:
+     * withdrawal_id, user_id and amount are mandatory and must match the withdraw_request.
+     * Amounts are compared as decimal strings with BCMath (no floats).
+     *
+     * @throws ApprovalBindingException
+     */
+    private function assertWithdrawalBinding(array $payload): void
+    {
+        foreach (['withdrawal_id', 'user_id', 'amount'] as $field) {
+            if (! array_key_exists($field, $payload) || $payload[$field] === null || $payload[$field] === '') {
+                throw new ApprovalBindingException("{$field}_required", "{$field} is required for LARGE_WITHDRAWAL approval requests.");
+            }
+        }
+
+        foreach (['withdrawal_id', 'user_id'] as $field) {
+            if (! is_int($payload[$field]) && ! (is_string($payload[$field]) && ctype_digit($payload[$field]))) {
+                throw new ApprovalBindingException("{$field}_invalid", "{$field} must be a positive integer.");
+            }
+        }
+
+        $amount = $payload['amount'];
+        if (! is_string($amount) && ! is_int($amount)) {
+            throw new ApprovalBindingException('amount_invalid', 'amount must be a decimal string.');
+        }
+        $amount = (string) $amount;
+        if (! preg_match('/^\d+(\.\d{1,8})?$/', $amount) || bccomp($amount, '0', 8) <= 0) {
+            throw new ApprovalBindingException('amount_invalid', 'amount must be a positive decimal string with at most 8 decimals.');
+        }
+
+        $withdrawal = WithdrawRequest::find((int) $payload['withdrawal_id']);
+        if ($withdrawal === null) {
+            throw new ApprovalBindingException('withdrawal_not_found', 'The referenced withdrawal request does not exist.');
+        }
+
+        if ((string) $withdrawal->user_id !== (string) (int) $payload['user_id']) {
+            throw new ApprovalBindingException('withdrawal_owner_mismatch', 'The withdrawal request does not belong to the given user_id.');
+        }
+
+        if ($withdrawal->status !== 'pending') {
+            throw new ApprovalBindingException('withdrawal_not_pending', 'Only pending withdrawals can be submitted for approval.');
+        }
+
+        if (bccomp($amount, (string) $withdrawal->amount, 8) !== 0) {
+            throw new ApprovalBindingException('amount_mismatch', 'amount does not equal the withdrawal request amount.');
+        }
+
+        if (isset($payload['withdrawal_reference']) && (string) $payload['withdrawal_reference'] !== (string) $withdrawal->reference) {
+            throw new ApprovalBindingException('withdrawal_reference_mismatch', 'withdrawal_reference does not match the withdrawal request.');
+        }
+    }
 
     private function assertPending(ApprovalRequest $request): void
     {

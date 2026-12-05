@@ -67,8 +67,8 @@ class ApprovalRequestIndexMigrationTest extends TestCase
 
         $maker2  = User::factory()->create(['is_admin' => true]);
 
-        $stale = $service->submit('LARGE_WITHDRAWAL', $maker->id, ['withdrawal_reference' => 'WD-IDX-1'], Carbon::now()->subMinute());
-        $fresh = $service->submit('LARGE_WITHDRAWAL', $maker2->id, ['withdrawal_reference' => 'WD-IDX-2'], Carbon::now()->addHour());
+        $stale = $service->submit('MANUAL_WALLET_ADJUSTMENT', $maker->id, ['reference' => 'ADJ-IDX-1'], Carbon::now()->subMinute());
+        $fresh = $service->submit('MANUAL_WALLET_ADJUSTMENT', $maker2->id, ['reference' => 'ADJ-IDX-2'], Carbon::now()->addHour());
 
         $this->assertSame(1, $service->expireStale());
         $this->assertSame('EXPIRED', $stale->fresh()->status);

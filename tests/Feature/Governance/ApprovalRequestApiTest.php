@@ -56,10 +56,10 @@ class ApprovalRequestApiTest extends TestCase
     {
         return ApprovalRequest::create([
             'id'               => (string) Str::uuid(),
-            'operation_type'   => 'LARGE_WITHDRAWAL',
+            'operation_type'   => 'MANUAL_WALLET_ADJUSTMENT',
             'status'           => 'APPROVED',
             'maker_id'         => $makerId,
-            'payload'          => ['withdrawal_reference' => 'WD-GOVERNANCE-001'],
+            'payload'          => ['reference' => 'ADJ-GOVERNANCE-001'],
             'requires_step_up' => false,
             'expires_at'       => Carbon::now()->addHours(24),
         ]);
@@ -80,9 +80,9 @@ class ApprovalRequestApiTest extends TestCase
         $maker = User::factory()->create(['is_admin' => true]);
         $service = app(ApprovalRequestService::class);
         $request = $service->submit(
-            type:      'LARGE_WITHDRAWAL',
+            type:      'MANUAL_WALLET_ADJUSTMENT',
             makerId:   $maker->id,
-            payload:   ['withdrawal_reference' => 'WD-AUDITOR-TEST'],
+            payload:   ['reference' => 'ADJ-AUDITOR-TEST'],
             expiresAt: Carbon::now()->addHours(24),
         );
 
@@ -174,7 +174,12 @@ class ApprovalRequestApiTest extends TestCase
             'operation_type'   => 'LARGE_WITHDRAWAL',
             'status'           => 'APPROVED',
             'maker_id'         => $user->id,
-            'payload'          => ['withdrawal_reference' => 'WD-GOVERN-WITH-APPROVAL'],
+            'payload'          => [
+                'withdrawal_reference' => 'WD-GOVERN-WITH-APPROVAL',
+                'withdrawal_id'        => $withdrawRequest->id,
+                'user_id'              => $user->id,
+                'amount'               => '5000.00000000',
+            ],
             'requires_step_up' => false,
             'expires_at'       => Carbon::now()->addHours(24),
         ]);
@@ -255,9 +260,9 @@ class ApprovalRequestApiTest extends TestCase
         $service = app(ApprovalRequestService::class);
 
         $make = fn () => $service->submit(
-            type: 'LARGE_WITHDRAWAL',
+            type: 'MANUAL_WALLET_ADJUSTMENT',
             makerId: $maker->id,
-            payload: ['withdrawal_reference' => 'WD-SELF-' . Str::random(6)],
+            payload: ['reference' => 'ADJ-SELF-' . Str::random(6)],
             expiresAt: Carbon::now()->addHours(24),
         );
 

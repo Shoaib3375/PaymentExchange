@@ -112,7 +112,7 @@ class WithdrawRequestController extends Controller
         if (config('fintech.governance.enforce') && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
             $approved = ApprovalRequest::where('status', 'APPROVED')
                 ->where('operation_type', 'LARGE_WITHDRAWAL')
-                ->where('payload->withdrawal_reference', $withdrawRequest->reference ?? $withdrawRequest->id)
+                ->whereRaw("payload->>'withdrawal_id' = ?", [(string) $withdrawRequest->id])
                 ->get()
                 ->contains(fn (ApprovalRequest $a) => $this->approvalMatchesWithdrawal($a, $withdrawRequest));
             if (!$approved) {
@@ -179,24 +179,34 @@ class WithdrawRequestController extends Controller
     }
 
     /**
-     * An APPROVED request satisfies the gate only if every binding field present in its
-     * payload (withdrawal_id, user_id, amount) matches this withdrawal. The reference
-     * match is already applied by the query; extra fields are optional for back-compat.
+     * An APPROVED request satisfies the gate only if it carries all three binding fields
+     * (withdrawal_id, user_id, amount) and every one matches this withdrawal. Reference-only
+     * payloads no longer pass. withdrawal_reference is optional metadata; if present it
+     * must still match.
      */
     private function approvalMatchesWithdrawal(ApprovalRequest $approval, WithdrawRequest $withdrawRequest): bool
     {
         $payload = (array) $approval->payload;
 
-        if (array_key_exists('withdrawal_id', $payload) && (string) $payload['withdrawal_id'] !== (string) $withdrawRequest->id) {
+        foreach (['withdrawal_id', 'user_id', 'amount'] as $field) {
+            if (! array_key_exists($field, $payload) || $payload[$field] === null || $payload[$field] === '') {
+                return false;
+            }
+        }
+
+        if ((string) $payload['withdrawal_id'] !== (string) $withdrawRequest->id) {
             return false;
         }
 
-        if (array_key_exists('user_id', $payload) && (string) $payload['user_id'] !== (string) $withdrawRequest->user_id) {
+        if ((string) $payload['user_id'] !== (string) $withdrawRequest->user_id) {
             return false;
         }
 
-        if (array_key_exists('amount', $payload)
-            && (! is_numeric($payload['amount']) || bccomp((string) $payload['amount'], (string) $withdrawRequest->amount, 8) !== 0)) {
+        if (! preg_match('/^\d+(\.\d+)?$/', (string) $payload['amount']) || bccomp((string) $payload['amount'], (string) $withdrawRequest->amount, 8) !== 0) {
+            return false;
+        }
+
+        if (isset($payload['withdrawal_reference']) && (string) $payload['withdrawal_reference'] !== (string) $withdrawRequest->reference) {
             return false;
         }
 

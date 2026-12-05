@@ -156,10 +156,50 @@ class WithdrawalGovernanceGateTest extends TestCase
         $this->assertSame(0, bccomp((string) $this->wallet->fresh()->balance, '45000', 8));
     }
 
-    public function test_d_reference_only_payload_still_proceeds(): void
+    public function test_d_reference_only_payload_no_longer_passes_when_enforced(): void
     {
         config(['fintech.governance.enforce' => true]);
         $w = $this->withdrawal('WD-GATE-D2');
+        $this->approval(['withdrawal_reference' => $w->reference]);
+
+        $this->callApprove($w)->assertForbidden();
+        $this->assertUntouched($w);
+    }
+
+    public function test_d_approval_missing_any_binding_field_is_blocked(): void
+    {
+        config(['fintech.governance.enforce' => true]);
+
+        foreach (['withdrawal_id', 'user_id', 'amount'] as $missing) {
+            $w       = $this->withdrawal('WD-GATE-MISS-' . $missing);
+            $payload = [
+                'withdrawal_reference' => $w->reference,
+                'withdrawal_id'        => $w->id,
+                'user_id'              => $this->user->id,
+                'amount'               => '5000',
+            ];
+            unset($payload[$missing]);
+            $this->approval($payload);
+
+            $this->callApprove($w)->assertForbidden();
+            $this->assertUntouched($w);
+        }
+    }
+
+    public function test_d_fully_bound_approval_without_reference_proceeds(): void
+    {
+        config(['fintech.governance.enforce' => true]);
+        $w = $this->withdrawal('WD-GATE-D3');
+        $this->approval(['withdrawal_id' => $w->id, 'user_id' => $this->user->id, 'amount' => '5000.00000000']);
+
+        $this->callApprove($w)->assertOk();
+        $this->assertSame('approved', $w->fresh()->status);
+    }
+
+    public function test_e_enforce_false_with_reference_only_approval_is_unchanged(): void
+    {
+        config(['fintech.governance.enforce' => false]);
+        $w = $this->withdrawal('WD-GATE-E2');
         $this->approval(['withdrawal_reference' => $w->reference]);
 
         $this->callApprove($w)->assertOk();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\ApprovalBindingException;
 use App\Models\ApprovalRequest;
 use App\Services\ApprovalRequestService;
 use Carbon\Carbon;
@@ -86,13 +87,21 @@ class ApprovalRequestController extends Controller
 
         $expiresAt = Carbon::now()->addHours($data['expires_in_hours'] ?? 24);
 
-        $approval = $this->service->submit(
-            type:          $data['operation_type'],
-            makerId:       $request->user()->id,
-            payload:       $data['payload'],
-            expiresAt:     $expiresAt,
-            requiresStepUp: (bool) ($data['requires_step_up'] ?? false),
-        );
+        try {
+            $approval = $this->service->submit(
+                type:          $data['operation_type'],
+                makerId:       $request->user()->id,
+                payload:       $data['payload'],
+                expiresAt:     $expiresAt,
+                requiresStepUp: (bool) ($data['requires_step_up'] ?? false),
+            );
+        } catch (ApprovalBindingException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code'    => $e->errorCode,
+                'errors'  => ['payload' => [$e->getMessage()]],
+            ], 422);
+        }
 
         return response()->json(['data' => $approval], 201);
     }
