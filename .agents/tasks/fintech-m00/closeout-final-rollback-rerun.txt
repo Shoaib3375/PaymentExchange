@@ -1,0 +1,17 @@
+## rollback
+
+   INFO  Rolling back migrations.  
+
+  2027_01_22_000001_extend_reconciliation_cases_status_check ... 392.50ms DONE
+
+## after rollback
+CHECK (((status)::text = ANY (ARRAY['open'::text, 'investigating'::text, 'action_required'::text, 'resolved'::text, 'auto_resolved'::text])))
+## reapply
+
+   INFO  Running migrations.  
+
+  2027_01_22_000001_extend_reconciliation_cases_status_check ... 111.16ms DONE
+
+
+  2027_01_22_000001_extend_reconciliation_cases_status_check ........ [13] Ran  
+

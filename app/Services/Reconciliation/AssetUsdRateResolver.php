@@ -35,9 +35,7 @@ final class AssetUsdRateResolver
     private const SCALE = 16;
 
     /** @param array<string, mixed> $config Shape of fintech.reconciliation.severity.usd_rate */
-    public function __construct(private readonly array $config = [], private readonly ?Carbon $now = null)
-    {
-    }
+    public function __construct(private readonly array $config = [], private readonly ?Carbon $now = null) {}
 
     public static function fromConfig(): self
     {
@@ -70,7 +68,7 @@ final class AssetUsdRateResolver
         }
 
         $field = $currency->conversion_rate !== null ? 'conversion_rate' : 'rate_to_base';
-        $rate  = $currency->{$field} !== null ? (string) $currency->{$field} : '';
+        $rate = $currency->{$field} !== null ? (string) $currency->{$field} : '';
         if (preg_match('/^\d+(\.\d+)?$/', $rate) !== 1 || bccomp($rate, '0', self::SCALE) <= 0) {
             return $this->fail('rate_missing');
         }
@@ -82,17 +80,17 @@ final class AssetUsdRateResolver
         }
 
         $updatedAt = $currency->updated_at;
-        $maxAge    = (int) ($this->config['max_age_hours'] ?? 720);
+        $maxAge = (int) ($this->config['max_age_hours'] ?? 720);
         if ($updatedAt === null || $maxAge < 0 || $updatedAt->lt(($this->now ?? Carbon::now())->copy()->subHours($maxAge))) {
             return $this->fail('rate_stale', $updatedAt?->toIso8601String());
         }
 
         return [
-            'ok'        => true,
-            'rate'      => $rate,
-            'source'    => "currencies.{$field}",
+            'ok' => true,
+            'rate' => $rate,
+            'source' => "currencies.{$field}",
             'timestamp' => $updatedAt->toIso8601String(),
-            'reason'    => null,
+            'reason' => null,
         ];
     }
 

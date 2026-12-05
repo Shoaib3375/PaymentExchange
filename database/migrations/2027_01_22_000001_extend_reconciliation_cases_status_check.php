@@ -45,9 +45,9 @@ return new class extends Migration
         $inUse = DB::table('reconciliation_cases')->whereIn('status', self::ADDED)->count();
 
         if ($inUse > 0) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 "Cannot restore the previous reconciliation_cases_status_check: {$inUse} row(s) use one of ("
-                . implode(', ', self::ADDED) . '). Move those cases to a legacy status first; no data was changed.'
+                .implode(', ', self::ADDED).'). Move those cases to a legacy status first; no data was changed.'
             );
         }
 
@@ -57,15 +57,15 @@ return new class extends Migration
     /** @param list<string> $values */
     private function replaceConstraint(array $values): void
     {
-        $list = implode(', ', array_map(fn (string $v) => "'" . $v . "'", $values));
+        $list = implode(', ', array_map(fn (string $v) => "'".$v."'", $values));
 
         DB::transaction(function () use ($list) {
-            DB::statement('ALTER TABLE reconciliation_cases DROP CONSTRAINT IF EXISTS ' . self::CONSTRAINT);
+            DB::statement('ALTER TABLE reconciliation_cases DROP CONSTRAINT IF EXISTS '.self::CONSTRAINT);
             DB::statement(
-                'ALTER TABLE reconciliation_cases ADD CONSTRAINT ' . self::CONSTRAINT
-                . " CHECK (status::text IN ({$list})) NOT VALID"
+                'ALTER TABLE reconciliation_cases ADD CONSTRAINT '.self::CONSTRAINT
+                ." CHECK (status::text IN ({$list})) NOT VALID"
             );
-            DB::statement('ALTER TABLE reconciliation_cases VALIDATE CONSTRAINT ' . self::CONSTRAINT);
+            DB::statement('ALTER TABLE reconciliation_cases VALIDATE CONSTRAINT '.self::CONSTRAINT);
         });
     }
 };

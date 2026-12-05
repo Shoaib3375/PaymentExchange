@@ -3,6 +3,8 @@
 Project: PaymentExchange / AGIO. Stack: Laravel 13 (PHP), PostgreSQL, Redis, RabbitMQ, Next.js 14, Python `agio-investigation`.
 Status: **PLAN ONLY. REVISION 2. DRAFT FOR OWNER REVIEW AND WRITTEN APPROVAL.**
 
+> **Implementation status update (Wallet Hardening Phase 1 close-out).** Phase 1 (maker/checker, approval index, permission events, withdrawal gate tests, severity, duplicate `ReconciliationCase` model, custody network) and the four owner decisions (mandatory LARGE_WITHDRAWAL binding, reconciliation status migration `2027_01_22_000001`, USD-normalized severity, permission-event docs) are implemented on branch `fintechEngineeringIntegration`, not pushed. Full backend suite at close-out: 1157 passed, 1 skipped, 0 failed. Report: `milestone-reports/WALLET-HARDENING-PHASE1-CLOSEOUT-REPORT.md`. **Phase 2 (fund holds wired into withdrawals) has NOT been started and requires the owner's explicit written approval.** Guest Exchange, provider integrations and withdrawal fund reservation are unchanged.
+
 > ## STOP GATE
 > **All work STOPS after FE-M00.** No code, migration, config, test or infrastructure change for FE-M00.1 or FE-M01 to FE-M14 may start until the owner has reviewed the four FE-M00 documents and approved this roadmap in writing. Approval can be per milestone. FE-M00.1 also needs separate written approval per item H1 to H9. Each milestone below has its own start gate (section 3).
 

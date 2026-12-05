@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WithdrawRequest;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,9 @@ class LargeWithdrawalApprovalSubmitTest extends TestCase
     use RefreshDatabase;
 
     private User $maker;
+
     private User $owner;
+
     private WithdrawRequest $withdrawal;
 
     protected function setUp(): void
@@ -31,33 +34,33 @@ class LargeWithdrawalApprovalSubmitTest extends TestCase
 
         $this->maker = User::factory()->create(['is_admin' => true]);
         $this->maker->givePermissionTo('approve-maker-checker');
-        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->owner    = User::factory()->create(['status' => 'active', 'kyc_status' => 'approved', 'country' => 'US']);
-        $currency       = Currency::factory()->create(['code' => 'USDT_SUB', 'type' => 'stablecoin', 'status' => 'active']);
+        $this->owner = User::factory()->create(['status' => 'active', 'kyc_status' => 'approved', 'country' => 'US']);
+        $currency = Currency::factory()->create(['code' => 'USDT_SUB', 'type' => 'stablecoin', 'status' => 'active']);
         $this->withdrawal = $this->makeWithdrawal($currency, 'WD-SUBMIT-1', 'pending');
     }
 
     private function makeWithdrawal(Currency $currency, string $ref, string $status): WithdrawRequest
     {
         return WithdrawRequest::create([
-            'reference'          => $ref,
-            'user_id'            => $this->owner->id,
-            'currency_id'        => $currency->id,
-            'amount'             => '5000.00000000',
-            'fee_amount'         => '0',
-            'net_amount'         => '5000.00000000',
-            'withdrawal_address' => 'TSubmitTestAddress00000000000' . substr(md5($ref), 0, 4),
-            'status'             => $status,
+            'reference' => $ref,
+            'user_id' => $this->owner->id,
+            'currency_id' => $currency->id,
+            'amount' => '5000.00000000',
+            'fee_amount' => '0',
+            'net_amount' => '5000.00000000',
+            'withdrawal_address' => 'TSubmitTestAddress00000000000'.substr(md5($ref), 0, 4),
+            'status' => $status,
         ]);
     }
 
     private function valid(array $override = []): array
     {
         return array_merge([
-            'withdrawal_id'        => $this->withdrawal->id,
-            'user_id'              => $this->owner->id,
-            'amount'               => '5000.00000000',
+            'withdrawal_id' => $this->withdrawal->id,
+            'user_id' => $this->owner->id,
+            'amount' => '5000.00000000',
             'withdrawal_reference' => 'WD-SUBMIT-1',
         ], $override);
     }
@@ -68,7 +71,7 @@ class LargeWithdrawalApprovalSubmitTest extends TestCase
 
         return $this->postJson('/api/v1/admin/approval-requests', [
             'operation_type' => 'LARGE_WITHDRAWAL',
-            'payload'        => $payload,
+            'payload' => $payload,
         ]);
     }
 
@@ -165,7 +168,7 @@ class LargeWithdrawalApprovalSubmitTest extends TestCase
 
         $this->postJson('/api/v1/admin/approval-requests', [
             'operation_type' => 'MANUAL_WALLET_ADJUSTMENT',
-            'payload'        => ['reference' => 'ADJ-1'],
+            'payload' => ['reference' => 'ADJ-1'],
         ])->assertCreated();
     }
 }

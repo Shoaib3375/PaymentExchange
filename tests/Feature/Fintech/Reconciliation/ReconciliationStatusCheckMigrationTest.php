@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Fintech\Reconciliation;
 
 use App\Models\ReconciliationRun;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -26,14 +28,14 @@ class ReconciliationStatusCheckMigrationTest extends TestCase
     private function insertCase(string $status): void
     {
         DB::table('reconciliation_cases')->insert([
-            'uuid'                  => (string) \Illuminate\Support\Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'reconciliation_run_id' => ReconciliationRun::factory()->create()->id,
-            'case_type'             => 'MISSING_INTERNAL',
-            'severity'              => 'low',
-            'status'                => $status,
-            'description'           => 'migration test',
-            'created_at'            => now(),
-            'updated_at'            => now(),
+            'case_type' => 'MISSING_INTERNAL',
+            'severity' => 'low',
+            'status' => $status,
+            'description' => 'migration test',
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 
@@ -64,7 +66,7 @@ class ReconciliationStatusCheckMigrationTest extends TestCase
 
     public function test_values_outside_the_list_are_still_rejected(): void
     {
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::transaction(fn () => $this->insertCase('ESCALATED'));
     }
 
@@ -83,7 +85,7 @@ class ReconciliationStatusCheckMigrationTest extends TestCase
         try {
             $this->insertCase('rejected');
             $this->fail('Legacy constraint should reject rejected');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->addToAssertionCount(1);
         } finally {
             DB::rollBack();

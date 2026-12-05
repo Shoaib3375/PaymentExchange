@@ -10,8 +10,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
@@ -25,14 +25,14 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
     private function admin(): User
     {
         $id = DB::table('users')->insertGetId([
-            'name'       => 'Admin Transition',
-            'username'   => 'admtr_' . uniqid(),
-            'email'      => 'admtr_' . uniqid() . '@example.com',
-            'password'   => bcrypt('password'),
-            'country'    => 'US',
-            'status'     => 'active',
+            'name' => 'Admin Transition',
+            'username' => 'admtr_'.uniqid(),
+            'email' => 'admtr_'.uniqid().'@example.com',
+            'password' => bcrypt('password'),
+            'country' => 'US',
+            'status' => 'active',
             'kyc_status' => 'approved',
-            'is_admin'   => true,
+            'is_admin' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -50,8 +50,8 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
 
         return ReconciliationCase::factory()->create([
             'reconciliation_run_id' => $run->id,
-            'case_type'             => 'MISSING_INTERNAL',
-            'status'                => $status,
+            'case_type' => 'MISSING_INTERNAL',
+            'status' => $status,
         ]);
     }
 
@@ -115,16 +115,16 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
     public static function invalidEdges(): array
     {
         return [
-            'escalated -> awaiting_provider'  => ['escalated', 'awaiting_provider'],
-            'escalated -> awaiting_approval'  => ['escalated', 'awaiting_approval'],
-            'escalated -> escalated'          => ['escalated', 'escalated'],
+            'escalated -> awaiting_provider' => ['escalated', 'awaiting_provider'],
+            'escalated -> awaiting_approval' => ['escalated', 'awaiting_approval'],
+            'escalated -> escalated' => ['escalated', 'escalated'],
             'awaiting_provider -> awaiting_approval' => ['awaiting_provider', 'awaiting_approval'],
-            'investigating -> investigating'  => ['investigating', 'investigating'],
-            'resolved -> investigating'       => ['resolved', 'investigating'],
-            'resolved -> rejected'            => ['resolved', 'rejected'],
-            'rejected -> investigating'       => ['rejected', 'investigating'],
-            'rejected -> resolved'            => ['rejected', 'resolved'],
-            'auto_resolved -> investigating'  => ['auto_resolved', 'investigating'],
+            'investigating -> investigating' => ['investigating', 'investigating'],
+            'resolved -> investigating' => ['resolved', 'investigating'],
+            'resolved -> rejected' => ['resolved', 'rejected'],
+            'rejected -> investigating' => ['rejected', 'investigating'],
+            'rejected -> resolved' => ['rejected', 'resolved'],
+            'auto_resolved -> investigating' => ['auto_resolved', 'investigating'],
         ];
     }
 
