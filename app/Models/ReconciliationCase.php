@@ -70,16 +70,100 @@ class ReconciliationCase extends Model
     public const STATUS_RESOLVED         = 'resolved';
     public const STATUS_AUTO_RESOLVED    = 'auto_resolved';
 
+    // Added with migration 2027_01_22_000001 (M08 admin workflow statuses).
+    public const STATUS_AWAITING_PROVIDER = 'awaiting_provider';
+    public const STATUS_AWAITING_APPROVAL = 'awaiting_approval';
+    public const STATUS_REJECTED          = 'rejected';
+    public const STATUS_ESCALATED         = 'escalated';
+
     public const OPEN_STATUSES = [
         self::STATUS_OPEN,
         self::STATUS_INVESTIGATING,
         self::STATUS_ACTION_REQUIRED,
+        self::STATUS_AWAITING_PROVIDER,
+        self::STATUS_AWAITING_APPROVAL,
+        self::STATUS_ESCALATED,
     ];
 
     public const CLOSED_STATUSES = [
         self::STATUS_RESOLVED,
         self::STATUS_AUTO_RESOLVED,
+        self::STATUS_REJECTED,
     ];
+
+    /**
+     * Single source of truth for admin status transitions (from => allowed targets).
+     * resolved, auto_resolved and rejected are terminal (no outgoing edges).
+     * Edges added with the four new statuses are marked "new"; the rest existed
+     * implicitly before (the old endpoint accepted any of the six target statuses
+     * from any non-resolved case).
+     */
+    public const STATUS_TRANSITIONS = [
+        self::STATUS_OPEN => [
+            self::STATUS_INVESTIGATING,
+            self::STATUS_AWAITING_PROVIDER, // new
+            self::STATUS_AWAITING_APPROVAL, // new
+            self::STATUS_ESCALATED,         // new
+            self::STATUS_REJECTED,          // new
+            self::STATUS_RESOLVED,
+        ],
+        self::STATUS_INVESTIGATING => [
+            self::STATUS_AWAITING_PROVIDER,
+            self::STATUS_AWAITING_APPROVAL,
+            self::STATUS_ESCALATED,
+            self::STATUS_REJECTED,
+            self::STATUS_RESOLVED,
+        ],
+        self::STATUS_ACTION_REQUIRED => [
+            self::STATUS_INVESTIGATING,
+            self::STATUS_AWAITING_PROVIDER,
+            self::STATUS_AWAITING_APPROVAL,
+            self::STATUS_ESCALATED,
+            self::STATUS_REJECTED,
+            self::STATUS_RESOLVED,
+        ],
+        self::STATUS_AWAITING_PROVIDER => [
+            self::STATUS_INVESTIGATING,
+            self::STATUS_RESOLVED,
+            self::STATUS_REJECTED,
+            self::STATUS_ESCALATED,
+        ],
+        self::STATUS_AWAITING_APPROVAL => [
+            self::STATUS_INVESTIGATING,
+            self::STATUS_RESOLVED,
+            self::STATUS_REJECTED,
+            self::STATUS_ESCALATED,
+        ],
+        self::STATUS_ESCALATED => [
+            self::STATUS_INVESTIGATING,
+            self::STATUS_RESOLVED,
+            self::STATUS_REJECTED,
+        ],
+        self::STATUS_RESOLVED      => [],
+        self::STATUS_AUTO_RESOLVED => [],
+        self::STATUS_REJECTED      => [],
+    ];
+
+    /** Statuses an admin may request through the status endpoint. */
+    public const ADMIN_TARGET_STATUSES = [
+        self::STATUS_INVESTIGATING,
+        self::STATUS_AWAITING_PROVIDER,
+        self::STATUS_AWAITING_APPROVAL,
+        self::STATUS_RESOLVED,
+        self::STATUS_REJECTED,
+        self::STATUS_ESCALATED,
+    ];
+
+    /** @return list<string> */
+    public static function allowedTransitionsFrom(string $status): array
+    {
+        return self::STATUS_TRANSITIONS[strtolower($status)] ?? [];
+    }
+
+    public function canTransitionTo(string $target): bool
+    {
+        return in_array(strtolower($target), self::allowedTransitionsFrom((string) $this->status), true);
+    }
 
     protected $fillable = [
         'uuid',
@@ -209,7 +293,11 @@ class ReconciliationCase extends Model
      */
     public function escalate(): void
     {
-        if (! $this->isOpen()) return;
+        // Legacy flow only: cases in the M08 workflow statuses are escalated
+        // through the admin status endpoint, not by this method.
+        if (! in_array($this->status, [self::STATUS_OPEN, self::STATUS_INVESTIGATING, self::STATUS_ACTION_REQUIRED], true)) {
+            return;
+        }
 
         $this->update(['status' => self::STATUS_ACTION_REQUIRED]);
     }

@@ -18,3 +18,12 @@ endpoint and the gate reference LARGE_WITHDRAWAL; the feature is shadow/unused).
 | tests/Feature/Governance/ApprovalRequestApiTest.php | `submit()` fixtures (auditor, self-decision) and unused `createApprovedRequest` switched to MANUAL_WALLET_ADJUSTMENT; `test_large_withdrawal_passes_with_approved_request` payload now includes withdrawal_id, user_id, amount | same; gate now requires bound fields |
 | tests/Feature/Governance/WithdrawalGovernanceGateTest.php | `test_d_reference_only_payload_still_proceeds` replaced by `test_d_reference_only_payload_no_longer_passes_when_enforced` (expects 403); added missing-field, fully-bound-without-reference, and enforce=false-with-reference-only tests | gate no longer accepts reference-only |
 | tests/Feature/Governance/LargeWithdrawalApprovalSubmitTest.php | new, 11 tests | submit-side validation |
+
+## D2 reconciliation status migration
+
+| Test file | Change | Reason |
+|---|---|---|
+| tests/Feature/Fintech/Reconciliation/ReconciliationCaseStatusTransitionTest.php | new, 47 tests (every allowed edge, invalid edges 422 with allowed set, terminal protection, case-insensitive input, 422 vs 500, timestamps, legacy semantics) | transition map + endpoint |
+| tests/Feature/Fintech/Reconciliation/ReconciliationStatusCheckMigrationTest.php | new, 5 tests (up allows 4 values, down refuses/succeeds, idempotent) | migration 2027_01_22_000001 |
+
+No existing tests were modified. Sibling suites run: Fintech, Unit/Reconciliation, Investigation, Governance, Providers, Unit/Architecture (316 passed, 1 skipped).

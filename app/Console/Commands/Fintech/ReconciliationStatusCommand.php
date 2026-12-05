@@ -72,7 +72,7 @@ class ReconciliationStatusCommand extends Command
         $this->line('');
 
         // Open cases by severity
-        $openStatuses = ['open', 'investigating', 'action_required'];
+        $openStatuses = \App\Models\ReconciliationCase::OPEN_STATUSES;
 
         $bySeverity = DB::table('reconciliation_cases')
             ->whereIn('status', $openStatuses)

@@ -43,14 +43,9 @@ class ReconciliationCase extends BaseReconciliationCase
     public const TYPE_TRIAL_BALANCE_BREAK      = 'trial_balance_break';
     public const TYPE_DUPLICATE_POSTING        = 'duplicate_posting';
 
-    // ── Deprecated status names ───────────────────────────────────────────────
-    // Not allowed by reconciliation_cases_status_check; they cannot be stored as
-    // written. Retained only so no public symbol is removed. Do not use.
-
-    public const STATUS_AWAITING_PROVIDER  = 'AWAITING_PROVIDER';
-    public const STATUS_AWAITING_APPROVAL  = 'AWAITING_APPROVAL';
-    public const STATUS_REJECTED           = 'REJECTED';
-    public const STATUS_ESCALATED          = 'ESCALATED';
+    // STATUS_AWAITING_PROVIDER / _AWAITING_APPROVAL / _REJECTED / _ESCALATED were
+    // uppercase here and could never be stored. They are now inherited from the
+    // canonical model as lowercase values (allowed by the extended CHECK).
 
     protected static function booted(): void
     {
