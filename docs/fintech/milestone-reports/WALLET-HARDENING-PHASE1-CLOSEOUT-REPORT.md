@@ -41,7 +41,7 @@ All commands ran in `payment-exchange-app` via `docker exec payment-exchange-app
 | `php artisan test` (full backend suite, run before pint formatting of new files) | **1157 passed, 1 skipped, 0 failed** (9723 assertions), 1027.29 s. Output: `.agents/tasks/fintech-m00/closeout-final-full-suite.txt` |
 | Baseline (last verified run) | 1074 passed, 1 skipped, 0 failed. Delta: +83 passed, skipped and failed unchanged |
 | `ReconciliationStatusCheckMigrationTest` | 5 passed (13 assertions). Covers up, rejected values, down success, down refusal, idempotency |
-| Re-run after pint: `tests/Feature/Fintech/Reconciliation tests/Feature/Governance tests/Unit/Reconciliation tests/Unit/Governance` | 160 passed (633 assertions), 0 failed |
+| Re-run after pint: `tests/Feature/Fintech/Reconciliation tests/Feature/Governance tests/Unit/Reconciliation tests/Unit/Governance` | 160 passed (633 assertions), 0 failed, re-run inside the app container after the review. Output: `.agents/tasks/fintech-m00/closeout-postpint-rerun.txt`, which also records `pint --test` on the 6 new files (pass, exit 0) |
 | Guest/ledger/hold regression: `tests/Feature/GuestLiveOrderTest.php tests/Feature/Ledger/GuestRegressionTest.php tests/Feature/QuoteOrderFlowTest.php tests/Unit/Fintech/HoldServiceReserveTest.php` | 52 passed (250 assertions), 0 failed. Output: `closeout-final-guest-tests.txt` |
 
 The full suite was not repeated after pint reformatted five new files. Those five files are covered by the 160-test re-run above (all five are in the Reconciliation, Governance suites). A transient failure earlier in the project (SQLSTATE 42P01 on `cache`) came from overlapping runs on the shared test DB, not from code.
@@ -123,7 +123,9 @@ Commit `354b8da` (`COMMIT-354b8da-INVESTIGATION.md`; read-only, no protected cod
 7. The repository is not Pint-clean (19 modified pre-existing files fail the default preset). No PHPStan is configured, so there is no static analysis gate.
 8. The full suite was last run before pint formatted five new files. Only the Reconciliation and Governance suites were re-run after that (160 passed).
 9. The 354b8da guest-linked coverage gap remains open pending the owner's decision. A previously recorded transient failure was due to overlapping test runs on the shared test DB, so runs must stay sequential.
-10. The rollback refusal path in the dev database was demonstrated earlier and re-verified by test in this step, not live again.
+10. Behavior notes: (a) PATCHing a reconciliation case to its current status (for example `investigating` to `investigating`) now returns 422 because the transition map has no self-edges; the old endpoint accepted it. (b) Case `evidence` is `{match_evidence, severity_normalization}` when an amount was evaluated and flat otherwise. `ReconciliationController` returns it raw. No consumer was found in `frontend/src` or `resources`, but external API clients were not checked.
+11. Submit-time withdrawal binding reads the withdrawal without a lock and the enforce-time gate does not re-check `pending`, so the withdrawal can change state between submit and approval. Low impact while enforcement is off; address before enabling `fintech.governance.enforce`.
+12. The rollback refusal path in the dev database was demonstrated earlier and re-verified by test in this step, not live again.
 
 ## 7. Recommended next milestone
 
