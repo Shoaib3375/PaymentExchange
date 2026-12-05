@@ -153,14 +153,19 @@ return [
         //      currencies.conversion_rate (fallback rate_to_base) is inside usd_rate.peg_band_*
         //      and whose currencies.updated_at is newer than usd_rate.max_age_hours.
         //   3. Else FAIL SAFE: the amount is not compared. The case-type/run-type severity
-        //      is bumped one level (low->medium, medium->high, capped at high), the case
+        //      is bumped one level (low->medium, medium->high, capped at high; with default=high the
+        //      cap still matters: it keeps this path from auto-escalating to critical), the case
         //      evidence records reason 'unnormalized_amount', and a warning is logged.
         // Other assets (BTC, ETH, fiat other than USD) need an asset_thresholds entry to
         // be escalated by amount; their stored base rate has no verified USD direction.
         // Each case stores evidence.severity_normalization (method, rate, rate source,
         // rate timestamp, normalized amount) when an amount was evaluated.
         'severity' => [
-            'default'      => 'medium',
+            // Severity for any case type without a by_case_type rule. Owner decision (Phase 1b):
+            // 'high'. Env-overridable; an invalid value falls back to 'high' in the classifier.
+            // KEY PATH: this is the only home of the setting. fintech.governance.reconciliation.severity.default
+            // does not exist and nothing reads it; do not add a parallel path.
+            'default'      => env('FINTECH_RECONCILIATION_SEVERITY_DEFAULT', 'high'),
             'by_case_type' => [
                 'MISSING_INTERNAL'   => 'medium',
                 'MISSING_EXTERNAL'   => 'medium',
@@ -175,7 +180,9 @@ return [
                 'trial_balance_break' => 'critical',
                 'duplicate_posting'   => 'high',
             ],
-            // Floor applied to every case of a run of this type.
+            // Floor applied to every case of a run of this type. WALLET_BALANCE and LEDGER_INTEGRITY
+            // are additionally hard-floored at 'high' in SeverityClassifier: config may raise these
+            // (e.g. 'critical') but a lower value is clamped up to 'high'.
             'by_run_type' => [
                 'WALLET_BALANCE'   => 'high',
                 'LEDGER_INTEGRITY' => 'high',
@@ -185,7 +192,12 @@ return [
                 'default' => ['high' => '1000', 'critical' => '10000'],
                 'assets'  => [],
             ],
-            // Per-asset overrides in the asset's own units, e.g. 'BTC' => ['high' => '0.5', 'critical' => '2'].
+            // Per-asset overrides in the asset's own units, as decimal STRINGS (no floats). Take
+            // precedence over USD normalization for that asset. Examples:
+            //   'BTC'  => ['high' => '0.5',    'critical' => '2'],
+            //   'ETH'  => ['high' => '10',     'critical' => '50'],
+            //   'EURC' => ['high' => '900',    'critical' => '9000'],  // currency-specific, no rate needed
+            // Any of 'medium' / 'high' / 'critical' may be given. Code-only; no env variable.
             'asset_thresholds' => [],
             'usd_rate' => [
                 'max_age_hours' => (int) env('FINTECH_RECONCILIATION_USD_RATE_MAX_AGE_HOURS', 720),

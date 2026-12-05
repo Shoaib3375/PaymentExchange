@@ -13,7 +13,7 @@ class SeverityClassifierTest extends TestCase
     private function config(array $override = []): array
     {
         return array_replace_recursive([
-            'default'      => 'medium',
+            'default'      => 'high',
             'by_case_type' => [
                 'MISSING_INTERNAL'    => 'medium',
                 'AMOUNT_MISMATCH'     => 'medium',
@@ -43,15 +43,50 @@ class SeverityClassifierTest extends TestCase
         return fn (string $a): array => ['ok' => true, 'rate' => $rate, 'source' => 'test', 'timestamp' => 't', 'reason' => null];
     }
 
-    public function test_default_stays_medium_when_no_rule_applies(): void
+    public function test_default_is_high_for_unspecified_case_types(): void
     {
+        // CHANGED (Phase 1b D3): was test_default_stays_medium_when_no_rule_applies. Default is now high.
         $c = new SeverityClassifier($this->config(), $this->usdtOnly());
-
-        $this->assertSame('medium', $c->classify('SOMETHING_NEW'));
+        $this->assertSame('high', $c->classify('SOMETHING_NEW'));
+        // Explicit by_case_type rules still win over the default.
         $this->assertSame('medium', $c->classify('AMOUNT_MISMATCH', '0.50000000', 'USDT'));
-        $this->assertSame('medium', (new SeverityClassifier([]))->classify('AMOUNT_MISMATCH', '999999'));
+        // Missing or invalid configured default falls back to high (was medium).
+        $this->assertSame('high', (new SeverityClassifier([]))->classify('AMOUNT_MISMATCH', '999999'));
+        $this->assertSame('high', (new SeverityClassifier(['default' => 'bogus']))->classify('X'));
+        // A valid configured default is honoured (env override path).
+        $this->assertSame('low', (new SeverityClassifier(['default' => 'low']))->classify('X'));
     }
 
+    public function test_wallet_and_ledger_run_types_are_hard_floored_at_high(): void
+    {
+        $lowering = ['by_run_type' => ['WALLET_BALANCE' => 'low', 'LEDGER_INTEGRITY' => 'medium'], 'default' => 'low', 'by_case_type' => ['X' => 'low']];
+        foreach ([$lowering, ['default' => 'low'], []] as $cfg) {
+            $c = new SeverityClassifier($cfg);
+            $this->assertSame('high', $c->classify('X', null, null, null, 'WALLET_BALANCE'));
+            $this->assertSame('high', $c->classify('X', null, null, null, 'LEDGER_INTEGRITY'));
+        }
+        // Config can raise the floor.
+        $raised = new SeverityClassifier(['by_run_type' => ['WALLET_BALANCE' => 'critical']]);
+        $this->assertSame('critical', $raised->classify('X', null, null, null, 'WALLET_BALANCE'));
+        // Other run types are not floored.
+        $this->assertSame('low', (new SeverityClassifier(['default' => 'low']))->classify('X', null, null, null, 'BLOCKCHAIN_DEPOSIT'));
+    }
+
+    public function test_unnormalized_fail_safe_cap_still_holds_with_high_default(): void
+    {
+        // high is never bumped to critical by the fail-safe path, even with default=high.
+        $c = new SeverityClassifier($this->config());
+        $this->assertSame('high', $c->classify('SOMETHING_NEW', '5000', 'ZZZ'));
+        $this->assertSame('high', $c->classify('AMOUNT_MISMATCH', '5000', 'ZZZ')); // medium -> high
+    }
+
+    public function test_asset_threshold_override_beats_default_and_usd_path(): void
+    {
+        $c = new SeverityClassifier($this->config(['asset_thresholds' => ['EURC' => ['high' => '900', 'critical' => '9000']]]), $this->usdtOnly());
+        $this->assertSame('medium', $c->classify('AMOUNT_MISMATCH', '899', 'EURC'));
+        $this->assertSame('high', $c->classify('AMOUNT_MISMATCH', '900', 'EURC'));
+        $this->assertSame('critical', $c->classify('AMOUNT_MISMATCH', '9000', 'EURC'));
+    }
     public function test_case_type_rules(): void
     {
         $c = new SeverityClassifier($this->config());
@@ -105,8 +140,9 @@ class SeverityClassifierTest extends TestCase
             'amount_thresholds' => ['default' => ['high' => 'abc', 'critical' => '1e3']],
         ]));
 
-        $this->assertSame('medium', $c->classify('AMOUNT_MISMATCH', '5000'));
-        $this->assertSame('medium', $c->classify('AMOUNT_MISMATCH', '1e9'));
+        // CHANGED (Phase 1b D3): invalid default and invalid case-type value now fall back to high (was medium).
+        $this->assertSame('high', $c->classify('AMOUNT_MISMATCH', '5000'));
+        $this->assertSame('high', $c->classify('AMOUNT_MISMATCH', '1e9'));
     }
 
     public function test_raw_units_of_unpegged_asset_do_not_escalate_as_usd(): void

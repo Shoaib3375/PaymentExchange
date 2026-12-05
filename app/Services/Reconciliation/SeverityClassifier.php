@@ -19,8 +19,11 @@ use Psr\Log\LoggerInterface;
  *   - Returns the lowercase values stored by the schema CHECK constraint
  *     (low | medium | high | critical).
  *   - Amount comparisons use BCMath on decimal strings. No floats.
- *   - Unknown case types, run types or invalid config values fall back to
- *     the configured default (medium), preserving the previous behaviour.
+ *   - Unknown case types and run types fall back to the configured default
+ *     (fintech.reconciliation.severity.default, shipped as 'high'). A missing or invalid
+ *     default also falls back to 'high' (fail toward the safer level).
+ *   - WALLET_BALANCE and LEDGER_INTEGRITY have a hard floor of 'high' in code. Config
+ *     (by_run_type) can raise it but never lower it (clamped).
  *   - Classification only. It never changes a case, a wallet or the ledger
  *     (INV-REC-1).
  *
@@ -48,6 +51,19 @@ final class SeverityClassifier
     ];
 
     private const SCALE = 16;
+
+    /**
+     * Run types whose cases never classify below this level, whatever the config says.
+     * Wallet balance and ledger integrity breaks are money-integrity signals. Config that
+     * tries to lower the floor (by_run_type = low/medium, missing, invalid) is clamped up.
+     */
+    private const HARD_FLOOR_RUN_TYPES = [
+        'WALLET_BALANCE'   => ReconciliationCase::SEVERITY_HIGH,
+        'LEDGER_INTEGRITY' => ReconciliationCase::SEVERITY_HIGH,
+    ];
+
+    /** Fallback when the configured default is missing or invalid. */
+    private const FALLBACK_DEFAULT = ReconciliationCase::SEVERITY_HIGH;
 
     /** @var (\Closure(string): array{ok: bool, rate: ?string, source: ?string, timestamp: ?string, reason: ?string})|null */
     private readonly ?\Closure $rateResolver;
@@ -108,6 +124,7 @@ final class SeverityClassifier
 
         if ($runType !== null) {
             $severity = $this->max($severity, $this->validOrNull($this->config['by_run_type'][$runType] ?? null));
+            $severity = $this->max($severity, self::HARD_FLOOR_RUN_TYPES[strtoupper($runType)] ?? null);
         }
 
         $normalization = null;
@@ -265,7 +282,7 @@ final class SeverityClassifier
 
     private function defaultSeverity(): string
     {
-        return $this->validOrNull($this->config['default'] ?? null) ?? ReconciliationCase::SEVERITY_MEDIUM;
+        return $this->validOrNull($this->config['default'] ?? null) ?? self::FALLBACK_DEFAULT;
     }
 
     private function validOrNull(mixed $value): ?string
