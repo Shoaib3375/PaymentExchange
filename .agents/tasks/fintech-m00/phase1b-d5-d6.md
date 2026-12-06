@@ -53,7 +53,7 @@ Phase 2 untouched. No Guest Exchange, ExchangeRequestController or provider inte
 2. `f5b3027` feat: permission history check command and boot-time critical warning
 3. `c7ede7a` docs: permission history check; style
 4. `3ac1e5a` fix: backward compatible reconciliation evidence shape and tolerant case detail API
-5. custody tag commit: feat: nullable asset_network_id tag for custody accounts with untagged listing command
+5. `967ac8e` feat: nullable asset_network_id tag for custody accounts with untagged listing command
 
 ## Files changed
 - D5: `app/Models/Currency.php`, `app/Services/Reconciliation/AssetUsdRateResolver.php`, `database/migrations/2027_01_23_000001_add_rate_updated_at_to_currencies.php`, `tests/Feature/Fintech/Reconciliation/CurrencyRateFreshnessTest.php`, `tests/.../ReconciliationSeverityTest.php`
