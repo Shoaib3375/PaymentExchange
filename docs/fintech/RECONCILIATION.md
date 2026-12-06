@@ -4,6 +4,7 @@
 **Feature flag:** `config('fintech.reconciliation.enabled')` — defaults `false`  
 **Branch:** `fintechEngineeringIntegration`  
 **Status:** COMPLETED (shadow mode — flag off in production)
+**Admin API spec:** [openapi/admin-reconciliation-v1.yaml](openapi/admin-reconciliation-v1.yaml) (OpenAPI 3.0; contract test: tests/Feature/Fintech/Reconciliation/AdminReconciliationOpenApiContractTest.php)
 
 ---
 
