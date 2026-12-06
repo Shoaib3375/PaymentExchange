@@ -114,6 +114,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Centralized wallet-ownership check for withdrawal approval.
+        \Illuminate\Support\Facades\Gate::policy(\App\Models\WithdrawRequest::class, \App\Policies\WithdrawalApprovalPolicy::class);
+
         // ── Prometheus metrics collector ──────────────────────────────────────
         if (class_exists(\Spatie\Prometheus\Facades\Prometheus::class)) {
             \Spatie\Prometheus\Facades\Prometheus::registerCollectorClasses([
