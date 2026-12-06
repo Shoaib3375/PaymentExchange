@@ -96,12 +96,11 @@ class HotfixGroupCTest extends TestCase
 
         $ctl->approve($a, $this->req());
 
-        try {
-            $ctl->approve($b, $this->req());
-            $this->fail('Second approve must fail');
-        } catch (ValidationException $e) {
-            $this->assertSame('Only pending withdrawals can be approved', $e->errors()['status'][0]);
-        }
+        // Phase 1b D4: a repeat approve of an already approved withdrawal is idempotent (HTTP 200,
+        // already_approved) and has no side effects. It used to be a 422 validation error.
+        $second = $ctl->approve($b, $this->req());
+        $this->assertSame(200, $second->getStatusCode());
+        $this->assertTrue($second->getData(true)['already_approved'] ?? false);
 
         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '900', 8));
         $this->assertSame(1, WalletTransaction::where('reference_type', 'withdraw_request')->where('reference_id', $w->id)->count());

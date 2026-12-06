@@ -1,0 +1,12 @@
+Phase 1b guest regression and frontend verification (executed in this run; sequential; container payment-exchange-app / payment-exchange-frontend)
+
+$ php artisan test tests/Feature/GuestLiveOrderTest.php tests/Feature/Ledger/GuestRegressionTest.php tests/Feature/QuoteOrderFlowTest.php tests/Feature/ExchangeRequestIndexTest.php tests/Feature/ExchangeRequestStatusFilterGuestLinkedTest.php
+Result: Tests: 4 skipped, 52 passed (257 assertions), 81.01s, exit 0
+  GuestLiveOrderTest 19 passed | Ledger/GuestRegressionTest 4 passed | QuoteOrderFlowTest 24 passed | ExchangeRequestIndexTest 5 passed
+  ExchangeRequestStatusFilterGuestLinkedTest: 4 skipped (intentional; contract for the status filter, which stays reverted until written owner approval)
+  Includes 'guest exchange files are not modified by fe m02' (passed).
+  The same files were also part of the full default suite run (phase1b-full-suite.txt).
+
+Frontend (one frontend file changed: frontend/app/(app)/transactions/page.tsx):
+$ docker exec payment-exchange-frontend npx tsc --noEmit  -> exit 0
+$ docker exec payment-exchange-frontend npx jest  -> Test Suites: 12 passed, 12 total; Tests: 116 passed, 116 total

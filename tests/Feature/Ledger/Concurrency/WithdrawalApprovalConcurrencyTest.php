@@ -71,11 +71,20 @@ class WithdrawalApprovalConcurrencyTest extends TestCase
         DB::table('withdraw_requests')->whereIn('id', $this->withdrawalIds)->delete();
         foreach ([$this->user->id ?? null, $this->admin->id ?? null] as $uid) {
             if ($uid) {
+                DB::table('activity_log')->where('subject_type', User::class)->where('subject_id', $uid)->delete();
+                DB::table('activity_log')->where('causer_type', User::class)->where('causer_id', $uid)->delete();
                 DB::table('model_has_roles')->where('model_id', $uid)->delete();
                 DB::table('model_has_permissions')->where('model_id', $uid)->delete();
                 DB::table('users')->where('id', $uid)->delete();
             }
         }
+        // WalletLedgerService auto-provisions ledger accounts (and may post journals) for the test
+        // currency. Replica mode skips the FK cascade, so remove them explicitly.
+        $accountIds = DB::table('ledger_accounts')->where('currency_id', $this->currency->id ?? 0)->pluck('id')->all();
+        $journalIds = DB::table('ledger_postings')->whereIn('ledger_account_id', $accountIds)->pluck('journal_entry_id')->all();
+        DB::table('ledger_postings')->whereIn('journal_entry_id', $journalIds)->delete();
+        DB::table('journal_entries')->whereIn('id', $journalIds)->delete();
+        DB::table('ledger_accounts')->whereIn('id', $accountIds)->delete();
         DB::table('currencies')->where('id', $this->currency->id ?? 0)->delete();
         DB::statement('SET session_replication_role = origin');
 

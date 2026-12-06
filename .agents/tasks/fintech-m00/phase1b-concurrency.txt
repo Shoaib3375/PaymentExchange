@@ -1,0 +1,43 @@
+Phase 1b concurrency run 2026-12-06T20:14:14, container payment-exchange-app, explicit paths (directory excluded from default suite)
+$ php artisan test tests/Feature/Ledger/Concurrency/ConcurrencyTest.php tests/Feature/Ledger/Concurrency/WithdrawalApprovalConcurrencyTest.php
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\ConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo concurrent debits of one account never overdraw[39m[90m                [39m [90m32.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlock order prevents deadlock when journals touch accounts in oppos[39m[90mΓÇª[39m [90m25.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate idempotency key from two workers replays one post[39m[90m        [39m [90m26.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approvals of same withdrawal debit exactly once[39m[90m         [39m [90m19.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approve and reject serialize to a consistent state[39m[90m      [39m [90m18.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping approvals exceeding balance never go negative[39m[90m          [39m [90m19.14s[39m  
+
+  [90mTests:[39m    [32;1m6 passed[39;22m[90m (50 assertions)[39m
+  [90mDuration:[39m [39m169.91s[39m
+
+EXIT=0
+
+
+### Orphan row check after run 1 (paymentexchange_test)
+withdraw_requests=0 wallets=0 users=0 outbox_events=0, BUT journal_entries=1 and ledger_accounts=15 remained (wallet-ledger auto-provisioned accounts, 3 per test run, from this test's tearDown running in replica mode where the FK cascade from currencies does not fire; one journal entry + 2 postings from an earlier run). Currencies for those rows no longer existed. This was a cleanup defect in the new test, not in app code.
+Fix: WithdrawalApprovalConcurrencyTest::tearDown now deletes ledger_postings, journal_entries and ledger_accounts of the test currency before removing the currency. Existing leftovers were removed from paymentexchange_test (15 accounts, 1 journal entry, 2 postings; all belonged to currencies 37-39,208,210 that no longer exist).
+
+### Re-run after fix: php artisan test tests/Feature/Ledger/Concurrency/WithdrawalApprovalConcurrencyTest.php
+   PASS  Tests\Feature\Ledger\Concurrency\WithdrawalApprovalConcurrencyTest
+  ✓ concurrent approvals of same withdrawal debit exactly once          57.10s
+  ✓ concurrent approve and reject serialize to a consistent state       23.72s
+  ✓ overlapping approvals exceeding balance never go negative           25.72s
+  Tests:    3 passed (32 assertions)
+  Duration: 131.79s
+ wr | w | users | je | lp | la | ob | cur | al 
+----+---+-------+----+----+----+----+-----+----
+  0 | 0 |     0 |  0 |  0 |  0 |  0 |   0 | 22
+(1 row)
+
+
+### Final run after second tearDown fix (also removes User activity_log rows): WithdrawalApprovalConcurrencyTest 3 passed (32 assertions), 158.70s. Orphan counts after run:
+ wr | w | users | je | lp | la | ob | cur | al 
+----+---+-------+----+----+----+----+-----+----
+  0 | 0 |     0 |  0 |  0 |  0 |  0 |   0 |  0
+(1 row)
+
+

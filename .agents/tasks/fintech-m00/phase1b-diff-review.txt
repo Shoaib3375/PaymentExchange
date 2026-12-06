@@ -1,0 +1,122 @@
+Phase 1b diff review vs base 85ef2c6c8fbf86c4a109c4a755c5ae6ba37c8960, HEAD ce5fd158fcf2279ea5c21467c995a8d3d5ad6943
+
+### git diff --stat
+ .agents/tasks/fintech-m00/phase1b-base-sha.txt     |   1 +
+ .agents/tasks/fintech-m00/phase1b-d1.md            |  58 +++++
+ .agents/tasks/fintech-m00/phase1b-d2-d3.md         |  23 ++
+ .../tasks/fintech-m00/phase1b-d4-conc-final.txt    |  19 ++
+ .agents/tasks/fintech-m00/phase1b-d4.md            |  37 ++++
+ .agents/tasks/fintech-m00/phase1b-d5-d6.md         |  86 ++++++++
+ .../Fintech/CustodyUntaggedAccountsCommand.php     |  93 ++++++++
+ .../Fintech/PermissionHistoryCheckCommand.php      |  55 +++++
+ .../Admin/FinanceDashboardController.php           |  12 +-
+ .../Controllers/Admin/ReconciliationController.php |  14 +-
+ .../Api/Admin/WithdrawRequestController.php        |  67 ++++--
+ .../Controllers/Api/ExchangeRequestController.php  |   4 -
+ app/Models/Currency.php                            |  24 +-
+ app/Models/LedgerAccount.php                       |   8 +-
+ app/Models/ReconciliationCase.php                  |  17 +-
+ app/Providers/AuditServiceProvider.php             |  12 +
+ .../Governance/PermissionHistoryHealth.php         | 163 ++++++++++++++
+ .../Reconciliation/AssetUsdRateResolver.php        |   6 +-
+ app/Services/Reconciliation/SeverityClassifier.php |  23 +-
+ app/Services/ReconciliationService.php             |   8 +-
+ app/Support/Reconciliation/CaseEvidence.php        |  82 +++++++
+ config/fintech.php                                 |  20 +-
+ ...23_000001_add_rate_updated_at_to_currencies.php |  55 +++++
+ ...002_add_asset_network_id_to_ledger_accounts.php |  38 ++++
+ docs/fintech/CUSTODY_NETWORK_TAGGING.md            |  82 +++++++
+ docs/fintech/MAKER_CHECKER.md                      |   6 +
+ docs/fintech/RECONCILIATION.md                     |   2 +
+ frontend/app/(app)/transactions/page.tsx           |  10 +-
+ tests/Feature/Admin/CustodyNetworkTagTest.php      | 237 ++++++++++++++++++++
+ tests/Feature/ExchangeRequestIndexTest.php         |  69 ++++--
+ .../ExchangeRequestStatusFilterGuestLinkedTest.php | 141 ++++++++++++
+ .../CaseEvidenceCompatibilityTest.php              | 126 +++++++++++
+ .../Reconciliation/CurrencyRateFreshnessTest.php   | 168 ++++++++++++++
+ .../ReconciliationCaseStatusTransitionTest.php     |  88 +++++++-
+ .../Reconciliation/ReconciliationSeverityTest.php  |   6 +-
+ .../Reconciliation/SeverityConfigDefaultsTest.php  |  40 ++++
+ .../Governance/PermissionHistoryHealthTest.php     | 116 ++++++++++
+ .../Governance/WithdrawalApprovalRecheckTest.php   | 242 +++++++++++++++++++++
+ .../WithdrawalApprovalConcurrencyTest.php          | 228 +++++++++++++++++++
+ tests/Support/withdrawal_governance_worker.php     |  55 +++++
+ .../Unit/Reconciliation/SeverityClassifierTest.php |  50 ++++-
+ 41 files changed, 2514 insertions(+), 77 deletions(-)
+
+### git diff --name-only (app/ config/ database/ routes/ only, non-test)
+app/Console/Commands/Fintech/CustodyUntaggedAccountsCommand.php
+app/Console/Commands/Fintech/PermissionHistoryCheckCommand.php
+app/Http/Controllers/Admin/FinanceDashboardController.php
+app/Http/Controllers/Admin/ReconciliationController.php
+app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+app/Http/Controllers/Api/ExchangeRequestController.php
+app/Models/Currency.php
+app/Models/LedgerAccount.php
+app/Models/ReconciliationCase.php
+app/Providers/AuditServiceProvider.php
+app/Services/Governance/PermissionHistoryHealth.php
+app/Services/Reconciliation/AssetUsdRateResolver.php
+app/Services/Reconciliation/SeverityClassifier.php
+app/Services/ReconciliationService.php
+app/Support/Reconciliation/CaseEvidence.php
+config/fintech.php
+database/migrations/2027_01_23_000001_add_rate_updated_at_to_currencies.php
+database/migrations/2027_01_23_000002_add_asset_network_id_to_ledger_accounts.php
+frontend/app/(app)/transactions/page.tsx
+
+### Protected path check (guest / provider / exchange / hold)
+Changed paths matching guest|provider|HoldService|ExchangeRequest|Liquidity|Quote|Order:
+app/Http/Controllers/Api/ExchangeRequestController.php
+app/Providers/AuditServiceProvider.php
+tests/Feature/ExchangeRequestIndexTest.php
+tests/Feature/ExchangeRequestStatusFilterGuestLinkedTest.php
+
+Non-test, non-doc protected hits (must be only ExchangeRequestController):
+app/Http/Controllers/Api/ExchangeRequestController.php
+app/Providers/AuditServiceProvider.php
+
+### ExchangeRequestController diff vs base
+diff --git a/app/Http/Controllers/Api/ExchangeRequestController.php b/app/Http/Controllers/Api/ExchangeRequestController.php
+index cc189d2..d66613d 100644
+--- a/app/Http/Controllers/Api/ExchangeRequestController.php
++++ b/app/Http/Controllers/Api/ExchangeRequestController.php
+@@ -19,10 +19,6 @@ public function index(Request $request): JsonResponse
+     {
+         $requests = ExchangeRequest::where('user_id', $request->user()->id)
+             ->with(['fromCurrency', 'toCurrency'])
+-            ->when(
+-                in_array($status = strtolower((string) $request->query('status')), ['pending', 'approved', 'completed', 'rejected'], true),
+-                fn ($q) => $q->where('status', $status)
+-            )
+             ->orderByDesc('created_at')
+             ->paginate($request->integer('per_page', 15));
+ 
+
+### Added lines referencing HoldService / hold in app/ (must be none)
+
+### Added lines with float money patterns in app/ (floatval|(float)|round( )
+
+### Interpretation
+- app/Providers/AuditServiceProvider.php matched the regex only because the word "Provider" is in the Laravel service-provider filename. It is the app's audit/permission-event service provider (adds a booted() callback calling PermissionHistoryHealth::warnIfBroken). It is NOT a payment/liquidity provider integration.
+- Only guest/exchange-related application path changed: app/Http/Controllers/Api/ExchangeRequestController.php (4-line removal, the allowed revert). Tests: tests/Feature/ExchangeRequestIndexTest.php, tests/Feature/ExchangeRequestStatusFilterGuestLinkedTest.php.
+- No GuestExchange model/service/controller, provider integration (app/Services/Providers*, Liquidity, Quote, Order) or config/providers file is in the diff.
+### HoldService references in withdrawal flow files (whole file, HEAD)
+(no lines above = none)
+### Migrations touching existing columns/tables destructively? (drop/rename/change in up())
+E:\laravel\payments\PaymentExchange\database\migrations\2027_01_23_000001_add_rate_updated_at_to_currencies.php:51:                $table->dropColumn('rate_updated_at');
+E:\laravel\payments\PaymentExchange\database\migrations\2027_01_23_000002_add_asset_network_id_to_ledger_accounts.php:33:                $table->dropForeign(['asset_network_id']);
+E:\laravel\payments\PaymentExchange\database\migrations\2027_01_23_000002_add_asset_network_id_to_ledger_accounts.php:34:                $table->dropColumn('asset_network_id');
+### Money handling in the approve() diff (bccomp/decimal strings)
++        // governance gate lookup and the ownership/amount revalidation all happen AFTER the lock.
++            // amount exceeds the threshold, require a pre-approved LARGE_WITHDRAWAL maker-checker
++            // request bound to this withdrawal id, user and amount.
++            if (config('fintech.governance.enforce') && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
++            // Revalidate ownership and amount on the locked rows.
++            if (! preg_match('/^\d+(\.\d+)?$/', (string) $withdrawRequest->amount) || bccomp((string) $withdrawRequest->amount, '0', 8) <= 0) {
++                    'amount' => 'Withdrawal amount is invalid'
+
+### Addendum: verification-step edits (tests only, committed after this review)
+- tests/Feature/Hotfix/HotfixGroupCTest.php (h7 double approve now expects idempotent 200)
+- tests/Feature/Ledger/Concurrency/WithdrawalApprovalConcurrencyTest.php (tearDown removes ledger accounts/journals/activity_log)
+No app/ file changed in the verification step.

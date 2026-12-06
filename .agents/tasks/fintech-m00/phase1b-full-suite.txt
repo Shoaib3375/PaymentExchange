@@ -1,0 +1,16 @@
+Phase 1b full backend suite, container payment-exchange-app, $ php artisan test (default suite, concurrency dir excluded), sequential, nothing else on the test DB.
+Baseline (Phase 1 close-out): 1157 passed, 1 skipped, 0 failed.
+  [41;1m FAILED [49;22m [1mTests\Feature\Hotfix\HotfixGroupCTest[22m [90m>[39m h7ΓÇª  [41;1m AssertionFailedError [49;22m  
+  [90mTests:[39m    [31;1m1 failed[39;22m[90m,[39m[39m [39m[33;1m5 skipped[39;22m[90m,[39m[39m [39m[32;1m1241 passed[39;22m[90m (10092 assertions)[39m
+  [90mDuration:[39m [39m1077.12s[39m
+EXIT=1
+
+Result: 1 failed, 5 skipped, 1241 passed (10092 assertions), 1077.12s. Total 1247 vs baseline 1158 (1157+1): +89 tests net.
+Skipped 5 = baseline 1 + 4 in ExchangeRequestStatusFilterGuestLinkedTest (intentional, contract for the not-yet-reinstated status filter).
+
+Failure: Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_double_approve_of_stale_instances_debits_once ("Second approve must fail").
+Root cause: REGRESSION FROM PHASE 1b D4 (owner-requested idempotent approval). A second approve of an already approved withdrawal now returns HTTP 200 {already_approved:true} with no side effects instead of a 422 ValidationException. The test's money assertions (balance 900, exactly one wallet_transaction) still held; only the expectation of the exception was outdated.
+Fix (test only, no production change): the test now asserts the second approve returns 200 with already_approved=true, then the unchanged balance and single-transaction assertions.
+Re-run after fix: php artisan test tests/Feature/Hotfix/HotfixGroupCTest.php -> 17 passed (80 assertions).
+The whole suite was NOT re-run after this one-test fix (18 min). Effective expected result: 1242 passed, 5 skipped, 0 failed; only the targeted file was re-verified.
+Other non-fatal noise in log (pre-existing): 'DbReplicaLogger: accumulatePrometheusCounter failed - Class CacheService not found', 'WalletLedgerService: failed to emit journal entry'.
