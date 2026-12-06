@@ -172,11 +172,13 @@ class ReconciliationService
                             $decision = $classifier->classifyDetailed($caseType, $difference, $assetCode, null, $type);
                             $severity = $decision['severity'];
 
-                            // Existing match evidence is kept as-is (same JSON-encoded form);
-                            // the normalization record is added next to it.
+                            // Backward compatible: the original evidence (a list of source refs) keeps
+                            // its entries at the top level in the same JSON-encoded form; the
+                            // normalization record is ONE additional top-level key. Readers should
+                            // go through App\Support\Reconciliation\CaseEvidence.
                             $evidence = $decision['normalization'] === null
                                 ? $result->evidence
-                                : ['match_evidence' => $result->evidence, 'severity_normalization' => $decision['normalization']];
+                                : array_merge($result->evidence, ['severity_normalization' => $decision['normalization']]);
 
                             $case = DB::transaction(function () use ($run, $result, $caseType, $severity, $difference, $assetCode, $evidence) {
                                 return ReconciliationCase::create([

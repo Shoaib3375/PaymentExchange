@@ -167,7 +167,9 @@ class ReconciliationSeverityTest extends TestCase
         $this->assertNotEmpty($n['rate_timestamp']);
         $this->assertSame('USD', $n['normalized_unit']);
         $this->assertSame(0, bccomp('1500', (string) $n['normalized_amount'], 8));
-        $this->assertArrayHasKey('match_evidence', $evidence);
+        // Original evidence entries stay at the top level (list positions 0..n); no nesting.
+        $this->assertArrayNotHasKey('match_evidence', $evidence);
+        $this->assertArrayHasKey(0, $evidence);
     }
 
     public function test_raw_1000_units_of_unpegged_asset_does_not_escalate_as_1000_usd(): void

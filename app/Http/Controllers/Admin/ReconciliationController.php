@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\ReconciliationDisabledException;
 use App\Models\ReconciliationCase;
+use App\Support\Reconciliation\CaseEvidence;
 use App\Models\ReconciliationRun;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -351,7 +352,11 @@ class ReconciliationController
         ];
 
         if ($detailed) {
-            $data['evidence'] = $case->evidence ?? null;
+            // Tolerant of legacy (double-encoded list) and current rows; `evidence` keeps the
+            // original list shape, `severity_normalization` is an additive sibling field.
+            $evidence = CaseEvidence::normalize($case->evidence);
+            $data['evidence'] = $evidence['evidence'];
+            $data['severity_normalization'] = $evidence['severity_normalization'];
             $data['internal_ref'] = $case->internal_ref ?? null;
             $data['external_ref'] = $case->external_ref ?? null;
             $data['root_cause']   = $case->root_cause ?? null;
