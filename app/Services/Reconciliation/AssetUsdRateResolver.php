@@ -22,7 +22,9 @@ use Illuminate\Support\Carbon;
  *   1. fiat asset 'USD' -> identity rate '1' (no stored rate used).
  *   2. type 'stablecoin' with rate field conversion_rate (fallback rate_to_base, the
  *      same precedence FeeCalculator uses) inside [peg_band_min, peg_band_max] and a
- *      currencies.updated_at no older than max_age_hours.
+ *      currencies.rate_updated_at (set only when the rate changes; NULL = unknown = stale)
+ *      no older than max_age_hours. currencies.updated_at is deliberately not used: it moves
+ *      on any edit, so it could keep a long-unchanged rate looking fresh.
  * Everything else is reported as not trustworthy, with a reason code.
  *
  * rate_snapshots (FE-M01) is deliberately not used: rows are per-quote, immutable
@@ -79,7 +81,7 @@ final class AssetUsdRateResolver
             return $this->fail('rate_outside_peg_band');
         }
 
-        $updatedAt = $currency->updated_at;
+        $updatedAt = $currency->rate_updated_at;
         $maxAge = (int) ($this->config['max_age_hours'] ?? 720);
         if ($updatedAt === null || $maxAge < 0 || $updatedAt->lt(($this->now ?? Carbon::now())->copy()->subHours($maxAge))) {
             return $this->fail('rate_stale', $updatedAt?->toIso8601String());

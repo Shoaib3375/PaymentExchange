@@ -22,11 +22,33 @@ class Currency extends Model
     ];
 
     /** FE-M01 registry columns are internal: hidden to keep the serialised shape unchanged. */
-    protected $hidden = ['asset_key', 'asset_type', 'underlying_currency_id', 'legacy_pooled'];
+    protected $hidden = ['asset_key', 'asset_type', 'underlying_currency_id', 'legacy_pooled', 'rate_updated_at'];
+
+    /**
+     * Stamp rate_updated_at only when a rate value actually changes (create with a rate,
+     * or conversion_rate / rate_to_base dirty). Unrelated edits leave it alone, which is
+     * why updated_at could not serve as the freshness signal.
+     *
+     * Raw writes (DB::table('currencies')->update(...), Model::query()->update(...),
+     * upsert) bypass model events and will NOT move this column; rate writers must use
+     * model save()/update(). ExchangeRateService does.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Currency $currency): void {
+            if ($currency->isDirty('rate_updated_at')) {
+                return; // explicit value wins (tests, backfills)
+            }
+            if ($currency->isDirty(['conversion_rate', 'rate_to_base'])) {
+                $currency->rate_updated_at = $currency->freshTimestamp();
+            }
+        });
+    }
 
     protected function casts(): array
     {
         return [
+            'rate_updated_at' => 'datetime',
             'legacy_pooled' => 'boolean',
             'rate_to_base' => 'decimal:8',
             'conversion_rate' => 'decimal:8',

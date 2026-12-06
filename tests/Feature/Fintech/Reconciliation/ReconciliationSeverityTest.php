@@ -187,7 +187,7 @@ class ReconciliationSeverityTest extends TestCase
 
     public function test_stale_rate_fails_safe(): void
     {
-        Currency::query()->where('code', 'USDT')->update(['updated_at' => now()->subDays(60)]);
+        Currency::query()->where('code', 'USDT')->update(['rate_updated_at' => now()->subDays(60)]);
 
         $this->runWithAmounts('5.00000000', '3.00000000');
 
