@@ -107,22 +107,17 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        // FE-M09b shadow gate: when governance is enforced and the amount exceeds the threshold,
-        // require a pre-approved LARGE_WITHDRAWAL maker-checker request.
-        if (config('fintech.governance.enforce') && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
-            $approved = ApprovalRequest::where('status', 'APPROVED')
-                ->where('operation_type', 'LARGE_WITHDRAWAL')
-                ->whereRaw("payload->>'withdrawal_id' = ?", [(string) $withdrawRequest->id])
-                ->get()
-                ->contains(fn (ApprovalRequest $a) => $this->approvalMatchesWithdrawal($a, $withdrawRequest));
-            if (!$approved) {
-                return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
-            }
-        }
-
-        DB::transaction(function () use ($withdrawRequest, $request) {
-            // Lock order: request row first, wallet row second. Status is re-checked on the locked row.
+        // Everything below runs in ONE transaction. Lock order (same as reject/complete/bulk):
+        // withdraw_requests row first, then the wallets row (WalletLedgerService::debit re-locks
+        // the same wallet row, which this transaction already holds). The status re-check, the
+        // governance gate lookup and the ownership/amount revalidation all happen AFTER the lock.
+        $outcome = DB::transaction(function () use ($withdrawRequest, $request) {
             $this->lockAndRefresh($withdrawRequest);
+
+            // Idempotent repeat/concurrent approve: no second debit, outbox event or audit trail.
+            if ($withdrawRequest->status === 'approved') {
+                return 'already_approved';
+            }
 
             if ($withdrawRequest->status !== 'pending') {
                 throw ValidationException::withMessages([
@@ -130,11 +125,38 @@ class WithdrawRequestController extends Controller
                 ]);
             }
 
+            // FE-M09b shadow gate (evaluated under the lock): when governance is enforced and the
+            // amount exceeds the threshold, require a pre-approved LARGE_WITHDRAWAL maker-checker
+            // request bound to this withdrawal id, user and amount.
+            if (config('fintech.governance.enforce') && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
+                $approved = ApprovalRequest::where('status', 'APPROVED')
+                    ->where('operation_type', 'LARGE_WITHDRAWAL')
+                    ->whereRaw("payload->>'withdrawal_id' = ?", [(string) $withdrawRequest->id])
+                    ->get()
+                    ->contains(fn (ApprovalRequest $a) => $this->approvalMatchesWithdrawal($a, $withdrawRequest));
+                if (!$approved) {
+                    return 'governance_denied';
+                }
+            }
+
             // Get user's wallet
             $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
                 ->where('currency_id', $withdrawRequest->currency_id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            // Revalidate ownership and amount on the locked rows.
+            if ((int) $wallet->user_id !== (int) $withdrawRequest->user_id
+                || (int) $wallet->currency_id !== (int) $withdrawRequest->currency_id) {
+                throw ValidationException::withMessages([
+                    'wallet' => 'Wallet does not belong to the withdrawal owner'
+                ]);
+            }
+            if (! preg_match('/^\d+(\.\d+)?$/', (string) $withdrawRequest->amount) || bccomp((string) $withdrawRequest->amount, '0', 8) <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Withdrawal amount is invalid'
+                ]);
+            }
 
             // Check if user still has sufficient balance
             if (bccomp($withdrawRequest->amount, $wallet->balance, 8) > 0) {
@@ -169,7 +191,22 @@ class WithdrawRequestController extends Controller
                     $withdrawRequest, auth()->id()
                 ),
             ]);
+
+            return 'approved';
         });
+
+        if ($outcome === 'governance_denied') {
+            return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
+        }
+
+        if ($outcome === 'already_approved') {
+            return response()->json([
+                'success' => true,
+                'already_approved' => true,
+                'message' => 'Withdrawal was already approved. No further action taken.',
+                'withdrawal' => $withdrawRequest->load(['user:id,name,email', 'currency:id,code,name'])
+            ]);
+        }
 
         return response()->json([
             'success' => true,
