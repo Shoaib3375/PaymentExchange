@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\DB;
  */
 class WithdrawalApprovalPolicy
 {
-    public function bindWallet(User $actor, ?WithdrawRequest $withdrawal, ?Wallet $wallet, mixed $approvalPayloadUserId = null): Response
+    // $actor is nullable so the ownership checks run whether or not the request carries a resolved
+    // user (the old inline check did not depend on the actor; route middleware enforces auth).
+    public function bindWallet(?User $actor, ?WithdrawRequest $withdrawal, ?Wallet $wallet, mixed $approvalPayloadUserId = null): Response
     {
         if ($withdrawal === null || $wallet === null || ! $wallet->exists || ! $withdrawal->exists) {
             return Response::deny('Wallet or withdrawal is missing.');
