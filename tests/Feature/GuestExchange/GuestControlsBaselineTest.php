@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\GuestExchange;
 
+use App\Models\JurisdictionRule;
+use App\Models\LiquidityProvider;
 use App\Services\GuestLimitService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
+use Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest;
 
 /**
  * Requirement 5/7: CHARACTERIZATION of the controls that run for guest transactions today. These
@@ -34,10 +39,10 @@ class GuestControlsBaselineTest extends TestCase
         config(['exchange.guest_max_order_usd' => '5000']);
         $this->assertSame('5000.00', $svc->limitUsd(null), 'platform cap only, no provider');
 
-        $provider = new \App\Models\LiquidityProvider(['no_kyc_limit_usd' => '1200']);
+        $provider = new LiquidityProvider(['no_kyc_limit_usd' => '1200']);
         $this->assertSame('1200.00', $svc->limitUsd($provider), 'lower provider limit wins');
 
-        $provider = new \App\Models\LiquidityProvider(['no_kyc_limit_usd' => '9000']);
+        $provider = new LiquidityProvider(['no_kyc_limit_usd' => '9000']);
         $this->assertSame('5000.00', $svc->limitUsd($provider), 'lower platform cap wins');
 
         config(['exchange.guest_max_order_usd' => 'not-a-number']);
@@ -64,7 +69,7 @@ class GuestControlsBaselineTest extends TestCase
         $expected = ['guest-order-create' => [10, 3600], 'guest-order-read' => [120, 60], 'guest-exchange' => [20, 3600], 'quotes' => [10, 60]];
 
         foreach ($expected as $name => [$attempts, $decay]) {
-            $limit = \Illuminate\Support\Arr::wrap(RateLimiter::limiter($name)(Request::create('/', 'POST', server: ['REMOTE_ADDR' => '203.0.113.7'])))[0];
+            $limit = Arr::wrap(RateLimiter::limiter($name)(Request::create('/', 'POST', server: ['REMOTE_ADDR' => '203.0.113.7'])))[0];
             $this->assertSame($attempts, $limit->maxAttempts, "{$name} attempts");
             $this->assertSame($decay, $limit->decaySeconds, "{$name} window");
         }
@@ -73,18 +78,18 @@ class GuestControlsBaselineTest extends TestCase
     public function test_current_guest_route_middleware_controls_are_unchanged(): void
     {
         $expected = [
-            'POST api/v1/quotes'                 => ['jurisdiction', 'throttle:quotes'],
-            'POST api/v1/guest/orders'           => ['jurisdiction', 'throttle:guest-order-create'],
-            'GET api/v1/guest/orders/{order}'    => ['throttle:guest-order-read'],
+            'POST api/v1/quotes' => ['jurisdiction', 'throttle:quotes'],
+            'POST api/v1/guest/orders' => ['jurisdiction', 'throttle:guest-order-create'],
+            'GET api/v1/guest/orders/{order}' => ['throttle:guest-order-read'],
             'POST api/v1/guest/orders/{order}/cancel' => ['throttle:guest-order-read'],
-            'POST api/v1/guest/exchange'         => ['throttle:guest-exchange'],
+            'POST api/v1/guest/exchange' => ['throttle:guest-exchange'],
             'GET api/v1/guest/exchange/{reference}' => ['throttle:guest-exchange'],
             'POST api/v1/guest/exchange/{reference}/proof' => ['throttle:guest-exchange'],
         ];
 
         $found = [];
         foreach (app('router')->getRoutes() as $route) {
-            $key = (in_array('POST', $route->methods(), true) ? 'POST ' : 'GET ') . $route->uri();
+            $key = (in_array('POST', $route->methods(), true) ? 'POST ' : 'GET ').$route->uri();
             if (isset($expected[$key])) {
                 $found[$key] = $route->gatherMiddleware();
             }
@@ -110,11 +115,11 @@ class GuestControlsBaselineTest extends TestCase
         $this->guestQuote();
 
         // Trusted header + blocking rule: the guest is rejected (existing check still runs).
-        \App\Models\JurisdictionRule::create([
+        JurisdictionRule::create([
             'country_code' => 'KP', 'customer_type' => '*', 'product' => '*', 'asset_code' => '*',
             'allowed' => false, 'kyc_level_required' => 0, 'active' => true, 'reason' => 'baseline',
         ]);
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         config(['exchange.trust_country_header' => true]);
         $this->flushHeaders();
         $this->withHeaders(['CF-IPCountry' => 'KP'])->postJson('/api/v1/quotes', [
@@ -130,7 +135,7 @@ class GuestControlsBaselineTest extends TestCase
     public function test_current_guest_files_reference_no_sanctions_fraud_or_aml_services_characterization(): void
     {
         $pattern = '/\b(Sanction\w*|Fraud\w*|Aml\w*|AMLScreen\w*|RiskScor\w*|Chainalysis\w*|Ofac\w*)\b/';
-        foreach (\Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest::guestFiles() as $file) {
+        foreach (GuestFilesDoNotReferenceGovernanceTest::guestFiles() as $file) {
             $this->assertDoesNotMatchRegularExpression($pattern, (string) file_get_contents($file), $file);
         }
     }

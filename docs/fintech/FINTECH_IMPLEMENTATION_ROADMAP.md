@@ -2131,3 +2131,5 @@ Tests: 1074 passed, 1 skipped, 0 failed (baseline 1032/1/0). Guest tests 23 pass
 Open owner decisions: reconciliation status CHECK vs transition whitelist; mandatory LARGE_WITHDRAWAL binding fields; severity config values.
 Next: Phase 2 (HoldService wired into withdrawals behind a flag), requires explicit owner approval.
 Docs: docs/fintech/milestone-reports/WALLET-HARDENING-PHASE1-REPORT.md
+
+Guest Exchange regression: group guest-exchange-regression added (40 tests: 39 passed, 1 skipped pending owner approval, GAP-1). Full suite 1281 passed, 6 skipped, 0 failed. No Guest Exchange behavior changed. Report: docs/fintech/milestone-reports/GUEST-EXCHANGE-REGRESSION-REPORT.md

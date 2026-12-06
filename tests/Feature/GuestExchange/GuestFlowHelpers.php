@@ -72,14 +72,14 @@ trait GuestFlowHelpers
     protected function enableAllFintechFlags(): void
     {
         config([
-            'fintech.governance.enforce'                    => true,
-            'fintech.governance.step_up.enabled'            => true,
+            'fintech.governance.enforce' => true,
+            'fintech.governance.step_up.enabled' => true,
             'fintech.governance.large_withdrawal_threshold' => 1,
-            'fintech.wallet.holds_enabled'                  => true,
-            'fintech.ledger.enabled'                        => true,
-            'fintech.audit.enabled'                         => true,
-            'fintech.reconciliation.enabled'                => true,
-            'fintech.investigation.enabled'                 => true,
+            'fintech.wallet.holds_enabled' => true,
+            'fintech.ledger.enabled' => true,
+            'fintech.audit.enabled' => true,
+            'fintech.reconciliation.enabled' => true,
+            'fintech.investigation.enabled' => true,
         ]);
     }
 
@@ -98,7 +98,7 @@ trait GuestFlowHelpers
     protected function guestFingerprint(): string
     {
         $orders = DB::table('orders')->whereNull('user_id')->orderBy('id')->get();
-        $ids    = $orders->pluck('id')->all();
+        $ids = $orders->pluck('id')->all();
 
         return md5(json_encode([
             $orders,

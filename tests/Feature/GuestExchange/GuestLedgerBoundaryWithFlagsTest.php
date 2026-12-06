@@ -40,7 +40,7 @@ class GuestLedgerBoundaryWithFlagsTest extends LedgerTestCase
     public function test_posting_service_still_rejects_guest_reference_types(): void
     {
         $customer = $this->customer($this->bdt);
-        $custody  = $this->custody($this->bdt);
+        $custody = $this->custody($this->bdt);
 
         foreach (['guest_order', 'guest_deposit', 'guest_exchange'] as $type) {
             $this->assertRejected(
@@ -63,8 +63,8 @@ class GuestLedgerBoundaryWithFlagsTest extends LedgerTestCase
         $this->assertNull($order->user_id);
 
         $customer = $this->customer($this->bdt);
-        $custody  = $this->custody($this->bdt);
-        $before   = [JournalEntry::where('engine', 'v2')->count(), LedgerPosting::count()];
+        $custody = $this->custody($this->bdt);
+        $before = [JournalEntry::where('engine', 'v2')->count(), LedgerPosting::count()];
 
         $this->assertRejected(
             fn () => $this->ledger->post($this->depositDraft($customer, $custody, $this->bdt, '1.00', null, ['referenceType' => 'order', 'referenceId' => $order->id])),
@@ -80,7 +80,7 @@ class GuestLedgerBoundaryWithFlagsTest extends LedgerTestCase
 
         $guest = $this->guestOrder('changenow', '100');
         Queue::fake();
-        $svc   = app(OrderService::class);
+        $svc = app(OrderService::class);
         $order = Order::where('uuid', $guest['order_id'])->firstOrFail();
         $order = $svc->markDepositConfirmed($svc->markDepositDetected($order, 'txid-ledger-1'), 3);
 

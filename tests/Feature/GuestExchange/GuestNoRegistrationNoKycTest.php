@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\GuestExchange;
 
+use App\Models\Currency;
 use App\Models\Order;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Group;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -67,8 +70,8 @@ class GuestNoRegistrationNoKycTest extends TestCase
     {
         Storage::fake('local');
         // The account path assigns the 'customer' role; the test DB is not seeded.
-        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'customer', 'guard_name' => 'web']);
-        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        Role::firstOrCreate(['name' => 'customer', 'guard_name' => 'web']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         [$give, $receive] = $this->legacyPair();
 
         $usersBefore = DB::table('users')->count();
@@ -102,14 +105,14 @@ class GuestNoRegistrationNoKycTest extends TestCase
     {
         $this->markTestSkipped(
             'REQUIRES EXPLICIT OWNER APPROVAL: GuestExchangeController::store requires full_name, national_id_number '
-            . 'and an id_document. Making them optional changes protected Guest Exchange behavior. '
-            . 'See .agents/tasks/fintech-m00/guest-regression-gaps.md (GAP-1).'
+            .'and an id_document. Making them optional changes protected Guest Exchange behavior. '
+            .'See .agents/tasks/fintech-m00/guest-regression-gaps.md (GAP-1).'
         );
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    /** @return array{0: \App\Models\Currency, 1: \App\Models\Currency} */
+    /** @return array{0: Currency, 1: Currency} */
     private function legacyPair(): array
     {
         [$usdt, $usdc] = $this->makeStablecoins();
@@ -121,14 +124,14 @@ class GuestNoRegistrationNoKycTest extends TestCase
     {
         $this->flushHeaders();
         $payload = array_merge([
-            'give_currency_id'       => $give->id,
-            'receive_currency_id'    => $receive->id,
-            'amount'                 => '100',
-            'receiving_address'      => self::GUEST_DEST,
+            'give_currency_id' => $give->id,
+            'receive_currency_id' => $receive->id,
+            'amount' => '100',
+            'receiving_address' => self::GUEST_DEST,
             'receiving_account_name' => 'Guest Receiver',
-            'full_name'              => 'Guest Person',
-            'national_id_number'     => 'ID-REGRESSION-1',
-            'email'                  => 'guest-legacy@example.com',
+            'full_name' => 'Guest Person',
+            'national_id_number' => 'ID-REGRESSION-1',
+            'email' => 'guest-legacy@example.com',
         ], $overrides);
         if ($withDocument) {
             $payload['id_document'] = UploadedFile::fake()->create('id.pdf', 10, 'application/pdf');

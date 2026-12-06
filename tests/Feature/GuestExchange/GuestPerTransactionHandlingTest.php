@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Quote;
 use App\Services\GuestLimitService;
 use App\Services\SettingService;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -70,7 +71,7 @@ class GuestPerTransactionHandlingTest extends TestCase
         $this->assertSame($platformCapBefore, config('exchange.guest_max_order_usd'));
         $this->assertSame($providerLimitBefore, app(GuestLimitService::class)->limitUsd($provider->fresh()));
         $this->assertSame($noProviderLimitBefore, app(GuestLimitService::class)->limitUsd(null));
-        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('kyc_documents')->count());
+        $this->assertSame(0, DB::table('kyc_documents')->count());
     }
 
     /**

@@ -20,7 +20,7 @@ class ExchangeRequestBoundaryTest extends TestCase
 {
     private function source(string $relative): string
     {
-        $path = dirname(__DIR__, 3) . '/' . $relative;
+        $path = dirname(__DIR__, 3).'/'.$relative;
         $this->assertFileExists($path);
 
         return (string) file_get_contents($path);
@@ -45,7 +45,7 @@ class ExchangeRequestBoundaryTest extends TestCase
     public function test_no_guest_regression_test_depends_on_the_reverted_status_filter(): void
     {
         $offenders = [];
-        foreach (glob(__DIR__ . '/*.php') ?: [] as $file) {
+        foreach (glob(__DIR__.'/*.php') ?: [] as $file) {
             if (basename($file) === basename(__FILE__)) {
                 continue;
             }

@@ -34,12 +34,12 @@ class GuestSupportedPairsPreservedTest extends TestCase
 
         $usdt = Currency::where('code', 'USDT')->firstOrFail();
         $usdc = Currency::where('code', 'USDC')->firstOrFail();
-        $btc  = $this->liveAsset('BTC', 'crypto', '60000.00000000');
-        $eth  = $this->liveAsset('ETH', 'crypto', '3000.00000000');
+        $btc = $this->liveAsset('BTC', 'crypto', '60000.00000000');
+        $eth = $this->liveAsset('ETH', 'crypto', '3000.00000000');
         $this->assets = ['USDT' => $usdt, 'USDC' => $usdc, 'BTC' => $btc, 'ETH' => $eth];
 
         foreach (['TRC20', 'ERC20', 'BEP20', 'BTC', 'ETH'] as $id) {
-            $this->networks[$id] = Network::factory()->create(['identifier' => 'R' . $id, 'name' => "Regression {$id}"]);
+            $this->networks[$id] = Network::factory()->create(['identifier' => 'R'.$id, 'name' => "Regression {$id}"]);
         }
         foreach (['TRC20', 'ERC20', 'BEP20'] as $id) {
             $this->linkAssetNetwork($usdt, $this->networks[$id]);

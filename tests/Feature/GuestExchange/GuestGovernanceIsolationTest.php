@@ -54,7 +54,7 @@ class GuestGovernanceIsolationTest extends TestCase
 
         // deposit detection and confirmation (the same service the webhook path uses)
         Queue::fake();
-        $svc   = app(OrderService::class);
+        $svc = app(OrderService::class);
         $order = Order::where('uuid', $created['order_id'])->firstOrFail();
         $order = $svc->markDepositDetected($order, 'txid-gov-1');
         $order = $svc->markDepositConfirmed($order, 3);
@@ -88,7 +88,7 @@ class GuestGovernanceIsolationTest extends TestCase
 
         $seen = 0;
         foreach (app('router')->getRoutes() as $route) {
-            $key = in_array('POST', $route->methods(), true) ? 'POST ' . $route->uri() : 'GET ' . $route->uri();
+            $key = in_array('POST', $route->methods(), true) ? 'POST '.$route->uri() : 'GET '.$route->uri();
             if (! in_array($key, $guestRoutes, true)) {
                 continue;
             }
@@ -112,7 +112,7 @@ class GuestGovernanceIsolationTest extends TestCase
         $this->assertNotSame('', $baseline);
 
         config(['fintech.governance.large_withdrawal_threshold' => 1000, 'fintech.governance.enforce' => true]);
-        $user     = User::factory()->create(['status' => 'active', 'kyc_status' => 'approved', 'country' => 'US']);
+        $user = User::factory()->create(['status' => 'active', 'kyc_status' => 'approved', 'country' => 'US']);
         $currency = Currency::factory()->create(['code' => 'USDT_GG', 'type' => 'stablecoin', 'status' => 'active']);
         Wallet::create(['user_id' => $user->id, 'currency_id' => $currency->id, 'balance' => '50000.00000000', 'status' => 'active']);
         $w = WithdrawRequest::create([

@@ -39,21 +39,21 @@ class GuestFilesDoNotReferenceGovernanceTest extends TestCase
      */
     public const FORBIDDEN_PATTERNS = [
         'approval / maker-checker' => '/\b(ApprovalRequest\w*|ApprovalBindingException|MakerChecker\w*)\b/',
-        'step-up auth'             => '/\b(StepUpAuth\w*|StepUpController)\b/',
-        'governance'               => '/\bGovernance\w*\b|fintech\.governance/',
-        'wallet holds'             => '/\b(HoldService|WalletHold\w*|BalanceHold|HoldsDisabledException|InvalidHoldTransitionException)\b|fintech\.wallet/',
-        'workflow engine'          => '/\b(WorkflowEngine|WorkflowTypeRegistry|FinancialWorkflow|WorkflowStep|WorkflowEvent)\b/',
-        'ledger v2 posting'        => '/\b(LedgerPostingService|JournalDraft|JournalLine|ChartOfAccounts)\b|App\\\\Domain\\\\Ledger/',
-        'KYC classes'              => '/\bKyc[A-Z]\w*|\bProcessKycDocument\b/',
+        'step-up auth' => '/\b(StepUpAuth\w*|StepUpController)\b/',
+        'governance' => '/\bGovernance\w*\b|fintech\.governance/',
+        'wallet holds' => '/\b(HoldService|WalletHold\w*|BalanceHold|HoldsDisabledException|InvalidHoldTransitionException)\b|fintech\.wallet/',
+        'workflow engine' => '/\b(WorkflowEngine|WorkflowTypeRegistry|FinancialWorkflow|WorkflowStep|WorkflowEvent)\b/',
+        'ledger v2 posting' => '/\b(LedgerPostingService|JournalDraft|JournalLine|ChartOfAccounts)\b|App\\\\Domain\\\\Ledger/',
+        'KYC classes' => '/\bKyc[A-Z]\w*|\bProcessKycDocument\b/',
     ];
 
     /** @return list<string> absolute paths of the guest-only files */
     public static function guestFiles(): array
     {
-        $root  = dirname(__DIR__, 3);
+        $root = dirname(__DIR__, 3);
         $files = [];
         foreach (self::GUEST_FILE_GLOBS as $glob) {
-            foreach (glob($root . '/' . $glob) ?: [] as $f) {
+            foreach (glob($root.'/'.$glob) ?: [] as $f) {
                 $files[] = $f;
             }
         }
@@ -98,12 +98,12 @@ class GuestFilesDoNotReferenceGovernanceTest extends TestCase
         foreach (self::guestFiles() as $file) {
             $hits = self::scan((string) file_get_contents($file));
             if ($hits !== []) {
-                $violations[] = basename($file) . ': ' . implode(', ', $hits);
+                $violations[] = basename($file).': '.implode(', ', $hits);
             }
         }
 
         $this->assertSame([], $violations,
-            "Guest files must not depend on governance/wallet/KYC classes without the owner's written approval:\n" . implode("\n", $violations));
+            "Guest files must not depend on governance/wallet/KYC classes without the owner's written approval:\n".implode("\n", $violations));
     }
 
     public function test_scanner_detects_forbidden_references_and_ignores_comments_and_plain_strings(): void

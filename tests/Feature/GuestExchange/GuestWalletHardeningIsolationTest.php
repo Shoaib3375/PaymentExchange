@@ -46,7 +46,7 @@ class GuestWalletHardeningIsolationTest extends TestCase
 
         $o = $this->guestOrder('changenow', '100');
         Queue::fake();
-        $svc   = app(OrderService::class);
+        $svc = app(OrderService::class);
         $order = Order::where('uuid', $o['order_id'])->firstOrFail();
         $svc->markDepositConfirmed($svc->markDepositDetected($order, 'txid-wallet-1'), 3);
 
@@ -117,7 +117,7 @@ class GuestWalletHardeningIsolationTest extends TestCase
         $h = $this->bearer($this->investigationToken());
 
         foreach ($this->listPaths() as $path) {
-            $res  = $this->getJson($this->base() . $path, $h)->assertOk();
+            $res = $this->getJson($this->base().$path, $h)->assertOk();
             $body = $res->getContent();
             $this->assertStringNotContainsString($guest['order_id'], $body, "{$path} leaked the guest order uuid");
             $this->assertStringNotContainsString($guest['guest_token'], $body, "{$path} leaked the guest token");
@@ -125,7 +125,7 @@ class GuestWalletHardeningIsolationTest extends TestCase
         }
 
         foreach (['webhook-evidence', 'provider-records', 'reconciliation/cases', 'workflows'] as $path) {
-            $this->getJson($this->base() . $path . '?order_id=' . $guest['order_id'], $h)->assertOk()->assertJsonCount(0, 'data');
+            $this->getJson($this->base().$path.'?order_id='.$guest['order_id'], $h)->assertOk()->assertJsonCount(0, 'data');
         }
     }
 }
