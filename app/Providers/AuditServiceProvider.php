@@ -14,6 +14,7 @@ use App\Models\Currency;
 use App\Models\DepositRequest;
 use App\Models\Network;
 use App\Models\WithdrawRequest;
+use App\Services\Governance\PermissionHistoryHealth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Permission\Events\RoleAttachedEvent;
@@ -68,5 +69,16 @@ class AuditServiceProvider extends ServiceProvider
         // PermissionChangeListener (app/Listeners) is registered by Laravel's event auto-discovery
         // (handle* methods type-hinted with the Spatie events). Registering it explicitly as
         // well made every change record twice, so it is intentionally not listed here.
+        //
+        // Loud failure mode: after all providers booted (so auto-discovery has run), log a
+        // critical, cache-deduplicated warning if enforcement is on but history cannot be
+        // written. Reports only; never changes behavior.
+        $this->app->booted(function (): void {
+            try {
+                $this->app->make(PermissionHistoryHealth::class)->warnIfBroken();
+            } catch (\Throwable) {
+                // Health reporting must never break a request.
+            }
+        });
     }
 }

@@ -213,6 +213,12 @@ php artisan event:list --event=Spatie
 Each of the four Spatie events must list `App\Listeners\PermissionChangeListener@handle...` exactly once. Other listeners (for example `RoleChangeAuditListener` on the role events) may appear alongside it.
 If events are cached in a deployment, run `php artisan event:clear && php artisan event:cache` after deploys.
 
+**Loud failure modes (Phase 1b D6a):**
+
+- `php artisan fintech:permission-history-check` checks the flag and that `PermissionChangeListener` is registered exactly once per Spatie event. Exit code 1 on any problem. Add `--self-test` to grant one permission to an existing user inside a transaction that is always rolled back and confirm one `permission_changes` row appeared (skipped when no user or no ungranted permission exists). Run it in the deploy pipeline.
+- When `fintech.governance.enforce` is true and a problem exists, the app writes one `Log::critical('permission_history.broken', {problems, ...})` after boot. It is deduplicated through the cache (one record per distinct problem set per 24 h per cache store), so it is not logged per request. If the cache is unavailable it logs anyway. Context holds problem codes only. Alert on that message.
+- Nothing here changes business behavior; with the flag off the history is still not written, it is now reported.
+
 **Tests:** `tests/Feature/Governance/PermissionChangeListenerTest.php` fails if the listener is not
 registered exactly once per event, and checks that with the flag off no rows are written and no error occurs.
 
