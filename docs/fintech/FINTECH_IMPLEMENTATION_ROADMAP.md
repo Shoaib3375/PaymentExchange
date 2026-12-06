@@ -8,6 +8,8 @@ Status: **PLAN ONLY. REVISION 2. DRAFT FOR OWNER REVIEW AND WRITTEN APPROVAL.**
 
 > Docs: the Phase 1b reconciliation admin API is documented in docs/fintech/openapi/admin-reconciliation-v1.yaml (additive docs plus a contract test; no behavior change).
 
+> **Implementation status update (Phase 1B follow-ups, 2026-12-07).** Withdrawal wallet-ownership check centralized in `WithdrawalApprovalPolicy` (plus a fix so it runs without a resolved request user), admin reconciliation OpenAPI spec, six medium case types pinned by test, untracked files classified, ExchangeRequestIndexTest flake not reproduced in 10 runs. Full backend suite: 1316 passed, 6 skipped, 0 failed (baseline 1281 passed, 6 skipped; +35 new tests). The `super_admin` change in `EnsureUserIsAdmin.php` and its test remain uncommitted for owner review. Report: `milestone-reports/PHASE1B-FOLLOWUPS-REPORT.md`. **Phase 2 has NOT been started and requires the owner's explicit written approval.**
+
 
 > ## STOP GATE
 > **All work STOPS after FE-M00.** No code, migration, config, test or infrastructure change for FE-M00.1 or FE-M01 to FE-M14 may start until the owner has reviewed the four FE-M00 documents and approved this roadmap in writing. Approval can be per milestone. FE-M00.1 also needs separate written approval per item H1 to H9. Each milestone below has its own start gate (section 3).
