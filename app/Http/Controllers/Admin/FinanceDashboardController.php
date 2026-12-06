@@ -101,8 +101,10 @@ class FinanceDashboardController extends Controller
     /**
      * Derive the network of a custody (platform_treasury) ledger account, read-only.
      *
-     * The ledger has no network dimension, so a balance is never split or
-     * re-attributed. The network is reported only when it is unambiguous:
+     * A balance is never split or re-attributed. The network is reported only when it is unambiguous:
+     *   0. The account carries an explicit asset_network_id tag (set by the audited runbook,
+     *      never auto-assigned). A tag whose asset network belongs to another asset, or no longer
+     *      exists, yields null: it is never silently overridden by the heuristics below.
      *   1. The account's `purpose` names one of the asset's registered networks
      *      (identifier or code, case/punctuation-insensitive, optional `custody_`
      *      prefix). Accounts for the same asset on different networks stay
@@ -114,6 +116,12 @@ class FinanceDashboardController extends Controller
      */
     private function custodyNetwork(LedgerAccount $account, $assetNetworks): ?string
     {
+        if ($account->asset_network_id !== null) {
+            $tagged = $assetNetworks->firstWhere('id', (int) $account->asset_network_id);
+
+            return $tagged?->network !== null ? (string) $tagged->network->identifier : null;
+        }
+
         $networks = $assetNetworks->pluck('network')->filter();
 
         $purpose = $account->purpose !== null ? $this->normalizeNetworkKey($account->purpose, true) : '';
