@@ -41,3 +41,7 @@ its functionality. Any change to Guest Exchange behavior requires the owner's ex
 - How provider-required verification for a single transaction should be presented to the guest.
 - Whether and when to reinstate the `?status=` filter on `ExchangeRequestController::index`
   (reverted pending Guest Exchange verification; see COMMIT-354b8da-INVESTIGATION.md).
+
+## Legacy create endpoint (owner-approved retirement)
+
+The owner approved retiring the legacy POST guest/exchange flow (it requires full name, national id number, email and an identity document). guest/orders is the canonical guest API and keeps the no-registration, no-KYC, no-document-upload-by-default behavior. The legacy endpoint is deprecated (headers, usage log, off-by-default retirement switch) and is not removed yet. Plan, switch, rollback and owner decisions: [GUEST_LEGACY_EXCHANGE_RETIREMENT.md](GUEST_LEGACY_EXCHANGE_RETIREMENT.md). This is the only approved change to Guest Exchange behavior.

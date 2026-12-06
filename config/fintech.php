@@ -282,6 +282,20 @@ return [
         ],
     ],
 
+    // Guest Exchange (protected feature). Only the LEGACY create endpoint (POST guest/exchange, which
+    // requires an ID number and document) is deprecated. guest/orders is the canonical guest API and is
+    // never affected by these settings. See docs/fintech/GUEST_LEGACY_EXCHANGE_RETIREMENT.md.
+    'guest' => [
+        'legacy_exchange' => [
+            // Retirement switch. TRUE (default) = legacy create works exactly as before.
+            // FALSE = POST guest/exchange answers 410 Gone before validation. Owner-approved step only,
+            // after the sunset window. Status/read routes for existing references are never affected.
+            'enabled'   => (bool) env('GUEST_LEGACY_EXCHANGE_ENABLED', true),
+            // Sunset header value (any date string Carbon can parse, e.g. 2027-03-01T00:00:00Z).
+            // null = no Sunset header. The owner chooses the date.
+            'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT'),
+        ],
+    ],
     // AGIO financial investigation integration (FE-M11). Shadow-only: while enabled is false
     // every route under /api/internal/investigation/v1/ that FE-M11 added answers 503.
     // Read-only by construction (GET routes only, no DB credential for the Python service).

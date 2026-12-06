@@ -147,7 +147,9 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             ->middleware(['jurisdiction', 'throttle:quotes']);
 
         Route::prefix('guest')->middleware('throttle:guest-exchange')->group(function () {
-            Route::post('exchange', [GuestExchangeController::class, 'store']);
+            // DEPRECATED legacy create (ID number + document). Canonical API: guest/orders below.
+            Route::post('exchange', [GuestExchangeController::class, 'store'])
+                ->middleware('guest.legacy.deprecated');
             Route::get('exchange/{reference}', [GuestExchangeController::class, 'show']);
             Route::post('exchange/{reference}/proof', [GuestExchangeController::class, 'uploadProof']);
         });

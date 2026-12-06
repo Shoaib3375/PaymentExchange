@@ -276,6 +276,9 @@ export function adminScenario() {
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 6. GUEST EXCHANGE
+// LEGACY: this scenario targets the deprecated POST guest/exchange flow
+// (docs/fintech/GUEST_LEGACY_EXCHANGE_RETIREMENT.md). Canonical guest API:
+// POST /api/v1/quotes + POST /api/v1/guest/orders. Rewrite before the legacy route is removed.
 // ═════════════════════════════════════════════════════════════════════════════
 export function guestScenario() {
     const h    = jsonHeaders();

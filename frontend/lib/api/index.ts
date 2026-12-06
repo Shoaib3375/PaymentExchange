@@ -40,12 +40,6 @@ export const ExchangeApi = {
   show: (id: string) => http.get(`/exchange-requests/${id}`),
 }
 
-export const GuestExchangeApi = {
-  create: (fd: FormData) => http.post('/guest/exchange', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
-  show: (ref: string) => http.get(`/guest/exchange/${ref}`),
-  uploadProof: (ref: string, fd: FormData) => http.post(`/guest/exchange/${ref}/proof`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
-}
-
 export const WalletApi = {
   list: () => http.get('/wallets'),
   show: (currency: string) => http.get(`/wallets/${currency}`),

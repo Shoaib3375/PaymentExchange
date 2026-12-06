@@ -403,9 +403,6 @@ export interface ExchangePair {
   popularity_score: number
 }
 
-// ── Guest Exchange ────────────────────────────────────────────────────────────
-export interface GuestExchangePayload extends FormData {}
-
 // ── Payment Provider ─────────────────────────────────────────────────────────
 // Deprecated - wallet_id is now on Currency directly
 export interface PaymentProvider {

@@ -104,9 +104,11 @@ class GuestNoRegistrationNoKycTest extends TestCase
     public function test_legacy_guest_exchange_works_without_identity_document(): void
     {
         $this->markTestSkipped(
-            'REQUIRES EXPLICIT OWNER APPROVAL: GuestExchangeController::store requires full_name, national_id_number '
-            .'and an id_document. Making them optional changes protected Guest Exchange behavior. '
-            .'See .agents/tasks/fintech-m00/guest-regression-gaps.md (GAP-1).'
+            'SUPERSEDED by the owner retirement decision: the legacy POST guest/exchange flow (full_name, '
+            .'national_id_number, id_document) is being deprecated and retired, not made optional. guest/orders is '
+            .'the canonical no-document, no-KYC guest path and is covered by '
+            .'test_live_guest_flow_succeeds_unauthenticated_without_kyc_or_account_fields. '
+            .'See docs/fintech/GUEST_LEGACY_EXCHANGE_RETIREMENT.md.'
         );
     }
 

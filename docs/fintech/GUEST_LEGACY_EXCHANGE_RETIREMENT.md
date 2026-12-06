@@ -1,6 +1,6 @@
 # Legacy Guest Exchange retirement
 
-Status: step 1 (consumer audit) complete. No code or behavior changed. Base commit: `e56d7b4c6f31cc122e27bba8f1458208abcb7ef6`.
+Status: Phase A (audit, consumer migration, deprecation) implemented. Default behavior of the legacy endpoint is unchanged. Audit base commit: `e56d7b4c6f31cc122e27bba8f1458208abcb7ef6`.
 
 Owner decision (written): the legacy `POST guest/exchange` flow may be retired because it requires `full_name`, `national_id_number`, `email` and an uploaded identity document. Conditions: audit consumers first, migrate consumers to `guest/orders`, deprecate before removal, break no integration without a migration plan, keep `guest/orders` as the canonical provider-backed guest API, and preserve the no-registration, no-KYC, no-document-upload-by-default requirement and the supported crypto and stablecoin pairs. `guest/orders` business logic, providers, pricing, quotes and limits are not to change.
 
@@ -41,7 +41,7 @@ Related admin route: GET `admin/kyc/guest-documents` (routes/api.php:401, `Admin
 - Storage: `guest-kyc/` has 3 files and `guest-proofs/` has 3 files, not opened. They are orphans in this database. **Retention and erasure of stored identity documents is a legal decision for the owner. Nothing was deleted or moved.**
 - Production counts and files: NEEDS_VERIFICATION.
 
-### Migration actions (proposed, not yet performed)
+### Migration actions (items 1-3 and 6 done in Phase A, see below; 4-5 pending)
 1. Backend: add `Deprecation` and `Sunset` response headers and a structured log line on the three legacy routes. No validation or business change.
 2. Frontend: remove the "Classic Exchange" tab so the landing page uses only the Live (`guest/orders`) wizard, then delete `GuestExchangeApi` and `GuestExchangePayload`.
 3. Tests and k6: repoint `guest_exchange.js` and `full-stress.js` to `guest/orders`; rewrite GuestNoRegistrationNoKycTest to assert the deprecation behavior.
@@ -54,3 +54,68 @@ Related admin route: GET `admin/kyc/guest-documents` (routes/api.php:401, `Admin
 - Sunset date.
 - Retention or erasure policy for `guest-kyc/` documents and `national_id_number` (stored in plain text, docs/security_issues.md M-2).
 - The legacy `wants_account` path creates users with `kyc_status = pending` (controller L94-102); decide whether it needs a replacement on `guest/orders`.
+
+## Implemented in Phase A (deprecation, nothing removed)
+
+### Consumer migration
+- Frontend: the "Classic Exchange" tab and `ClassicGuestWizard` (the only caller of `POST guest/exchange`) were removed from `frontend/app/(marketing)/GuestExchangeWizard.tsx`. The landing page now renders only the existing Live wizard (`QuoteExchangeWizard` with `guest`, which uses `GuestOrderApi` -> `POST guest/orders`). No new guest order behavior was added. The unused `GuestExchangeApi` client and `GuestExchangePayload` type were deleted. Frontend `tsc --noEmit` and the full Jest run passed.
+- Legacy read routes (`GET guest/exchange/{reference}`, `POST guest/exchange/{reference}/proof`) are unchanged and keep working for existing references, with the switch on or off.
+- k6 scripts `tests/stress/scenarios/guest_exchange.js` and `tests/stress/full-stress.js` are marked LEGACY (they already send a body the endpoint does not accept). Rewrite against quotes + `guest/orders` before any further load testing.
+- Backend tests: `GuestNoRegistrationNoKycTest` keeps the characterization test that pins the current 422 (`id_document` required). The skipped test `test_legacy_guest_exchange_works_without_identity_document` now states it is superseded by the retirement decision (`guest/orders` is the no-document path).
+
+### Deprecation signalling (config-driven, middleware `guest.legacy.deprecated`)
+Applied only to `POST api/v1/guest/exchange`. Class: `App\Http\Middleware\DeprecateLegacyGuestExchange`.
+
+| Header | Value |
+|---|---|
+| `Deprecation` | `true` (simple form). RFC 9745 defines a date form, `Deprecation: @<unix-seconds>`; switch to it once the owner picks a deprecation date. |
+| `Sunset` | HTTP-date, only when `fintech.guest.legacy_exchange.sunset_at` is set. Default `null` (owner decides). An unparsable value is ignored. |
+| `Link` | `</api/v1/guest/orders>; rel="successor-version"` |
+
+Headers are added to every response of that route, including 422 and 410. `guest/orders` and the legacy read routes carry no deprecation headers. No `Warning` header is used (not a convention in this codebase).
+
+### Usage logging (removal evidence)
+Each call to the legacy create route writes the structured log line `guest.legacy_exchange.create` with: `route`, `status`, `switch_enabled`, `client_family` (coarse: k6, curl, python, postman, node, browser, other, none), `origin_host` (host of the `Origin` header, or null) and `request_id`, plus the standard log context. It never contains names, ids, emails, document names, IP addresses or the raw User-Agent. The log timestamp is the standard one.
+
+Query examples:
+- Log file: `grep '"message":"guest.legacy_exchange.create"' storage/logs/laravel.log`
+- Loki: `{job=~".+"} |= "guest.legacy_exchange.create" | json | status != ""`
+- Counter: cache key `metrics:guest_legacy_exchange:create_total` (total calls since the cache was last cleared, e.g. `php artisan tinker --execute="echo Cache::get('metrics:guest_legacy_exchange:create_total');"`). It is not exported to Prometheus. The log line is the durable evidence; the cache counter is a quick check only.
+
+### Retirement switch
+- `fintech.guest.legacy_exchange.enabled`, env `GUEST_LEGACY_EXCHANGE_ENABLED`, default `true` (nothing changes).
+- When `false`, `POST guest/exchange` returns HTTP 410 with `{"message": ..., "code": "GUEST_LEGACY_EXCHANGE_RETIRED", "successor": "/api/v1/guest/orders"}`. The middleware runs before validation, so no document is stored and no `guest_exchanges`, `exchange_requests` or `users` row is created (covered by tests).
+- Flipping to `false` is the retirement step. Do it only after the sunset window and with owner confirmation.
+- The legacy status/read routes are unaffected by the switch.
+
+## Migration plan and phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| A. Audit and deprecation | Consumer audit; UI migrated to `guest/orders`; deprecation headers, usage log, retirement switch (default on); docs and tests. | Done |
+| B. Sunset window | Owner sets `GUEST_LEGACY_EXCHANGE_SUNSET_AT`; monitor the usage log; notify known consumers (the audit found none in this repository, third parties cannot be excluded). | Pending owner |
+| C. Retire | Set `GUEST_LEGACY_EXCHANGE_ENABLED=false`. Create returns 410; reads keep working. | Pending owner approval |
+| D. Remove | Delete the legacy create route and controller code. Decide retention or erasure of stored identity documents with legal counsel. Keep `guest/orders`. | Pending owner and legal |
+
+### Exit criteria for Phase C
+- Zero `guest.legacy_exchange.create` log lines for N consecutive days (owner picks N, for example 30), measured on production logs.
+- No external consumer is known or unaccounted for, after the notification period.
+- The Sunset date has passed and the owner confirmed in writing.
+
+### Rollback
+Set `GUEST_LEGACY_EXCHANGE_ENABLED=true` (or remove the variable) and reload config. The endpoint immediately validates and creates exactly as before. No data changes are involved. Before Phase D, rollback is always available; after Phase D it needs a code revert.
+
+### What stays
+- `guest/orders` (create, read, cancel) is the canonical guest API. The no-registration, no-KYC and no-document-upload-by-default requirement and the supported crypto and stablecoin pairs are unchanged.
+- Existing legacy rows stay readable: `guest_exchanges`, linked `exchange_requests`, the admin exchanges page and the admin KYC "Guest documents" tab. `ExpireGuestAccount` keeps running.
+- No stored document or row was deleted or moved.
+
+### OpenAPI
+No OpenAPI or Postman spec in the repository mentions the guest endpoints, so none was updated. If one is added, mark `POST /guest/exchange` as `deprecated: true` and document the `Deprecation`, `Sunset` and `Link` response headers and the 410 body.
+
+### Decisions needed from the owner
+1. Sunset date (`GUEST_LEGACY_EXCHANGE_SUNSET_AT`) and, optionally, a deprecation date for the RFC 9745 form.
+2. Notification wording and channel for known consumers.
+3. Production traffic evidence and the value of N for the exit criteria.
+4. Retention or erasure policy for stored identity documents (`guest-kyc/`) and `national_id_number`, under applicable law (legal counsel).
+5. Whether accounts created by the legacy `wants_account` path (status `pending_activation`, `kyc_status` pending) need handling or a replacement on `guest/orders`.
