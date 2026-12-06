@@ -55,7 +55,7 @@ class PermissionHistoryHealthTest extends TestCase
 
     public function test_command_fails_when_the_listener_is_registered_twice(): void
     {
-        Event::listen(RoleAttachedEvent::class, PermissionChangeListener::class . '@handleRoleAttached');
+        Event::listen(RoleAttachedEvent::class, PermissionChangeListener::class.'@handleRoleAttached');
 
         $problems = app(PermissionHistoryHealth::class)->problems();
 

@@ -15,6 +15,7 @@ use Spatie\Permission\Events\PermissionAttachedEvent;
 use Spatie\Permission\Events\PermissionDetachedEvent;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
+use Spatie\Permission\PermissionRegistrar;
 use Throwable;
 
 /**
@@ -66,7 +67,7 @@ final class PermissionHistoryHealth
     /** Number of times PermissionChangeListener@$method is registered for $event. */
     public function registrations(string $event, string $method): int
     {
-        $wanted = PermissionChangeListener::class . '@' . $method;
+        $wanted = PermissionChangeListener::class.'@'.$method;
         $count = 0;
 
         foreach ($this->events->getListeners($event) as $closure) {
@@ -113,12 +114,12 @@ final class PermissionHistoryHealth
 
             return $after === $before + 1
                 ? ['status' => 'passed', 'detail' => 'A grant wrote exactly one permission_changes row (rolled back).']
-                : ['status' => 'failed', 'detail' => 'A grant wrote ' . ($after - $before) . ' permission_changes rows, expected 1 (rolled back).'];
+                : ['status' => 'failed', 'detail' => 'A grant wrote '.($after - $before).' permission_changes rows, expected 1 (rolled back).'];
         } catch (Throwable $e) {
-            return ['status' => 'failed', 'detail' => 'Self-test raised ' . $e::class . '.'];
+            return ['status' => 'failed', 'detail' => 'Self-test raised '.$e::class.'.'];
         } finally {
             DB::rollBack();
-            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
         }
     }
 
@@ -144,7 +145,7 @@ final class PermissionHistoryHealth
         sort($codes);
 
         try {
-            if (! Cache::add('fintech:permission-history-health:' . md5(implode(',', $codes)), 1, self::WARN_TTL_SECONDS)) {
+            if (! Cache::add('fintech:permission-history-health:'.md5(implode(',', $codes)), 1, self::WARN_TTL_SECONDS)) {
                 return false;
             }
         } catch (Throwable) {

@@ -26,8 +26,8 @@ class PermissionHistoryCheckCommand extends Command
     {
         $problems = $health->problems();
 
-        $this->line('permission.events_enabled: ' . (config('permission.events_enabled') ? 'true' : 'false'));
-        $this->line('fintech.governance.enforce: ' . (config('fintech.governance.enforce') ? 'true' : 'false'));
+        $this->line('permission.events_enabled: '.(config('permission.events_enabled') ? 'true' : 'false'));
+        $this->line('fintech.governance.enforce: '.(config('fintech.governance.enforce') ? 'true' : 'false'));
 
         foreach (PermissionHistoryHealth::EVENTS as $event => $method) {
             $this->line(sprintf('%s: %d registration(s)', class_basename($event), $health->registrations($event, $method)));
