@@ -22,10 +22,15 @@ class WithdrawalApprovalPolicyTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $other;
+
     private Currency $usdt;
+
     private Currency $btc;
+
     private Wallet $wallet;
+
     private int $seq = 0;
 
     protected function setUp(): void

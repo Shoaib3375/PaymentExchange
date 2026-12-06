@@ -23,6 +23,7 @@ class AdminReconciliationOpenApiContractTest extends TestCase
     use RefreshDatabase;
 
     private const SPEC = __DIR__.'/../../../../docs/fintech/openapi/admin-reconciliation-v1.yaml';
+
     private const BASE = '/api/v1/admin/reconciliation-engine';
 
     /** @return list<string> */
@@ -34,6 +35,7 @@ class AdminReconciliationOpenApiContractTest extends TestCase
         foreach ($lines as $line) {
             if (str_starts_with($line, '  schemas:')) {
                 $inSchemas = true;
+
                 continue;
             }
             if (! $inSchemas) {
@@ -41,6 +43,7 @@ class AdminReconciliationOpenApiContractTest extends TestCase
             }
             if (preg_match('/^    (\w+):\s*$/', $line, $m)) {
                 $inside = $m[1] === $schema;
+
                 continue;
             }
             if ($inside && preg_match('/^\s+required: \[(.*)\]\s*$/', $line, $m)) {
@@ -58,6 +61,7 @@ class AdminReconciliationOpenApiContractTest extends TestCase
         foreach ($lines as $line) {
             if (preg_match('/^    (\w+):\s*$/', $line, $m)) {
                 $inside = $m[1] === $schema;
+
                 continue;
             }
             if ($inside && preg_match('/enum: \[(.*)\]/', $line, $m)) {
