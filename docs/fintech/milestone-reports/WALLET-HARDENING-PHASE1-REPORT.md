@@ -185,7 +185,7 @@ Executed: `migrate --pretend` (SQL captured), `migrate`, `migrate:rollback --ste
 - No GuestExchange model, service or controller, no provider integration and no `config/providers` file is in the diff.
 - No added line references HoldService, hold reservation or release. No added line uses `floatval`, `(float)`, `round(`, `number_format` in `app/`. Money in `approve()` uses decimal strings and `bccomp`.
 - Guest regression suites pass (section 3).
-- Diff stat: 41 files, 2514 insertions, 77 deletions (includes docs and `.agents` notes).
+- Diff stat `85ef2c6..HEAD`: 49 files, 2949 insertions, 83 deletions (includes docs and `.agents` notes; re-measured after the final docs commit).
 
 ## 6. Remaining risks
 1. Classic exchange status filter is client-side only: a filtered page can look short or empty while other pages hold matches; the total reflects the unfiltered list.
