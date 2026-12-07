@@ -11,6 +11,7 @@ use App\Models\TatumWebhookSubscription;
 use App\Models\UnmatchedDeposit;
 use App\Models\WebhookEvent;
 use App\Services\Blockchain\BlockchainScannerManager;
+use App\Services\OrderManualReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -122,6 +123,17 @@ class TatumWebhookController extends Controller
                 'reason'             => 'no_matching_order',
                 'raw_payload'        => $payload,
             ]);
+
+            // Guest manual review (flag OFF by default): a deposit to a cancelled/failed guest order's
+            // address opens a refund-review case for an operator. No automatic payout. Never fails the webhook.
+            try {
+                app(OrderManualReviewService::class)->recordLateDeposit(
+                    (string) $tx->toAddress, (string) $tx->txHash, (string) $networkIdentifier, (string) $tx->amount, $tx->assetSymbol,
+                );
+            } catch (\Throwable $e) {
+                Log::error('[TatumWebhook] late-deposit review case failed: ' . $e->getMessage());
+            }
+
             return response()->json(['message' => 'OK — no matching order.'], 200);
         }
 

@@ -6,6 +6,7 @@ use App\Exchange\LiquidityRouter;
 use App\Exchange\ProviderAdapterFactory;
 use App\Models\LiquidityProvider;
 use App\Models\Order;
+use App\Services\OrderManualReviewService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -71,6 +72,7 @@ class ProvisionDepositAddress implements ShouldQueue
             $provider = LiquidityProvider::find($selectedProviderId);
             if (! $provider || ! $provider->isRoutable()) {
                 Log::warning("ProvisionDepositAddress: selected provider #{$selectedProviderId} unavailable for order #{$order->id} — manual review required.");
+                $this->flagManualReview($order, OrderManualReviewService::REASON_PROVIDER_UNAVAILABLE);
                 return;
             }
         } else {
@@ -80,6 +82,7 @@ class ProvisionDepositAddress implements ShouldQueue
 
         if (! $provider) {
             Log::info("ProvisionDepositAddress: no routable provider — order #{$order->id} awaiting manual address.");
+            $this->flagManualReview($order, OrderManualReviewService::REASON_PROVIDER_UNAVAILABLE);
             return;
         }
 
@@ -93,6 +96,7 @@ class ProvisionDepositAddress implements ShouldQueue
 
             if (empty($providerExecutionId)) {
                 Log::warning("ProvisionDepositAddress: provider returned no execution ID for order #{$order->id}");
+                $this->flagManualReview($order, $this->noAddressReason($execution));
                 return;
             }
 
@@ -114,6 +118,7 @@ class ProvisionDepositAddress implements ShouldQueue
 
             if (empty($depositAddress)) {
                 Log::warning("ProvisionDepositAddress: provider returned empty deposit address for order #{$order->id}");
+                $this->flagManualReview($order, $this->noAddressReason($execution + (array) $instructions));
                 return;
             }
 
@@ -159,6 +164,32 @@ class ProvisionDepositAddress implements ShouldQueue
         } catch (\Throwable $e) {
             Log::error("ProvisionDepositAddress: failed for order #{$order->id} — {$e->getMessage()}");
             throw $e; // allow retry for transient errors (network, 5xx)
+        }
+    }
+
+    /** Queue gave up after the final retry (transient provider errors). Flag-gated, no-op when OFF. */
+    public function failed(\Throwable $e): void
+    {
+        $order = Order::find($this->orderId);
+        if ($order) {
+            $this->flagManualReview($order, OrderManualReviewService::REASON_PROVIDER_UNAVAILABLE);
+        }
+    }
+
+    /** Provider-neutral hint: an adapter may set verification_required on its response. */
+    private function noAddressReason(array $response): string
+    {
+        return ! empty($response['verification_required'])
+            ? OrderManualReviewService::REASON_PROVIDER_VERIFICATION_REQUIRED
+            : OrderManualReviewService::REASON_NO_DEPOSIT_ADDRESS;
+    }
+
+    private function flagManualReview(Order $order, string $reason): void
+    {
+        try {
+            app(OrderManualReviewService::class)->flag($order, $reason);
+        } catch (\Throwable $e) {
+            Log::error("ProvisionDepositAddress: could not flag order #{$order->id} for manual review: {$e->getMessage()}");
         }
     }
 }

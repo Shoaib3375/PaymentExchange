@@ -162,6 +162,8 @@ class Order extends Model
         'deposit_confirmed_at',
         'provider_executed_at',
         'completed_at',
+        'manual_review_reason',
+        'manual_review_at',
     ];
 
     /** Never serialise the guest token hash. */
@@ -179,6 +181,7 @@ class Order extends Model
             'deposit_confirmed_at'  => 'datetime',
             'provider_executed_at'  => 'datetime',
             'completed_at'          => 'datetime',
+            'manual_review_at'      => 'datetime',
         ];
     }
 

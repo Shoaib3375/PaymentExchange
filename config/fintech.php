@@ -295,6 +295,14 @@ return [
             // null = no Sunset header. The owner chooses the date.
             'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT'),
         ],
+        // Pending-verification / manual-review state for guest orders that cannot get a deposit address.
+        // FALSE (default) = behaviour is byte-for-byte unchanged. TRUE = such orders are flagged with a reason
+        // code, the API says "do not send funds" and never shows deposit instructions, late deposits on
+        // cancelled guest orders open a refund_required reconciliation case (no automatic payout).
+        // Owner-controlled switch; see docs/fintech/GUEST_MANUAL_REVIEW_AND_RECONCILIATION.md.
+        'manual_review' => [
+            'enabled' => (bool) env('GUEST_MANUAL_REVIEW_ENABLED', false),
+        ],
     ],
     // AGIO financial investigation integration (FE-M11). Shadow-only: while enabled is false
     // every route under /api/internal/investigation/v1/ that FE-M11 added answers 503.
