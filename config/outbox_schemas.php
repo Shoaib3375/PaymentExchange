@@ -31,6 +31,18 @@ return [
         'description'         => 'An order transitioned to a new lifecycle status.',
     ],
 
+    // ── Shadow risk monitoring (detect-only; emitted for non-guest subjects only) ──
+    'monitoring.case.opened' => [
+        'current_version'     => '1.0',
+        'compatible_versions' => ['1.0'],
+        'description'         => 'A shadow monitoring case was opened for a non-guest subject. Review signal only; nothing acts on it.',
+    ],
+    'monitoring.case.escalated' => [
+        'current_version'     => '1.0',
+        'compatible_versions' => ['1.0'],
+        'description'         => 'A reviewer escalated a shadow monitoring case for a non-guest subject. Recorded only.',
+    ],
+
     // ── Withdrawal events ─────────────────────────────────────────────────
     'withdrawal.submitted' => [
         'current_version'     => '1.0',

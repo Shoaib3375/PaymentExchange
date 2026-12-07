@@ -213,6 +213,47 @@ return [
         ],
     ],
 
+    // Risk monitoring foundation (shadow / detect-only). docs/fintech/RISK_MONITORING_ARCHITECTURE.md.
+    // It observes and records. It never blocks, delays, rejects, holds, cancels or adds a step to a
+    // guest or user transaction, and never calls a provider or touches money. Disabled by default.
+    // No legal conclusion is made here. Every threshold is null (rule inert) or marked PLACEHOLDER:
+    // "needs legal/compliance review". No sanctions list, country list or regulatory value ships.
+    'monitoring' => [
+        'enabled' => (bool) env('FINTECH_MONITORING_ENABLED', false),
+        // Only 'shadow' is implemented. Any other value is treated as shadow and a warning is logged.
+        'mode' => env('FINTECH_MONITORING_MODE', 'shadow'),
+        'queue' => env('FINTECH_MONITORING_QUEUE', 'monitoring'),
+        // Write evaluations that did not trigger (volume warning). Triggered and 'unnormalized' results are always written.
+        'persist_clean' => (bool) env('FINTECH_MONITORING_PERSIST_CLEAN', false),
+        // Idempotency bucket: one evaluation per (subject, rule, version, bucket). PLACEHOLDER.
+        'window_seconds' => 3600,
+        // Optional override of the HMAC key used for address and ip-bucket hashes. Default: derived from APP_KEY.
+        'hash_key' => env('FINTECH_MONITORING_HASH_KEY'),
+        // Rule toggles default to on-when-enabled. A null threshold makes a rule inert (evaluates nothing).
+        // Severities and every threshold below are PLACEHOLDER: needs legal/compliance review.
+        'rules' => [
+            'MON-PLIM-001'   => ['enabled' => true, 'severity' => 'medium', 'threshold_pct' => null],
+            'MON-VEL-001'    => ['enabled' => true, 'severity' => 'medium', 'max_orders' => null, 'window_minutes' => null],
+            'MON-ADDR-001'   => ['enabled' => true, 'severity' => 'medium', 'max_orders' => null],
+            'MON-CANCEL-001' => ['enabled' => true, 'severity' => 'medium', 'max_cancelled' => null, 'window_minutes' => null],
+            'MON-STALL-001'  => ['enabled' => true, 'severity' => 'medium', 'sla_minutes' => null],
+            'MON-JUR-001'    => ['enabled' => true, 'severity' => 'high'],
+            'MON-SCR-001'    => ['enabled' => true, 'severity' => 'high', 'error_severity' => 'low'],
+        ],
+        // Jurisdiction policy. EMPTY by default: needs legal/compliance review. Shape: ['<ISO2>' => 'allow'|'review'|'deny'].
+        // 'deny' means "flag for review" in monitoring. It never blocks anything.
+        'jurisdiction' => ['policy' => []],
+        // Sanctions screening. 'null' = not screened, no network call. No vendor is chosen; no list ships.
+        'sanctions' => ['provider' => 'null'],
+        'cases' => [
+            // A triggered result at or above this severity opens (or joins) a case. PLACEHOLDER.
+            'open_at_severity' => 'high',
+            // Case SLA hours by severity. null = no SLA set. PLACEHOLDER.
+            'sla_hours' => ['low' => null, 'medium' => null, 'high' => null, 'critical' => null],
+        ],
+        // null = never purge; no purge job ships. PLACEHOLDER: needs legal/compliance review.
+        'retention_days' => ['evaluations' => null, 'cases' => null, 'audit' => null],
+    ],
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company
