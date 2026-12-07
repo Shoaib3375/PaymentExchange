@@ -59,6 +59,12 @@ class RolesAndPermissionsSeeder extends Seeder
         'manage-provider-config',
     ];
 
+    // Shadow risk monitoring (read-only review queue; nothing acts on a decision).
+    private const MONITORING_PERMISSIONS = [
+        'view-monitoring',
+        'resolve-monitoring-case',
+    ];
+
     // ── Role definitions ──────────────────────────────────────────────────────
 
     private const ROLES = [
@@ -128,6 +134,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'view-maker-checker',
             'view-permission-history',
             'emergency-override',
+            'view-monitoring',
+            'resolve-monitoring-case',
         ],
 
         'reconciliation_operator' => [
@@ -158,6 +166,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view-provider-logs',
             'view-maker-checker',
             'view-permission-history',
+            'view-monitoring',
         ],
 
         'support_operator' => [
@@ -183,6 +192,7 @@ class RolesAndPermissionsSeeder extends Seeder
             self::FINANCIAL_PERMISSIONS,
             self::GOVERNANCE_PERMISSIONS,
             self::CONFIG_PERMISSIONS,
+            self::MONITORING_PERMISSIONS,
         );
 
         foreach ($allPermissions as $permission) {

@@ -363,6 +363,17 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('dashboard', [M08ReconciliationController::class, 'dashboard']);
             });
 
+            // ── Admin: shadow risk monitoring (detect-only, read-mostly) ───────────
+            // can:view-monitoring (read), can:resolve-monitoring-case (status PATCH).
+            Route::prefix('monitoring')->middleware('can:view-monitoring')->group(function () {
+                Route::get('evaluations', [\App\Http\Controllers\Admin\MonitoringController::class, 'evaluations']);
+                Route::get('cases', [\App\Http\Controllers\Admin\MonitoringController::class, 'cases']);
+                Route::get('cases/{id}', [\App\Http\Controllers\Admin\MonitoringController::class, 'showCase']);
+                Route::patch('cases/{id}/status', [\App\Http\Controllers\Admin\MonitoringController::class, 'updateStatus'])
+                    ->middleware('can:resolve-monitoring-case');
+                Route::get('dashboard', [\App\Http\Controllers\Admin\MonitoringController::class, 'dashboard']);
+            });
+
             // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
             Route::prefix('compliance')->group(function () {
                 Route::get('jurisdiction-rules', [AdminComplianceController::class, 'indexRules']);

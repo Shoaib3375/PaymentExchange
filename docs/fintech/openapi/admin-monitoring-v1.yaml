@@ -1,0 +1,269 @@
+openapi: 3.0.3
+info:
+  title: PaymentExchange Admin Risk Monitoring API (shadow, detect-only)
+  version: v1
+  description: |
+    Read-mostly admin API for the shadow risk monitoring foundation.
+    Implemented by App\Http\Controllers\Admin\MonitoringController.
+    Design: docs/fintech/RISK_MONITORING_ARCHITECTURE.md. Build notes: .agents/tasks/fintech-m00/monitoring-build-notes.md.
+
+    Shadow only. Monitoring observes and records. It never blocks, delays, rejects, holds or cancels a guest or
+    user transaction, never calls a provider and never changes an order, wallet, ledger or account. A case status
+    or decision recorded through this API is only recorded: nothing acts on it.
+
+    No legal conclusion is made. Rule ids, severities and thresholds are PLACEHOLDERS that need legal/compliance review.
+    Records hold opaque ids (order uuid), asset and network codes, decimal-string amounts, provider ids, rule ids,
+    evidence references and one-way hashes. They never hold names, emails, id numbers, documents, raw wallet
+    addresses or raw IP addresses.
+
+    Access: Sanctum bearer token, the `admin` middleware and `can:view-monitoring` on every route.
+    The status PATCH additionally needs `can:resolve-monitoring-case`. Granted by the seeder to super_admin and
+    compliance_officer; `auditor` gets view only. Requests are throttled by the `admin` limiter.
+    Reads work whatever the value of `fintech.monitoring.enabled` so that history stays reviewable; with the flag off
+    no new rows are written.
+
+    The investigation API (FE-M11) does not expose these resources. Whether to expose non-guest monitoring cases to
+    AGIO is OWNER DECISION D-13. Guest-subject records (`is_guest = true`) must stay excluded unless the owner authorizes otherwise.
+servers:
+  - url: https://{host}/api/v1/admin/monitoring
+    variables:
+      host:
+        default: payment-exchange.example
+security:
+  - sanctum: []
+tags:
+  - name: monitoring-admin
+paths:
+  /evaluations:
+    get:
+      tags: [monitoring-admin]
+      summary: List rule evaluations (newest first)
+      operationId: list_monitoring_evaluations
+      parameters:
+        - { name: rule_id, in: query, schema: { type: string, example: MON-VEL-001 } }
+        - { name: severity, in: query, schema: { $ref: '#/components/schemas/Severity' } }
+        - { name: subject_id, in: query, description: Order uuid., schema: { type: string } }
+        - { name: triggered, in: query, schema: { type: boolean } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Page of evaluations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Evaluation' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /cases:
+    get:
+      tags: [monitoring-admin]
+      summary: List monitoring cases (newest first)
+      operationId: list_monitoring_cases
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CaseStatus' } }
+        - { name: highest_severity, in: query, schema: { $ref: '#/components/schemas/Severity' } }
+        - { name: subject_id, in: query, schema: { type: string } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Page of cases
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Case' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /cases/{id}:
+    get:
+      tags: [monitoring-admin]
+      summary: One case with evidence references and its recent evaluations
+      operationId: get_monitoring_case
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The case
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /cases/{id}/status:
+    patch:
+      tags: [monitoring-admin]
+      summary: Record a case status or human decision (recorded only, nothing acts on it)
+      description: |
+        Needs `can:resolve-monitoring-case`. Allowed edges are listed in `components.schemas.CaseTransitions`.
+        Every status has a self-edge: a PATCH to the current status is an idempotent no-op that returns
+        HTTP 200 `{unchanged: true}` and writes no audit, outbox or case record.
+        `resolved` and `dismissed` are decisions and require `reason`. They are terminal.
+        Reviewers must not put personal data in `reason`.
+      operationId: update_monitoring_case_status
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/CaseStatus' }
+                reason: { type: string, maxLength: 1000, nullable: true }
+      responses:
+        '200':
+          description: Updated case, or `{unchanged: true}` when the status is already current
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/Case' }
+                  - { $ref: '#/components/schemas/Unchanged' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Invalid edge (body lists `allowed`), unknown status, or missing decision reason
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invalid' }
+  /dashboard:
+    get:
+      tags: [monitoring-admin]
+      summary: Counts by severity, status and rule, plus aging of open cases
+      operationId: monitoring_dashboard
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dashboard' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    sanctum: { type: http, scheme: bearer }
+  responses:
+    Unauthenticated: { description: Missing or invalid token }
+    Forbidden: { description: Not an admin, or the permission is missing }
+    NotFound: { description: Case not found }
+  schemas:
+    Severity: { type: string, enum: [low, medium, high, critical] }
+    CaseStatus: { type: string, enum: [open, investigating, escalated, awaiting_provider, resolved, dismissed] }
+    CaseTransitions:
+      type: object
+      description: Allowed targets by current status (each includes itself). resolved and dismissed are terminal.
+      example:
+        open: [open, investigating, escalated, awaiting_provider, resolved, dismissed]
+        investigating: [investigating, escalated, awaiting_provider, resolved, dismissed]
+        escalated: [escalated, investigating, awaiting_provider, resolved, dismissed]
+        awaiting_provider: [awaiting_provider, investigating, escalated, resolved, dismissed]
+        resolved: [resolved]
+        dismissed: [dismissed]
+    PageMeta:
+      type: object
+      required: [current_page, last_page, total, per_page]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+        per_page: { type: integer }
+    EvidenceRef:
+      type: object
+      description: Ids and hashes only. No payloads, no clear addresses.
+      required: [kind, ref, note_code]
+      properties:
+        kind: { type: string, example: address_hash }
+        ref: { type: string }
+        note_code: { type: string }
+        rule_id: { type: string }
+    Evaluation:
+      type: object
+      required: [id, subject_type, subject_id, rule_id, rule_version, severity, triggered, explanation, evaluated_at]
+      properties:
+        id: { type: string, format: uuid }
+        subject_type: { type: string, example: order }
+        subject_id: { type: string, description: Order uuid }
+        rule_id: { type: string, example: MON-PLIM-001 }
+        rule_version: { type: string, example: 0.1.0-placeholder }
+        severity: { $ref: '#/components/schemas/Severity' }
+        triggered: { type: boolean }
+        expected: { type: string, nullable: true }
+        actual: { type: string, nullable: true, description: Decimal string or code. Never a float. }
+        evidence: { type: array, items: { $ref: '#/components/schemas/EvidenceRef' } }
+        explanation: { type: string }
+        evaluated_at: { type: string, format: date-time }
+        correlation_id: { type: string, nullable: true }
+    Case:
+      type: object
+      required: [id, subject_type, subject_id, highest_severity, status, rule_ids, opened_at]
+      properties:
+        id: { type: string, format: uuid }
+        subject_type: { type: string }
+        subject_id: { type: string }
+        highest_severity: { $ref: '#/components/schemas/Severity' }
+        status: { $ref: '#/components/schemas/CaseStatus' }
+        rule_ids: { type: array, items: { type: string } }
+        provider_id: { type: string, nullable: true }
+        opened_at: { type: string, format: date-time }
+        sla_due_at: { type: string, format: date-time, nullable: true }
+        assignee_id: { type: integer, nullable: true }
+        decision: { type: string, nullable: true, enum: [resolved, dismissed] }
+        decision_reason: { type: string, nullable: true }
+        decided_by: { type: integer, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+    CaseDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Case' }
+        - type: object
+          properties:
+            evidence: { type: array, items: { $ref: '#/components/schemas/EvidenceRef' } }
+            evaluations: { type: array, items: { type: object } }
+    Unchanged:
+      type: object
+      required: [unchanged, status]
+      properties:
+        unchanged: { type: boolean, enum: [true] }
+        status: { $ref: '#/components/schemas/CaseStatus' }
+    Invalid:
+      type: object
+      properties:
+        message: { type: string }
+        current_status: { type: string }
+        requested: { type: string }
+        allowed: { type: array, items: { type: string } }
+        errors: { type: object }
+    Dashboard:
+      type: object
+      required: [enabled, mode, sanctions_driver, cases_by_status, cases_by_severity, triggered_by_rule, triggered_by_severity, aging]
+      properties:
+        enabled: { type: boolean }
+        mode: { type: string, enum: [shadow] }
+        sanctions_driver: { type: string, example: 'null', description: '"null" means NOT SCREENED.' }
+        cases_by_status: { type: object, additionalProperties: { type: integer } }
+        cases_by_severity: { type: object, additionalProperties: { type: integer } }
+        triggered_by_rule: { type: object, additionalProperties: { type: integer } }
+        triggered_by_severity: { type: object, additionalProperties: { type: integer } }
+        aging:
+          type: object
+          properties:
+            over_1d: { type: integer }
+            over_7d: { type: integer }
+            over_30d: { type: integer }
+x-outbox-events:
+  - type: monitoring.case.opened
+    note: Shadow only. Emitted for non-guest subjects only. Registered in config/outbox_schemas.php.
+  - type: monitoring.case.escalated
+    note: Shadow only. Emitted for non-guest subjects only.
