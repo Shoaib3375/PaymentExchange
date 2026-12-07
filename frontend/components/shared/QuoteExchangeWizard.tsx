@@ -14,6 +14,8 @@ import { NetworkApi, GuestOrderApi } from '@/lib/api'
 import { useGuestOrder } from '@/lib/hooks/useGuestOrder'
 import { saveGuestToken, getGuestToken, getLatestGuestOrder, clearGuestOrder } from '@/lib/guestOrderStore'
 import { guestFieldErrors } from '@/components/shared/QuoteWizardParts'
+import { GuestManualReviewNotice } from '@/components/shared/GuestManualReviewNotice'
+import { isGuestManualReview, GUEST_MANUAL_REVIEW_TITLE } from '@/lib/guestManualReview'
 import { ProviderRow, ProviderLogo, NetBadge, GuestConfirmFields, fmtAmount, fmtUsd } from '@/components/shared/QuoteWizardParts'
 import { useQuery } from '@tanstack/react-query'
 import type { Currency, Quote, Order, Network, ProviderQuoteView } from '@/lib/types'
@@ -1518,10 +1520,12 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
         const buyD  = assetDisplay(order.buy_asset, liveCurrencies)
         const dep = order.deposit_instructions
         const depNetwork = dep?.network ?? sellD.badge
+        // Guest manual review (backend flag, default off): never show deposit UI for this order.
+        const manualReview = isGuestManualReview(order) && order.status === 'awaiting_deposit'
         return (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-            <h1 style={{ fontSize: 22, letterSpacing: '-.02em', margin: 0, fontWeight: 800, color: 'var(--sd-text)' }}>Send your funds</h1>
+            <h1 style={{ fontSize: 22, letterSpacing: '-.02em', margin: 0, fontWeight: 800, color: 'var(--sd-text)' }}>{manualReview ? GUEST_MANUAL_REVIEW_TITLE : 'Send your funds'}</h1>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <ProviderBadge identifier={order.provider ?? quote?.selected_provider_identifier} />
               <OrderStatusBadge status={order.status} />
@@ -1540,6 +1544,9 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
                   Try again
                 </button>
               </div>
+            ) : manualReview ? (
+              <GuestManualReviewNotice orderId={order.order_id} messageKey={order.manual_review_message_key}
+                onCancel={handleCancel} cancelling={cancelOrder.isPending} />
             ) : dep ? (
               <div style={{ margin: '6px', padding: 16, background: 'var(--sd-field)', borderRadius: 14 }}>
                 <p style={{ color: 'var(--sd-gold)', fontWeight: 700, fontSize: 14, margin: '0 0 12px', lineHeight: 1.4, overflowWrap: 'anywhere' }}>
@@ -1582,13 +1589,13 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             <div style={{ margin: '8px 6px 0', padding: '12px 14px', border: '1px dashed var(--sd-line)', borderRadius: 14 }}>
               <p style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--sd-faint)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 8px' }}>Order summary</p>
               <InfoRow label="Order ID" value={order.order_id.slice(0, 8) + '…'} />
-              <InfoRow label="You send" value={`${order.sell_amount} ${sellD.ticker}`} />
+              <InfoRow label={manualReview ? 'Quoted amount (do not send)' : 'You send'} value={`${order.sell_amount} ${sellD.ticker}`} />
               <InfoRow label="You receive" value={`${fmtAmount(order.buy_amount, 8)} ${buyD.ticker}`} />
               {order.deposit_txid && <TxLink txid={order.deposit_txid} network={order.sell_network} label="Deposit TX" />}
               {order.settlement_txid && <TxLink txid={order.settlement_txid} network={order.buy_network} label="Settlement TX" />}
             </div>
 
-            {guest && (
+            {guest && !manualReview && (
               <div style={{ margin: '8px 6px 0' }}>
                 <CopyBox label="Order reference (keep this)" value={order.order_id} />
                 <p style={{ margin: '6px 2px 0', fontSize: 12.5, color: 'var(--sd-faint)', lineHeight: 1.4 }}>
@@ -1598,7 +1605,7 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
             )}
 
             {/* Watching spinner */}
-            {order.status === 'awaiting_deposit' && (
+            {order.status === 'awaiting_deposit' && !manualReview && (
               <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', margin: '10px 0 4px', fontSize: 12.5, color: 'var(--sd-muted)' }}>
                 <div style={{ width: 12, height: 12, border: '1.5px solid var(--sd-line)', borderTopColor: 'var(--sd-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
                 {guest ? 'Waiting for your deposit. Status refreshes every 5 seconds.' : 'Watching for your deposit on-chain…'}
@@ -1630,7 +1637,7 @@ export default function QuoteExchangeWizard({ currencies, initialSell, initialBu
               </div>
             )}
 
-            {order.status === 'awaiting_deposit' && (
+            {order.status === 'awaiting_deposit' && !manualReview && (
               <button type="button" onClick={handleCancel} disabled={cancelOrder.isPending}
                 style={{ width: 'calc(100% - 12px)', margin: '8px 6px 6px', padding: '11px 0', borderRadius: 14, border: '1px solid rgba(255,123,114,.35)', background: 'transparent', color: 'var(--sd-err)', fontSize: 14, fontWeight: 700, cursor: cancelOrder.isPending ? 'not-allowed' : 'pointer' }}>
                 {cancelOrder.isPending ? 'Cancelling…' : 'Cancel this order'}

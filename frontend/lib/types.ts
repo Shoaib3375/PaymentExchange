@@ -208,6 +208,10 @@ export interface Order {
   quote_id: string | null
   provider?: string | null
   is_guest?: boolean
+  /** Guest manual review: only present when backend flag fintech.guest.manual_review.enabled is on. */
+  manual_review?: boolean
+  manual_review_reason?: string | null
+  manual_review_message_key?: string | null
   /** Returned once by POST /guest/orders */
   guest_token?: string
   idempotency_key?: string | null
