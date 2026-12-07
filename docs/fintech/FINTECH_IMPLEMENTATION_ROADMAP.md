@@ -2139,3 +2139,13 @@ Next: Phase 2 (HoldService wired into withdrawals behind a flag), requires expli
 Docs: docs/fintech/milestone-reports/WALLET-HARDENING-PHASE1-REPORT.md
 
 Guest Exchange regression: group guest-exchange-regression added (40 tests: 39 passed, 1 skipped pending owner approval, GAP-1). Full suite 1281 passed, 6 skipped, 0 failed. No Guest Exchange behavior changed. Report: docs/fintech/milestone-reports/GUEST-EXCHANGE-REGRESSION-REPORT.md
+
+---
+## Risk monitoring (shadow, detect-only)
+Status: COMPLETE as a shadow foundation. Flag `fintech.monitoring.enabled` default false. Enforcement NOT implemented. Phase 2 NOT approved and NOT started.
+Commits: 7ec2780 (inventory and design), 983f7cd (foundation), 59ff036 (admin API, commands, OpenAPI), 19126bc (tests), 484fa94 (build notes and evidence).
+Delivered: seven placeholder rules, null sanctions driver, evaluations/cases tables, hash-chained audit table, read-mostly admin API, two read-only commands. All thresholds null or PLACEHOLDER; no sanctions list, jurisdiction values or compliance claim.
+Migrations: 2027_03_01_000001, 2027_03_01_000002 (additive new tables; down() refuses while rows exist). Rollback and re-apply executed in the verification run.
+Tests: full suite 1451 passed, 6 skipped, 0 failed (12335 assertions); baseline 1394/6/0; 57 new monitoring tests. Guest Exchange files untouched.
+Open owner and legal decisions: see RISK-MONITORING-SHADOW-REPORT.md section 9 and RISK_MONITORING_ARCHITECTURE.md section 16.
+Docs: docs/fintech/RISK_MONITORING_ARCHITECTURE.md, docs/fintech/milestone-reports/RISK-MONITORING-SHADOW-REPORT.md, docs/fintech/milestone-reports/PHASE2-READINESS-PACKAGE.md, docs/fintech/openapi/admin-monitoring-v1.yaml
