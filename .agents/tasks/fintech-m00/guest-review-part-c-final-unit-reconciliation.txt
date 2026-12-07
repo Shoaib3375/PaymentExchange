@@ -1,0 +1,28 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityClassifierTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault is high for unspecified case types[39m[90m                          [39m [90m0.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet and ledger run types are hard floored at high[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalized fail safe cap still holds with high default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset threshold override beats default and usd path[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase type rules[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mamount thresholds use bcmath on absolute value at boundaries[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mper asset thresholds override default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun type floor never lowers severity[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelayed settlement depends on age[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid config and amounts fall back safely[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw units of unpegged asset do not escalate as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlow value asset with trusted rate is not treated as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90m1000 usdt escalates and records normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset thresholds take precedence over usd normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing rate fails safe bumps one level and logs warning[39m[90m            [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno resolver fails safe and zero or malformed amounts are not bumped[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbcmath precision at normalized boundaries[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig lists exactly these six as medium[39m[90m                            [39m [90m4.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach pending type classifies medium through the real classifier[39m[90m     [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalizable amount bumps medium to high but not critical[39m[90m         [39m [90m0.32s[39m  
+
+  [90mTests:[39m    [32;1m20 passed[39;22m[90m (106 assertions)[39m
+  [90mDuration:[39m [39m13.00s[39m
+

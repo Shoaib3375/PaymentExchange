@@ -65,3 +65,28 @@ reference, says not to send funds, and keeps the cancel button. Strings are in `
 
 Migration: `2027_02_01_000001_add_manual_review_columns_to_orders_table.php` (idempotent, `down()` refuses while any order is flagged).
 Demonstration output: `.agents/tasks/fintech-m00/guest-review-migration-b.txt`.
+
+## Part C: guest order reconciliation (detection only)
+
+Flag: `fintech.reconciliation.enabled` (`FINTECH_RECONCILIATION_ENABLED`, default false). No second flag. Nothing is scheduled.
+Commands: `fintech:guest-reconcile [--dry-run] [--days=]` (opens cases, exit 1 when exceptions exist, 2 when disabled) and the read-only `fintech:guest-reconciliation-report [--days=]`.
+Code: `GuestOrderSource` (read-only, `user_id IS NULL`, opaque ids, decimal strings, no emails or addresses) and `GuestOrderReconciliationService`. Both are outside the guest-only file list of the architecture guard on purpose; the guard allow-list is unchanged.
+
+| Detection | Case type | Severity (default config) |
+|---|---|---|
+| Confirmed deposit, order still awaiting_deposit/deposit_detected | guest_deposit_not_progressed | high |
+| Completed, no payout record | guest_completed_without_payout | critical |
+| Completed with no verified payout, payout pending/failed past grace | guest_payout_unverified | high |
+| Payout exists while order is awaiting_deposit/deposit_detected/cancelled | guest_payout_without_order | critical |
+| Deposit under/over/mismatch, network differs | deposit_mismatch | high (amount escalates via SeverityClassifier) |
+| Deposit or payout asset differs from order | ASSET_MISMATCH | high |
+| Payout network / address / amount mismatch | payout_network_mismatch / payout_address_mismatch / payout_amount_mismatch | high |
+| Several confirmed deposits, duplicate unmatched rows, webhook event processed twice | duplicate_deposit | high |
+| In-flight order without update past SLA | guest_order_stalled | high |
+| Manual review (Part B) past SLA | guest_manual_review_stale | high |
+| Cancelled/failed order that received funds | refund_required (reused, shared with Part B) | high |
+
+SLA config (OWNER DECISION, proposed defaults) under `fintech.guest.reconciliation`: `deposit_not_progressed_minutes` 30, `payout_grace_minutes` 30, `stalled_order_minutes` 180, `manual_review_sla_minutes` 60, `lookback_days` 30.
+Severity: `SeverityClassifier` with `default` high; only the two customer-funds types above are raised to critical in `by_case_type` (OWNER DECISION).
+Idempotency: one open case per (case type, order) via `ReconciliationCase::openOrCreate` plus the partial unique index `rec_cases_guest_open_unique`. Migration `2027_02_02_000001` (additive, idempotent, down() refuses while guest case types exist); evidence in `.agents/tasks/fintech-m00/guest-review-migration-c.txt`.
+Audit gap (NEEDS OWNER DECISION): guest order history lives in `order_events` and structured logs. FE-M03 observers cover only DepositRequest/WithdrawRequest and intentionally exclude guest records, and the investigation API excludes guest cases. Writing guest records to `financial_audit_entries` or exposing them to investigation would relax those guards and is REQUIRES EXPLICIT OWNER APPROVAL. Not done.
