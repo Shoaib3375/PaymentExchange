@@ -1,0 +1,52 @@
+
+$ docker exec payment-exchange-app php artisan migrate:status | tail -4
+  2027_01_23_000001_add_rate_updated_at_to_currencies ............... [12] Ran  
+  2027_01_23_000002_add_asset_network_id_to_ledger_accounts ......... [12] Ran  
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ........ Pending  
+
+
+$ docker exec payment-exchange-app php artisan migrate --pretend
+
+   INFO  Running migrations.  
+
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ................  
+  Γçé select a.attname as name, t.typname as type_name, format_type(a.atttypid, a.atttypmod) as type, (select tc.collcollate from pg_catalog.pg_collation tc where tc.oid = a.attcollation) as collation, not a.attnotnull as nullable, (select pg_get_expr(adbin, adrelid) from pg_attrdef where c.oid = pg_attrdef.adrelid and pg_attrdef.adnum = a.attnum) as default, a.attgenerated as generated, col_description(c.oid, a.attnum) as comment from pg_attribute a, pg_class c, pg_type t, pg_namespace n where c.relname = 'orders' and n.nspname = current_schema() and a.attnum > 0 and a.attrelid = c.oid and a.atttypid = t.oid and n.oid = c.relnamespace order by a.attnum  
+  Γçé alter table "orders" add column "manual_review_reason" varchar(64) null  
+  Γçé select a.attname as name, t.typname as type_name, format_type(a.atttypid, a.atttypmod) as type, (select tc.collcollate from pg_catalog.pg_collation tc where tc.oid = a.attcollation) as collation, not a.attnotnull as nullable, (select pg_get_expr(adbin, adrelid) from pg_attrdef where c.oid = pg_attrdef.adrelid and pg_attrdef.adnum = a.attnum) as default, a.attgenerated as generated, col_description(c.oid, a.attnum) as comment from pg_attribute a, pg_class c, pg_type t, pg_namespace n where c.relname = 'orders' and n.nspname = current_schema() and a.attnum > 0 and a.attrelid = c.oid and a.atttypid = t.oid and n.oid = c.relnamespace order by a.attnum  
+  Γçé alter table "orders" add column "manual_review_at" timestamp(0) without time zone null  
+  Γçé CREATE INDEX IF NOT EXISTS orders_manual_review_at_idx ON orders (manual_review_at) WHERE manual_review_at IS NOT NULL  
+
+
+$ docker exec payment-exchange-app php artisan migrate
+
+   INFO  Nothing to migrate.  
+
+
+$ docker exec payment-exchange-app php artisan migrate
+
+   INFO  Nothing to migrate.  
+
+
+$ docker exec payment-exchange-app php artisan tinker --execute="echo json_encode(Illuminate\Support\Facades\Schema::getColumnListing(\"orders\"));"
+["id","uuid","user_id","quote_id","sell_currency_id","sell_network_id","buy_currency_id","buy_network_id","sell_amount","buy_amount","fee_amount","rate","destination_address","destination_memo","deposit_address","deposit_txid","deposit_confirmations","settlement_txid","provider_id","provider_execution_id","risk_status","idempotency_key","status","reconciliation_status","deposit_detected_at","deposit_confirmed_at","provider_executed_at","completed_at","created_at","updated_at","created_from_ip","guest_token_hash","guest_email","refund_address","created_from_country","manual_review_reason","manual_review_at"]
+
+$ docker exec payment-exchange-app php artisan migrate:rollback --step=1
+
+   INFO  Rolling back migrations.  
+
+  2027_02_01_000001_add_manual_review_columns_to_orders_table .. 175.30ms DONE
+
+
+$ docker exec payment-exchange-app php artisan migrate
+
+   INFO  Running migrations.  
+
+  2027_02_01_000001_add_manual_review_columns_to_orders_table .. 185.21ms DONE
+
+
+$ docker exec payment-exchange-app php artisan migrate:status | tail -3
+  2027_01_23_000002_add_asset_network_id_to_ledger_accounts ......... [12] Ran  
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ....... [13] Ran  
+
+
+NOTE: the first plain 'migrate' above printed 'Nothing to migrate' because an earlier interrupted attempt of the same demo (same container) had already applied the migration between the status and the migrate call. The rollback --step=1 and re-apply below are the authoritative proof. Local Docker DB only. down() refusal when rows are flagged is covered by GuestManualReviewMigrationTest.

@@ -2,6 +2,12 @@
  * Scenario: Guest exchange flow (unauthenticated)
  * Tests the no-login exchange path.
  *
+ * LEGACY: targets the deprecated POST guest/exchange flow (see
+ * docs/fintech/GUEST_LEGACY_EXCHANGE_RETIREMENT.md). The canonical guest API is
+ * POST /api/v1/quotes + POST /api/v1/guest/orders. This script is kept as legacy
+ * characterization until the legacy routes are removed (it needs a rewrite against
+ * guest/orders for any further load testing).
+ *
  * Endpoints covered:
  *   POST /api/v1/guest/exchange
  *   GET  /api/v1/guest/exchange/{reference}

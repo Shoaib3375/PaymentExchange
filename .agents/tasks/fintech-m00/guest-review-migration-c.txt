@@ -1,0 +1,79 @@
+# Part C migration evidence: 2027_02_02_000001_add_guest_reconciliation_case_types (dev DB paymentexchange)
+# Clean re-run. An earlier interleaved attempt had already applied the migration, so step 0 rolls it back first.
+
+## 0. reset to pre-state: rollback --step=1
+$ docker exec payment-exchange-app php artisan migrate:rollback --step=1 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_02_02_000001_add_guest_reconciliation_case_types ........ 117.35ms DONE
+
+
+
+## 0b. state before (0 = constraint without guest types, no index line)
+$ docker exec payment-exchange-db-primary psql -U dbuser -d paymentexchange -At -c "select count(*) from pg_constraint where conname='reconciliation_cases_case_type_check' and pg_get_constraintdef(oid) like '%guest_order_stalled%'" -c "select indexname from pg_indexes where indexname='rec_cases_guest_open_unique'"
+0
+
+
+## 1. migrate --pretend (SQL only, nothing changes)
+$ docker exec payment-exchange-app php artisan migrate --pretend --force
+
+   INFO  Running migrations.  
+
+  2027_02_02_000001_add_guest_reconciliation_case_types ......................  
+  Γçé ALTER TABLE reconciliation_cases DROP CONSTRAINT IF EXISTS reconciliation_cases_case_type_check  
+  Γçé ALTER TABLE reconciliation_cases ADD CONSTRAINT reconciliation_cases_case_type_check CHECK (case_type::text = ANY(ARRAY['payout_missing', 'payout_amount_mismatch', 'payout_address_mismatch', 'payout_network_mismatch', 'provider_status_mismatch', 'deposit_mismatch', 'duplicate_deposit', 'settlement_pending_too_long', 'provider_api_error', 'provider_hold', 'unknown_provider_state', 'refund_required', 'wallet_ledger_drift', 'hold_reserved_mismatch', 'trial_balance_break', 'duplicate_posting', 'duplicate_provider_execution', 'duplicate_tx_hash', 'missing_journal', 'orphan_journal', 'outbox_parity_break', 'rounding_residual', 'external_statement_break', 'agio_finding', 'MISSING_INTERNAL', 'MISSING_EXTERNAL', 'AMOUNT_MISMATCH', 'ASSET_MISMATCH', 'STATUS_MISMATCH', 'DUPLICATE_DETECTED', 'DELAYED_SETTLEMENT', 'UNMATCHED_DEPOSIT', 'FEE_DISCREPANCY', 'guest_deposit_not_progressed', 'guest_completed_without_payout', 'guest_payout_unverified', 'guest_payout_without_order', 'guest_order_stalled', 'guest_manual_review_stale']::text[]))  
+  Γçé CREATE UNIQUE INDEX IF NOT EXISTS rec_cases_guest_open_unique ON reconciliation_cases (case_type, internal_ref) WHERE source_a = 'guest_order' AND internal_ref IS NOT NULL AND status IN ('open','investigating','action_required','awaiting_provider','awaiting_approval','escalated')  
+
+
+
+## 2. migrate
+$ docker exec payment-exchange-app php artisan migrate --force
+
+   INFO  Running migrations.  
+
+  2027_02_02_000001_add_guest_reconciliation_case_types ........ 137.93ms DONE
+
+
+
+## 3. state after up (1, then index name)
+$ docker exec payment-exchange-db-primary psql -U dbuser -d paymentexchange -At -c "select count(*) from pg_constraint where conname='reconciliation_cases_case_type_check' and pg_get_constraintdef(oid) like '%guest_order_stalled%'" -c "select indexname from pg_indexes where indexname='rec_cases_guest_open_unique'"
+1
+rec_cases_guest_open_unique
+
+
+## 4. rollback --step=1
+$ docker exec payment-exchange-app php artisan migrate:rollback --step=1 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_02_02_000001_add_guest_reconciliation_case_types ........ 280.75ms DONE
+
+
+
+## 5. state after down (0, no index)
+$ docker exec payment-exchange-db-primary psql -U dbuser -d paymentexchange -At -c "select count(*) from pg_constraint where conname='reconciliation_cases_case_type_check' and pg_get_constraintdef(oid) like '%guest_order_stalled%'" -c "select indexname from pg_indexes where indexname='rec_cases_guest_open_unique'"
+0
+
+
+## 6. re-apply: migrate
+$ docker exec payment-exchange-app php artisan migrate --force
+
+   INFO  Running migrations.  
+
+  2027_02_02_000001_add_guest_reconciliation_case_types ........ 114.90ms DONE
+
+
+
+## 7. state after re-apply (1, index name)
+$ docker exec payment-exchange-db-primary psql -U dbuser -d paymentexchange -At -c "select count(*) from pg_constraint where conname='reconciliation_cases_case_type_check' and pg_get_constraintdef(oid) like '%guest_order_stalled%'" -c "select indexname from pg_indexes where indexname='rec_cases_guest_open_unique'"
+1
+rec_cases_guest_open_unique
+
+
+## 8. migrate again = nothing to migrate
+$ docker exec payment-exchange-app php artisan migrate --force
+
+   INFO  Nothing to migrate.  
+
+

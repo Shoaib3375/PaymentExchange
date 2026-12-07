@@ -6,6 +6,7 @@ use App\Services\Reconciliation\SourceRegistry;
 use App\Services\Reconciliation\Sources\BankSettlementSource;
 use App\Services\Reconciliation\Sources\BlockchainDepositSource;
 use App\Services\Reconciliation\Sources\BlockchainPayoutSource;
+use App\Services\Reconciliation\Sources\GuestOrderSource;
 use App\Services\Reconciliation\Sources\LedgerSource;
 use App\Services\Reconciliation\Sources\LiquidityProviderSource;
 use App\Services\Reconciliation\Sources\LocalPaymentSource;
@@ -45,6 +46,7 @@ class ReconciliationServiceProvider extends ServiceProvider
             $registry->register(new BlockchainPayoutSource());
             $registry->register(new ProviderApiLogSource());
             $registry->register(new WebhookEventSource());
+            $registry->register(new GuestOrderSource());
 
             // Stub sources (fetch() returns []; blocked by future milestones)
             $registry->register(new TatumSource());

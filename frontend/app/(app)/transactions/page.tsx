@@ -147,7 +147,7 @@ function SwapOrdersTab() {
 }
 
 // ── Classic exchanges tab ─────────────────────────────────────────────────────
-const STATUSES = ['', 'Pending', 'Approved', 'Completed', 'Rejected']
+const STATUSES = ['', 'pending', 'approved', 'completed', 'rejected']
 
 function ClassicExchangesTab() {
   const searchParams = useSearchParams()
@@ -156,7 +156,11 @@ function ClassicExchangesTab() {
   const status = searchParams.get('status') ?? ''
   const page = Number(searchParams.get('page') ?? 1)
 
-  const { data, isLoading } = useExchangeRequests({ status: status || undefined, page })
+  const { data, isLoading } = useExchangeRequests({ page })
+  // The API does not filter by status (server-side filter reverted pending Guest Exchange
+  // verification), so filter the fetched page client-side. Only rows on the current page are
+  // filtered; pagination totals still reflect the unfiltered list.
+  const rows = data?.data?.filter((ex: ExchangeRequest) => !status || ex.status?.toLowerCase() === status.toLowerCase())
 
   const setParam = (key: string, val: string) => {
     const p = new URLSearchParams(searchParams.toString())
@@ -171,7 +175,7 @@ function ClassicExchangesTab() {
         {STATUSES.map((s) => (
           <button key={s} onClick={() => setParam('status', s)}
             className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-colors ${status === s ? 'bg-ink text-white border-ink' : 'border-paper2 text-muted hover:border-ink'}`}>
-            {s || 'All'}
+            {s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All'}
           </button>
         ))}
       </div>
@@ -192,9 +196,9 @@ function ClassicExchangesTab() {
             <tbody className="divide-y divide-paper2">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={6} />)
-              ) : data?.data?.length === 0 ? (
+              ) : rows?.length === 0 ? (
                 <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-muted">No transactions match.</td></tr>
-              ) : data?.data?.map((ex: ExchangeRequest) => (
+              ) : rows?.map((ex: ExchangeRequest) => (
                 <tr key={ex.id} className="hover:bg-paper/50">
                   <td className="px-5 py-3 font-mono text-xs text-muted">{ex.reference}</td>
                   <td className="px-5 py-3 font-medium">{currencyCode(ex.from_currency)} → {currencyCode(ex.to_currency)}</td>

@@ -136,7 +136,11 @@ return [
      *
      * To enable, set to true, and then create listeners to watch these events.
      */
-    'events_enabled' => false,
+    // NOTE: App\Listeners\PermissionChangeListener (permission_changes history) relies on this flag
+    // AND on Laravel event auto-discovery. Setting this to false, or disabling discovery, stops
+    // permission history silently. Verify with `php artisan event:list --event=Spatie`.
+    // See docs/fintech/MAKER_CHECKER.md ("Permission change history").
+    'events_enabled' => (bool) env('PERMISSION_EVENTS_ENABLED', true),
 
     /*
      * Teams Feature.

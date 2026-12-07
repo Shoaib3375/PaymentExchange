@@ -27,6 +27,10 @@ class InvestigationEndpointsTest extends TestCase
         $this->bootInvestigation();
         $this->d = $this->seedInvestigationData();
         $this->h = $this->bearer($this->investigationToken());
+        // Spatie events are enabled: creating the service identity records role-assignment
+        // history rows. These tests assert exact counts over the fixture rows only, so drop
+        // the service identity's rows and keep the fixture's own row.
+        DB::table('permission_changes')->where('user_id', '!=', $this->d['user']->id)->delete();
     }
 
     /** Amounts keep the database scale, so compare numerically as decimal strings. */

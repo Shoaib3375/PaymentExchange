@@ -187,6 +187,43 @@ Schedule::command('fintech:expire-approval-requests')
 
 ---
 
+## 10. Permission change history (Spatie events)
+
+Role and permission changes on `User` models are recorded in `permission_changes` by
+`App\Listeners\PermissionChangeListener`. It handles four Spatie events:
+`RoleAttachedEvent` (ROLE_ASSIGNED), `RoleDetachedEvent` (ROLE_REMOVED),
+`PermissionAttachedEvent` (GRANTED) and `PermissionDetachedEvent` (REVOKED).
+
+**Dependencies (both must hold or history stops):**
+
+1. `config('permission.events_enabled')`, env `PERMISSION_EVENTS_ENABLED` (default `true`). Spatie only
+   dispatches the events when this is true.
+2. Laravel event auto-discovery. The listener is not registered manually; Laravel finds the
+   `handle*` methods in `app/Listeners` by their type-hinted event. Disabling discovery
+   (for example `->withEvents(discover: false)`) or caching events without it removes the listener.
+
+Either failure is silent: no error is raised and no rows are written.
+
+**Verify:**
+
+```bash
+php artisan event:list --event=Spatie
+```
+
+Each of the four Spatie events must list `App\Listeners\PermissionChangeListener@handle...` exactly once. Other listeners (for example `RoleChangeAuditListener` on the role events) may appear alongside it.
+If events are cached in a deployment, run `php artisan event:clear && php artisan event:cache` after deploys.
+
+**Loud failure modes (Phase 1b D6a):**
+
+- `php artisan fintech:permission-history-check` checks the flag and that `PermissionChangeListener` is registered exactly once per Spatie event. Exit code 1 on any problem. Add `--self-test` to grant one permission to an existing user inside a transaction that is always rolled back and confirm one `permission_changes` row appeared (skipped when no user or no ungranted permission exists). Run it in the deploy pipeline.
+- When `fintech.governance.enforce` is true and a problem exists, the app writes one `Log::critical('permission_history.broken', {problems, ...})` after boot. It is deduplicated through the cache (one record per distinct problem set per 24 h per cache store), so it is not logged per request. If the cache is unavailable it logs anyway. Context holds problem codes only. Alert on that message.
+- Nothing here changes business behavior; with the flag off the history is still not written, it is now reported.
+
+**Tests:** `tests/Feature/Governance/PermissionChangeListenerTest.php` fails if the listener is not
+registered exactly once per event, and checks that with the flag off no rows are written and no error occurs.
+
+---
+
 ## Appendix: Configuration Keys
 
 | Key | Env var | Default | Description |

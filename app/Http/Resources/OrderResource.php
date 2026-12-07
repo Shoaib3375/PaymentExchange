@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\OrderManualReviewService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,7 +18,11 @@ class OrderResource extends JsonResource
     {
         $isAdmin = $request->user()?->is_admin;
 
-        return [
+        // Guest manual review (flag fintech.guest.manual_review.enabled, default OFF): additive fields only.
+        $reviewFlag = OrderManualReviewService::enabled() && $this->user_id === null;
+        $inReview   = $reviewFlag && OrderManualReviewService::isInReview($this->resource);
+
+        $data = [
             'order_id'   => $this->uuid,
 
             // User (admin only)
@@ -41,7 +46,7 @@ class OrderResource extends JsonResource
 
             // Deposit instructions (shown once order is created)
             'deposit_instructions' => $this->when(
-                $this->deposit_address !== null,
+                $this->deposit_address !== null && ! $inReview,
                 fn () => [
                     'address'    => $this->deposit_address,
                     'asset'      => $this->sellCurrency?->code,
@@ -90,5 +95,16 @@ class OrderResource extends JsonResource
 
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+
+        if ($reviewFlag) {
+            $data['manual_review']             = $inReview;
+            $data['manual_review_reason']      = ($inReview || $isAdmin) ? $this->manual_review_reason : null;
+            $data['manual_review_message_key'] = $inReview ? OrderManualReviewService::messageKey($this->manual_review_reason) : null;
+            if ($isAdmin) {
+                $data['manual_review_at'] = $this->manual_review_at?->toIso8601String();
+            }
+        }
+
+        return $data;
     }
 }

@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.maintenance'  => \App\Http\Middleware\CheckMaintenanceMode::class,
             'webhook.provider' => \App\Http\Middleware\VerifyProviderWebhook::class,
             'jurisdiction'     => \App\Http\Middleware\CheckJurisdiction::class,
+            'guest.legacy.deprecated' => \App\Http\Middleware\DeprecateLegacyGuestExchange::class,
             'idempotency'      => \App\Http\Middleware\IdempotencyKey::class,
             'token.query'      => \App\Http\Middleware\AuthorizeTokenFromQuery::class,
             'stream.token'     => \App\Http\Middleware\AuthorizeStreamToken::class,

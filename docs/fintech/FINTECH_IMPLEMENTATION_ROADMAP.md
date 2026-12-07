@@ -3,6 +3,15 @@
 Project: PaymentExchange / AGIO. Stack: Laravel 13 (PHP), PostgreSQL, Redis, RabbitMQ, Next.js 14, Python `agio-investigation`.
 Status: **PLAN ONLY. REVISION 2. DRAFT FOR OWNER REVIEW AND WRITTEN APPROVAL.**
 
+> **Implementation status update (Wallet Hardening Phase 1 close-out).** Phase 1 (maker/checker, approval index, permission events, withdrawal gate tests, severity, duplicate `ReconciliationCase` model, custody network) and the four owner decisions (mandatory LARGE_WITHDRAWAL binding, reconciliation status migration `2027_01_22_000001`, USD-normalized severity, permission-event docs) are implemented on branch `fintechEngineeringIntegration`, not pushed. Full backend suite at close-out: 1157 passed, 1 skipped, 0 failed. Report: `milestone-reports/WALLET-HARDENING-PHASE1-CLOSEOUT-REPORT.md`. **Phase 2 (fund holds wired into withdrawals) has NOT been started and requires the owner's explicit written approval.** Guest Exchange, provider integrations and withdrawal fund reservation are unchanged.
+> **Implementation status update (Phase 1b owner decisions, 2026-12-06).** Phase 1b is implemented on branch `fintechEngineeringIntegration` (not pushed): ExchangeRequestController status filter reverted (guest-linked contract test skipped), idempotent same-status reconciliation PATCH, severity default `high` with a wallet/ledger floor, locked and idempotent withdrawal approval, `currencies.rate_updated_at`, permission-history health check, backward-compatible evidence shape, nullable `ledger_accounts.asset_network_id` tag. Full backend suite: 1241 passed, 5 skipped, 1 failed (baseline 1157 passed, 1 skipped); the failure was a stale test expecting the old 422 on repeat approve, fixed and re-verified in isolation (17 passed). Concurrency tests 6 passed. PHPStan is not configured. Report: `milestone-reports/WALLET-HARDENING-PHASE1-REPORT.md` (section "Phase 1b: owner decisions"). **Phase 2 has NOT been started and requires the owner's explicit written approval.**
+
+> Docs: the Phase 1b reconciliation admin API is documented in docs/fintech/openapi/admin-reconciliation-v1.yaml (additive docs plus a contract test; no behavior change).
+
+> **Implementation status update (Phase 1B follow-ups, 2026-12-07).** Withdrawal wallet-ownership check centralized in `WithdrawalApprovalPolicy` (plus a fix so it runs without a resolved request user), admin reconciliation OpenAPI spec, six medium case types pinned by test, untracked files classified, ExchangeRequestIndexTest flake not reproduced in 10 runs. Full backend suite: 1316 passed, 6 skipped, 0 failed (baseline 1281 passed, 6 skipped; +35 new tests). The `super_admin` change in `EnsureUserIsAdmin.php` and its test remain uncommitted for owner review. Report: `milestone-reports/PHASE1B-FOLLOWUPS-REPORT.md`. **Phase 2 has NOT been started and requires the owner's explicit written approval.**
+> **Implementation status update (Guest legacy exchange retirement, Phase A, 2026-12-07).** Consumer audit done, the Classic Exchange tab removed from the landing page (it now uses only `guest/orders`), and `POST guest/exchange` deprecated with `Deprecation` and `Link` headers, an optional `Sunset` header, a PII-free usage log and a retirement switch (default on). **The legacy endpoint is NOT removed and its default behavior is unchanged.** `GuestExchangeController`, providers and `guest/orders` are untouched. Full backend suite: 1332 passed, 6 skipped, 0 failed (baseline 1316 passed; +16 new tests). Frontend tsc and Jest (116 tests) pass. The `super_admin` change stays uncommitted. Report: `milestone-reports/GUEST-LEGACY-RETIREMENT-PHASE-A-REPORT.md`. **Phase 2 has NOT been started and requires the owner's explicit written approval.**
+
+
 > ## STOP GATE
 > **All work STOPS after FE-M00.** No code, migration, config, test or infrastructure change for FE-M00.1 or FE-M01 to FE-M14 may start until the owner has reviewed the four FE-M00 documents and approved this roadmap in writing. Approval can be per milestone. FE-M00.1 also needs separate written approval per item H1 to H9. Each milestone below has its own start gate (section 3).
 
@@ -2116,3 +2125,16 @@ Delivered: internal read-only API at /api/internal/investigation/v1/ (12 familie
 Tests: 1032 passed, 0 failed, 1 skipped (baseline 941).
 Not done by design: no change to agio-investigation, Sentinel, financial execution or Guest Exchange; no write-back of findings; no AML or compliance claim.
 Docs: docs/fintech/AGIO_FINANCIAL_INVESTIGATION.md, docs/fintech/openapi/investigation-v1.yaml, docs/fintech/milestone-reports/FE-M11-REPORT.md (includes the final program summary and consolidated activation checklist).
+
+---
+## Wallet Hardening — Phase 1
+Status: COMPLETE (items 1-6 fixed, item 7 partially fixed). Phase 2 NOT started.
+Commits: 7f1fe2c, 5673df9, de062e3, e21d0c5, 1182cf8 (governance); 57e1c5b, 7e6dd6a, 301785f (reconciliation/dashboard).
+Key finding: the LARGE_WITHDRAWAL governance gate matched on reference only; it now also binds withdrawal_id/user_id/amount when present (enforce flag still default off).
+Migration: approval_requests (status, expires_at) index only (additive, idempotent).
+Tests: 1074 passed, 1 skipped, 0 failed (baseline 1032/1/0). Guest tests 23 passed. No PHPStan configured; Pint style debt noted.
+Open owner decisions: reconciliation status CHECK vs transition whitelist; mandatory LARGE_WITHDRAWAL binding fields; severity config values.
+Next: Phase 2 (HoldService wired into withdrawals behind a flag), requires explicit owner approval.
+Docs: docs/fintech/milestone-reports/WALLET-HARDENING-PHASE1-REPORT.md
+
+Guest Exchange regression: group guest-exchange-regression added (40 tests: 39 passed, 1 skipped pending owner approval, GAP-1). Full suite 1281 passed, 6 skipped, 0 failed. No Guest Exchange behavior changed. Report: docs/fintech/milestone-reports/GUEST-EXCHANGE-REGRESSION-REPORT.md

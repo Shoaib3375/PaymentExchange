@@ -55,6 +55,14 @@ class ReconciliationCase extends Model
     public const TYPE_UNKNOWN_PROVIDER_STATE     = 'unknown_provider_state';
     public const TYPE_REFUND_REQUIRED            = 'refund_required';
 
+    // Guest-order reconciliation (migration 2027_02_02_000001).
+    public const TYPE_GUEST_DEPOSIT_NOT_PROGRESSED   = 'guest_deposit_not_progressed';
+    public const TYPE_GUEST_COMPLETED_WITHOUT_PAYOUT = 'guest_completed_without_payout';
+    public const TYPE_GUEST_PAYOUT_UNVERIFIED        = 'guest_payout_unverified';
+    public const TYPE_GUEST_PAYOUT_WITHOUT_ORDER     = 'guest_payout_without_order';
+    public const TYPE_GUEST_ORDER_STALLED            = 'guest_order_stalled';
+    public const TYPE_GUEST_MANUAL_REVIEW_STALE      = 'guest_manual_review_stale';
+
     // ── Severity ──────────────────────────────────────────────────────────────
 
     public const SEVERITY_LOW      = 'low';
@@ -70,16 +78,109 @@ class ReconciliationCase extends Model
     public const STATUS_RESOLVED         = 'resolved';
     public const STATUS_AUTO_RESOLVED    = 'auto_resolved';
 
+    // Added with migration 2027_01_22_000001 (M08 admin workflow statuses).
+    public const STATUS_AWAITING_PROVIDER = 'awaiting_provider';
+    public const STATUS_AWAITING_APPROVAL = 'awaiting_approval';
+    public const STATUS_REJECTED          = 'rejected';
+    public const STATUS_ESCALATED         = 'escalated';
+
     public const OPEN_STATUSES = [
         self::STATUS_OPEN,
         self::STATUS_INVESTIGATING,
         self::STATUS_ACTION_REQUIRED,
+        self::STATUS_AWAITING_PROVIDER,
+        self::STATUS_AWAITING_APPROVAL,
+        self::STATUS_ESCALATED,
     ];
 
     public const CLOSED_STATUSES = [
         self::STATUS_RESOLVED,
         self::STATUS_AUTO_RESOLVED,
+        self::STATUS_REJECTED,
     ];
+
+    /**
+     * Single source of truth for admin status transitions (from => allowed targets).
+     * resolved, auto_resolved and rejected are terminal (no outgoing edges except the self-edge).
+     * Every status has a self-edge: PATCH to the current status is an idempotent no-op
+     * (HTTP 200 {unchanged:true}, no write, event, audit or outbox record).
+     * Edges added with the four new statuses are marked "new"; the rest existed
+     * implicitly before (the old endpoint accepted any of the six target statuses
+     * from any non-resolved case).
+     */
+    public const STATUS_TRANSITIONS = [
+        self::STATUS_OPEN => [
+            self::STATUS_OPEN,              // self-edge (idempotent no-op)
+            self::STATUS_INVESTIGATING,
+            self::STATUS_AWAITING_PROVIDER, // new
+            self::STATUS_AWAITING_APPROVAL, // new
+            self::STATUS_ESCALATED,         // new
+            self::STATUS_REJECTED,          // new
+            self::STATUS_RESOLVED,
+        ],
+        self::STATUS_INVESTIGATING => [
+            self::STATUS_INVESTIGATING,     // self-edge
+            self::STATUS_AWAITING_PROVIDER,
+            self::STATUS_AWAITING_APPROVAL,
+            self::STATUS_ESCALATED,
+            self::STATUS_REJECTED,
+            self::STATUS_RESOLVED,
+        ],
+        self::STATUS_ACTION_REQUIRED => [
+            self::STATUS_ACTION_REQUIRED,   // self-edge
+            self::STATUS_INVESTIGATING,
+            self::STATUS_AWAITING_PROVIDER,
+            self::STATUS_AWAITING_APPROVAL,
+            self::STATUS_ESCALATED,
+            self::STATUS_REJECTED,
+            self::STATUS_RESOLVED,
+        ],
+        self::STATUS_AWAITING_PROVIDER => [
+            self::STATUS_AWAITING_PROVIDER, // self-edge
+            self::STATUS_INVESTIGATING,
+            self::STATUS_RESOLVED,
+            self::STATUS_REJECTED,
+            self::STATUS_ESCALATED,
+        ],
+        self::STATUS_AWAITING_APPROVAL => [
+            self::STATUS_AWAITING_APPROVAL, // self-edge
+            self::STATUS_INVESTIGATING,
+            self::STATUS_RESOLVED,
+            self::STATUS_REJECTED,
+            self::STATUS_ESCALATED,
+        ],
+        self::STATUS_ESCALATED => [
+            self::STATUS_ESCALATED,         // self-edge
+            self::STATUS_INVESTIGATING,
+            self::STATUS_RESOLVED,
+            self::STATUS_REJECTED,
+        ],
+        // Terminal: the only edge is the self-edge (same-status PATCH is a no-op 200).
+        self::STATUS_RESOLVED      => [self::STATUS_RESOLVED],
+        self::STATUS_AUTO_RESOLVED => [self::STATUS_AUTO_RESOLVED],
+        self::STATUS_REJECTED      => [self::STATUS_REJECTED],
+    ];
+
+    /** Statuses an admin may request through the status endpoint. */
+    public const ADMIN_TARGET_STATUSES = [
+        self::STATUS_INVESTIGATING,
+        self::STATUS_AWAITING_PROVIDER,
+        self::STATUS_AWAITING_APPROVAL,
+        self::STATUS_RESOLVED,
+        self::STATUS_REJECTED,
+        self::STATUS_ESCALATED,
+    ];
+
+    /** @return list<string> */
+    public static function allowedTransitionsFrom(string $status): array
+    {
+        return self::STATUS_TRANSITIONS[strtolower($status)] ?? [];
+    }
+
+    public function canTransitionTo(string $target): bool
+    {
+        return in_array(strtolower($target), self::allowedTransitionsFrom((string) $this->status), true);
+    }
 
     protected $fillable = [
         'uuid',
@@ -209,7 +310,11 @@ class ReconciliationCase extends Model
      */
     public function escalate(): void
     {
-        if (! $this->isOpen()) return;
+        // Legacy flow only: cases in the M08 workflow statuses are escalated
+        // through the admin status endpoint, not by this method.
+        if (! in_array($this->status, [self::STATUS_OPEN, self::STATUS_INVESTIGATING, self::STATUS_ACTION_REQUIRED], true)) {
+            return;
+        }
 
         $this->update(['status' => self::STATUS_ACTION_REQUIRED]);
     }

@@ -56,10 +56,10 @@ class ApprovalRequestApiTest extends TestCase
     {
         return ApprovalRequest::create([
             'id'               => (string) Str::uuid(),
-            'operation_type'   => 'LARGE_WITHDRAWAL',
+            'operation_type'   => 'MANUAL_WALLET_ADJUSTMENT',
             'status'           => 'APPROVED',
             'maker_id'         => $makerId,
-            'payload'          => ['withdrawal_reference' => 'WD-GOVERNANCE-001'],
+            'payload'          => ['reference' => 'ADJ-GOVERNANCE-001'],
             'requires_step_up' => false,
             'expires_at'       => Carbon::now()->addHours(24),
         ]);
@@ -80,9 +80,9 @@ class ApprovalRequestApiTest extends TestCase
         $maker = User::factory()->create(['is_admin' => true]);
         $service = app(ApprovalRequestService::class);
         $request = $service->submit(
-            type:      'LARGE_WITHDRAWAL',
+            type:      'MANUAL_WALLET_ADJUSTMENT',
             makerId:   $maker->id,
-            payload:   ['withdrawal_reference' => 'WD-AUDITOR-TEST'],
+            payload:   ['reference' => 'ADJ-AUDITOR-TEST'],
             expiresAt: Carbon::now()->addHours(24),
         );
 
@@ -174,7 +174,12 @@ class ApprovalRequestApiTest extends TestCase
             'operation_type'   => 'LARGE_WITHDRAWAL',
             'status'           => 'APPROVED',
             'maker_id'         => $user->id,
-            'payload'          => ['withdrawal_reference' => 'WD-GOVERN-WITH-APPROVAL'],
+            'payload'          => [
+                'withdrawal_reference' => 'WD-GOVERN-WITH-APPROVAL',
+                'withdrawal_id'        => $withdrawRequest->id,
+                'user_id'              => $user->id,
+                'amount'               => '5000.00000000',
+            ],
             'requires_step_up' => false,
             'expires_at'       => Carbon::now()->addHours(24),
         ]);
@@ -242,6 +247,63 @@ class ApprovalRequestApiTest extends TestCase
             'action'             => 'REVOKED',
             'permission_or_role' => 'view-ledger',
         ]);
+    }
+
+    /**
+     * Item 1: maker acting as checker on reject/escalate/approve returns 422 and
+     * leaves the request untouched. A different checker still succeeds.
+     */
+    public function test_maker_self_decisions_return_422_and_change_nothing(): void
+    {
+        $maker   = $this->makeAdminWithPermissions(['approve-maker-checker']);
+        $other   = User::factory()->create(['is_admin' => true]);
+        $service = app(ApprovalRequestService::class);
+
+        $make = fn () => $service->submit(
+            type: 'MANUAL_WALLET_ADJUSTMENT',
+            makerId: $maker->id,
+            payload: ['reference' => 'ADJ-SELF-' . Str::random(6)],
+            expiresAt: Carbon::now()->addHours(24),
+        );
+
+        $this->actingAs($maker, 'sanctum');
+
+        $r = $make();
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/reject", ['reason' => 'self'])
+            ->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+        $this->assertNull($r->fresh()->checker_id);
+
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/escalate", [
+            'escalate_to_id' => $other->id,
+            'reason'         => 'self',
+        ])->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/approve", ['reason' => 'self'])
+            ->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+
+        // Escalating to the maker is also refused.
+        $checker = $this->makeAdminWithPermissions(['approve-maker-checker']);
+        $this->actingAs($checker, 'sanctum');
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/escalate", [
+            'escalate_to_id' => $maker->id,
+            'reason'         => 'loop',
+        ])->assertStatus(422);
+        $this->assertSame('PENDING', $r->fresh()->status);
+
+        // Checker != maker still works.
+        $this->postJson("/api/v1/admin/approval-requests/{$r->id}/reject", ['reason' => 'ok'])
+            ->assertOk();
+        $this->assertSame('REJECTED', $r->fresh()->status);
+
+        $r2 = $make();
+        $this->postJson("/api/v1/admin/approval-requests/{$r2->id}/escalate", [
+            'escalate_to_id' => $other->id,
+            'reason'         => 'senior',
+        ])->assertOk();
+        $this->assertSame('ESCALATED', $r2->fresh()->status);
     }
 
     /**

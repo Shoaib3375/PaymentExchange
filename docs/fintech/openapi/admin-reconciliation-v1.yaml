@@ -1,0 +1,392 @@
+openapi: 3.0.3
+info:
+  title: PaymentExchange Admin Reconciliation API (FE-M08 engine)
+  version: v1
+  description: |
+    Admin API for the reconciliation engine: runs, cases, case status changes and the dashboard.
+    Implemented by App\Http\Controllers\Admin\ReconciliationController.
+
+    Access: Sanctum bearer token, the `admin` middleware (is_admin flag or an admin role) and
+    `can:view-reconciliation` on every route. The status PATCH additionally needs
+    `can:resolve-reconciliation-case`. Requests are throttled by the `admin` limiter.
+
+    Feature flag: while `fintech.reconciliation.enabled` is false every endpoint returns 503.
+
+    Amounts (`amount_a`, `amount_b`, `difference_amount`, `outstanding`, `normalized_amount`, `rate`)
+    are decimal strings. Never parse them as floats. An amount of zero is returned as null.
+
+    Status values are lowercase. The PATCH endpoint accepts any case and stores lowercase.
+    Existing rows written by older code may still hold uppercase statuses; the dashboard counts
+    `by_status` keys as stored.
+
+    Guest orders are reconciled by provider/order references. No authenticated user id is required.
+    Response field schemas for the separate read-only investigation API are in
+    docs/fintech/investigation/schemas/v1/*.schema.json (see investigation-v1.yaml).
+servers:
+  - url: https://{host}/api/v1/admin/reconciliation-engine
+    variables:
+      host:
+        default: payment-exchange.example
+security:
+  - sanctum: []
+tags:
+  - name: reconciliation-admin
+paths:
+  /runs:
+    get:
+      tags: [reconciliation-admin]
+      summary: List reconciliation runs (latest first, 15 per page)
+      operationId: list_reconciliation_runs
+      parameters:
+        - { name: type, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: period_from, in: query, description: Runs whose period_from is on or after this date., schema: { type: string, format: date-time } }
+        - { name: period_to, in: query, description: Runs whose period_to is on or before this date., schema: { type: string, format: date-time } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Page of runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Run' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Disabled' }
+  /runs/{id}:
+    get:
+      tags: [reconciliation-admin]
+      summary: Run detail with case summary
+      operationId: get_reconciliation_run
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Run fields plus `case_summary`, grouped by case_type
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Run'
+                  - type: object
+                    required: [case_summary]
+                    properties:
+                      case_summary:
+                        type: object
+                        description: Keys are case_type values.
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: object
+                            required: [severity, status, count]
+                            properties:
+                              severity: { $ref: '#/components/schemas/Severity' }
+                              status: { type: string }
+                              count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Disabled' }
+  /runs/{id}/cases:
+    get:
+      tags: [reconciliation-admin]
+      summary: List cases of a run (newest first, 15 per page)
+      description: List items omit `evidence`, `severity_normalization`, refs, root_cause and resolution.
+      operationId: list_reconciliation_run_cases
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: case_type, in: query, schema: { type: string } }
+        - { name: severity, in: query, schema: { $ref: '#/components/schemas/Severity' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CaseStatus' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Page of cases
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Case' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Disabled' }
+  /cases/{id}:
+    get:
+      tags: [reconciliation-admin]
+      summary: Case detail
+      operationId: get_reconciliation_case
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Case fields plus evidence, severity normalization, refs, root cause and resolution
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Disabled' }
+  /cases/{id}/status:
+    patch:
+      tags: [reconciliation-admin]
+      summary: Change a case status
+      description: |
+        Requires `can:resolve-reconciliation-case`.
+
+        Transition map (from: allowed targets). Every status has a self-edge.
+        - open: open, investigating, awaiting_provider, awaiting_approval, escalated, rejected, resolved
+        - investigating: investigating, awaiting_provider, awaiting_approval, escalated, rejected, resolved
+        - action_required: action_required, investigating, awaiting_provider, awaiting_approval, escalated, rejected, resolved
+        - awaiting_provider: awaiting_provider, investigating, resolved, rejected, escalated
+        - awaiting_approval: awaiting_approval, investigating, resolved, rejected, escalated
+        - escalated: escalated, investigating, resolved, rejected
+        - resolved, auto_resolved, rejected: terminal, self-edge only
+
+        Idempotency: a PATCH to the current status returns 200 `{unchanged: true, status}` and writes
+        nothing (no notes, no timestamps, no events). An invalid transition returns 422 with the
+        allowed set and changes nothing.
+
+        Side effects of a real change: `resolved` sets resolved_at and resolved_by;
+        `escalated` sets escalated_at; non-empty `notes` is stored as `resolution`.
+      operationId: update_reconciliation_case_status
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  allOf:
+                    - $ref: '#/components/schemas/CaseStatus'
+                  description: Case-insensitive on input, stored lowercase.
+                notes: { type: string, maxLength: 2000, nullable: true }
+      responses:
+        '200':
+          description: Updated case (list shape), or the idempotent no-op body
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Case'
+                  - $ref: '#/components/schemas/Unchanged'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Validation error (unknown status), or a transition that is not allowed
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/InvalidTransition'
+                  - $ref: '#/components/schemas/ValidationError'
+        '503': { $ref: '#/components/responses/Disabled' }
+  /dashboard:
+    get:
+      tags: [reconciliation-admin]
+      summary: Case counts, aging and outstanding discrepancies
+      operationId: get_reconciliation_dashboard
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [by_status, by_severity, aging, outstanding_discrepancy]
+                properties:
+                  by_status:
+                    type: object
+                    additionalProperties: { type: integer }
+                  by_severity:
+                    type: object
+                    additionalProperties: { type: integer }
+                  aging:
+                    type: object
+                    description: Open-status cases older than 1, 7 and 30 days.
+                    required: [over_1d, over_7d, over_30d]
+                    properties:
+                      over_1d: { type: integer }
+                      over_7d: { type: integer }
+                      over_30d: { type: integer }
+                  outstanding_discrepancy:
+                    type: array
+                    description: Sum of absolute difference_amount per asset for open-status cases. Amounts are in each asset's own units, not USD.
+                    items:
+                      type: object
+                      required: [asset_code, outstanding]
+                      properties:
+                        asset_code: { type: string }
+                        outstanding: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Disabled' }
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer
+      description: Sanctum token of an admin user holding can:view-reconciliation (and can:resolve-reconciliation-case for the PATCH).
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+  responses:
+    Unauthenticated:
+      description: Missing or invalid token
+    Forbidden:
+      description: Not an admin, or missing the required permission
+    NotFound:
+      description: Run or case not found
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message: { type: string }
+    Disabled:
+      description: Reconciliation feature flag is off
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message, hint]
+            properties:
+              message: { type: string }
+              hint: { type: string }
+  schemas:
+    Severity:
+      type: string
+      enum: [low, medium, high, critical]
+    CaseStatus:
+      type: string
+      enum: [open, investigating, action_required, awaiting_provider, awaiting_approval, escalated, resolved, auto_resolved, rejected]
+    PageMeta:
+      type: object
+      required: [current_page, last_page, total, per_page]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+        per_page: { type: integer }
+    Run:
+      type: object
+      required: [id, uuid, type, scope, status, period_from, period_to, records_fetched, records_matched, records_unmatched, total_checked, total_matched, total_breaks, is_dry_run, initiated_by, started_at, completed_at]
+      properties:
+        id: { type: integer }
+        uuid: { type: string }
+        type: { type: string, nullable: true }
+        scope: { type: string, nullable: true }
+        status: { type: string }
+        period_from: { type: string, format: date-time, nullable: true }
+        period_to: { type: string, format: date-time, nullable: true }
+        records_fetched: { type: integer }
+        records_matched: { type: integer }
+        records_unmatched: { type: integer }
+        total_checked: { type: integer }
+        total_matched: { type: integer }
+        total_breaks: { type: integer }
+        is_dry_run: { type: boolean }
+        initiated_by: { type: integer, nullable: true }
+        started_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+    Case:
+      type: object
+      required: [id, uuid, case_type, severity, status, asset_code, amount_a, amount_b, difference_amount, description, owner_id, sla_due_at, resolved_at, escalated_at, created_at]
+      properties:
+        id: { type: integer }
+        uuid: { type: string }
+        case_type: { type: string, description: 'Open set, for example payout_missing, deposit_mismatch, provider_hold.' }
+        severity: { $ref: '#/components/schemas/Severity' }
+        status: { type: string, description: 'Lowercase CaseStatus value; legacy rows may hold other casing.' }
+        asset_code: { type: string, nullable: true }
+        amount_a: { type: string, nullable: true, description: Decimal string. }
+        amount_b: { type: string, nullable: true, description: Decimal string. }
+        difference_amount: { type: string, nullable: true, description: Decimal string. }
+        description: { type: string, nullable: true }
+        owner_id: { type: integer, nullable: true }
+        sla_due_at: { type: string, format: date-time, nullable: true }
+        resolved_at: { type: string, format: date-time, nullable: true }
+        escalated_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+    CaseDetail:
+      allOf:
+        - $ref: '#/components/schemas/Case'
+        - type: object
+          required: [evidence, severity_normalization, internal_ref, external_ref, root_cause, resolution]
+          properties:
+            evidence:
+              description: |
+                Original flat evidence, unchanged in shape: normally a list of source reference strings.
+                Legacy rows (double-encoded JSON, or the transient `match_evidence` wrapper) are decoded
+                to the same list. Null when the stored value is empty or undecodable.
+              nullable: true
+              oneOf:
+                - { type: array, items: {} }
+                - { type: object }
+            severity_normalization:
+              description: Additive. How the amount thresholds were applied. Null for legacy rows and when no amount rule applied.
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/SeverityNormalization'
+            internal_ref: { type: string, nullable: true }
+            external_ref: { type: string, nullable: true }
+            root_cause: { type: string, nullable: true }
+            resolution: { type: string, nullable: true }
+    SeverityNormalization:
+      type: object
+      required: [method, normalized_amount]
+      properties:
+        method:
+          type: string
+          enum: [asset_threshold, usd_equivalent, unnormalized]
+          description: |
+            asset_threshold: compared in the asset's own units against configured asset_thresholds.
+            usd_equivalent: converted to USD with a trusted rate, then compared with the USD thresholds.
+            unnormalized: no trustworthy rate; the amount was not compared (fail safe).
+        asset_code: { type: string, nullable: true }
+        rate: { type: string, description: 'USD per unit. Present only for usd_equivalent.' }
+        rate_source: { type: string, nullable: true }
+        rate_timestamp: { type: string, nullable: true, description: Time the rate was observed. }
+        normalized_amount: { type: string, nullable: true, description: Decimal string, null when unnormalized. }
+        normalized_unit: { type: string, nullable: true, description: 'USD, or the asset code for asset_threshold.' }
+        reason: { type: string, description: 'Present only for unnormalized.' }
+        detail: { type: string, description: 'Present only for unnormalized, for example no_asset or no_rate_resolver.' }
+    Unchanged:
+      type: object
+      required: [unchanged, status]
+      properties:
+        unchanged: { type: boolean, enum: [true] }
+        status: { type: string }
+    InvalidTransition:
+      type: object
+      required: [message, current_status, requested, allowed]
+      properties:
+        message: { type: string }
+        current_status: { type: string }
+        requested: { type: string }
+        allowed: { type: array, items: { type: string } }
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }

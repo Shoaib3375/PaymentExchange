@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\ReconciliationDisabledException;
 use App\Models\ReconciliationCase;
+use App\Support\Reconciliation\CaseEvidence;
 use App\Models\ReconciliationRun;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,15 +31,6 @@ use Illuminate\Support\Facades\Gate;
  */
 class ReconciliationController
 {
-    private const ALLOWED_STATUS_TRANSITIONS = [
-        'INVESTIGATING',
-        'AWAITING_PROVIDER',
-        'AWAITING_APPROVAL',
-        'RESOLVED',
-        'REJECTED',
-        'ESCALATED',
-    ];
-
     // ── Feature flag guard ────────────────────────────────────────────────────
 
     private function guardEnabled(): ?JsonResponse
@@ -201,34 +193,47 @@ class ReconciliationController
             return response()->json(['message' => 'Reconciliation case not found.'], 404);
         }
 
+        // Case-insensitive input, lowercase storage.
+        if (is_string($request->input('status'))) {
+            $request->merge(['status' => strtolower(trim($request->input('status')))]);
+        }
+
         $data = $request->validate([
-            'status' => ['required', 'string', 'in:' . implode(',', self::ALLOWED_STATUS_TRANSITIONS)],
+            'status' => ['required', 'string', 'in:' . implode(',', array_keys(ReconciliationCase::STATUS_TRANSITIONS))],
             'notes'  => ['nullable', 'string', 'max:2000'],
         ]);
 
         $newStatus = $data['status'];
         $notes     = $data['notes'] ?? null;
 
-        // Cannot re-open RESOLVED to OPEN
-        if (
-            in_array($case->status, ['RESOLVED', ReconciliationCase::STATUS_RESOLVED, ReconciliationCase::STATUS_AUTO_RESOLVED], true)
-            && $newStatus === 'OPEN'
-        ) {
-            return response()->json(['message' => 'Cannot re-open a resolved case.'], 422);
+        // Idempotent: PATCH to the current status changes nothing and emits nothing.
+        if (strtolower((string) $case->status) === $newStatus) {
+            return response()->json(['unchanged' => true, 'status' => $case->status]);
         }
 
-        $updates = ['status' => strtolower($newStatus)];
+        if (! $case->canTransitionTo($newStatus)) {
+            $allowed = ReconciliationCase::allowedTransitionsFrom((string) $case->status);
+
+            return response()->json([
+                'message'        => "Cannot change case status from '{$case->status}' to '{$newStatus}'.",
+                'current_status' => $case->status,
+                'requested'      => $newStatus,
+                'allowed'        => $allowed,
+            ], 422);
+        }
+
+        $updates = ['status' => $newStatus];
 
         if (! empty($notes)) {
             $updates['resolution'] = $notes;
         }
 
-        if ($newStatus === 'RESOLVED') {
+        if ($newStatus === ReconciliationCase::STATUS_RESOLVED) {
             $updates['resolved_at'] = now();
             $updates['resolved_by'] = $request->user()?->id;
         }
 
-        if ($newStatus === 'ESCALATED') {
+        if ($newStatus === ReconciliationCase::STATUS_ESCALATED) {
             $updates['escalated_at'] = now();
         }
 
@@ -260,7 +265,7 @@ class ReconciliationController
             ->all();
 
         // Aging buckets: open + investigating cases
-        $openStatuses = ['open', 'investigating', 'action_required', 'INVESTIGATING', 'AWAITING_PROVIDER', 'AWAITING_APPROVAL'];
+        $openStatuses = ['open', 'investigating', 'action_required', 'INVESTIGATING', 'AWAITING_PROVIDER', 'AWAITING_APPROVAL', 'awaiting_provider', 'awaiting_approval', 'escalated'];
 
         $aging = [
             'over_1d'  => DB::table('reconciliation_cases')
@@ -347,7 +352,11 @@ class ReconciliationController
         ];
 
         if ($detailed) {
-            $data['evidence'] = $case->evidence ?? null;
+            // Tolerant of legacy (double-encoded list) and current rows; `evidence` keeps the
+            // original list shape, `severity_normalization` is an additive sibling field.
+            $evidence = CaseEvidence::normalize($case->evidence);
+            $data['evidence'] = $evidence['evidence'];
+            $data['severity_normalization'] = $evidence['severity_normalization'];
             $data['internal_ref'] = $case->internal_ref ?? null;
             $data['external_ref'] = $case->external_ref ?? null;
             $data['root_cause']   = $case->root_cause ?? null;

@@ -137,6 +137,80 @@ return [
         // time_window_minutes: for fuzzy time matching (0 = disabled; exact timestamp required)
         'amount_tolerance_pct'  => env('FINTECH_RECONCILIATION_AMOUNT_TOLERANCE_PCT', '0.0000'),
         'time_window_minutes'   => (int) env('FINTECH_RECONCILIATION_TIME_WINDOW_MINUTES', 0),
+        // Severity classification for cases created by ReconciliationService::run().
+        // Values are lowercase (schema CHECK constraint). Result = the highest of the
+        // case-type rule, the run-type floor and the amount-threshold escalation.
+        // Amount thresholds are decimal STRINGS compared with BCMath (no floats); the
+        // compared value is the absolute difference of the discrepancy.
+        //
+        // Amount normalization (raw units of different assets are never compared with
+        // the default thresholds). In order:
+        //   1. asset_thresholds.<ASSET_CODE> = ['high' => '..', 'critical' => '..'] is
+        //      compared with the raw amount in that asset's own units.
+        //      (amount_thresholds.assets.<ASSET_CODE> is a legacy alias, same meaning.)
+        //   2. Else amount_thresholds.default is a USD value. The amount is converted with
+        //      a trustworthy USD rate: asset USD (identity), or a stablecoin whose
+        //      currencies.conversion_rate (fallback rate_to_base) is inside usd_rate.peg_band_*
+        //      and whose currencies.updated_at is newer than usd_rate.max_age_hours.
+        //   3. Else FAIL SAFE: the amount is not compared. The case-type/run-type severity
+        //      is bumped one level (low->medium, medium->high, capped at high; with default=high the
+        //      cap still matters: it keeps this path from auto-escalating to critical), the case
+        //      evidence records reason 'unnormalized_amount', and a warning is logged.
+        // Other assets (BTC, ETH, fiat other than USD) need an asset_thresholds entry to
+        // be escalated by amount; their stored base rate has no verified USD direction.
+        // Each case stores evidence.severity_normalization (method, rate, rate source,
+        // rate timestamp, normalized amount) when an amount was evaluated.
+        'severity' => [
+            // Severity for any case type without a by_case_type rule. Owner decision (Phase 1b):
+            // 'high'. Env-overridable; an invalid value falls back to 'high' in the classifier.
+            // KEY PATH: this is the only home of the setting. fintech.governance.reconciliation.severity.default
+            // does not exist and nothing reads it; do not add a parallel path.
+            'default'      => env('FINTECH_RECONCILIATION_SEVERITY_DEFAULT', 'high'),
+            'by_case_type' => [
+                'MISSING_INTERNAL'   => 'medium',
+                'MISSING_EXTERNAL'   => 'medium',
+                'AMOUNT_MISMATCH'    => 'medium',
+                'STATUS_MISMATCH'    => 'medium',
+                'UNMATCHED_DEPOSIT'  => 'medium',
+                'FEE_DISCREPANCY'    => 'medium',
+                'ASSET_MISMATCH'     => 'high',
+                'DUPLICATE_DETECTED' => 'high',
+                'DELAYED_SETTLEMENT' => 'low',
+                'wallet_ledger_drift' => 'critical',
+                'trial_balance_break' => 'critical',
+                'duplicate_posting'   => 'high',
+                // Guest-order reconciliation (Part C). Raised only: customer funds out of sync with the
+                // order state. Every other guest case type uses 'default' (high). OWNER DECISION to review.
+                'guest_completed_without_payout' => 'critical',
+                'guest_payout_without_order'     => 'critical',
+            ],
+            // Floor applied to every case of a run of this type. WALLET_BALANCE and LEDGER_INTEGRITY
+            // are additionally hard-floored at 'high' in SeverityClassifier: config may raise these
+            // (e.g. 'critical') but a lower value is clamped up to 'high'.
+            'by_run_type' => [
+                'WALLET_BALANCE'   => 'high',
+                'LEDGER_INTEGRITY' => 'high',
+            ],
+            // USD values (see normalization above).
+            'amount_thresholds' => [
+                'default' => ['high' => '1000', 'critical' => '10000'],
+                'assets'  => [],
+            ],
+            // Per-asset overrides in the asset's own units, as decimal STRINGS (no floats). Take
+            // precedence over USD normalization for that asset. Examples:
+            //   'BTC'  => ['high' => '0.5',    'critical' => '2'],
+            //   'ETH'  => ['high' => '10',     'critical' => '50'],
+            //   'EURC' => ['high' => '900',    'critical' => '9000'],  // currency-specific, no rate needed
+            // Any of 'medium' / 'high' / 'critical' may be given. Code-only; no env variable.
+            'asset_thresholds' => [],
+            'usd_rate' => [
+                'max_age_hours' => (int) env('FINTECH_RECONCILIATION_USD_RATE_MAX_AGE_HOURS', 720),
+                'peg_band_min'  => '0.90',
+                'peg_band_max'  => '1.10',
+            ],
+            // DELAYED_SETTLEMENT: low until this age, medium afterwards.
+            'delayed_settlement' => ['medium_after_minutes' => 60],
+        ],
     ],
 
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
@@ -212,6 +286,43 @@ return [
         ],
     ],
 
+    // Guest Exchange (protected feature). Only the LEGACY create endpoint (POST guest/exchange, which
+    // requires an ID number and document) is deprecated. guest/orders is the canonical guest API and is
+    // never affected by these settings. See docs/fintech/GUEST_LEGACY_EXCHANGE_RETIREMENT.md.
+    'guest' => [
+        'legacy_exchange' => [
+            // Retirement switch. TRUE (default) = legacy create works exactly as before.
+            // FALSE = POST guest/exchange answers 410 Gone before validation. Owner-approved step only,
+            // after the sunset window. Status/read routes for existing references are never affected.
+            'enabled'   => (bool) env('GUEST_LEGACY_EXCHANGE_ENABLED', true),
+            // Sunset header value (any date string Carbon can parse, e.g. 2027-03-01T00:00:00Z).
+            // null = no Sunset header. The owner chooses the date.
+            'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT'),
+        ],
+        // Pending-verification / manual-review state for guest orders that cannot get a deposit address.
+        // FALSE (default) = behaviour is byte-for-byte unchanged. TRUE = such orders are flagged with a reason
+        // code, the API says "do not send funds" and never shows deposit instructions, late deposits on
+        // cancelled guest orders open a refund_required reconciliation case (no automatic payout).
+        // Owner-controlled switch; see docs/fintech/GUEST_MANUAL_REVIEW_AND_RECONCILIATION.md.
+        'manual_review' => [
+            'enabled' => (bool) env('GUEST_MANUAL_REVIEW_ENABLED', false),
+        ],
+        // Guest-order reconciliation (Part C). Detection only, never auto-corrects. It runs only when
+        // fintech.reconciliation.enabled is true (there is no second flag). Guest orders are read by order
+        // uuid, user_id stays NULL. SLA values below are PROPOSED defaults: OWNER DECISION to confirm.
+        'reconciliation' => [
+            // Only orders created within this many days are examined by one run.
+            'lookback_days' => (int) env('GUEST_RECONCILIATION_LOOKBACK_DAYS', 30),
+            // Confirmed deposit but order still awaiting_deposit / deposit_detected after this long.
+            'deposit_not_progressed_minutes' => (int) env('GUEST_RECONCILIATION_DEPOSIT_MINUTES', 30),
+            // Completed order without any payout, or payout still not verified, after this long.
+            'payout_grace_minutes' => (int) env('GUEST_RECONCILIATION_PAYOUT_MINUTES', 30),
+            // In-flight order (anything past awaiting_deposit, not terminal) with no update for this long.
+            'stalled_order_minutes' => (int) env('GUEST_RECONCILIATION_STALLED_MINUTES', 180),
+            // Manual-review order (Part B fields) still unresolved after this long.
+            'manual_review_sla_minutes' => (int) env('GUEST_RECONCILIATION_MANUAL_REVIEW_MINUTES', 60),
+        ],
+    ],
     // AGIO financial investigation integration (FE-M11). Shadow-only: while enabled is false
     // every route under /api/internal/investigation/v1/ that FE-M11 added answers 503.
     // Read-only by construction (GET routes only, no DB credential for the Python service).

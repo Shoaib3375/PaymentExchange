@@ -1,0 +1,9 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscan list covers the known guest files[39m[90m                              [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest files do not reference governance stepup hold workflow ledger[39m[90mΓÇª[39m [90m0.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner detects forbidden references and ignores comments and plain strings[39m
+
+  [90mTests:[39m    [32;1m3 passed[39;22m[90m (14 assertions)[39m
+  [90mDuration:[39m [39m8.64s[39m
+

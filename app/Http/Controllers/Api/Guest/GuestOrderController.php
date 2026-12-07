@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\LiquidityProvider;
 use App\Models\Order;
+use App\Services\OrderManualReviewService;
 use App\Models\Quote;
 use App\Services\GuestLimitService;
 use App\Services\OrderService;
@@ -164,6 +165,13 @@ class GuestOrderController extends Controller
             return $this->notFound();
         }
 
+        // Manual review (flag ON only): cancelling an already-cancelled review order is an idempotent no-op.
+        if (OrderManualReviewService::enabled() && $model->status === 'cancelled' && $model->manual_review_reason !== null) {
+            $model->load(['sellCurrency', 'buyCurrency', 'sellNetwork', 'buyNetwork', 'quote', 'events']);
+
+            return response()->json(new OrderResource($model));
+        }
+
         try {
             $cancelled = $this->orderService->cancel(
                 order: $model,
@@ -177,6 +185,8 @@ class GuestOrderController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+
+        app(OrderManualReviewService::class)->onGuestCancelled($cancelled);
 
         $cancelled->load(['sellCurrency', 'buyCurrency', 'sellNetwork', 'buyNetwork', 'quote', 'events']);
 

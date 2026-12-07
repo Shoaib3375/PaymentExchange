@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\ApprovalBindingException;
 use App\Models\ApprovalRequest;
 use App\Services\ApprovalRequestService;
 use Carbon\Carbon;
@@ -86,13 +87,21 @@ class ApprovalRequestController extends Controller
 
         $expiresAt = Carbon::now()->addHours($data['expires_in_hours'] ?? 24);
 
-        $approval = $this->service->submit(
-            type:          $data['operation_type'],
-            makerId:       $request->user()->id,
-            payload:       $data['payload'],
-            expiresAt:     $expiresAt,
-            requiresStepUp: (bool) ($data['requires_step_up'] ?? false),
-        );
+        try {
+            $approval = $this->service->submit(
+                type:          $data['operation_type'],
+                makerId:       $request->user()->id,
+                payload:       $data['payload'],
+                expiresAt:     $expiresAt,
+                requiresStepUp: (bool) ($data['requires_step_up'] ?? false),
+            );
+        } catch (ApprovalBindingException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code'    => $e->errorCode,
+                'errors'  => ['payload' => [$e->getMessage()]],
+            ], 422);
+        }
 
         return response()->json(['data' => $approval], 201);
     }
@@ -110,12 +119,16 @@ class ApprovalRequestController extends Controller
             'step_up_token' => 'nullable|string',
         ]);
 
-        $approval = $this->service->approve(
-            requestId:    $id,
-            checkerId:    $request->user()->id,
-            reason:       $data['reason'],
-            stepUpToken:  $data['step_up_token'] ?? null,
-        );
+        try {
+            $approval = $this->service->approve(
+                requestId:    $id,
+                checkerId:    $request->user()->id,
+                reason:       $data['reason'],
+                stepUpToken:  $data['step_up_token'] ?? null,
+            );
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => $approval]);
     }
@@ -132,11 +145,15 @@ class ApprovalRequestController extends Controller
             'reason' => 'required|string|max:1000',
         ]);
 
-        $approval = $this->service->reject(
-            requestId: $id,
-            checkerId: $request->user()->id,
-            reason:    $data['reason'],
-        );
+        try {
+            $approval = $this->service->reject(
+                requestId: $id,
+                checkerId: $request->user()->id,
+                reason:    $data['reason'],
+            );
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => $approval]);
     }
@@ -154,11 +171,16 @@ class ApprovalRequestController extends Controller
             'reason'         => 'required|string|max:1000',
         ]);
 
-        $approval = $this->service->escalate(
-            requestId:      $id,
-            escalatedToId:  (string) $data['escalate_to_id'],
-            reason:         $data['reason'],
-        );
+        try {
+            $approval = $this->service->escalate(
+                requestId:      $id,
+                escalatedToId:  (string) $data['escalate_to_id'],
+                reason:         $data['reason'],
+                actorId:        $request->user()->id,
+            );
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => $approval]);
     }

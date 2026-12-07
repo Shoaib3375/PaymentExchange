@@ -1,0 +1,19 @@
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"permission.role_assigned","entity_type":"App\\Models\\User","entity_id":"68"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:49:31.571856+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"exchange_rate.created","entity_type":"App\\Models\\Currency","entity_id":"30"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:49:32.416977+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"currency.created","entity_type":"App\\Models\\Currency","entity_id":"30"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:49:32.431928+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"permission.role_assigned","entity_type":"App\\Models\\User","entity_id":"70"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:49:51.973940+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"exchange_rate.created","entity_type":"App\\Models\\Currency","entity_id":"31"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:49:52.423698+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"currency.created","entity_type":"App\\Models\\Currency","entity_id":"31"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:49:52.424700+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"permission.role_assigned","entity_type":"App\\Models\\User","entity_id":"72"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:50:14.848602+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"exchange_rate.created","entity_type":"App\\Models\\Currency","entity_id":"32"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:50:15.314891+00:00","extra":{}}
+{"message":"FinancialAuditWriter: audit disabled; skipping write.","context":{"action":"currency.created","entity_type":"App\\Models\\Currency","entity_id":"32"},"level":100,"level_name":"DEBUG","channel":"local","datetime":"2026-12-06T06:50:15.315475+00:00","extra":{}}
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approvals of same withdrawal debit exactly once[39m[90m         [39m [90m27.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approve and reject serialize to a consistent state[39m[90m      [39m [90m21.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping approvals exceeding balance never go negative[39m[90m          [39m [90m30.46s[39m  
+
+  [90mTests:[39m    [32;1m3 passed[39;22m[90m (32 assertions)[39m
+  [90mDuration:[39m [39m91.84s[39m
+
+

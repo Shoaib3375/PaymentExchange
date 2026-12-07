@@ -1,9 +1,9 @@
 const COLOR: Record<string, string> = {
-  Active: 'text-emerald', Approved: 'text-emerald', Completed: 'text-emerald', Open: 'text-gold',
-  Pending: 'text-gold', Suspended: 'text-gold', Rejected: 'text-brick', Banned: 'text-brick',
-  Closed: 'text-emerald', Disabled: 'text-brick', Frozen: 'text-brick',
+  active: 'text-emerald', approved: 'text-emerald', completed: 'text-emerald', open: 'text-gold',
+  pending: 'text-gold', suspended: 'text-gold', rejected: 'text-brick', banned: 'text-brick',
+  closed: 'text-emerald', disabled: 'text-brick', frozen: 'text-brick',
 }
 
 export default function StatusStamp({ status }: { status: string }) {
-  return <span className={`stamp ${COLOR[status] ?? 'text-muted'}`}>{status}</span>
+  return <span className={`stamp ${COLOR[status.toLowerCase()] ?? 'text-muted'}`}>{status}</span>
 }

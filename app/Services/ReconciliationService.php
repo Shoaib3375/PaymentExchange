@@ -14,6 +14,7 @@ use App\Models\Wallet;
 use App\Models\WebhookEvent;
 use App\Services\Reconciliation\DateRange;
 use App\Services\Reconciliation\ReconciliationMatcher;
+use App\Services\Reconciliation\SeverityClassifier;
 use App\Services\Reconciliation\SourceRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +147,16 @@ class ReconciliationService
             // Run matcher if we have records on both sides
             if (! empty($internalRecords) && ! empty($externalRecords)) {
                 $matchResults = $matcher->match($internalRecords, $externalRecords);
+                $classifier   = SeverityClassifier::fromConfig();
+
+                $internalByRef = [];
+                foreach ($internalRecords as $rec) {
+                    $internalByRef[$rec->sourceRef] ??= $rec;
+                }
+                $externalByRef = [];
+                foreach ($externalRecords as $rec) {
+                    $externalByRef[$rec->sourceRef] ??= $rec;
+                }
 
                 foreach ($matchResults as $result) {
                     if ($result->isUnmatched() || $result->requiresReview()) {
@@ -154,9 +165,22 @@ class ReconciliationService
                         // Create a reconciliation case for each discrepancy
                         try {
                             $caseType = $result->isUnmatched() ? 'MISSING_INTERNAL' : 'AMOUNT_MISMATCH';
-                            $severity = 'medium';
 
-                            $case = DB::transaction(function () use ($run, $result, $caseType, $severity) {
+                            // Severity is derived from config (no hardcoded value). Classification
+                            // only: it never changes balances or the ledger (INV-REC-1).
+                            [$difference, $assetCode] = $this->discrepancyFor($result, $internalByRef, $externalByRef);
+                            $decision = $classifier->classifyDetailed($caseType, $difference, $assetCode, null, $type);
+                            $severity = $decision['severity'];
+
+                            // Backward compatible: the original evidence (a list of source refs) keeps
+                            // its entries at the top level in the same JSON-encoded form; the
+                            // normalization record is ONE additional top-level key. Readers should
+                            // go through App\Support\Reconciliation\CaseEvidence.
+                            $evidence = $decision['normalization'] === null
+                                ? $result->evidence
+                                : array_merge($result->evidence, ['severity_normalization' => $decision['normalization']]);
+
+                            $case = DB::transaction(function () use ($run, $result, $caseType, $severity, $difference, $assetCode, $evidence) {
                                 return ReconciliationCase::create([
                                     'reconciliation_run_id' => $run->id,
                                     'case_type'             => $caseType,
@@ -164,15 +188,17 @@ class ReconciliationService
                                     'status'                => ReconciliationCase::STATUS_OPEN,
                                     'internal_ref'          => $result->leftRef,
                                     'external_ref'          => $result->rightRef,
+                                    'asset_code'            => $assetCode,
+                                    'difference_amount'     => $difference,
                                     'description'           => $result->discrepancyNote ?? 'Reconciliation discrepancy detected',
-                                    'evidence'              => json_encode($result->evidence),
+                                    'evidence'              => json_encode($evidence),
                                 ]);
                             });
 
                             $casesCreated[] = $case;
 
                             // Emit outbox event for CRITICAL cases
-                            if ($severity === 'critical') {
+                            if ($severity === ReconciliationCase::SEVERITY_CRITICAL) {
                                 $this->emitCriticalCaseEvent($case);
                             }
                         } catch (\Throwable $e) {
@@ -710,6 +736,31 @@ class ReconciliationService
     }
 
     // ── M08 Private helpers ───────────────────────────────────────────────────
+
+    /**
+     * Absolute difference (BCMath decimal string, scale 8) and asset code for a match result.
+     * Both sides present: |left - right|. One side only: that record's absolute amount.
+     * Records can't be resolved (e.g. batch refs): [null, null].
+     *
+     * @param  array<string, \App\Services\Reconciliation\ReconciliationRecord>  $internalByRef
+     * @param  array<string, \App\Services\Reconciliation\ReconciliationRecord>  $externalByRef
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function discrepancyFor(\App\Services\Reconciliation\MatchResult $result, array $internalByRef, array $externalByRef): array
+    {
+        $left  = $result->leftRef !== null ? ($internalByRef[$result->leftRef] ?? null) : null;
+        $right = $result->rightRef !== null ? ($externalByRef[$result->rightRef] ?? null) : null;
+
+        if ($left !== null && $right !== null) {
+            $diff = bcsub($left->amount, $right->amount, 8);
+
+            return [ltrim($diff, '-'), $left->assetCode];
+        }
+
+        $only = $left ?? $right;
+
+        return $only === null ? [null, null] : [ltrim(bcadd($only->amount, '0', 8), '-'), $only->assetCode];
+    }
 
     /**
      * Build a SourceRegistry with all registered real sources.

@@ -36,9 +36,9 @@ class MakerCheckerServiceTest extends TestCase
     private function makePendingRequest(int $makerId, ?Carbon $expiresAt = null): ApprovalRequest
     {
         return $this->service->submit(
-            type:          'LARGE_WITHDRAWAL',
+            type:          'MANUAL_WALLET_ADJUSTMENT',
             makerId:       $makerId,
-            payload:       ['withdrawal_reference' => 'WD-TEST-001'],
+            payload:       ['reference' => 'ADJ-TEST-001'],
             expiresAt:     $expiresAt ?? Carbon::now()->addHours(24),
             requiresStepUp: false,
         );
@@ -92,6 +92,93 @@ class MakerCheckerServiceTest extends TestCase
         );
 
         $this->assertSame('REJECTED', $rejected->status);
+    }
+
+    public function test_maker_cannot_reject_own_request(): void
+    {
+        $maker   = User::factory()->create(['is_admin' => true]);
+        $request = $this->makePendingRequest($maker->id);
+
+        try {
+            $this->service->reject(requestId: $request->id, checkerId: $maker->id, reason: 'self');
+            $this->fail('Expected DomainException');
+        } catch (DomainException $e) {
+            $this->assertMatchesRegularExpression('/checker cannot be the same as the maker/i', $e->getMessage());
+        }
+
+        $fresh = $request->fresh();
+        $this->assertSame('PENDING', $fresh->status);
+        $this->assertNull($fresh->checker_id);
+    }
+
+    public function test_maker_cannot_escalate_own_request(): void
+    {
+        $maker     = User::factory()->create(['is_admin' => true]);
+        $escalatee = User::factory()->create(['is_admin' => true]);
+        $request   = $this->makePendingRequest($maker->id);
+
+        try {
+            $this->service->escalate(
+                requestId: $request->id,
+                escalatedToId: (string) $escalatee->id,
+                reason: 'self',
+                actorId: $maker->id,
+            );
+            $this->fail('Expected DomainException');
+        } catch (DomainException $e) {
+            $this->assertMatchesRegularExpression('/checker cannot be the same as the maker/i', $e->getMessage());
+        }
+
+        $fresh = $request->fresh();
+        $this->assertSame('PENDING', $fresh->status);
+        $this->assertNull($fresh->escalated_to_id);
+    }
+
+    public function test_cannot_escalate_to_the_maker(): void
+    {
+        $maker   = User::factory()->create(['is_admin' => true]);
+        $checker = User::factory()->create(['is_admin' => true]);
+        $request = $this->makePendingRequest($maker->id);
+
+        try {
+            $this->service->escalate(
+                requestId: $request->id,
+                escalatedToId: (string) $maker->id,
+                reason: 'loop back',
+                actorId: $checker->id,
+            );
+            $this->fail('Expected DomainException');
+        } catch (DomainException $e) {
+            $this->assertMatchesRegularExpression('/own maker/i', $e->getMessage());
+        }
+
+        $this->assertSame('PENDING', $request->fresh()->status);
+    }
+
+    public function test_checker_can_escalate_to_another_user(): void
+    {
+        $maker     = User::factory()->create(['is_admin' => true]);
+        $checker   = User::factory()->create(['is_admin' => true]);
+        $escalatee = User::factory()->create(['is_admin' => true]);
+        $request   = $this->makePendingRequest($maker->id);
+
+        $escalated = $this->service->escalate(
+            requestId: $request->id,
+            escalatedToId: (string) $escalatee->id,
+            reason: 'senior review',
+            actorId: $checker->id,
+        );
+
+        $this->assertSame('ESCALATED', $escalated->status);
+    }
+
+    public function test_db_constraint_remains_backstop_for_maker_equals_checker(): void
+    {
+        $maker   = User::factory()->create(['is_admin' => true]);
+        $request = $this->makePendingRequest($maker->id);
+
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        $request->update(['checker_id' => $maker->id]);
     }
 
     public function test_escalation_transitions_to_escalated(): void
@@ -178,9 +265,9 @@ class MakerCheckerServiceTest extends TestCase
 
         // Create a request that is already past its expiry.
         $request = $this->service->submit(
-            type:      'LARGE_WITHDRAWAL',
+            type:      'MANUAL_WALLET_ADJUSTMENT',
             makerId:   $maker->id,
-            payload:   ['withdrawal_reference' => 'WD-EXPIRE-001'],
+            payload:   ['reference' => 'ADJ-EXPIRE-001'],
             expiresAt: Carbon::now()->subMinutes(10),
         );
 
@@ -198,9 +285,9 @@ class MakerCheckerServiceTest extends TestCase
         $checker = User::factory()->create(['is_admin' => true]);
 
         $request = $this->service->submit(
-            type:      'LARGE_WITHDRAWAL',
+            type:      'MANUAL_WALLET_ADJUSTMENT',
             makerId:   $maker->id,
-            payload:   ['withdrawal_reference' => 'WD-EXPIRE-002'],
+            payload:   ['reference' => 'ADJ-EXPIRE-002'],
             expiresAt: Carbon::now()->subMinutes(10),
         );
 

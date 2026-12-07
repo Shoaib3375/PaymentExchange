@@ -9,16 +9,14 @@ use App\Domain\Audit\Observers\AssetConfigAuditObserver;
 use App\Domain\Audit\Observers\DepositRequestAuditObserver;
 use App\Domain\Audit\Observers\ExchangeRateAuditObserver;
 use App\Domain\Audit\Observers\WithdrawRequestAuditObserver;
-use App\Listeners\PermissionChangeListener;
 use App\Models\AssetNetwork;
 use App\Models\Currency;
 use App\Models\DepositRequest;
 use App\Models\Network;
 use App\Models\WithdrawRequest;
+use App\Services\Governance\PermissionHistoryHealth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Spatie\Permission\Events\PermissionAttachedEvent;
-use Spatie\Permission\Events\PermissionDetachedEvent;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
 
@@ -68,9 +66,19 @@ class AuditServiceProvider extends ServiceProvider
 
         // ── FE-M09a: Permission change history (permission_changes table) ─────
         // Records every role/permission event for auditor and compliance queries.
-        Event::listen(RoleAttachedEvent::class,         [PermissionChangeListener::class, 'handleRoleAttached']);
-        Event::listen(RoleDetachedEvent::class,         [PermissionChangeListener::class, 'handleRoleDetached']);
-        Event::listen(PermissionAttachedEvent::class,   [PermissionChangeListener::class, 'handlePermissionAttached']);
-        Event::listen(PermissionDetachedEvent::class,   [PermissionChangeListener::class, 'handlePermissionDetached']);
+        // PermissionChangeListener (app/Listeners) is registered by Laravel's event auto-discovery
+        // (handle* methods type-hinted with the Spatie events). Registering it explicitly as
+        // well made every change record twice, so it is intentionally not listed here.
+        //
+        // Loud failure mode: after all providers booted (so auto-discovery has run), log a
+        // critical, cache-deduplicated warning if enforcement is on but history cannot be
+        // written. Reports only; never changes behavior.
+        $this->app->booted(function (): void {
+            try {
+                $this->app->make(PermissionHistoryHealth::class)->warnIfBroken();
+            } catch (\Throwable) {
+                // Health reporting must never break a request.
+            }
+        });
     }
 }

@@ -53,7 +53,7 @@ class LedgerAccount extends Model
     /** FE-M02 columns are internal: hidden so existing JSON shapes stay unchanged. */
     protected $hidden = [
         'account_type_code', 'account_class', 'normal_side', 'parent_id', 'purpose', 'engine',
-        'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id',
+        'dim_provider_id', 'dim_treasury_id', 'dim_exchange_id', 'asset_network_id',
     ];
 
     protected static function booted(): void
@@ -68,6 +68,12 @@ class LedgerAccount extends Model
     public function isV2(): bool
     {
         return ($this->getAttribute('engine') ?? 'legacy') === 'v2';
+    }
+
+    /** Optional custody network tag (Phase 1b D6c). Not mass-assignable: tagged by audited runbook only. */
+    public function assetNetwork(): BelongsTo
+    {
+        return $this->belongsTo(AssetNetwork::class);
     }
 
     public function accountType(): BelongsTo

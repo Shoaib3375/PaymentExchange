@@ -4,6 +4,7 @@
 **Feature flag:** `config('fintech.reconciliation.enabled')` — defaults `false`  
 **Branch:** `fintechEngineeringIntegration`  
 **Status:** COMPLETED (shadow mode — flag off in production)
+**Admin API spec:** [openapi/admin-reconciliation-v1.yaml](openapi/admin-reconciliation-v1.yaml) (OpenAPI 3.0; contract test: tests/Feature/Fintech/Reconciliation/AdminReconciliationOpenApiContractTest.php)
 
 ---
 
@@ -128,6 +129,8 @@ List cases for a run. Query params: `case_type`, `severity`, `status`. Paginated
 
 ### GET /cases/{id}
 Show a single case with full evidence, refs, and resolution details.
+
+**Evidence shape (additive, backward compatible).** `evidence` is the original list of source refs (as at base `6f701b0`), e.g. `["ledger_posting:1","tx:abc"]`. `severity_normalization` is a new sibling field: an object when severity was derived from an amount (`method`, `normalized_unit`, `normalized_amount`, `rate_source`, `rate_timestamp`, or `reason`/`detail` for the fail-safe path), otherwise `null`. Clients that ignore the new field are unaffected. Stored rows come in several forms (JSON string inside the JSON column from the old double `json_encode`; list plus a top-level `severity_normalization` key for new rows; a short-lived `{match_evidence, severity_normalization}` form), and `App\Support\Reconciliation\CaseEvidence::normalize()` maps all of them to the shape above on read. Stored data is never rewritten. The list endpoint (`/runs/{id}/cases`) does not include either field. The internal Investigation API does not expose evidence or `severity_normalization` at all (`evidence` is a forbidden key in its contract), so its schemas are unchanged.
 
 ### PATCH /cases/{id}/status
 Update case status. Allowed transitions: `INVESTIGATING`, `AWAITING_PROVIDER`, `AWAITING_APPROVAL`, `RESOLVED`, `REJECTED`, `ESCALATED`. Body: `{ "status": "INVESTIGATING", "notes": "..." }`.

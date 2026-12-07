@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AssetNetwork;
 use App\Models\Currency;
 use App\Models\LedgerAccount;
 use App\Models\LedgerPosting;
@@ -74,6 +75,12 @@ class FinanceDashboardController extends Controller
             ->where('active', true)
             ->get();
 
+        // Read-only lookup of the networks registered per asset (FE-M01 asset registry).
+        $networksByCurrency = AssetNetwork::with('network')
+            ->whereIn('currency_id', $accounts->pluck('currency_id')->unique()->all())
+            ->get()
+            ->groupBy('currency_id');
+
         $result = [];
 
         foreach ($accounts as $account) {
@@ -83,12 +90,62 @@ class FinanceDashboardController extends Controller
             }
             $result[] = [
                 'asset_code' => $account->currency->code ?? 'UNKNOWN',
-                'network'    => null,
+                'network'    => $this->custodyNetwork($account, $networksByCurrency->get($account->currency_id, collect())),
                 'total'      => $balance,
             ];
         }
 
         return $result;
+    }
+
+    /**
+     * Derive the network of a custody (platform_treasury) ledger account, read-only.
+     *
+     * A balance is never split or re-attributed. The network is reported only when it is unambiguous:
+     *   0. The account carries an explicit asset_network_id tag (set by the audited runbook,
+     *      never auto-assigned). A tag whose asset network belongs to another asset, or no longer
+     *      exists, yields null: it is never silently overridden by the heuristics below.
+     *   1. The account's `purpose` names one of the asset's registered networks
+     *      (identifier or code, case/punctuation-insensitive, optional `custody_`
+     *      prefix). Accounts for the same asset on different networks stay
+     *      separate rows with their own balances.
+     *   2. Otherwise, if the asset is registered on exactly one network, that network.
+     *   3. Otherwise null (unknown): multi-network asset with no per-network account.
+     *
+     * @param  \Illuminate\Support\Collection<int, AssetNetwork>  $assetNetworks
+     */
+    private function custodyNetwork(LedgerAccount $account, $assetNetworks): ?string
+    {
+        if ($account->asset_network_id !== null) {
+            $tagged = $assetNetworks->firstWhere('id', (int) $account->asset_network_id);
+
+            return $tagged?->network !== null ? (string) $tagged->network->identifier : null;
+        }
+
+        $networks = $assetNetworks->pluck('network')->filter();
+
+        $purpose = $account->purpose !== null ? $this->normalizeNetworkKey($account->purpose, true) : '';
+        if ($purpose !== '') {
+            $matches = $networks->filter(
+                fn ($n) => $purpose === $this->normalizeNetworkKey((string) $n->identifier)
+                    || ($n->code !== null && $purpose === $this->normalizeNetworkKey((string) $n->code))
+            );
+            if ($matches->count() === 1) {
+                return (string) $matches->first()->identifier;
+            }
+        }
+
+        return $networks->count() === 1 ? (string) $networks->first()->identifier : null;
+    }
+
+    private function normalizeNetworkKey(string $value, bool $stripCustodyPrefix = false): string
+    {
+        $value = strtolower($value);
+        if ($stripCustodyPrefix && str_starts_with($value, 'custody_')) {
+            $value = substr($value, strlen('custody_'));
+        }
+
+        return preg_replace('/[^a-z0-9]/', '', $value) ?? '';
     }
 
     /**

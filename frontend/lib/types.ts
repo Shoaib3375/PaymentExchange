@@ -68,7 +68,7 @@ export interface ExchangeCreatePayload {
 export interface ExchangeRequest {
     id: number; reference: string; from_currency: string | Currency; to_currency: string | Currency
     amount: string; fee: string; rate: number; you_receive: string
-    status: 'Pending' | 'Approved' | 'Completed' | 'Rejected'
+    status: 'pending' | 'approved' | 'completed' | 'rejected'
     provider?: { name: string; code: string; wallet_id: string; rate_to_bdt: number }; created_at: string
     user?: Pick<User, 'id' | 'name' | 'email'>
 }
@@ -208,6 +208,10 @@ export interface Order {
   quote_id: string | null
   provider?: string | null
   is_guest?: boolean
+  /** Guest manual review: only present when backend flag fintech.guest.manual_review.enabled is on. */
+  manual_review?: boolean
+  manual_review_reason?: string | null
+  manual_review_message_key?: string | null
   /** Returned once by POST /guest/orders */
   guest_token?: string
   idempotency_key?: string | null
@@ -402,9 +406,6 @@ export interface ExchangePair {
   is_featured: boolean
   popularity_score: number
 }
-
-// ── Guest Exchange ────────────────────────────────────────────────────────────
-export interface GuestExchangePayload extends FormData {}
 
 // ── Payment Provider ─────────────────────────────────────────────────────────
 // Deprecated - wallet_id is now on Currency directly
