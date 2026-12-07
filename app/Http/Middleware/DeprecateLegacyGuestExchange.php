@@ -26,7 +26,9 @@ use Throwable;
 class DeprecateLegacyGuestExchange
 {
     public const SUCCESSOR_PATH = '/api/v1/guest/orders';
+
     public const ERROR_CODE = 'GUEST_LEGACY_EXCHANGE_RETIRED';
+
     public const COUNTER_KEY = 'metrics:guest_legacy_exchange:create_total';
 
     public function handle(Request $request, Closure $next): Response
@@ -36,7 +38,7 @@ class DeprecateLegacyGuestExchange
         $response = $enabled
             ? $next($request)
             : new JsonResponse([
-                'message' => 'This endpoint has been retired. Use POST ' . self::SUCCESSOR_PATH . ' (no account, KYC or document upload required).',
+                'message' => 'This endpoint has been retired. Use POST '.self::SUCCESSOR_PATH.' (no account, KYC or document upload required).',
                 'code' => self::ERROR_CODE,
                 'successor' => self::SUCCESSOR_PATH,
             ], 410);
@@ -52,7 +54,7 @@ class DeprecateLegacyGuestExchange
         // Simple form. RFC 9745 defines the date form (Deprecation: @<unix-seconds>); the owner
         // can switch to it once a deprecation date is chosen.
         $response->headers->set('Deprecation', 'true');
-        $response->headers->set('Link', '<' . self::SUCCESSOR_PATH . '>; rel="successor-version"', false);
+        $response->headers->set('Link', '<'.self::SUCCESSOR_PATH.'>; rel="successor-version"', false);
 
         $sunset = config('fintech.guest.legacy_exchange.sunset_at');
         if (is_string($sunset) && trim($sunset) !== '') {
