@@ -1,0 +1,14 @@
+
+  ..............................Γ¿»...Γ¿»Γ¿»Γ¿»..Γ¿»Γ¿»Γ¿»Γ¿»
+
+  ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Laravel  
+    FAIL   .......................................... 43 files, 8 style issues  
+  Γ¿» app/Http/Controllers/Admin/MonitoringController.php unary_operator_spacesΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringAdminApiTest.php fully_qualified_stricΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringEvaluatorTest.php class_definition, fuΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringFixtures.php fully_qualified_strict_tyΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringIngestionTest.php fully_qualified_striΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringInvestigationExclusionTest.php fully_qΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringPrivacyTest.php class_definition, fullΓÇª  
+  Γ¿» tests/Feature/Monitoring/MonitoringRulesTest.php class_definition, fully_ΓÇª  
+

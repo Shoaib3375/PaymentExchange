@@ -1,0 +1,9 @@
+=== migrate:status (tail) BEFORE: both monitoring migrations pending ===
+> php artisan migrate:status | tail -6
+  2027_01_23_000002_add_asset_network_id_to_ledger_accounts ......... [13] Ran  
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ....... [14] Ran  
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables ... Pending  
+  2027_03_01_000002_create_monitoring_audit_entries_table ............ Pending  
+
+
