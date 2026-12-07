@@ -1,0 +1,17 @@
+PASS default __tests__/addressAndAsset.test.ts
+PASS default __tests__/authStore.test.ts
+PASS default __tests__/StatusStamp.test.tsx
+PASS default __tests__/nativeCoin.test.ts
+PASS middleware __tests__/middleware.test.ts (5.466 s)
+PASS default __tests__/useDebouncedValue.test.ts
+PASS default __tests__/AdminM10Pages.test.tsx (9.495 s)
+PASS default __tests__/http.test.ts
+PASS default __tests__/format.test.ts
+
+Test Suites: 13 passed, 13 total
+Tests:       123 passed, 123 total
+Snapshots:   0 total
+Time:        27.468 s
+Ran all test suites in 2 projects.
+===TSC
+tsc_exit=0
