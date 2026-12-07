@@ -179,6 +179,10 @@ return [
                 'wallet_ledger_drift' => 'critical',
                 'trial_balance_break' => 'critical',
                 'duplicate_posting'   => 'high',
+                // Guest-order reconciliation (Part C). Raised only: customer funds out of sync with the
+                // order state. Every other guest case type uses 'default' (high). OWNER DECISION to review.
+                'guest_completed_without_payout' => 'critical',
+                'guest_payout_without_order'     => 'critical',
             ],
             // Floor applied to every case of a run of this type. WALLET_BALANCE and LEDGER_INTEGRITY
             // are additionally hard-floored at 'high' in SeverityClassifier: config may raise these
@@ -302,6 +306,21 @@ return [
         // Owner-controlled switch; see docs/fintech/GUEST_MANUAL_REVIEW_AND_RECONCILIATION.md.
         'manual_review' => [
             'enabled' => (bool) env('GUEST_MANUAL_REVIEW_ENABLED', false),
+        ],
+        // Guest-order reconciliation (Part C). Detection only, never auto-corrects. It runs only when
+        // fintech.reconciliation.enabled is true (there is no second flag). Guest orders are read by order
+        // uuid, user_id stays NULL. SLA values below are PROPOSED defaults: OWNER DECISION to confirm.
+        'reconciliation' => [
+            // Only orders created within this many days are examined by one run.
+            'lookback_days' => (int) env('GUEST_RECONCILIATION_LOOKBACK_DAYS', 30),
+            // Confirmed deposit but order still awaiting_deposit / deposit_detected after this long.
+            'deposit_not_progressed_minutes' => (int) env('GUEST_RECONCILIATION_DEPOSIT_MINUTES', 30),
+            // Completed order without any payout, or payout still not verified, after this long.
+            'payout_grace_minutes' => (int) env('GUEST_RECONCILIATION_PAYOUT_MINUTES', 30),
+            // In-flight order (anything past awaiting_deposit, not terminal) with no update for this long.
+            'stalled_order_minutes' => (int) env('GUEST_RECONCILIATION_STALLED_MINUTES', 180),
+            // Manual-review order (Part B fields) still unresolved after this long.
+            'manual_review_sla_minutes' => (int) env('GUEST_RECONCILIATION_MANUAL_REVIEW_MINUTES', 60),
         ],
     ],
     // AGIO financial investigation integration (FE-M11). Shadow-only: while enabled is false

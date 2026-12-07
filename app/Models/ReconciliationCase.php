@@ -55,6 +55,14 @@ class ReconciliationCase extends Model
     public const TYPE_UNKNOWN_PROVIDER_STATE     = 'unknown_provider_state';
     public const TYPE_REFUND_REQUIRED            = 'refund_required';
 
+    // Guest-order reconciliation (migration 2027_02_02_000001).
+    public const TYPE_GUEST_DEPOSIT_NOT_PROGRESSED   = 'guest_deposit_not_progressed';
+    public const TYPE_GUEST_COMPLETED_WITHOUT_PAYOUT = 'guest_completed_without_payout';
+    public const TYPE_GUEST_PAYOUT_UNVERIFIED        = 'guest_payout_unverified';
+    public const TYPE_GUEST_PAYOUT_WITHOUT_ORDER     = 'guest_payout_without_order';
+    public const TYPE_GUEST_ORDER_STALLED            = 'guest_order_stalled';
+    public const TYPE_GUEST_MANUAL_REVIEW_STALE      = 'guest_manual_review_stale';
+
     // ── Severity ──────────────────────────────────────────────────────────────
 
     public const SEVERITY_LOW      = 'low';
