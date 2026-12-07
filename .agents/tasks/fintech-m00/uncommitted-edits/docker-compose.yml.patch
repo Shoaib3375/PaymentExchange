@@ -1,0 +1,12 @@
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 9363a52..7c492dc 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -76,6 +76,7 @@ services:
+   redis:
+     image: redis:7-alpine
+     container_name: payment-exchange-redis
++    restart: unless-stopped
+     # maxmemory-policy allkeys-lru: evict least-recently-used keys under memory
+     # pressure instead of returning errors (default noeviction is wrong for a cache).
+     # maxmemory 256mb: cap Redis memory ΓÇö adjust to suit your server.

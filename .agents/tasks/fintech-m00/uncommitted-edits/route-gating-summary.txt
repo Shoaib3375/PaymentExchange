@@ -1,0 +1,81 @@
+== gated
+GET|HEAD api/v1/admin/approval-requests => view-maker-checker
+POST api/v1/admin/approval-requests => approve-maker-checker
+GET|HEAD api/v1/admin/approval-requests/{id} => view-maker-checker
+POST api/v1/admin/approval-requests/{id}/approve => approve-maker-checker
+POST api/v1/admin/approval-requests/{id}/emergency-override => emergency-override
+POST api/v1/admin/approval-requests/{id}/escalate => approve-maker-checker
+POST api/v1/admin/approval-requests/{id}/reject => approve-maker-checker
+GET|HEAD api/v1/admin/audit-log => view-audit-log
+GET|HEAD api/v1/admin/monitoring/cases => view-monitoring
+GET|HEAD api/v1/admin/monitoring/cases/{id} => view-monitoring
+PATCH api/v1/admin/monitoring/cases/{id}/status => view-monitoring+resolve-monitoring-case
+GET|HEAD api/v1/admin/monitoring/dashboard => view-monitoring
+GET|HEAD api/v1/admin/monitoring/evaluations => view-monitoring
+GET|HEAD api/v1/admin/permission-history => view-permission-history
+GET|HEAD api/v1/admin/reconciliation-engine/cases/{caseId} => view-reconciliation
+PATCH api/v1/admin/reconciliation-engine/cases/{caseId}/status => view-reconciliation+resolve-reconciliation-case
+GET|HEAD api/v1/admin/reconciliation-engine/dashboard => view-reconciliation
+GET|HEAD api/v1/admin/reconciliation-engine/runs => view-reconciliation
+GET|HEAD api/v1/admin/reconciliation-engine/runs/{id} => view-reconciliation
+GET|HEAD api/v1/admin/reconciliation-engine/runs/{id}/cases => view-reconciliation
+POST api/v1/admin/users/{user}/revoke-permission => manage-permissions
+POST api/v1/admin/users/{user}/revoke-role => manage-roles
+GET|HEAD api/v1/admin/webhook-explorer => view-webhooks
+== alias-only by third segment
+ 13 reconciliation
+ 12 orders
+ 10 liquidity-providers
+  9 exchange-pairs
+  8 subscription-services
+  8 withdraw-requests
+  8 compliance
+  7 wallets
+  6 deposit-requests
+  6 wallet-addresses
+  6 users
+  6 referrals
+  5 exchange-requests
+  5 ledger
+  5 networks
+  5 subscription-payment-methods
+  5 currencies
+  4 recovery-actions
+  4 kyc
+  4 support-tickets
+  4 asset-networks
+  3 subscription-orders
+  3 dashboard
+  3 quotes
+  3 webhook-events
+  2 settings
+  2 step-up
+  2 admins
+  2 broadcasts
+  2 reports
+  1 roles
+  1 governance
+  1 finance
+  1 files
+  1 activity-logs
+app/Providers/HorizonServiceProvider.php:64:        Gate::define('viewHorizon', function ($user) {
+
+app/Http/Controllers/Api/Admin/RoleController.php:30:        $admins = User::where('is_admin', true)->with('roles')->get();
+app/Http/Controllers/Api/Admin/RoleController.php:55:        $admin->assignRole($data['role']);
+
+app/Http/Controllers/Admin/ApprovalRequestController.php:32:        $this->authorize('view-maker-checker');
+app/Http/Controllers/Admin/ApprovalRequestController.php:60:        $this->authorize('view-maker-checker');
+app/Http/Controllers/Admin/ApprovalRequestController.php:78:        $this->authorize('approve-maker-checker');
+app/Http/Controllers/Admin/ApprovalRequestController.php:115:        $this->authorize('approve-maker-checker');
+app/Http/Controllers/Admin/ApprovalRequestController.php:142:        $this->authorize('approve-maker-checker');
+app/Http/Controllers/Admin/ApprovalRequestController.php:167:        $this->authorize('approve-maker-checker');
+app/Http/Controllers/Admin/ApprovalRequestController.php:194:        $this->authorize('emergency-override');
+app/Http/Controllers/Admin/ReconciliationController.php:30: * Gate::authorize('can:reconcile') is stubbed to always allow (documented as requiring real auth in FE-M09).
+app/Http/Controllers/Admin/ReconciliationController.php:188:        // Gate::authorize('can:reconcile');
+app/Http/Controllers/Admin/UserGovernanceController.php:29:        $this->authorize('manage-roles');
+app/Http/Controllers/Admin/UserGovernanceController.php:59:        $this->authorize('manage-permissions');
+app/Http/Requests/Admin/ExchangePairRequest.php:19:    public function authorize(): bool
+app/Http/Requests/Auth/DisableTwoFactorRequest.php:13:    public function authorize(): bool
+app/Http/Requests/Auth/SetupTwoFactorRequest.php:18:    public function authorize(): bool
+app/Http/Requests/Auth/VerifyTwoFactorRequest.php:13:    public function authorize(): bool
+

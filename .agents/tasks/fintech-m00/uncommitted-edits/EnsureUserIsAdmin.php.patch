@@ -1,0 +1,13 @@
+diff --git a/app/Http/Middleware/EnsureUserIsAdmin.php b/app/Http/Middleware/EnsureUserIsAdmin.php
+index 6bcbd9d..cf8783e 100644
+--- a/app/Http/Middleware/EnsureUserIsAdmin.php
++++ b/app/Http/Middleware/EnsureUserIsAdmin.php
+@@ -12,7 +12,7 @@ public function handle(Request $request, Closure $next): Response
+     {
+         $user = $request->user();
+ 
+-        if (! $user || (! $user->is_admin && ! $user->hasAnyRole(['admin', 'super-admin']))) {
++        if (! $user || (! $user->is_admin && ! $user->hasAnyRole(['admin', 'super-admin', 'super_admin']))) {
+             return response()->json(['message' => 'Forbidden. Admin access required.'], 403);
+         }
+ 
