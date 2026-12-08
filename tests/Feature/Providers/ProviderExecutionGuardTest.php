@@ -11,6 +11,7 @@ use App\Services\Providers\ProviderExecutionGuard;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -22,8 +23,8 @@ use Tests\TestCase;
  *   - Ambiguous status throws exception and flags for review
  *   - Sandbox (found) result does not throw
  *
- * @group m06
  */
+#[Group('m06')]
 class ProviderExecutionGuardTest extends TestCase
 {
     use DatabaseTransactions;

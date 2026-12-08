@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -25,8 +26,8 @@ use Tests\TestCase;
  *      an existing execution has intent_state = 'unknown'.
  *   3. The router does not failover to another provider while unknown.
  *
- * @group m06
  */
+#[Group('m06')]
 class ReconcileAdoptTest extends TestCase
 {
     use DatabaseTransactions;

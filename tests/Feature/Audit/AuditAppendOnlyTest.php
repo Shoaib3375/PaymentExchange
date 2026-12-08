@@ -8,6 +8,7 @@ use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -16,8 +17,8 @@ use Tests\TestCase;
  * Tests verify PostgreSQL triggers block UPDATE, DELETE and TRUNCATE.
  * These tests require a live PostgreSQL test DB (the triggers are pgsql-specific).
  *
- * @group audit-m03
  */
+#[Group('audit-m03')]
 class AuditAppendOnlyTest extends TestCase
 {
     protected function setUp(): void

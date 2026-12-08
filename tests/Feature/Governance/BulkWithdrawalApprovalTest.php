@@ -15,14 +15,15 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
  * Owner decision 3: bulk approve uses the same core as single approve (governance gate, ownership
  * policy, pending recheck, amount check, idempotency) and processes each item independently.
  *
- * @group bulk-approval
  */
+#[Group('bulk-approval')]
 class BulkWithdrawalApprovalTest extends TestCase
 {
     use RefreshDatabase;

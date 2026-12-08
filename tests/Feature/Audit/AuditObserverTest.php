@@ -14,6 +14,7 @@ use App\Models\WalletAddress;
 use App\Models\WithdrawRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -30,8 +31,8 @@ use Tests\TestCase;
  *  - Money amounts are decimal strings (Eloquent decimal:8 cast).
  *  - Guest Exchange guard: tested via test_guest_order_does_not_create_audit_entry.
  *
- * @group audit-m03
  */
+#[Group('audit-m03')]
 class AuditObserverTest extends TestCase
 {
     protected function setUp(): void

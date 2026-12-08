@@ -5,6 +5,7 @@ namespace Tests\Feature\Webhooks;
 use App\Models\LiquidityProvider;
 use App\Models\WebhookEvent;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -15,9 +16,9 @@ use Tests\TestCase;
  *   - Filters by provider, status, date_from/date_to, event_type work.
  *   - Unauthenticated or non-admin requests are rejected.
  *
- * @group m06
- * @group webhooks
  */
+#[Group('m06')]
+#[Group('webhooks')]
 class AdminWebhookExplorerTest extends TestCase
 {
     private const EXPLORER_URL = '/api/v1/admin/webhook-explorer';

@@ -6,6 +6,7 @@ use App\Models\LiquidityProvider;
 use App\Models\Order;
 use App\Models\WebhookEvent;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -18,10 +19,10 @@ use Tests\TestCase;
  * confirm the M06 changes are backward-compatible with the provider webhook
  * pipeline.
  *
- * @group m06
- * @group webhooks
- * @group regression
  */
+#[Group('m06')]
+#[Group('webhooks')]
+#[Group('regression')]
 class WebhookRegressionTest extends TestCase
 {
     protected function setUp(): void

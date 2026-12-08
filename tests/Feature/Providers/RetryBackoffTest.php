@@ -3,6 +3,7 @@
 namespace Tests\Feature\Providers;
 
 use App\Services\Providers\RetryPolicy;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -14,8 +15,8 @@ use Tests\TestCase;
  *   - Exponential backoff with jitter stays within configured bounds
  *   - 429 is not counted as a health failure
  *
- * @group m06
  */
+#[Group('m06')]
 class RetryBackoffTest extends TestCase
 {
     private RetryPolicy $policy;

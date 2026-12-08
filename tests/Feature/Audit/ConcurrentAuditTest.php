@@ -7,6 +7,7 @@ namespace Tests\Feature\Audit;
 use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -17,8 +18,8 @@ use Tests\TestCase;
  * validates the advisory-lock + MAX(sequence)+1 happy path in sequential calls within
  * one process. It is a smoke test for the per-stream sequence allocator.
  *
- * @group audit-m03
  */
+#[Group('audit-m03')]
 class ConcurrentAuditTest extends TestCase
 {
     protected function setUp(): void

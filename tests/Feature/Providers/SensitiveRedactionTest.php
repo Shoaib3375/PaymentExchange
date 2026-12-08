@@ -7,6 +7,7 @@ use App\Models\ProviderApiLog;
 use App\Services\Providers\ProviderApiLogger;
 use App\Services\Providers\ProviderResponseRedactor;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -15,8 +16,8 @@ use Tests\TestCase;
  * Verifies that API keys, tokens, and secrets are never present in
  * provider_api_logs (provider_responses table) after a provider call.
  *
- * @group m06
  */
+#[Group('m06')]
 class SensitiveRedactionTest extends TestCase
 {
     use DatabaseTransactions;

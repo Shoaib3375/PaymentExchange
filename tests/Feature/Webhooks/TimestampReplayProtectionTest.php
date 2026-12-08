@@ -3,6 +3,7 @@
 namespace Tests\Feature\Webhooks;
 
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -16,9 +17,9 @@ use Tests\TestCase;
  *
  * Uses the Tatum webhook endpoint which now has 'webhook.timestamp' middleware.
  *
- * @group m06
- * @group webhooks
  */
+#[Group('m06')]
+#[Group('webhooks')]
 class TimestampReplayProtectionTest extends TestCase
 {
     private const WEBHOOK_URL = '/api/v1/webhooks/tatum/eth';
