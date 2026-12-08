@@ -363,7 +363,15 @@ return [
                     'finance_approver' => 2,
                     'compliance_officer' => 1,
                 ],
+                // Owner attestations. Empty = NEEDS_OWNER. Nothing here is invented by engineering: put a
+                // document or ticket reference (not a yes/no) once the owner has the real approval.
+                'tests_attestation' => env('GUEST_MANUAL_REVIEW_TESTS_ATTESTATION', ''),
+                'notification_channel' => env('GUEST_MANUAL_REVIEW_NOTIFY_CHANNEL', ''),
+                'refund_policy_ref' => env('GUEST_MANUAL_REVIEW_REFUND_POLICY_REF', ''),
+                'legal_review_ref' => env('GUEST_MANUAL_REVIEW_LEGAL_REVIEW_REF', ''),
             ],
+            // Fraction of an SLA window after which a case is reported as "at risk" (report only, no action).
+            'sla_at_risk_ratio' => 0.8,
         ],
         // Guest-order reconciliation (Part C). Detection only, never auto-corrects. It runs only when
         // fintech.reconciliation.enabled is true (there is no second flag). Guest orders are read by order

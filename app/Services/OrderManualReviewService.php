@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\GuestReview\GuestManualReviewWorkflowService;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\ReconciliationCase;
@@ -50,6 +51,7 @@ class OrderManualReviewService
         return self::enabled()
             && $order->user_id === null
             && $order->manual_review_reason !== null
+            && $order->getAttribute('manual_review_resolved_at') === null
             && $order->status === 'awaiting_deposit';
     }
 
@@ -94,6 +96,13 @@ class OrderManualReviewService
 
         Log::warning('guest order flagged for manual review', ['order_uuid' => $fresh->uuid, 'reason' => $reason]);
 
+        // Operator case (sign-off B). Never lets a case problem affect the guest order.
+        try {
+            app(GuestManualReviewWorkflowService::class)->open($fresh, $reason);
+        } catch (\Throwable $e) {
+            Log::error('guest review case could not be opened', ['order_uuid' => $fresh->uuid, 'error' => $e->getMessage()]);
+        }
+
         return true;
     }
 
@@ -106,13 +115,33 @@ class OrderManualReviewService
         if (! self::enabled() || $order->user_id !== null || $order->manual_review_reason === null) {
             return;
         }
-        if (empty($order->provider_execution_id)) {
-            return;
+
+        $refundCase = null;
+        if (! empty($order->provider_execution_id)) {
+            $refundCase = $this->openRefundReviewCase($order, 'medium', 'Guest cancelled an order in manual review that has a provider-side execution. '
+                .'Operator to confirm the provider did not receive funds.', [
+                    'trigger' => 'CANCELLED_DURING_MANUAL_REVIEW',
+                    'manual_review_reason' => $order->manual_review_reason,
+                ]);
         }
 
-        $this->openRefundReviewCase($order, 'medium', 'Guest cancelled an order in manual review that has a provider-side execution. '
-            .'Operator to confirm the provider did not receive funds.', [
-                'trigger' => 'CANCELLED_DURING_MANUAL_REVIEW',
+        // Keep the operator case in step with the guest's cancel. Never lets a case problem affect the guest.
+        try {
+            app(GuestManualReviewWorkflowService::class)->onGuestCancelled($order, $refundCase);
+        } catch (\Throwable $e) {
+            Log::error('guest review case could not follow a guest cancel', ['order_uuid' => $order->uuid, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Operator workflow: make sure the open refund_required reconciliation case exists for this order
+     * (same case type and de-duplication as the guest-cancel and late-deposit paths). Opens no payout.
+     */
+    public function ensureRefundReviewCase(Order $order, string $trigger, string $severity = 'medium'): ReconciliationCase
+    {
+        return $this->openRefundReviewCase($order, $severity, 'Operator review of a guest order that may hold customer funds. '
+            .'Refund is a manual, recorded action. No automatic refund or payout is made.', [
+                'trigger' => $trigger,
                 'manual_review_reason' => $order->manual_review_reason,
             ]);
     }

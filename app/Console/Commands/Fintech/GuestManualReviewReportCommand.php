@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Domain\GuestReview\GuestReviewSlaService;
 use App\Models\Order;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * fintech:guest-manual-review-report
@@ -45,13 +48,32 @@ class GuestManualReviewReportCommand extends Command
 
         if ($rows === []) {
             $this->info('No guest orders in manual review.');
-
-            return self::SUCCESS;
+        } else {
+            $this->table(['Order reference', 'Status', 'Reason', 'Provider', 'Flagged at', 'Age'], $rows);
+            $this->line(count($rows).' order(s).');
         }
 
-        $this->table(['Order reference', 'Status', 'Reason', 'Provider', 'Flagged at', 'Age'], $rows);
-        $this->line(count($rows).' order(s).');
+        $this->slaSection();
 
         return self::SUCCESS;
+    }
+
+    /** Operator-case SLA section (sign-off B). Printed only when operator cases exist, so output is unchanged otherwise. */
+    private function slaSection(): void
+    {
+        if (! Schema::hasTable('guest_review_cases') || ! DB::table('guest_review_cases')->exists()) {
+            return;
+        }
+        $flagged = collect(app(GuestReviewSlaService::class)->flagged())->map(fn (array $f) => [
+            $f['case']->order_uuid, $f['case']->state, $f['sla_type'], $f['status'], $f['due_at']->toIso8601String(),
+        ])->all();
+
+        if ($flagged === []) {
+            $this->line('Operator case SLA: no case at risk or past SLA.');
+
+            return;
+        }
+        $this->line('Operator case SLA (fintech:guest-manual-review-sla):');
+        $this->table(['Order reference', 'State', 'SLA', 'Status', 'Due at'], $flagged);
     }
 }
