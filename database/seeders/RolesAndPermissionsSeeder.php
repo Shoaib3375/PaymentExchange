@@ -65,6 +65,20 @@ class RolesAndPermissionsSeeder extends Seeder
         'resolve-monitoring-case',
     ];
 
+    // Guest manual-review case workflow (separation of duties by role; see docs/fintech/GUEST_MANUAL_REVIEW_AND_RECONCILIATION.md).
+    // Granted only per the matrix below. super_admin receives them through the __all__ sentinel (break-glass use must be audited).
+    private const GUEST_REVIEW_PERMISSIONS = [
+        'view-guest-manual-review',
+        'review-guest-manual-review',
+        'recommend-guest-refund',
+        'escalate-guest-manual-review',
+        'decide-guest-compliance-hold',
+        'approve-guest-refund',
+        'record-guest-refund',
+        'cancel-guest-manual-review-order',
+        'resolve-guest-manual-review',
+    ];
+
     // ── Role definitions ──────────────────────────────────────────────────────
 
     private const ROLES = [
@@ -77,6 +91,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'auditor',
         'support_operator',
         'service_account',
+        'operations_reviewer',
+        'finance_approver',
     ];
 
     // ── Permission assignments per role ───────────────────────────────────────
@@ -136,6 +152,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'emergency-override',
             'view-monitoring',
             'resolve-monitoring-case',
+            'view-guest-manual-review',
+            'decide-guest-compliance-hold',
         ],
 
         'reconciliation_operator' => [
@@ -167,6 +185,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view-maker-checker',
             'view-permission-history',
             'view-monitoring',
+            'view-guest-manual-review',
         ],
 
         'support_operator' => [
@@ -179,6 +198,23 @@ class RolesAndPermissionsSeeder extends Seeder
         'service_account' => [
             'view-ledger',
             'view-wallet',
+        ],
+
+        // Guest manual review: triage, evidence, cancel/resolve, recommend refund, escalate. No approvals.
+        'operations_reviewer' => [
+            'view-guest-manual-review',
+            'review-guest-manual-review',
+            'recommend-guest-refund',
+            'escalate-guest-manual-review',
+            'cancel-guest-manual-review-order',
+            'resolve-guest-manual-review',
+        ],
+
+        // Guest manual review: approve/reject refund recommendations, record the externally executed refund.
+        'finance_approver' => [
+            'view-guest-manual-review',
+            'approve-guest-refund',
+            'record-guest-refund',
         ],
     ];
 
@@ -193,6 +229,7 @@ class RolesAndPermissionsSeeder extends Seeder
             self::GOVERNANCE_PERMISSIONS,
             self::CONFIG_PERMISSIONS,
             self::MONITORING_PERMISSIONS,
+            self::GUEST_REVIEW_PERMISSIONS,
         );
 
         foreach ($allPermissions as $permission) {

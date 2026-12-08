@@ -347,6 +347,23 @@ return [
         // Owner-controlled switch; see docs/fintech/GUEST_MANUAL_REVIEW_AND_RECONCILIATION.md.
         'manual_review' => [
             'enabled' => (bool) env('GUEST_MANUAL_REVIEW_ENABLED', false),
+            // Operator case workflow (sign-off B). Targets are PROPOSED initial values: OWNER DECISION to confirm.
+            'sla' => [
+                'initial_review_minutes' => (int) env('GUEST_MANUAL_REVIEW_INITIAL_REVIEW_MINUTES', 60),
+                'resolution_minutes' => (int) env('GUEST_MANUAL_REVIEW_RESOLUTION_MINUTES', 1440),
+            ],
+            // Separation of duties. TRUE (default) = one person may not hold two roles on the same case.
+            'sod' => [
+                'strict' => (bool) env('GUEST_MANUAL_REVIEW_SOD_STRICT', true),
+            ],
+            // Minimum staffed people per role before the owner should enable the flag (readiness check only).
+            'readiness' => [
+                'min_per_role' => [
+                    'operations_reviewer' => 2,
+                    'finance_approver' => 2,
+                    'compliance_officer' => 1,
+                ],
+            ],
         ],
         // Guest-order reconciliation (Part C). Detection only, never auto-corrects. It runs only when
         // fintech.reconciliation.enabled is true (there is no second flag). Guest orders are read by order
