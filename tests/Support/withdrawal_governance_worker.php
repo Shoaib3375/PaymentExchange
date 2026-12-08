@@ -39,13 +39,24 @@ try {
     }
 
     $http = $app->make(HttpKernel::class);
-    $req = Request::create(
-        "/api/v1/admin/withdraw-requests/{$job['withdrawal_id']}/{$job['action']}",
-        'POST',
-        ['admin_notes' => 'concurrency '.$job['action']],
-        [], [],
-        ['HTTP_ACCEPT' => 'application/json']
-    );
+    if ($job['action'] === 'bulk_approve') {
+        // {"action":"bulk_approve","withdrawal_ids":[1,2],...}: one bulk-action request.
+        $req = Request::create(
+            '/api/v1/admin/withdraw-requests/bulk-action',
+            'POST',
+            ['action' => 'approve', 'withdrawal_ids' => $job['withdrawal_ids'], 'admin_notes' => 'concurrency bulk'],
+            [], [],
+            ['HTTP_ACCEPT' => 'application/json']
+        );
+    } else {
+        $req = Request::create(
+            "/api/v1/admin/withdraw-requests/{$job['withdrawal_id']}/{$job['action']}",
+            'POST',
+            ['admin_notes' => 'concurrency '.$job['action']],
+            [], [],
+            ['HTTP_ACCEPT' => 'application/json']
+        );
+    }
     $res = $http->handle($req);
     echo json_encode(['status' => $res->getStatusCode(), 'body' => json_decode($res->getContent(), true)]);
     exit(0);
