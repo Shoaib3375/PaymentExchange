@@ -2150,3 +2150,13 @@ Migrations: 2027_03_01_000001, 2027_03_01_000002 (additive new tables; down() re
 Tests: full suite 1451 passed, 6 skipped, 0 failed (12335 assertions); baseline 1394/6/0; 57 new monitoring tests. Guest Exchange files untouched.
 Open owner and legal decisions: see RISK-MONITORING-SHADOW-REPORT.md section 9 and RISK_MONITORING_ARCHITECTURE.md section 16.
 Docs: docs/fintech/RISK_MONITORING_ARCHITECTURE.md, docs/fintech/milestone-reports/RISK-MONITORING-SHADOW-REPORT.md, docs/fintech/milestone-reports/PHASE2-READINESS-PACKAGE.md, docs/fintech/openapi/admin-monitoring-v1.yaml
+
+---
+## Sign-off B: guest manual review operator workflow
+Status: BUILT, flag `GUEST_MANUAL_REVIEW_ENABLED` default false and NOT enabled. Readiness command reports NOT READY (exit 1). Phase 2 NOT approved and NOT started. Guest Exchange behavior unchanged.
+Commits: dcbfaa9 (docblock @group to #[Group]), 1aa48f0 (storage, roles, SLA config), 130bded (workflow, SoD, SLA, audit, readiness), e6896a4 (admin API), e85b280 (tests), 5d7815e (docs), plus the step 3 docs/report commit.
+Delivered: 13-state case workflow, three roles with separation of duties (DB CHECKs plus per-case actor history), record-only refund, manual cancel/escalate/resolve, SLA markers (proposed 60 min / 24 h, notify only), append-only hash-chained audit, readiness gate, OpenAPI.
+Not done by design: no auto cancel, refund or escalation; no break-glass; no money movement; no legal policy encoded.
+Migrations: 2027_04_01_000001..3, 2027_04_02_000001 (additive; down() refuses while rows exist). Evidence: .agents/tasks/fintech-m00/signoff-b-migration-*.txt.
+Owner decisions open: staffing, shift coverage, refund policy and destination handling, external-report owner and procedure, notification channel, SoD strict vs relaxed, bulk reject scope, SOP approval.
+Docs: docs/fintech/GUEST_MANUAL_REVIEW_OPERATIONS.md, GUEST_MANUAL_REVIEW_SOP.md (DRAFT), GUEST_MANUAL_REVIEW_ACTIVATION_CHECKLIST.md, GUEST_MANUAL_REVIEW_WORKFLOW.md, openapi/admin-guest-manual-review-v1.yaml, milestone-reports/SIGNOFF-B-GUEST-MANUAL-REVIEW-REPORT.md

@@ -1,0 +1,60 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestManualReviewTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false[39m[90m                                              [39m [90m7.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off no address order is exactly as before[39m[90m                      [39m [90m4.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off cancel and second cancel behave as before[39m[90m                  [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off normal order unchanged[39m[90m                                     [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on no address order is flagged without deposit instructions[39m[90m    [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on never exposes an address even if one is set while in review[39m[90m [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on cancel works and is idempotent without new events or payout[39m[90mΓÇª[39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on cancel with provider execution opens one operator case and[39m[90mΓÇª [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on late deposit after cancel opens refund review case and no p[39m[90mΓÇª[39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off late deposit after cancel creates no case[39m[90m                  [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on happy path is unchanged[39m[90m                                     [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on requires no auth kyc or documents[39m[90m                           [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin resource shows manual review fields only when flag on[39m[90m         [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice reason codes first reason wins and unknown is rejected[39m[90m      [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice never flags orders with an address or registered users[39m[90m      [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice does nothing when flag off[39m[90m                                  [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport command lists review orders read only[39m[90m                        [39m [90m3.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while orders are flagged[39m[90m                     [39m [90m1.36s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false and run refuses when off[39m[90m                     [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag default in the shipped config is off[39m[90m                           [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault config values are documented defaults[39m[90m                       [39m [90m0.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit received but order not progressed[39m[90m                           [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecent confirmed deposit is not flagged yet[39m[90m                         [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted without payout is critical[39m[90m                                [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted with unverified payout[39m[90m                                    [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout pending too long is unverified[39m[90m                               [39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout for an order that cannot have one is critical[39m[90m                [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit underpaid creates deposit mismatch with decimal difference[39m[90m  [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge deposit difference escalates severity through the classifier[39m[90m  [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit asset mismatch[39m[90m                                              [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit network mismatch uses known aliases only[39m[90m                    [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout network amount and asset mismatch[39m[90m                            [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending payout is not reported as amount or network mismatch[39m[90m        [39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate deposit unmatched row and webhook processed twice[39m[90m         [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstalled in flight order[39m[90m                                             [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review older than sla[39m[90m                                        [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msla values are configurable[39m[90m                                         [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancelled order with received funds needs refund review[39m[90m             [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhealthy orders produce no findings[39m[90m                                  [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run creates nothing[39m[90m                                             [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun twice is idempotent[39m[90m                                             [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexisting part b refund case is reused not duplicated[39m[90m                [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolved case allows a new case if the exception persists[39m[90m           [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders with null user id are included and user orders are not[39m[90m [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders outside the lookback window are not examined[39m[90m                 [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreated case content has decimal strings references and no pii[39m[90m      [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msource records are opaque decimal strings without pii[39m[90m               [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun changes no wallet ledger balance or order row[39m[90m                   [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are logged without pii[39m[90m                                       [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase rejects a second open guest case but allows history[39m[90m        [39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while guest case types are in use[39m[90m            [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent[39m[90m                                          [39m [90m0.33s[39m  
+
+  [90mTests:[39m    [32;1m52 passed[39;22m[90m (243 assertions)[39m
+  [90mDuration:[39m [39m69.13s[39m
+
