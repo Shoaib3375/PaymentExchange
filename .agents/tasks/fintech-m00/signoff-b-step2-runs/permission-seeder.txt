@@ -1,0 +1,15 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionSeederTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall required roles are created[39m[90m                                     [39m [90m31.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall required permissions are created[39m[90m                                [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has only view permissions[39m[90m                                   [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has no write permissions[39m[90m                                    [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuper admin has all permissions[39m[90m                                     [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account has only read permissions[39m[90m                           [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder is idempotent[39m[90m                                                [39m [90m1.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance admin cannot manage provider config[39m[90m                         [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msupport operator cannot approve withdrawals[39m[90m                         [39m [90m1.31s[39m  
+
+  [90mTests:[39m    [32;1m9 passed[39;22m[90m (104 assertions)[39m
+  [90mDuration:[39m [39m61.84s[39m
+
