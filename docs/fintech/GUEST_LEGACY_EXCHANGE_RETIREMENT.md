@@ -69,7 +69,7 @@ Applied only to `POST api/v1/guest/exchange`. Class: `App\Http\Middleware\Deprec
 | Header | Value |
 |---|---|
 | `Deprecation` | `true` (simple form). RFC 9745 defines a date form, `Deprecation: @<unix-seconds>`; switch to it once the owner picks a deprecation date. |
-| `Sunset` | HTTP-date, only when `fintech.guest.legacy_exchange.sunset_at` is set. Default `null` (owner decides). An unparsable value is ignored. |
+| `Sunset` | HTTP-date from `fintech.guest.legacy_exchange.sunset_at`. Since sign-off C the default is the owner's PROPOSED date, 2027-03-08T00:00:00Z (`Mon, 08 Mar 2027 00:00:00 GMT`). Set `GUEST_LEGACY_EXCHANGE_SUNSET_AT=` (empty) to drop the header. An unparsable value is ignored. |
 | `Link` | `</api/v1/guest/orders>; rel="successor-version"` |
 
 Headers are added to every response of that route, including 422 and 410. `guest/orders` and the legacy read routes carry no deprecation headers. No `Warning` header is used (not a convention in this codebase).
@@ -119,3 +119,72 @@ No OpenAPI or Postman spec in the repository mentions the guest endpoints, so no
 3. Production traffic evidence and the value of N for the exit criteria.
 4. Retention or erasure policy for stored identity documents (`guest-kyc/`) and `national_id_number`, under applicable law (legal counsel).
 5. Whether accounts created by the legacy `wants_account` path (status `pending_activation`, `kyc_status` pending) need handling or a replacement on `guest/orders`.
+## Sign-off C: sunset date, readiness gate and retirement machinery
+
+Owner decision (written): "Proposed sunset: 8 March 2027. Audit consumers and migrate them to guest/orders before disabling the legacy endpoint. Stop new legacy identity-document collection. Inventory existing documents, establish legally required retention, restrict access, encrypt and securely delete after retention expires. Keep wants_account as optional registration, never as a mandatory guest-exchange requirement."
+
+### Conflict handled explicitly (not silently resolved)
+
+"Stop new legacy identity-document collection" cannot be achieved without either (a) disabling the legacy create endpoint (`GUEST_LEGACY_EXCHANGE_ENABLED=false`, answers 410) or (b) changing the legacy controller's validation, which is a guest-behavior change. The same decision says not to disable the endpoint before consumers are audited and migrated, and production consumers cannot be verified from this repository.
+
+Resolution implemented: the machinery and the readiness gate are built and the sunset date is set, but **the retirement switch stays ON** (`enabled` default true, new flag default false). Flipping either the existing switch or the new flag is the "stop new document collection" step. It is an owner decision to take after the readiness gate passes. The legacy controller is not edited.
+
+### What was added
+
+| Item | Detail |
+|---|---|
+| Sunset header | `sunset_at` defaults to `2027-03-08T00:00:00Z` (PROPOSED by the owner). It only adds the `Sunset` header. Behavior is otherwise unchanged. |
+| Optional automatic retirement | `fintech.guest.legacy_exchange.retire_after_sunset`, env `GUEST_LEGACY_EXCHANGE_RETIRE_AFTER_SUNSET`, **default false**. Implemented in `DeprecateLegacyGuestExchange` (middleware, not the controller). When true and now >= `sunset_at`, create answers 410 with the same body and code as the switch-off path, before validation, storing nothing. A missing or unparsable `sunset_at` never retires. |
+| Readiness command | `php artisan fintech:guest-legacy-exchange-readiness` (read-only, exit 1 until every item is PASS). |
+| Document tooling | See `GUEST_IDENTITY_DOCUMENTS_GOVERNANCE.md` (inventory, encrypt, purge, access restriction, append-only events). All dry-run or off by default. |
+
+GET `guest/exchange/{reference}`, the proof upload route and `guest/orders` are unaffected in every configuration (tests).
+
+### Readiness checks
+
+| Item | PASS when | Otherwise |
+|---|---|---|
+| `sunset_date` | configured and in the future | FAIL |
+| `usage_evidence` | production log export (config `readiness.production_log_path`, env `GUEST_LEGACY_EXCHANGE_PRODUCTION_LOG_PATH`) shows 0 `guest.legacy_exchange.create` lines in the last N days (`readiness.window_days`, default 30) | NEEDS_OWNER with no production source (local log hits and the cache counter are printed as facts only, they cannot prove production traffic); FAIL on hits |
+| `internal_consumers` | audit doc `.agents/tasks/fintech-m00/legacy-guest-consumers.md` present and a re-grep of `frontend/` for `guest/exchange`, `national_id_number`, `id_document` finds (the bare `national_id` is not used: the logged-in user KYC page has a `national_id` document type) nothing outside comments, tests and admin read-side pages | FAIL on any non-admin consumer; NEEDS_OWNER if the doc or `frontend/` is missing |
+| `external_consumer_notification` | `GUEST_LEGACY_EXCHANGE_CONSUMER_NOTIFICATION_REF` set by the owner after notifying | NEEDS_OWNER (never faked) |
+| `document_inventory` | `fintech:guest-documents-inventory` has produced a report in this environment | NEEDS_OWNER |
+| `retention_decision` | `retention_days` is not null | NEEDS_OWNER while null |
+| `encryption_deletion_tooling` | commands and `guest_document_events` table exist | FAIL |
+| `wants_account_decision` | `GUEST_LEGACY_EXCHANGE_WANTS_ACCOUNT_DECISION_REF` set | NEEDS_OWNER |
+
+The output also prints both switch values, the sunset date and the current effective behavior (ACTIVE or RETIRED). The admin pages that display historical guest documents are counted as read-side references, not consumers; they stay until the retention decision.
+
+### Phase timeline
+
+| Phase | Scope | Gate |
+|---|---|---|
+| A | Audit, UI migration, deprecation headers, usage log, switch (done) | none |
+| B | Sunset window. Proposed Sunset header date 2027-03-08. Monitor the usage log, notify known consumers. | owner confirms the date |
+| B2 | Run the readiness command against production inputs | every item PASS |
+| C | Stop new document collection: owner sets `GUEST_LEGACY_EXCHANGE_ENABLED=false`, or sets `GUEST_LEGACY_EXCHANGE_RETIRE_AFTER_SUNSET=true` to retire automatically on/after the sunset date | readiness PASS and the owner's written approval |
+| D | Remove legacy create code; execute the document retention, encryption and deletion decisions | owner, qualified counsel |
+
+### Consumer notification checklist (owner)
+
+1. Identify known external consumers (the repository shows none; third parties cannot be excluded).
+2. Send the notice: endpoint, `Deprecation`/`Sunset` headers, successor `POST /api/v1/guest/orders` (no account, KYC or document upload), the sunset date.
+3. Record the reference in `GUEST_LEGACY_EXCHANGE_CONSUMER_NOTIFICATION_REF`.
+4. Export production logs for the window and set `GUEST_LEGACY_EXCHANGE_PRODUCTION_LOG_PATH`.
+5. Record the `wants_account` decision (below) in `GUEST_LEGACY_EXCHANGE_WANTS_ACCOUNT_DECISION_REF`.
+
+### wants_account
+
+- On the legacy endpoint `wants_account` is optional (`sometimes|nullable`). Omitted or false creates no user. Covered by tests (`WantsAccountOptionalTest`).
+- `guest/orders` has **no equivalent**: it never creates an account. Owner decision needed: does optional account creation need a replacement on `guest/orders`? If yes it must stay optional, never a requirement for a guest order.
+- Accounts created through the legacy path have `kyc_status = pending` and status `pending_activation`.
+
+### Exit criteria (before Phase C)
+
+- Readiness command: READY.
+- Zero hits for N consecutive days on production logs, no unaccounted external consumer after notification.
+- Owner's written approval.
+
+### Rollback
+
+Set `GUEST_LEGACY_EXCHANGE_ENABLED=true` and `GUEST_LEGACY_EXCHANGE_RETIRE_AFTER_SUNSET=false` (or remove them) and reload config. The endpoint validates and creates exactly as before. No data changes are involved. The `Sunset` header can be dropped with an empty `GUEST_LEGACY_EXCHANGE_SUNSET_AT`.

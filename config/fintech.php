@@ -336,9 +336,50 @@ return [
             // FALSE = POST guest/exchange answers 410 Gone before validation. Owner-approved step only,
             // after the sunset window. Status/read routes for existing references are never affected.
             'enabled'   => (bool) env('GUEST_LEGACY_EXCHANGE_ENABLED', true),
-            // Sunset header value (any date string Carbon can parse, e.g. 2027-03-01T00:00:00Z).
-            // null = no Sunset header. The owner chooses the date.
-            'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT'),
+            // Sunset header value (any date string Carbon can parse). Default is the owner's PROPOSED
+            // date (8 March 2027); it only makes the Sunset header appear. Set the env var to an empty
+            // string to remove the header.
+            'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT', '2027-03-08T00:00:00Z'),
+            // OPTIONAL automatic retirement. FALSE (default) = nothing changes. TRUE = once now >= sunset_at
+            // the legacy create answers 410 exactly like the switch-off path. Flipping this or `enabled` is
+            // the "stop new document collection" step: an owner decision after the readiness gate
+            // (php artisan fintech:guest-legacy-exchange-readiness) passes.
+            'retire_after_sunset' => (bool) env('GUEST_LEGACY_EXCHANGE_RETIRE_AFTER_SUNSET', false),
+            // Readiness gate inputs (no legal or traffic value is invented here).
+            'readiness' => [
+                'window_days' => (int) env('GUEST_LEGACY_EXCHANGE_READINESS_WINDOW_DAYS', 30),
+                // Path of a production log export the command may read. Empty = production usage cannot be
+                // verified from local data (NEEDS_OWNER).
+                'production_log_path' => env('GUEST_LEGACY_EXCHANGE_PRODUCTION_LOG_PATH', ''),
+                // Owner attestation references (free text, e.g. a ticket id). Empty = NEEDS_OWNER.
+                'consumer_notification_ref' => env('GUEST_LEGACY_EXCHANGE_CONSUMER_NOTIFICATION_REF', ''),
+                'wants_account_decision_ref' => env('GUEST_LEGACY_EXCHANGE_WANTS_ACCOUNT_DECISION_REF', ''),
+            ],
+        ],
+        // Legacy identity-document data governance (tooling only). Every legal value is null/empty until
+        // qualified counsel approves it. See docs/fintech/GUEST_IDENTITY_DOCUMENTS_GOVERNANCE.md.
+        'identity_documents' => [
+            // Master switch for mutating tools (encrypt/purge --execute). Default false.
+            'tools_enabled' => (bool) env('GUEST_IDENTITY_DOCUMENTS_TOOLS_ENABLED', false),
+            // Retention in days. null = undecided (purge refuses). Value needs qualified legal approval.
+            'retention_days' => env('GUEST_IDENTITY_DOCUMENTS_RETENTION_DAYS') !== null && env('GUEST_IDENTITY_DOCUMENTS_RETENTION_DAYS') !== ''
+                ? (int) env('GUEST_IDENTITY_DOCUMENTS_RETENTION_DAYS') : null,
+            // Per-jurisdiction retention placeholders (ISO country => days). Empty until counsel decides.
+            'retention_by_jurisdiction' => [],
+            // Legal holds: exact storage paths or guest_exchanges ids that must never be deleted.
+            'legal_holds' => ['paths' => [], 'guest_exchange_ids' => []],
+            // Identifier of the key used for per-file encryption. The key itself is managed by the owner.
+            'encryption_key_id' => env('GUEST_IDENTITY_DOCUMENTS_ENCRYPTION_KEY_ID'),
+            // Dedicated key material (base64:...), supplied by the owner/security team. Never generated or
+            // printed by this codebase. null = the encrypt tool refuses to execute.
+            'encryption_key' => env('GUEST_IDENTITY_DOCUMENTS_ENCRYPTION_KEY'),
+            // FALSE (default) = current access control unchanged. TRUE = serving these documents requires the
+            // view-guest-identity-documents permission (compliance_officer / super_admin only). Owner decision.
+            'restrict_access' => (bool) env('GUEST_IDENTITY_DOCUMENTS_RESTRICT_ACCESS', false),
+            'access_permission' => 'view-guest-identity-documents',
+            'disk' => 'local',
+            'directories' => ['guest-kyc', 'guest-proofs'],
+            'report_dir' => 'reports',
         ],
         // Pending-verification / manual-review state for guest orders that cannot get a deposit address.
         // FALSE (default) = behaviour is byte-for-byte unchanged. TRUE = such orders are flagged with a reason

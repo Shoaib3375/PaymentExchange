@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\IdentityDocuments\LegacyIdentityDocumentAccess;
+use App\Services\IdentityDocuments\LegacyIdentityDocumentCrypto;
+use App\Services\IdentityDocuments\LegacyIdentityDocumentEvents;
+use App\Services\IdentityDocuments\LegacyIdentityDocumentStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
@@ -27,6 +31,16 @@ class FileServeController extends Controller
             return response('Invalid path', 400);
         }
 
+        // Legacy identity documents: optional permission gate (default off) and access audit event.
+        $docs = app(LegacyIdentityDocumentStore::class);
+        $isIdentityDoc = $disk === (string) config('fintech.guest.identity_documents.disk', 'local') && $docs->isDocumentPath($filePath);
+        if ($isIdentityDoc) {
+            if (! app(LegacyIdentityDocumentAccess::class)->allows($request->user())) {
+                return response()->json(['message' => 'Forbidden. Identity document access requires the view-guest-identity-documents permission.'], 403);
+            }
+            app(LegacyIdentityDocumentEvents::class)->record('identity-document-access', 'document_served', 'access', $docs->hash($filePath), [], $request->user()?->id, true);
+        }
+
         // Check if file exists
         if (!Storage::disk($disk)->exists($filePath)) {
             return response('File not found', 404);
@@ -35,6 +49,10 @@ class FileServeController extends Controller
         try {
             // Get file
             $content = Storage::disk($disk)->get($filePath);
+            if ($isIdentityDoc) {
+                // Files encrypted by fintech:guest-documents-encrypt are decrypted transparently; plain files are unchanged.
+                $content = app(LegacyIdentityDocumentCrypto::class)->decryptIfEncrypted($content);
+            }
             $filename = basename($filePath);
             
             // Try to determine MIME type from extension first
