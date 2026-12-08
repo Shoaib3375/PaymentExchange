@@ -374,6 +374,26 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('dashboard', [\App\Http\Controllers\Admin\MonitoringController::class, 'dashboard']);
             });
 
+            // ── Admin: guest manual-review operator workflow (additive; 503 while the flag is off) ─────
+            // Per-action permissions; separation of duties is enforced in the service layer. Guest endpoints are unchanged.
+            Route::prefix('guest-manual-review')->middleware(\App\Http\Middleware\EnsureGuestManualReviewEnabled::class)->group(function () {
+                $read = \App\Http\Controllers\Admin\GuestManualReviewCaseController::class;
+                $act = \App\Http\Controllers\Admin\GuestManualReviewActionController::class;
+                Route::get('cases', [$read, 'index'])->middleware('can:view-guest-manual-review');
+                Route::get('cases/{id}', [$read, 'show'])->middleware('can:view-guest-manual-review');
+                Route::get('dashboard', [$read, 'dashboard'])->middleware('can:view-guest-manual-review');
+                Route::post('cases/{id}/assign', [$act, 'assign'])->middleware('can:review-guest-manual-review');
+                Route::post('cases/{id}/review', [$act, 'review'])->middleware('can:review-guest-manual-review');
+                Route::post('cases/{id}/escalate', [$act, 'escalate'])->middleware('can:escalate-guest-manual-review');
+                Route::post('cases/{id}/compliance-decision', [$act, 'complianceDecision'])->middleware('can:decide-guest-compliance-hold');
+                Route::post('cases/{id}/recommend-refund', [$act, 'recommendRefund'])->middleware('can:recommend-guest-refund');
+                Route::post('cases/{id}/approve-refund', [$act, 'approveRefund'])->middleware('can:approve-guest-refund');
+                Route::post('cases/{id}/reject-refund', [$act, 'rejectRefund'])->middleware('can:approve-guest-refund');
+                Route::post('cases/{id}/record-refund', [$act, 'recordRefund'])->middleware('can:record-guest-refund');
+                Route::post('cases/{id}/cancel', [$act, 'cancel'])->middleware('can:cancel-guest-manual-review-order');
+                Route::post('cases/{id}/resolve', [$act, 'resolve'])->middleware('can:resolve-guest-manual-review');
+            });
+
             // ── Admin: Compliance (KYC/AML) ───────────────────────────────────────
             Route::prefix('compliance')->group(function () {
                 Route::get('jurisdiction-rules', [AdminComplianceController::class, 'indexRules']);
