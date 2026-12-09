@@ -1,0 +1,16 @@
+diff --git a/app/Models/Order.php b/app/Models/Order.php
+index 553657b..cb0e5a7 100644
+--- a/app/Models/Order.php
++++ b/app/Models/Order.php
+@@ -228,6 +228,11 @@ public function buyNetwork(): BelongsTo
+         return $this->belongsTo(Network::class, 'buy_network_id');
+     }
+ 
++    public function blockchainDeposits(): HasMany
++    {
++        return $this->hasMany(BlockchainDeposit::class);
++    }
++
+     public function events(): HasMany
+     {
+         return $this->hasMany(OrderEvent::class)->orderBy('created_at');

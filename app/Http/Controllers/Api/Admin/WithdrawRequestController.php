@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalRequest;
 use App\Models\OutboxEvent;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
 use App\Services\OutboxEventFactory;
 use App\Services\WalletLedgerService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -108,104 +110,28 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        // Everything below runs in ONE transaction. Lock order (same as reject/complete/bulk):
-        // withdraw_requests row first, then the wallets row (WalletLedgerService::debit re-locks
-        // the same wallet row, which this transaction already holds). The status re-check, the
-        // governance gate lookup and the ownership/amount revalidation all happen AFTER the lock.
-        $outcome = DB::transaction(function () use ($withdrawRequest, $request) {
-            $this->lockAndRefresh($withdrawRequest);
+        // Everything below runs in ONE transaction (see approveLocked for lock order and checks).
+        $actor = $request->user() ?? auth()->user();
+        $result = DB::transaction(fn () => $this->approveLocked($withdrawRequest, $actor, $request->admin_notes));
 
-            // Idempotent repeat/concurrent approve: no second debit, outbox event or audit trail.
-            if ($withdrawRequest->status === 'approved') {
-                return 'already_approved';
+        if ($result['status'] === 'failed') {
+            switch ($result['code']) {
+                case 'GOVERNANCE_DENIED':
+                    return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
+                case 'OWNERSHIP_DENIED':
+                    return response()->json(['message' => 'Wallet ownership verification failed for this withdrawal'], 403);
+                case 'SELF_APPROVAL_DENIED':
+                    return response()->json(['message' => 'Administrators cannot approve their own withdrawals'], 403);
+                case 'NOT_PENDING':
+                    throw ValidationException::withMessages(['status' => 'Only pending withdrawals can be approved']);
+                case 'INSUFFICIENT_FUNDS':
+                    throw ValidationException::withMessages(['amount' => 'User has insufficient balance for this withdrawal']);
+                default:
+                    throw ValidationException::withMessages(['amount' => $result['message']]);
             }
-
-            if ($withdrawRequest->status !== 'pending') {
-                throw ValidationException::withMessages([
-                    'status' => 'Only pending withdrawals can be approved'
-                ]);
-            }
-
-            // FE-M09b shadow gate (evaluated under the lock): when governance is enforced and the
-            // amount exceeds the threshold, require a pre-approved LARGE_WITHDRAWAL maker-checker
-            // request bound to this withdrawal id, user and amount.
-            $approvalUserId = null;
-            if (config('fintech.governance.enforce') && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
-                $matched = ApprovalRequest::where('status', 'APPROVED')
-                    ->where('operation_type', 'LARGE_WITHDRAWAL')
-                    ->whereRaw("payload->>'withdrawal_id' = ?", [(string) $withdrawRequest->id])
-                    ->get()
-                    ->first(fn (ApprovalRequest $a) => $this->approvalMatchesWithdrawal($a, $withdrawRequest));
-                if ($matched === null) {
-                    return 'governance_denied';
-                }
-                $approvalUserId = ((array) $matched->payload)['user_id'];
-            }
-
-            // Get user's wallet
-            $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
-                ->where('currency_id', $withdrawRequest->currency_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            // Revalidate ownership on the locked wallet row via the centralized policy
-            // (withdrawal owner/currency, locked wallet, approval payload user, ledger history).
-            if (Gate::forUser($request->user())->denies('bindWallet', [$withdrawRequest, $wallet, $approvalUserId])) {
-                return 'ownership_denied';
-            }
-
-            // Revalidate amount on the locked row.
-            if (! preg_match('/^\d+(\.\d+)?$/', (string) $withdrawRequest->amount) || bccomp((string) $withdrawRequest->amount, '0', 8) <= 0) {
-                throw ValidationException::withMessages([
-                    'amount' => 'Withdrawal amount is invalid'
-                ]);
-            }
-
-            // Check if user still has sufficient balance
-            if (bccomp($withdrawRequest->amount, $wallet->balance, 8) > 0) {
-                throw ValidationException::withMessages([
-                    'amount' => 'User has insufficient balance for this withdrawal'
-                ]);
-            }
-
-            // Debit the wallet amount (this will reduce available balance)
-            $this->walletService->debit(
-                wallet: $wallet,
-                amount: (string) $withdrawRequest->amount,
-                type: 'withdrawal',
-                refType: 'withdraw_request',
-                refId: $withdrawRequest->id,
-                note: "Withdrawal approved: {$withdrawRequest->reference}",
-                createdBy: auth()->id()
-            );
-
-            // Update withdrawal request
-            $withdrawRequest->update([
-                'status' => 'approved',
-                'admin_notes' => $request->admin_notes,
-                'approved_by' => auth()->id(),
-                'approved_at' => now()
-            ]);
-
-            OutboxEvent::create([
-                'event_id'   => (string) Str::uuid(),
-                'event_type' => 'withdrawal.approved',
-                'payload'    => OutboxEventFactory::withdrawalApproved(
-                    $withdrawRequest, auth()->id()
-                ),
-            ]);
-
-            return 'approved';
-        });
-
-        if ($outcome === 'governance_denied') {
-            return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
         }
 
-        if ($outcome === 'ownership_denied') {
-            return response()->json(['message' => 'Wallet ownership verification failed for this withdrawal'], 403);
-        }
-        if ($outcome === 'already_approved') {
+        if ($result['status'] === 'already_approved') {
             return response()->json([
                 'success' => true,
                 'already_approved' => true,
@@ -221,6 +147,111 @@ class WithdrawRequestController extends Controller
         ]);
     }
 
+    /**
+     * Shared approval core for approve() and bulkAction(). MUST run inside a DB transaction owned
+     * by the caller. Lock order: withdraw_requests row first, then the wallets row (the ledger
+     * debit re-locks the same wallet row). The status re-check, governance gate, self-approval
+     * check, ownership policy and amount revalidation all run AFTER the locks. Nothing is written
+     * unless every check passes, so a 'failed' result is safe to commit.
+     *
+     * @return array{status:string,code:string,message:string} status: approved|already_approved|failed
+     */
+    private function approveLocked(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): array
+    {
+        $this->lockAndRefresh($withdrawRequest);
+
+        // Idempotent repeat/concurrent approve: no second debit, outbox event or audit trail.
+        if ($withdrawRequest->status === 'approved') {
+            return $this->itemResult('already_approved', 'ALREADY_APPROVED', 'Withdrawal was already approved. No further action taken.');
+        }
+
+        if ($withdrawRequest->status !== 'pending') {
+            return $this->itemResult('failed', 'NOT_PENDING', 'Only pending withdrawals can be approved');
+        }
+
+        $enforce = (bool) config('fintech.governance.enforce');
+
+        // Separation of duties (active only under governance enforcement): an admin may not
+        // approve a withdrawal that they requested themselves.
+        if ($enforce && $actor !== null && (string) $actor->getKey() === (string) $withdrawRequest->user_id) {
+            return $this->itemResult('failed', 'SELF_APPROVAL_DENIED', 'Administrators cannot approve their own withdrawals');
+        }
+
+        // FE-M09b shadow gate (evaluated under the lock): when governance is enforced and the
+        // amount exceeds the threshold, require a pre-approved LARGE_WITHDRAWAL maker-checker
+        // request bound to this withdrawal id, user and amount.
+        $approvalUserId = null;
+        if ($enforce && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
+            $matched = ApprovalRequest::where('status', 'APPROVED')
+                ->where('operation_type', 'LARGE_WITHDRAWAL')
+                ->whereRaw("payload->>'withdrawal_id' = ?", [(string) $withdrawRequest->id])
+                ->get()
+                ->first(fn (ApprovalRequest $a) => $this->approvalMatchesWithdrawal($a, $withdrawRequest));
+            if ($matched === null) {
+                return $this->itemResult('failed', 'GOVERNANCE_DENIED', 'Governance approval required for large withdrawals');
+            }
+            $approvalUserId = ((array) $matched->payload)['user_id'];
+        }
+
+        $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
+            ->where('currency_id', $withdrawRequest->currency_id)
+            ->lockForUpdate()
+            ->first();
+        if ($wallet === null) {
+            return $this->itemResult('failed', 'WALLET_NOT_FOUND', 'Wallet not found for this withdrawal');
+        }
+
+        // Revalidate ownership on the locked wallet row via the centralized policy
+        // (withdrawal owner/currency, locked wallet, approval payload user, ledger history).
+        if (Gate::forUser($actor)->denies('bindWallet', [$withdrawRequest, $wallet, $approvalUserId])) {
+            return $this->itemResult('failed', 'OWNERSHIP_DENIED', 'Wallet ownership verification failed for this withdrawal');
+        }
+
+        // Revalidate amount on the locked row.
+        if (! preg_match('/^\d+(\.\d+)?$/', (string) $withdrawRequest->amount) || bccomp((string) $withdrawRequest->amount, '0', 8) <= 0) {
+            return $this->itemResult('failed', 'INVALID_AMOUNT', 'Withdrawal amount is invalid');
+        }
+
+        // Check if user still has sufficient balance
+        if (bccomp((string) $withdrawRequest->amount, (string) $wallet->balance, 8) > 0) {
+            return $this->itemResult('failed', 'INSUFFICIENT_FUNDS', 'User has insufficient balance for this withdrawal');
+        }
+
+        // Debit the wallet amount (this will reduce available balance)
+        $this->walletService->debit(
+            wallet: $wallet,
+            amount: (string) $withdrawRequest->amount,
+            type: 'withdrawal',
+            refType: 'withdraw_request',
+            refId: $withdrawRequest->id,
+            note: "Withdrawal approved: {$withdrawRequest->reference}",
+            createdBy: $actor?->getKey()
+        );
+
+        // Update withdrawal request (the model's activity log records the status transition).
+        $withdrawRequest->update([
+            'status' => 'approved',
+            'admin_notes' => $adminNotes,
+            'approved_by' => $actor?->getKey(),
+            'approved_at' => now()
+        ]);
+
+        OutboxEvent::create([
+            'event_id'   => (string) Str::uuid(),
+            'event_type' => 'withdrawal.approved',
+            'payload'    => OutboxEventFactory::withdrawalApproved(
+                $withdrawRequest, $actor?->getKey()
+            ),
+        ]);
+
+        return $this->itemResult('approved', 'APPROVED', 'Withdrawal approved');
+    }
+
+    /** @return array{status:string,code:string,message:string} */
+    private function itemResult(string $status, string $code, string $message): array
+    {
+        return ['status' => $status, 'code' => $code, 'message' => $message];
+    }
     /**
      * An APPROVED request satisfies the gate only if it carries all three binding fields
      * (withdrawal_id, user_id, amount) and every one matches this withdrawal. Reference-only
@@ -348,40 +379,7 @@ class WithdrawRequestController extends Controller
                 ]);
             }
 
-            // If withdrawal was approved, refund the user
-            if (in_array($withdrawRequest->status, ['approved', 'processing'])) {
-                $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
-                    ->where('currency_id', $withdrawRequest->currency_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                // Credit back the withdrawal amount
-                $this->walletService->credit(
-                    wallet: $wallet,
-                    amount: (string) $withdrawRequest->amount,
-                    type: 'adjustment',
-                    refType: 'withdraw_request_refund',
-                    refId: $withdrawRequest->id,
-                    note: "Withdrawal rejected - refund: {$withdrawRequest->reference}",
-                    createdBy: auth()->id()
-                );
-            }
-
-            // Update withdrawal request
-            $withdrawRequest->update([
-                'status' => 'rejected',
-                'admin_notes' => $request->admin_notes,
-                'rejected_by' => auth()->id(),
-                'rejected_at' => now(),
-            ]);
-
-            OutboxEvent::create([
-                'event_id'   => (string) Str::uuid(),
-                'event_type' => 'withdrawal.rejected',
-                'payload'    => OutboxEventFactory::withdrawalRejected(
-                    $withdrawRequest, $request->admin_notes
-                ),
-            ]);
+            $this->applyReject($withdrawRequest, $request->user() ?? auth()->user(), $request->admin_notes);
         });
 
         return response()->json([
@@ -393,7 +391,53 @@ class WithdrawRequestController extends Controller
     }
 
     /**
-     * Bulk operations on withdrawal requests
+     * Reject core shared by reject() and bulkAction(). Runs inside the caller's transaction with the
+     * row already locked and the status already checked. Refunds the wallet when funds were debited.
+     */
+    private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): void
+    {
+        // If withdrawal was approved, refund the user
+        if (in_array($withdrawRequest->status, ['approved', 'processing'])) {
+            $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
+                ->where('currency_id', $withdrawRequest->currency_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Credit back the withdrawal amount
+            $this->walletService->credit(
+                wallet: $wallet,
+                amount: (string) $withdrawRequest->amount,
+                type: 'adjustment',
+                refType: 'withdraw_request_refund',
+                refId: $withdrawRequest->id,
+                note: "Withdrawal rejected - refund: {$withdrawRequest->reference}",
+                createdBy: $actor?->getKey()
+            );
+        }
+
+        // Update withdrawal request
+        $withdrawRequest->update([
+            'status' => 'rejected',
+            'admin_notes' => $adminNotes,
+            'rejected_by' => $actor?->getKey(),
+            'rejected_at' => now(),
+        ]);
+
+        OutboxEvent::create([
+            'event_id'   => (string) Str::uuid(),
+            'event_type' => 'withdrawal.rejected',
+            'payload'    => OutboxEventFactory::withdrawalRejected(
+                $withdrawRequest, $adminNotes
+            ),
+        ]);
+    }
+
+    /**
+     * Bulk operations on withdrawal requests.
+     *
+     * Each withdrawal is processed independently, in ascending id order, in its own database
+     * transaction (no lock is held across items; one item's failure never affects another).
+     * Approve uses the same core as approve(); reject uses the same core as reject().
      */
     public function bulkAction(Request $request): JsonResponse
     {
@@ -404,80 +448,80 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'nullable|string|max:1000'
         ]);
 
-        $withdrawals = WithdrawRequest::whereIn('id', $request->withdrawal_ids)
-            ->where('status', 'pending')
-            ->get();
+        $actor = $request->user() ?? auth()->user();
+        $action = $request->action;
+        $notes = $request->admin_notes;
 
-        if ($withdrawals->count() !== count($request->withdrawal_ids)) {
-            throw ValidationException::withMessages([
-                'withdrawal_ids' => 'Some withdrawals are not pending or do not exist'
-            ]);
+        $requestedIds = array_map('intval', array_values($request->withdrawal_ids));
+        $uniqueIds = array_values(array_unique($requestedIds));
+        sort($uniqueIds);
+        $duplicates = array_count_values($requestedIds);
+
+        $results = [];
+        foreach ($uniqueIds as $id) {
+            try {
+                $item = DB::transaction(function () use ($id, $action, $actor, $notes) {
+                    $withdrawal = WithdrawRequest::findOrFail($id);
+
+                    if ($action === 'approve') {
+                        return $this->approveLocked($withdrawal, $actor, $notes);
+                    }
+
+                    $this->lockAndRefresh($withdrawal);
+                    if ($withdrawal->status === 'rejected') {
+                        return $this->itemResult('rejected', 'ALREADY_REJECTED', 'Withdrawal was already rejected. No further action taken.');
+                    }
+                    if ($withdrawal->status === 'completed') {
+                        return $this->itemResult('failed', 'NOT_REJECTABLE', 'Completed withdrawals cannot be rejected');
+                    }
+                    $this->applyReject($withdrawal, $actor, $notes);
+
+                    return $this->itemResult('rejected', 'REJECTED', 'Withdrawal rejected');
+                });
+            } catch (ModelNotFoundException $e) {
+                $item = $this->itemResult('failed', 'NOT_FOUND', 'Withdrawal or its wallet was not found');
+            } catch (\Throwable $e) {
+                report($e);
+                $item = $this->itemResult('failed', 'ITEM_ERROR', $e instanceof ValidationException ? $e->getMessage() : 'Unexpected error while processing this withdrawal');
+            }
+
+            $results[] = ['id' => $id] + $item;
+            for ($i = 1; $i < $duplicates[$id]; $i++) {
+                $results[] = ['id' => $id] + $this->itemResult('skipped', 'DUPLICATE_ID', 'Duplicate id in request ignored');
+            }
         }
 
-        $processed = 0;
+        $count = fn (string $status) => count(array_filter($results, fn ($r) => $r['status'] === $status));
+        $freshApproved = count(array_filter($results, fn ($r) => $r['status'] === 'approved'));
+        $freshRejected = count(array_filter($results, fn ($r) => $r['status'] === 'rejected' && $r['code'] === 'REJECTED'));
+        $counts = [
+            'requested' => count($requestedIds),
+            'approved' => $freshApproved,
+            'already_approved' => $count('already_approved'),
+            'rejected' => $count('rejected'),
+            'failed' => $count('failed'),
+            'skipped' => $count('skipped'),
+        ];
+        $processed = $freshApproved + $freshRejected;
+        $succeeded = $counts['approved'] + $counts['already_approved'] + $counts['rejected'];
         $errors = [];
-
-        DB::transaction(function () use ($withdrawals, $request, &$processed, &$errors) {
-            foreach ($withdrawals as $withdrawal) {
-                try {
-                    // Savepoint per item: a failing item cannot abort the outer PostgreSQL transaction.
-                    DB::transaction(function () use ($withdrawal, $request, &$processed, &$errors) {
-                    $this->lockAndRefresh($withdrawal);
-
-                    if ($withdrawal->status !== 'pending') {
-                        $errors[] = "Withdrawal {$withdrawal->reference}: No longer pending";
-                        return;
-                    }
-
-                    if ($request->action === 'approve') {
-                        // Get user's wallet
-                        $wallet = Wallet::where('user_id', $withdrawal->user_id)
-                            ->where('currency_id', $withdrawal->currency_id)
-                            ->lockForUpdate()
-                            ->firstOrFail();
-
-                        // Check if user still has sufficient balance
-                        if (bccomp($withdrawal->amount, $wallet->balance, 8) > 0) {
-                            $errors[] = "Withdrawal {$withdrawal->reference}: Insufficient balance";
-                            return;
-                        }
-
-                        // Debit the wallet
-                        $this->walletService->debit(
-                            wallet: $wallet,
-                            amount: (string) $withdrawal->amount,
-                            type: 'withdrawal',
-                            refType: 'withdraw_request',
-                            refId: $withdrawal->id,
-                            note: "Bulk withdrawal approved: {$withdrawal->reference}",
-                            createdBy: auth()->id()
-                        );
-                    }
-
-                    // Update withdrawal request
-                    $withdrawal->update([
-                        'status' => $request->action === 'approve' ? 'approved' : 'rejected',
-                        'admin_notes' => $request->admin_notes,
-                        'approved_by' => auth()->id(),
-                        'approved_at' => now()
-                    ]);
-
-                    $processed++;
-                    });
-                } catch (\Exception $e) {
-                    $errors[] = "Withdrawal {$withdrawal->reference}: " . $e->getMessage();
-                }
+        foreach ($results as $r) {
+            if ($r['status'] === 'failed') {
+                $ref = WithdrawRequest::whereKey($r['id'])->value('reference') ?? $r['id'];
+                $errors[] = "Withdrawal {$ref}: {$r['message']}";
             }
-        });
+        }
 
         return response()->json([
-            'success' => true,
-            'message' => "Successfully {$request->action}d {$processed} withdrawals",
+            'success' => $counts['failed'] === 0 || $succeeded > 0,
+            'message' => "Successfully {$action}d {$processed} withdrawals",
             'processed_count' => $processed,
-            'errors' => $errors
-        ]);
+            'errors' => $errors,
+            'results' => $results,
+            'counts' => $counts,
+            'partial_failure' => $counts['failed'] > 0 && $succeeded > 0,
+        ], ($counts['failed'] > 0 && $succeeded === 0) ? 422 : 200);
     }
-
     /**
      * Get withdrawal statistics
      */

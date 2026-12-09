@@ -1,0 +1,10 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\GuestManualReviewConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo approvers racing approve exactly once[39m[90m                          [39m [90m39.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove and reject racing serialize to a consistent state[39m[90m          [39m [90m17.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo recorders racing record once and close the reconciliation case[39m[90mΓÇª[39m [90m16.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msod holds under racing requests from the recommender[39m[90m               [39m [90m17.70s[39m  
+
+  [90mTests:[39m    [32;1m4 passed[39;22m[90m (45 assertions)[39m
+  [90mDuration:[39m [39m107.02s[39m
+

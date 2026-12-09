@@ -48,5 +48,9 @@
         <server name="DB_READ_HOST_2" value="" force="true"/>
         <server name="QUEUE_CONNECTION" value="sync" force="true"/>
         <server name="SESSION_DRIVER" value="array" force="true"/>
+        <!-- Never send test log output (e.g. Log::critical) to the real Slack webhook. -->
+        <server name="LOG_CHANNEL" value="null" force="true"/>
+        <server name="LOG_STACK" value="null" force="true"/>
+        <server name="LOG_SLACK_WEBHOOK_URL" value="" force="true"/>
     </php>
 </phpunit>

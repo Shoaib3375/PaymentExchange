@@ -2,11 +2,15 @@
 
 use App\Providers\AppServiceProvider;
 use App\Providers\AuditServiceProvider;
+use App\Providers\ComplianceServiceProvider;
+use App\Providers\MonitoringServiceProvider;
 use App\Providers\ReconciliationServiceProvider;
 
 $providers = [
     AppServiceProvider::class,
     AuditServiceProvider::class,
+    MonitoringServiceProvider::class,
+    ComplianceServiceProvider::class,
 ];
 
 // FE-M08: Reconciliation engine is shadow-only. Register the provider only

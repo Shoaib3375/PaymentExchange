@@ -8,6 +8,7 @@ use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditRedactionService;
 use App\Domain\Audit\FinancialAuditWriter;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -16,8 +17,8 @@ use Tests\TestCase;
  *
  * Design ref: m03-design.md §C.
  *
- * @group audit-m03
  */
+#[Group('audit-m03')]
 class PiiSeparationTest extends TestCase
 {
     protected function setUp(): void

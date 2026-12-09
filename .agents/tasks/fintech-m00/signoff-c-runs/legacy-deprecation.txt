@@ -1,0 +1,23 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefaults keep the legacy endpoint enabled with the proposed sunset[39m[90mΓÇª [39m [90m3.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault still returns 422 without id document[39m[90m                       [39m [90m2.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault valid legacy request still creates the exchange[39m[90m             [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeprecation and link headers are present on legacy create without s[39m[90mΓÇª[39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mheaders are also present on validation failures[39m[90m                     [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msunset header is an http date only when configured[39m[90m                  [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munparsable sunset value never breaks the endpoint[39m[90m                   [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessor link points at a real registered route[39m[90m                    [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeprecation headers are absent on guest orders[39m[90m                      [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the legacy create route carries the deprecation middleware[39m[90m     [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musage is logged without pii and counted[39m[90m                             [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch off returns 410 before validation and stores nothing[39m[90m         [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch off is logged and the 410 is stable for a missing body[39m[90m       [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mread routes keep working for existing references with switch off[39m[90m    [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders work in every switch configuration[39m[90m                     [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno authentication or kyc is introduced on any guest route[39m[90m           [39m [90m0.53s[39m  
+
+  [90mTests:[39m    [32;1m16 passed[39;22m[90m (86 assertions)[39m
+  [90mDuration:[39m [39m26.99s[39m
+
+

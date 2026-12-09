@@ -8,6 +8,7 @@ use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -24,8 +25,8 @@ use Tests\TestCase;
  *  simulates a privileged DBA attack using DISABLE TRIGGER ALL — this is documented as
  *  the known superuser-bypass gap. No production code uses DISABLE TRIGGER.
  *
- * @group audit-m03
  */
+#[Group('audit-m03')]
 class HashChainTest extends TestCase
 {
     protected function setUp(): void

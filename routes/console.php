@@ -140,3 +140,10 @@ Schedule::command('fintech:expire-approval-requests')
     ->withoutOverlapping(4)
     ->runInBackground();
 
+
+// Guest manual review SLA: lists at-risk/breached cases and emits one guest_review.sla_breached outbox event
+// per case and SLA type. Does nothing while GUEST_MANUAL_REVIEW_ENABLED is false. Never acts on a case.
+Schedule::command('fintech:guest-manual-review-sla --emit-breaches')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4)
+    ->runInBackground();

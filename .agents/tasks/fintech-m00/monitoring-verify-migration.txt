@@ -1,0 +1,82 @@
+=== status tail (start) ===
+> php artisan migrate:status | tail -4
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables .. [15] Ran  
+  2027_03_01_000002_create_monitoring_audit_entries_table ........... [15] Ran  
+
+
+=== rollback --step=2 (to allow pretend) ===
+> php artisan migrate:rollback --step=2 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_03_01_000002_create_monitoring_audit_entries_table ....... 98.61ms DONE
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  30.61ms DONE
+
+
+=== status tail after rollback ===
+> php artisan migrate:status | tail -4
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables ... Pending  
+  2027_03_01_000002_create_monitoring_audit_entries_table ............ Pending  
+
+
+=== migrate --pretend ===
+> php artisan migrate --pretend --force
+
+   INFO  Running migrations.  
+
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables ...........  
+  Γçé CREATE TABLE IF NOT EXISTS monitoring_evaluations ( id uuid PRIMARY KEY, subject_type varchar(32) NOT NULL, subject_id varchar(64) NOT NULL, is_guest boolean NOT NULL DEFAULT false, rule_id varchar(32) NOT NULL, rule_version varchar(32) NOT NULL, severity varchar(16) NOT NULL, triggered boolean NOT NULL, expected text NULL, actual text NULL, evidence jsonb NOT NULL DEFAULT '[]'::jsonb, explanation text NOT NULL, window_key varchar(32) NOT NULL, correlation_id varchar(64) NULL, evaluated_at timestamptz NOT NULL DEFAULT now(), CONSTRAINT monitoring_evaluations_severity_check CHECK (severity IN ('low','medium','high','critical')), CONSTRAINT monitoring_evaluations_unique UNIQUE (subject_type, subject_id, rule_id, rule_version, window_key) ); CREATE INDEX IF NOT EXISTS monitoring_evaluations_subject_idx ON monitoring_evaluations (subject_type, subject_id); CREATE INDEX IF NOT EXISTS monitoring_evaluations_rule_idx ON monitoring_evaluations (rule_id, evaluated_at DESC); CREATE INDEX IF NOT EXISTS monitoring_evaluations_triggered_idx ON monitoring_evaluations (severity, evaluated_at DESC) WHERE triggered;  
+  Γçé CREATE TABLE IF NOT EXISTS monitoring_cases ( id uuid PRIMARY KEY, subject_type varchar(32) NOT NULL, subject_id varchar(64) NOT NULL, is_guest boolean NOT NULL DEFAULT false, highest_severity varchar(16) NOT NULL, status varchar(24) NOT NULL DEFAULT 'open', rule_ids jsonb NOT NULL DEFAULT '[]'::jsonb, evidence jsonb NOT NULL DEFAULT '[]'::jsonb, provider_id varchar(64) NULL, opened_at timestamptz NOT NULL DEFAULT now(), sla_due_at timestamptz NULL, assignee_id bigint NULL, decision varchar(32) NULL, decision_reason text NULL, decided_by bigint NULL, decided_at timestamptz NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), CONSTRAINT monitoring_cases_severity_check CHECK (highest_severity IN ('low','medium','high','critical')), CONSTRAINT monitoring_cases_status_check CHECK (status IN ('open','investigating','escalated','awaiting_provider','resolved','dismissed')), CONSTRAINT monitoring_cases_decision_reason_check CHECK (decision IS NULL OR (decision_reason IS NOT NULL AND decision_reason <> '')) ); CREATE INDEX IF NOT EXISTS monitoring_cases_status_idx ON monitoring_cases (status, opened_at DESC); CREATE INDEX IF NOT EXISTS monitoring_cases_subject_idx ON monitoring_cases (subject_type, subject_id); CREATE UNIQUE INDEX IF NOT EXISTS monitoring_cases_one_open_per_subject ON monitoring_cases (subject_type, subject_id) WHERE status IN ('open','investigating','escalated','awaiting_provider');  
+  2027_03_01_000002_create_monitoring_audit_entries_table ....................  
+  Γçé CREATE OR REPLACE FUNCTION monitoring_audit_entries_immutable() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ BEGIN RAISE EXCEPTION 'monitoring_audit_entries rows are immutable' USING ERRCODE = 'P0001'; END; $$;  
+  Γçé CREATE TABLE IF NOT EXISTS monitoring_audit_entries ( id bigserial PRIMARY KEY, stream_id varchar(64) NOT NULL, sequence bigint NOT NULL, prev_hash char(64) NOT NULL DEFAULT repeat('0', 64), entry_hash char(64) NOT NULL, actor_id bigint NULL, actor_type varchar(64) NULL, action varchar(128) NOT NULL, entity_type varchar(64) NOT NULL, entity_id varchar(64) NOT NULL, before_state jsonb NULL, after_state jsonb NULL, reason text NULL, request_id varchar(64) NULL, correlation_id varchar(64) NULL, ruleset_version varchar(32) NULL, ruleset_hash char(64) NULL, created_at timestamptz NOT NULL DEFAULT now(), CONSTRAINT uq_monitoring_audit_stream_seq UNIQUE (stream_id, sequence) ); CREATE INDEX IF NOT EXISTS idx_mae_entity ON monitoring_audit_entries (entity_type, entity_id, created_at DESC); CREATE INDEX IF NOT EXISTS idx_mae_action ON monitoring_audit_entries (action, created_at DESC);  
+  Γçé DROP TRIGGER IF EXISTS trg_mae_no_update ON monitoring_audit_entries;  
+  Γçé CREATE TRIGGER trg_mae_no_update BEFORE UPDATE ON monitoring_audit_entries FOR EACH ROW EXECUTE FUNCTION monitoring_audit_entries_immutable();  
+  Γçé DROP TRIGGER IF EXISTS trg_mae_no_delete ON monitoring_audit_entries;  
+  Γçé CREATE TRIGGER trg_mae_no_delete BEFORE DELETE ON monitoring_audit_entries FOR EACH ROW EXECUTE FUNCTION monitoring_audit_entries_immutable();  
+  Γçé DROP TRIGGER IF EXISTS trg_mae_no_truncate ON monitoring_audit_entries;  
+  Γçé CREATE TRIGGER trg_mae_no_truncate BEFORE TRUNCATE ON monitoring_audit_entries FOR EACH STATEMENT EXECUTE FUNCTION monitoring_audit_entries_immutable();  
+
+
+=== migrate ===
+> php artisan migrate --force
+
+   INFO  Running migrations.  
+
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  423.18ms DONE
+  2027_03_01_000002_create_monitoring_audit_entries_table ...... 104.04ms DONE
+
+
+=== rollback --step=2 ===
+> php artisan migrate:rollback --step=2 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_03_01_000002_create_monitoring_audit_entries_table ...... 277.91ms DONE
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  30.82ms DONE
+
+
+=== migrate (re-apply) ===
+> php artisan migrate --force
+
+   INFO  Running migrations.  
+
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  304.12ms DONE
+  2027_03_01_000002_create_monitoring_audit_entries_table ...... 124.79ms DONE
+
+
+=== migrate (idempotent) ===
+> php artisan migrate --force
+
+   INFO  Nothing to migrate.  
+
+
+=== status tail (final) ===
+> php artisan migrate:status | tail -4
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables .. [15] Ran  
+  2027_03_01_000002_create_monitoring_audit_entries_table ........... [15] Ran  
+
+

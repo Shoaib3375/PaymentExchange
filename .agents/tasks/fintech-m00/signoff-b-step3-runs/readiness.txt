@@ -1,0 +1,20 @@
++------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------+
+| Item                         | Status      | Detail                                                                                                                     |
++------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------+
+| flag                         | PASS        | GUEST_MANUAL_REVIEW_ENABLED is false (keep it false until every other item is PASS).                                       |
+| schema                       | PASS        | Case, transition, SLA marker and audit tables exist.                                                                       |
+| roles                        | FAIL        | Missing roles: operations_reviewer, finance_approver. Run the roles and permissions seeder.                                |
+| staffing_operations_reviewer | FAIL        | Role operations_reviewer does not exist.                                                                                   |
+| staffing_finance_approver    | FAIL        | Role finance_approver does not exist.                                                                                      |
+| staffing_compliance_officer  | NEEDS_OWNER | 0 user(s) hold compliance_officer, minimum is 1. Staffing is the owner's decision.                                         |
+| sop                          | PASS        | docs/fintech/GUEST_MANUAL_REVIEW_SOP.md is present (presence only; owner approval of its content is a separate decision).  |
+| sla                          | PASS        | Initial review 60 min, resolution 1440 min (the owner's PROPOSED initial targets; confirm them).                           |
+| audit_chain                  | PASS        | Audit chain verifies (0 entries).                                                                                          |
+| sod_strict                   | PASS        | fintech.guest.manual_review.sod.strict is on.                                                                              |
+| notification_channel         | NEEDS_OWNER | No owner reference recorded for on-call/notification channel. Engineering does not supply one.                             |
+| tests_passed                 | NEEDS_OWNER | No owner reference recorded for test-suite groups passed (reference to the recorded run). Engineering does not supply one. |
+| refund_policy                | NEEDS_OWNER | No owner reference recorded for refund policy document. Engineering does not supply one.                                   |
+| legal_review                 | NEEDS_OWNER | No owner reference recorded for qualified legal/compliance review of operator procedures. Engineering does not supply one. |
++------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------+
+8 item(s) not PASS. Keep GUEST_MANUAL_REVIEW_ENABLED=false until all are PASS.
+exit=1

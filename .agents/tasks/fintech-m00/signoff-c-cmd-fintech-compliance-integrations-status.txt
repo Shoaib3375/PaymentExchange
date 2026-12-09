@@ -1,0 +1,17 @@
+Compliance integrations (informational; nothing here enforces or claims compliance)
++--------------------------------+--------------------------------------+-------------+--------------------+-------------------------------------------------------------------------------------------------------+
+| integration                    | driver                               | null driver | readiness required | pending approval                                                                                      |
++--------------------------------+--------------------------------------+-------------+--------------------+-------------------------------------------------------------------------------------------------------+
+| sanctions_screening            | null                                 | yes         | yes                | qualified compliance/legal approval; provider selection; applicable sanctions lists; match thresholds |
+| aml_monitoring                 | monitoring_rules                     | yes         | yes                | qualified compliance/legal approval; thresholds (5 rule(s) with null thresholds)                      |
+| fraud_detection                | null                                 | yes         | yes                | qualified compliance/legal approval; provider selection; thresholds                                   |
+| jurisdiction_restrictions      | jurisdiction_policy                  | yes         | yes                | qualified compliance/legal approval; jurisdiction rules                                               |
+| geolocation                    | null                                 | yes         | yes                | qualified compliance/legal approval; provider selection; jurisdiction rules                           |
+| suspicious_activity_escalation | guest_manual_review+monitoring_cases | yes         | yes                | qualified compliance/legal approval; thresholds; external reporting procedure (counsel)               |
+| ip_geolocation_privacy         | privacy_config                       | yes         | yes                | qualified compliance/legal approval; retention periods; owner confirmation of privacy defaults        |
+| retention                      | retention_config                     | yes         | yes                | qualified compliance/legal approval; retention periods                                                |
++--------------------------------+--------------------------------------+-------------+--------------------+-------------------------------------------------------------------------------------------------------+
+fail-closed gate: disabled (default); required products: none
+8 readiness-required integration(s) on the null driver.
+
+EXIT=1

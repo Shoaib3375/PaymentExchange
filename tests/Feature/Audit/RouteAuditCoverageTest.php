@@ -12,6 +12,7 @@ use App\Models\WalletAddress;
 use App\Models\WithdrawRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -26,8 +27,8 @@ use Tests\TestCase;
  *  Observers must be registered in AppServiceProvider::boot() before these routes
  *  produce audit entries in production. The tests register observers manually.
  *
- * @group audit-m03
  */
+#[Group('audit-m03')]
 class RouteAuditCoverageTest extends TestCase
 {
     protected function setUp(): void

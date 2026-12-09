@@ -1,0 +1,9 @@
+
+   INFO  Rolling back migrations.  
+
+  2027_04_02_000001_extend_guest_review_for_operator_workflow .. 100.88ms DONE
+  2027_04_01_000003_add_manual_review_resolved_at_to_orders_table  81.62ms DONE
+  2027_04_01_000002_create_guest_review_audit_entries_table .... 765.74ms DONE
+  2027_04_01_000001_create_guest_review_case_tables ............. 64.27ms DONE
+
+

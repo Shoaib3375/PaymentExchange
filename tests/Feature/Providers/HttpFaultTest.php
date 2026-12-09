@@ -10,6 +10,7 @@ use App\Services\Providers\RetryPolicy;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -23,8 +24,8 @@ use Tests\TestCase;
  *   - Circuit breaker half-open probe logic
  *   - Atomic failure counters
  *
- * @group m06
  */
+#[Group('m06')]
 class HttpFaultTest extends TestCase
 {
     use DatabaseTransactions;

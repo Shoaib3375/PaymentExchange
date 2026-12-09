@@ -1,0 +1,28 @@
+
+   PASS  Tests\Unit\Reconciliation\SeverityClassifierTest
+  ✓ default is high for unspecified case types                           0.08s  
+  ✓ wallet and ledger run types are hard floored at high
+  ✓ unnormalized fail safe cap still holds with high default
+  ✓ asset threshold override beats default and usd path
+  ✓ case type rules
+  ✓ amount thresholds use bcmath on absolute value at boundaries
+  ✓ per asset thresholds override default
+  ✓ run type floor never lowers severity
+  ✓ delayed settlement depends on age
+  ✓ invalid config and amounts fall back safely
+  ✓ raw units of unpegged asset do not escalate as usd
+  ✓ low value asset with trusted rate is not treated as usd
+  ✓ 1000 usdt escalates and records normalization
+  ✓ asset thresholds take precedence over usd normalization
+  ✓ missing rate fails safe bumps one level and logs warning             0.03s  
+  ✓ no resolver fails safe and zero or malformed amounts are not bumped
+  ✓ bcmath precision at normalized boundaries
+
+   PASS  Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest
+  ✓ config lists exactly these six as medium                             4.53s  
+  ✓ each pending type classifies medium through the real classifier      0.67s  
+  ✓ unnormalizable amount bumps medium to high but not critical          0.42s  
+
+  Tests:    20 passed (106 assertions)
+  Duration: 13.73s
+

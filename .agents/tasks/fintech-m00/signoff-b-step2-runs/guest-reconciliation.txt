@@ -1,0 +1,52 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false and run refuses when off[39m[90m                     [39m [90m9.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag default in the shipped config is off[39m[90m                           [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault config values are documented defaults[39m[90m                       [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit received but order not progressed[39m[90m                           [39m [90m0.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecent confirmed deposit is not flagged yet[39m[90m                         [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted without payout is critical[39m[90m                                [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted with unverified payout[39m[90m                                    [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout pending too long is unverified[39m[90m                               [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout for an order that cannot have one is critical[39m[90m                [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit underpaid creates deposit mismatch with decimal difference[39m[90m  [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge deposit difference escalates severity through the classifier[39m[90m  [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit asset mismatch[39m[90m                                              [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit network mismatch uses known aliases only[39m[90m                    [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout network amount and asset mismatch[39m[90m                            [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending payout is not reported as amount or network mismatch[39m[90m        [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate deposit unmatched row and webhook processed twice[39m[90m         [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstalled in flight order[39m[90m                                             [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review older than sla[39m[90m                                        [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msla values are configurable[39m[90m                                         [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancelled order with received funds needs refund review[39m[90m             [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhealthy orders produce no findings[39m[90m                                  [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run creates nothing[39m[90m                                             [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun twice is idempotent[39m[90m                                             [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexisting part b refund case is reused not duplicated[39m[90m                [39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolved case allows a new case if the exception persists[39m[90m           [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders with null user id are included and user orders are not[39m[90m [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders outside the lookback window are not examined[39m[90m                 [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreated case content has decimal strings references and no pii[39m[90m      [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msource records are opaque decimal strings without pii[39m[90m               [39m [90m0.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun changes no wallet ledger balance or order row[39m[90m                   [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are logged without pii[39m[90m                                       [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase rejects a second open guest case but allows history[39m[90m        [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while guest case types are in use[39m[90m            [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent[39m[90m                                          [39m [90m0.70s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestReconciliationGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off report and reconcile commands do nothing[39m[90m                  [39m [90m10.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order source is registered only through the flag gated provid[39m[90mΓÇª[39m [90m1.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno authentication or kyc is needed and no user or kyc row is create[39m[90mΓÇª[39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest cases never appear in the investigation api[39m[90m                   [39m [90m7.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records stay out of audit observers[39m[90m                           [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order transitions and manual review flag leave an event trail[39m[90mΓÇª[39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate tatum webhook for a guest order does not double record or[39m[90mΓÇª[39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport command output counts ages and uncovered orders without writ[39m[90mΓÇª[39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile command dry run and exit codes[39m[90m                            [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin dashboard and summary count guest cases with the same shape[39m[90m   [39m [90m1.06s[39m  
+
+  [90mTests:[39m    [32;1m44 passed[39;22m[90m (180 assertions)[39m
+  [90mDuration:[39m [39m73.40s[39m
+

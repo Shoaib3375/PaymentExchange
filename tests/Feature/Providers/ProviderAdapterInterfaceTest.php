@@ -6,6 +6,7 @@ use App\Contracts\LiquidityProviderInterface;
 use App\DTOs\ProviderResponse;
 use App\Exchange\ProviderAdapterFactory;
 use App\Exceptions\ProviderLookupNotSupportedException;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -14,8 +15,8 @@ use Tests\TestCase;
  * Asserts that all five adapters implement the new M06 interface methods
  * and that the sandbox always supports client reference lookup.
  *
- * @group m06
  */
+#[Group('m06')]
 class ProviderAdapterInterfaceTest extends TestCase
 {
     /**

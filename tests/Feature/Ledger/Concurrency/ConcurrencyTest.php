@@ -10,6 +10,7 @@ use App\Models\Currency;
 use App\Models\LedgerAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -21,8 +22,8 @@ use Tests\TestCase;
  *
  *   docker exec -e DB_DATABASE=paymentexchange_test payment-exchange-app php artisan test --group ledger-concurrency
  *
- * @group ledger-concurrency
  */
+#[Group('ledger-concurrency')]
 class ConcurrencyTest extends TestCase
 {
     private string $runTag;

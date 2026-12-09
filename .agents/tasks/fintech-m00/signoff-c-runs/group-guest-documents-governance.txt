@@ -1,0 +1,21 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run default mutates no files and no guest rows[39m[90m                  [39m [90m4.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute without confirm token is refused[39m[90m                            [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute without the switch is refused[39m[90m                               [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpurge refuses when retention is null[39m[90m                                [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpurge deletes only expired files not rows and records events[39m[90m        [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegal hold blocks deletion by path and by row id[39m[90m                    [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mencrypt execute replaces files only after verification and decrypts[39m[90mΓÇª[39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mencrypt failure leaves the original intact[39m[90m                          [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mencrypt execute refuses without a configured key[39m[90m                    [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minventory output and report contain no pii and no file names[39m[90m        [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents table is append only[39m[90m                                         [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccess restriction flag defaults to false and keeps current access[39m[90m  [39m [90m2.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccess restriction flag true limits to the new permission and roles[39m[90m [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mserved files are decrypted transparently when encrypted[39m[90m             [39m [90m0.60s[39m  
+
+  [90mTests:[39m    [32;1m14 passed[39;22m[90m (82 assertions)[39m
+  [90mDuration:[39m [39m25.08s[39m
+
+

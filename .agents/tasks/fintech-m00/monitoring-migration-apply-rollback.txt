@@ -1,0 +1,82 @@
+=== migrate --force ===
+> php artisan migrate --force
+
+   INFO  Running migrations.  
+
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  636.65ms DONE
+  2027_03_01_000002_create_monitoring_audit_entries_table ...... 283.40ms DONE
+
+
+=== migrate:status (tail) after apply ===
+> php artisan migrate:status | tail -4
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables .. [15] Ran  
+  2027_03_01_000002_create_monitoring_audit_entries_table ........... [15] Ran  
+
+
+=== monitoring_audit_entries triggers ===
+> php artisan db:table monitoring_audit_entries | tail -25
+{"message":"The \"intl\" PHP extension is required to use the [format] method.","context":{"exception":{"class":"RuntimeException","message":"The \"intl\" PHP extension is required to use the [format] method.","code":0,"file":"/app/vendor/laravel/framework/src/Illuminate/Support/Number.php:476"}},"level":400,"level_name":"ERROR","channel":"local","datetime":"2026-12-07T13:31:57.137499+00:00","extra":{}}
+
+  public.monitoring_audit_entries ............................................  
+  Columns ................................................................. 18  
+
+   RuntimeException 
+
+  The "intl" PHP extension is required to use the [format] method.
+
+  at vendor/laravel/framework/src/Illuminate/Support/Number.php:476
+    472Γûò     {
+    473Γûò         if (! extension_loaded('intl')) {
+    474Γûò             $method = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['function'];
+    475Γûò 
+  Γ₧£ 476Γûò             throw new RuntimeException('The "intl" PHP extension is required to use the ['.$method.'] method.');
+    477Γûò         }
+    478Γûò     }
+    479Γûò }
+    480Γûò
+
+      [2m+18 vendor frames [22m
+
+  19  artisan:16
+      Illuminate\Foundation\Application::handleCommand(Object(Symfony\Component\Console\Input\ArgvInput))
+
+
+=== migrate:rollback --step=2 --force ===
+> php artisan migrate:rollback --step=2 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_03_01_000002_create_monitoring_audit_entries_table ...... 120.28ms DONE
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  32.43ms DONE
+
+
+=== migrate:status (tail) after rollback ===
+> php artisan migrate:status | tail -4
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables ... Pending  
+  2027_03_01_000002_create_monitoring_audit_entries_table ............ Pending  
+
+
+=== migrate --force (re-apply) ===
+> php artisan migrate --force
+
+   INFO  Running migrations.  
+
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  190.12ms DONE
+  2027_03_01_000002_create_monitoring_audit_entries_table ....... 83.34ms DONE
+
+
+=== migrate --force (idempotent second run) ===
+> php artisan migrate --force
+
+   INFO  Nothing to migrate.  
+
+
+=== migrate:status (tail) FINAL ===
+> php artisan migrate:status | tail -4
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables .. [15] Ran  
+  2027_03_01_000002_create_monitoring_audit_entries_table ........... [15] Ran  
+
+

@@ -1,0 +1,45 @@
+=== fintech:monitoring-self-check (dev DB, defaults) ===
+Monitoring self-check (shadow, detect-only; no enforcement mode exists)
+OK    flag fintech.monitoring.enabled = false (default: monitoring does nothing)
+OK    mode = shadow (configured: shadow); only shadow is implemented, other values are treated as shadow
+OK    rule registry: 7 rule(s): MON-PLIM-001, MON-VEL-001, MON-ADDR-001, MON-CANCEL-001, MON-STALL-001, MON-JUR-001, MON-SCR-001
+WARN  inert rules: MON-PLIM-001 (threshold 'threshold_pct' is null: PLACEHOLDER, needs legal/compliance review); MON-VEL-001 (threshold 'max_orders' is null: PLACEHOLDER, needs legal/compliance review); MON-ADDR-001 (threshold 'max_orders' is null: PLACEHOLDER, needs legal/compliance review); MON-CANCEL-001 (threshold 'max_cancelled' is null: PLACEHOLDER, needs legal/compliance review); MON-STALL-001 (threshold 'sla_minutes' is null: PLACEHOLDER, needs legal/compliance review)
+WARN  sanctions driver = null (NOT SCREENED: no sanctions screening is performed)
+WARN  jurisdiction policy is EMPTY (MON-JUR-001 inert; needs legal/compliance review)
+OK    queue connection = redis, queue name = monitoring
+OK    tables: present
+exit=0
+=== fintech:monitoring-report (dev DB) ===
+Monitoring enabled: no (mode: shadow, detect-only)
+Open monitoring cases: 0
+Triggered evaluations by rule:
++------+-------+
+| Rule | Count |
++------+-------+
++---------------+-------+
+| Open case age | Count |
++---------------+-------+
+| over 1 day    | 0     |
+| over 7 days   | 0     |
+| over 30 days  | 0     |
++---------------+-------+
+
+=== psql: monitoring_audit_entries triggers (dev DB) ===
+       tgname        
+---------------------
+ trg_mae_no_delete
+ trg_mae_no_truncate
+ trg_mae_no_update
+(3 rows)
+
+                conname                 
+----------------------------------------
+ monitoring_cases_decision_reason_check
+ monitoring_cases_pkey
+ monitoring_cases_severity_check
+ monitoring_cases_status_check
+ monitoring_evaluations_pkey
+ monitoring_evaluations_severity_check
+ monitoring_evaluations_unique
+(7 rows)
+

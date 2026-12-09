@@ -1,0 +1,6 @@
+
+   INFO  Running migrations.  
+
+  2027_05_01_000001_create_guest_document_events_table ......... 195.86ms DONE
+
+

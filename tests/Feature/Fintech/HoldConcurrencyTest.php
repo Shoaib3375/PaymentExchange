@@ -9,12 +9,12 @@ use App\Models\WalletHold;
 use App\Services\Fintech\HoldService;
 use App\Services\Fintech\WalletBalanceReader;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
  * Concurrency tests for HoldService::reserve() (FE-M04).
  *
- * @group concurrency
  *
  * This file contains two complementary tests:
  *
@@ -38,6 +38,7 @@ use Tests\TestCase;
  *
  * FINTECH_WALLET_HOLDS_ENABLED=true must be set in the test environment.
  */
+#[Group('concurrency')]
 class HoldConcurrencyTest extends TestCase
 {
     private HoldService $service;
@@ -212,8 +213,8 @@ class HoldConcurrencyTest extends TestCase
      * finally block. The test data inserted in setUp() is committed and therefore
      * visible to pdo2 (pdo2 uses READ COMMITTED isolation, the default).
      *
-     * @group lock_serialization
      */
+    #[Group('lock_serialization')]
     public function test_wallet_lock_blocks_concurrent_reserve(): void
     {
         // Commit the setUp() test fixtures so pdo2 can see the wallet row.

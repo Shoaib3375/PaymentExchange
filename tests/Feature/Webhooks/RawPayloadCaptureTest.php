@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\WebhookEvent;
 use App\Services\Blockchain\BlockchainScannerManager;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -18,9 +19,9 @@ use Tests\TestCase;
  *   - processing_status = 'RECEIVED' (set before dispatch)
  *   - ip_address recorded
  *
- * @group m06
- * @group webhooks
  */
+#[Group('m06')]
+#[Group('webhooks')]
 class RawPayloadCaptureTest extends TestCase
 {
     private const WEBHOOK_URL = '/api/v1/webhooks/tatum/trc20';

@@ -35,10 +35,12 @@ class GuestLegacyExchangeDeprecationTest extends TestCase
 
     // ── default behavior unchanged ───────────────────────────────────────────
 
-    public function test_defaults_keep_the_legacy_endpoint_enabled_without_a_sunset(): void
+    public function test_defaults_keep_the_legacy_endpoint_enabled_with_the_proposed_sunset_date(): void
     {
+        // Sign-off C: the default sunset is the owner's PROPOSED date. It only adds the Sunset header.
         $this->assertTrue(config('fintech.guest.legacy_exchange.enabled'));
-        $this->assertNull(config('fintech.guest.legacy_exchange.sunset_at'));
+        $this->assertFalse(config('fintech.guest.legacy_exchange.retire_after_sunset'));
+        $this->assertSame('2027-03-08T00:00:00Z', config('fintech.guest.legacy_exchange.sunset_at'));
     }
 
     public function test_default_still_returns_422_without_id_document(): void
@@ -64,6 +66,8 @@ class GuestLegacyExchangeDeprecationTest extends TestCase
 
     public function test_deprecation_and_link_headers_are_present_on_legacy_create_without_sunset(): void
     {
+        // Sign-off C: sunset_at now has a default, so the 'not configured' semantics are tested by nulling it.
+        config(['fintech.guest.legacy_exchange.sunset_at' => null]);
         [$give, $receive] = $this->makeStablecoins();
 
         $res = $this->legacyRequest($give, $receive)->assertStatus(201);

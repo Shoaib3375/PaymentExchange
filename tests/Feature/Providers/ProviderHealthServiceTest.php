@@ -6,6 +6,7 @@ use App\Models\LiquidityProvider;
 use App\Services\Providers\ProviderHealthService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -17,8 +18,8 @@ use Tests\TestCase;
  *   - isHealthy() returns false for circuit-open providers
  *   - getState() returns correct state strings
  *
- * @group m06
  */
+#[Group('m06')]
 class ProviderHealthServiceTest extends TestCase
 {
     use DatabaseTransactions;

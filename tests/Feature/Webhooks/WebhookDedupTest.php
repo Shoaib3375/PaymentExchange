@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\WebhookEvent;
 use App\Services\Blockchain\BlockchainScannerManager;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -18,9 +19,9 @@ use Tests\TestCase;
  *   - Only one webhook_events record is created.
  *   - The second call's record has processing_status = 'DUPLICATE'.
  *
- * @group m06
- * @group webhooks
  */
+#[Group('m06')]
+#[Group('webhooks')]
 class WebhookDedupTest extends TestCase
 {
     private const WEBHOOK_URL = '/api/v1/webhooks/tatum/trc20';

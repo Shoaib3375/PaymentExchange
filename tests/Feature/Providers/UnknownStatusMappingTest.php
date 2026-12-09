@@ -6,6 +6,7 @@ use App\Exchange\LiquidityRouter;
 use App\Exchange\ProviderAdapterFactory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -16,8 +17,8 @@ use Tests\TestCase;
  *      adapter (never 'failed', 'pending', or 'completed').
  *   2. SandboxProvider is refused in production environment via ProviderAdapterFactory.
  *
- * @group m06
  */
+#[Group('m06')]
 class UnknownStatusMappingTest extends TestCase
 {
     use DatabaseTransactions;

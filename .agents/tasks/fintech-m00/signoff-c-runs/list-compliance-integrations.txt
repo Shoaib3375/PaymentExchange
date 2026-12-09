@@ -1,0 +1,11 @@
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Available tests:
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_every_default_is_null_empty_or_disabled
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_null_drivers_make_no_outbound_call
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_unsupported_driver_values_still_bind_the_null_driver
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_registry_lists_every_integration_on_the_null_driver_with_pending_approval
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_command_exits_1_while_a_required_integration_is_on_the_null_driver
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_command_exits_0_when_no_integration_is_readiness_required
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_command_is_read_only
+

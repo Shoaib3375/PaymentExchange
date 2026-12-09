@@ -1,0 +1,31 @@
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Available tests:
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_defaults_change_nothing_and_the_driver_is_never_called
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_gate_on_with_empty_required_list_changes_nothing
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_required_and_clear_keeps_the_guest_happy_path
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_required_with_the_null_driver_pauses_and_the_guest_output_is_the_neutral_one
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_hit_pauses_with_the_internal_hit_reason_and_no_guest_leak
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_driver_exception_pauses_the_order
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_pause_is_held_even_when_manual_review_is_disabled_and_nothing_is_provisioned
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_pause_is_idempotent_no_duplicate_events_cases_or_driver_calls
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_audit_events_and_logs_carry_no_pii
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_a_human_resolve_releases_the_pause
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_registered_user_orders_are_never_touched_by_the_hook
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_message_key_and_outward_reason_for_existing_codes_are_unchanged
+ - Tests\Feature\Compliance\ScreeningGateTest::test_defaults_are_off_and_empty
+ - Tests\Feature\Compliance\ScreeningGateTest::test_gate_off_proceeds_without_calling_the_driver
+ - Tests\Feature\Compliance\ScreeningGateTest::test_gate_on_with_empty_required_list_proceeds_without_calling_the_driver
+ - Tests\Feature\Compliance\ScreeningGateTest::test_product_not_in_the_required_list_proceeds
+ - Tests\Feature\Compliance\ScreeningGateTest::test_required_with_the_null_driver_pauses_and_never_proceeds
+ - Tests\Feature\Compliance\ScreeningGateTest::test_a_null_named_driver_cannot_produce_proceed_even_if_it_says_clear
+ - Tests\Feature\Compliance\ScreeningGateTest::test_driver_exception_pauses
+ - Tests\Feature\Compliance\ScreeningGateTest::test_slow_driver_pauses_as_a_timeout_even_with_a_clear_answer
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"error"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"not_screened"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"unknown"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"empty"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_hit_pauses_with_the_hit_decision
+ - Tests\Feature\Compliance\ScreeningGateTest::test_only_a_definitive_clear_from_a_real_driver_proceeds
+ - Tests\Feature\Compliance\ScreeningGateTest::test_the_container_default_driver_is_the_null_driver
+

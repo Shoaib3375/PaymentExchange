@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -18,8 +19,8 @@ use Tests\TestCase;
  *
  *   docker exec payment-exchange-app php artisan test tests/Feature/Ledger/Concurrency/WithdrawalApprovalConcurrencyTest.php
  *
- * @group ledger-concurrency
  */
+#[Group('ledger-concurrency')]
 class WithdrawalApprovalConcurrencyTest extends TestCase
 {
     private string $tag;

@@ -9,6 +9,8 @@ use App\Mail\KycRejectedEmail;
 use App\Models\KycDocument;
 use App\Models\OutboxEvent;
 use App\Models\UserNotification;
+use App\Services\IdentityDocuments\LegacyIdentityDocumentAccess;
+use App\Services\IdentityDocuments\LegacyIdentityDocumentEvents;
 use App\Services\OutboxEventFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +36,12 @@ class KycController extends Controller
     /** Guest exchange ID documents (separate from user KYC) */
     public function guestDocuments(Request $request): JsonResponse
     {
+        // Optional permission gate (fintech.guest.identity_documents.restrict_access, default false = unchanged).
+        if (! app(LegacyIdentityDocumentAccess::class)->allows($request->user())) {
+            return response()->json(['message' => 'Forbidden. Identity document access requires the view-guest-identity-documents permission.'], 403);
+        }
+        app(LegacyIdentityDocumentEvents::class)->record('identity-document-access', 'document_list_viewed', 'access', null, [], $request->user()?->id, true);
+
         $query = \App\Models\GuestExchange::with(['giveCurrency', 'receiveCurrency'])
             ->whereNotNull('id_document_path')
             ->orderByDesc('created_at');

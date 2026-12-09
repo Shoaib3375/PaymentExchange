@@ -1,0 +1,111 @@
+===== monitoring (new, final run after last edit) :: php artisan test tests/Feature/Monitoring =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on order created and status change dispatch one job each on th[39m[90mΓÇª[39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjob payload carries only an order uuid and a source label[39m[90m           [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mobserver failure never reaches the caller and is counted[39m[90m            [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on sync queue end to end records a case without touching the o[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit and provider response rows resolve to their order[39m[90m           [39m [90m0.86s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers and routes do not touch monitoring[39m[90m        [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest subject monitoring records never appear in investigation resp[39m[90mΓÇª[39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flag is stored so a future exposure can exclude guests at the[39m[90mΓÇª[39m [90m0.75s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringPrivacyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno pii reaches any monitoring table api response outbox row or log[39m[90m  [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhashes are keyed one way normalized and bucketed[39m[90m                    [39m [90m1.08s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringRulesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall rules are inert with shipped defaults[39m[90m                           [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim fires at percentage of provider limit and not below[39m[90m            [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim unnormalized amount is not compared and severity is bumped cap[39m[90mΓÇª[39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvelocity fires at n orders in window and not below[39m[90m                  [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maddress reuse fires above n guest orders only[39m[90m                       [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancellations fire per ipv4 bucket and ipv6 is unavailable[39m[90m          [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review stall fires after sla only for open orders[39m[90m            [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjurisdiction empty policy never triggers and populated test policy[39m[90mΓÇª [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull sanctions driver never triggers and makes no http call[39m[90m         [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscreening hit and error are flagged clear is not[39m[90m                    [39m [90m0.79s[39m  
+
+  [90mTests:[39m    [32;1m57 passed[39;22m[90m (1385 assertions)[39m
+  [90mDuration:[39m [39m117.05s[39m
+
+
+===== Outbox + OutboxEventTest :: php artisan test tests/Feature/Outbox =====
+  [32;1mΓ£ô[39;22m[90m [39m[90midempotency running twice is safe[39m[90m                                   [39m [90m0.82s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Outbox\OutboxRelayDeadLetterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mexhausted event is moved to dead and notification inserted[39m[90m          [39m [90m1.92s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Outbox\OutboxRelayLoggingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbatch complete log contains required fields[39m[90m                         [39m [90m0.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Outbox\OutboxRelayScheduledAtTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevent with future scheduled at is not published[39m[90m                     [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevent with null scheduled at is processed[39m[90m                           [39m [90m0.89s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Outbox\OutboxStatusCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mjson output contains correct counts[39m[90m                                 [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexit code 0 when dead count within threshold[39m[90m                        [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexit code 1 when dead count exceeds threshold[39m[90m                       [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhealthy key is true when within thresholds[39m[90m                          [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhealthy key is false when threshold exceeded[39m[90m                        [39m [90m0.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Outbox\PoisonMessageAlertTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdead lettered event triggers critical log with required fields[39m[90m      [39m [90m0.98s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Outbox\ReplayOutboxEventsCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreplay inserts new pending row and does not mutate original[39m[90m         [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithout confirm nothing is inserted[39m[90m                                 [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreplay works for dead events too[39m[90m                                    [39m [90m0.87s[39m  
+
+  [90mTests:[39m    [32;1m21 passed[39;22m[90m (95 assertions)[39m
+  [90mDuration:[39m [39m38.46s[39m
+
+
+===== OutboxEventTest :: php artisan test tests/Feature/OutboxEventTest.php =====
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\OutboxEventTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90morder creation creates outbox event[39m[90m                                [39m [90m15.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morder transition creates outbox event[39m[90m                               [39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrisk case opened creates outbox event[39m[90m                               [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful login creates outbox event[39m[90m                               [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submission creates outbox event[39m[90m                          [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moutbox event not created on transaction rollback[39m[90m                    [39m [90m0.92s[39m  
+
+  [90mTests:[39m    [32;1m6 passed[39;22m[90m (18 assertions)[39m
+  [90mDuration:[39m [39m35.00s[39m
+
+
+===== Unit suite :: php artisan test --testsuite=Unit =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution sends correct body[39m[90m                                 [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution throws when no id returned[39m[90m                         [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget deposit instructions returns address from[39m[90m                       [39m [90m9.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget deposit instructions throws when no execution id[39m[90m                [39m [90m6.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "waiting[39m[90mΓÇª[39m [90m4.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "confirm[39m[90mΓÇª[39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "exchang[39m[90mΓÇª[39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "sending[39m[90mΓÇª[39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "finishe[39m[90mΓÇª[39m [90m2.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "failed[39m[90mΓÇª [39m [90m4.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "refunde[39m[90mΓÇª[39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "expired[39m[90mΓÇª[39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns tx to when finished[39m[90m                   [39m [90m2.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns null txid when pending[39m[90m                [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel execution always returns false without http call[39m[90m             [39m [90m2.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthrows fatal when api key not configured[39m[90m                            [39m [90m3.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merc20 network resolves to eth[39m[90m                                       [39m [90m2.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbep20 network resolves to bsc[39m[90m                                       [39m [90m1.36s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\StepUpAuthServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90missue stores token in cache[39m[90m                                         [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalidate returns false when no token exists[39m[90m                         [39m [90m2.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoke removes token[39m[90m                                                [39m [90m2.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent sessions are independent[39m[90m                                  [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent actions are independent[39m[90m                                   [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken expires after ttl[39m[90m                                             [39m [90m1.72s[39m  
+
+  [90mTests:[39m    [32;1m454 passed[39;22m[90m (2791 assertions)[39m
+  [90mDuration:[39m [39m418.89s[39m
+
+
+DONE

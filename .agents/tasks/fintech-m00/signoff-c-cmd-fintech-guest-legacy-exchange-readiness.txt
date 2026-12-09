@@ -1,0 +1,20 @@
+Switches:
+  GUEST_LEGACY_EXCHANGE_ENABLED=true
+  GUEST_LEGACY_EXCHANGE_RETIRE_AFTER_SUNSET=false
+  sunset_at=2027-03-08T00:00:00Z
+  effective behavior: ACTIVE: legacy create still collects identity documents
++--------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Item                           | Status      | Detail                                                                                                                                                                                                   |
++--------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| sunset_date                    | PASS        | Sunset 2027-03-08 is in the future (owner-PROPOSED date).                                                                                                                                                |
+| usage_evidence                 | NEEDS_OWNER | local log hits in last 30d (newest 64 MB of each log file): 0; cache counter (since last cache clear): 0. No production log source configured, so production traffic cannot be verified from local data. |
+| internal_consumers             | PASS        | Audit doc present; frontend re-grep: 0 non-admin consumer file(s), 4 admin read-side reference(s) (historical data display, expected until retention is decided).                                        |
+| external_consumer_notification | NEEDS_OWNER | No attestation that external consumers were notified. Set GUEST_LEGACY_EXCHANGE_CONSUMER_NOTIFICATION_REF after notifying.                                                                               |
+| document_inventory             | PASS        | Last report 2026-12-08T23:40:48+00:00: files=6, rows=0, orphans=6 (this environment only).                                                                                                               |
+| retention_decision             | NEEDS_OWNER | retention_days is null (undecided). Needs qualified legal approval.                                                                                                                                      |
+| encryption_deletion_tooling    | PASS        | Inventory, encrypt and purge commands and the events table exist (tools_enabled=false; key configured: no).                                                                                              |
+| wants_account_decision         | NEEDS_OWNER | Owner has not recorded whether wants_account needs a replacement on guest/orders (it has none today).                                                                                                    |
++--------------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+NOT READY. Do not flip the retirement switch or flag until every item is PASS and the owner approves.
+
+EXIT=1

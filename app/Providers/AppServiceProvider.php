@@ -117,6 +117,12 @@ class AppServiceProvider extends ServiceProvider
         // Centralized wallet-ownership check for withdrawal approval.
         \Illuminate\Support\Facades\Gate::policy(\App\Models\WithdrawRequest::class, \App\Policies\WithdrawalApprovalPolicy::class);
 
+        // Guest manual review: loud (non-blocking) warning if the flag is on while readiness items are open.
+        // Does nothing while the flag is off (default). Web/queue processes only; commands call it explicitly.
+        if (! $this->app->runningInConsole()) {
+            \App\Domain\GuestReview\GuestReviewBootGuard::run();
+        }
+
         // ── Prometheus metrics collector ──────────────────────────────────────
         if (class_exists(\Spatie\Prometheus\Facades\Prometheus::class)) {
             \Spatie\Prometheus\Facades\Prometheus::registerCollectorClasses([

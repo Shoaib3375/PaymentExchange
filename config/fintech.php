@@ -213,6 +213,124 @@ return [
         ],
     ],
 
+    // Risk monitoring foundation (shadow / detect-only). docs/fintech/RISK_MONITORING_ARCHITECTURE.md.
+    // It observes and records. It never blocks, delays, rejects, holds, cancels or adds a step to a
+    // guest or user transaction, and never calls a provider or touches money. Disabled by default.
+    // No legal conclusion is made here. Every threshold is null (rule inert) or marked PLACEHOLDER:
+    // "needs legal/compliance review". No sanctions list, country list or regulatory value ships.
+    'monitoring' => [
+        'enabled' => (bool) env('FINTECH_MONITORING_ENABLED', false),
+        // Only 'shadow' is implemented. Any other value is treated as shadow and a warning is logged.
+        'mode' => env('FINTECH_MONITORING_MODE', 'shadow'),
+        'queue' => env('FINTECH_MONITORING_QUEUE', 'monitoring'),
+        // Write evaluations that did not trigger (volume warning). Triggered and 'unnormalized' results are always written.
+        'persist_clean' => (bool) env('FINTECH_MONITORING_PERSIST_CLEAN', false),
+        // Idempotency bucket: one evaluation per (subject, rule, version, bucket). PLACEHOLDER.
+        'window_seconds' => 3600,
+        // Optional override of the HMAC key used for address and ip-bucket hashes. Default: derived from APP_KEY.
+        'hash_key' => env('FINTECH_MONITORING_HASH_KEY'),
+        // Rule toggles default to on-when-enabled. A null threshold makes a rule inert (evaluates nothing).
+        // Severities and every threshold below are PLACEHOLDER: needs legal/compliance review.
+        'rules' => [
+            'MON-PLIM-001'   => ['enabled' => true, 'severity' => 'medium', 'threshold_pct' => null],
+            'MON-VEL-001'    => ['enabled' => true, 'severity' => 'medium', 'max_orders' => null, 'window_minutes' => null],
+            'MON-ADDR-001'   => ['enabled' => true, 'severity' => 'medium', 'max_orders' => null],
+            'MON-CANCEL-001' => ['enabled' => true, 'severity' => 'medium', 'max_cancelled' => null, 'window_minutes' => null],
+            'MON-STALL-001'  => ['enabled' => true, 'severity' => 'medium', 'sla_minutes' => null],
+            'MON-JUR-001'    => ['enabled' => true, 'severity' => 'high'],
+            'MON-SCR-001'    => ['enabled' => true, 'severity' => 'high', 'error_severity' => 'low'],
+        ],
+        // Jurisdiction policy. EMPTY by default: needs legal/compliance review. Shape: ['<ISO2>' => 'allow'|'review'|'deny'].
+        // 'deny' means "flag for review" in monitoring. It never blocks anything.
+        'jurisdiction' => ['policy' => []],
+        // Sanctions screening. 'null' = not screened, no network call. No vendor is chosen; no list ships.
+        'sanctions' => ['provider' => 'null'],
+        'cases' => [
+            // A triggered result at or above this severity opens (or joins) a case. PLACEHOLDER.
+            'open_at_severity' => 'high',
+            // Case SLA hours by severity. null = no SLA set. PLACEHOLDER.
+            'sla_hours' => ['low' => null, 'medium' => null, 'high' => null, 'critical' => null],
+        ],
+        // null = never purge; no purge job ships. PLACEHOLDER: needs legal/compliance review.
+        'retention_days' => ['evaluations' => null, 'cases' => null, 'audit' => null],
+    ],
+    // Configurable compliance integrations (registry). docs/fintech/COMPLIANCE_INTEGRATIONS.md.
+    // Wiring points only. No vendor is chosen, no list, threshold, jurisdiction rule or retention period
+    // ships, nothing here makes an outbound call and nothing here is a legal conclusion or a claim of
+    // compliance. Every value is null / empty / disabled until qualified compliance/legal approval:
+    // provider selection, applicable sanctions lists, thresholds, jurisdiction rules, retention periods.
+    'compliance' => [
+        // Fail-closed pause gate (ScreeningGate). FALSE (default) = nothing changes anywhere.
+        // Even when TRUE it only acts for products listed in sanctions.required_products (EMPTY by default).
+        'fail_closed' => [
+            'enabled' => (bool) env('FINTECH_COMPLIANCE_FAIL_CLOSED_ENABLED', false),
+            // A driver answer slower than this counts as "unavailable" (pause). null = no elapsed-time check.
+            'timeout_seconds' => null,
+        ],
+        // Sanctions screening. The driver binding is the existing monitoring seam; it is not duplicated.
+        'sanctions' => [
+            'provider_key_source' => 'fintech.monitoring.sanctions.provider',
+            'driver_binding' => \App\Domain\Monitoring\Screening\SanctionsScreeningInterface::class,
+            // Applicable sanctions list source. null = none chosen. Needs qualified compliance/legal approval.
+            'list_source' => null,
+            // Product keys for which screening is treated as legally required (decided by counsel, not by
+            // engineering). EMPTY = no product is gated. Known keys: 'guest_order' (the only wired one).
+            'required_products' => [],
+        ],
+        // AML monitoring reuses the MON-* rules; thresholds stay null (inert) until approved.
+        'aml' => ['rules_source' => 'fintech.monitoring.rules'],
+        // Fraud detection: vendor adapter seam, null driver, no outbound call.
+        'fraud' => [
+            'provider' => 'null',
+            'rule_toggles' => [],
+        ],
+        // Jurisdiction restrictions: the policy reader is the existing monitoring JurisdictionPolicy
+        // (fintech.monitoring.jurisdiction.policy, EMPTY). Per-country, per-product allow/deny/review stays empty.
+        'jurisdiction' => [
+            'policy_source' => 'fintech.monitoring.jurisdiction.policy',
+            'per_product_policy' => [],
+            'geo_provider' => 'null',
+        ],
+        // Suspicious-activity escalation routes into existing human workflows. External reporting is a
+        // human procedure defined by counsel; no code files any report.
+        'escalation' => [
+            'routes' => ['guest_order' => 'guest_manual_review', 'monitoring' => 'monitoring_cases'],
+            'external_reporting' => 'HUMAN_PROCEDURE_DEFINED_BY_COUNSEL',
+        ],
+        // IP / geolocation privacy. Defaults are the privacy-protective choice and are an OWNER DECISION to confirm.
+        'privacy' => [
+            'store_raw_ip' => false,
+            // null = derive the keyed hash from APP_KEY (HKDF, same scheme as monitoring SubjectHasher).
+            'ip_hash_key' => env('FINTECH_COMPLIANCE_IP_HASH_KEY'),
+            'geo_precision' => 'country',
+            'ip_retention_days' => null,
+        ],
+        // Retention. null = no period decided (needs qualified legal approval). No purge job ships.
+        'retention' => [
+            'days' => [
+                'screening_results' => null,
+                'fraud_signals' => null,
+                'ip_data' => null,
+                'compliance_cases' => null,
+                'audit' => null,
+            ],
+            'legal_hold' => ['enabled' => false, 'refs' => []],
+        ],
+        // Readiness only (fintech:compliance-integrations-status): which integrations must leave the null
+        // driver before the owner considers the compliance posture ready. It is not a statement of what
+        // any law requires.
+        'readiness_required' => [
+            'sanctions_screening' => true,
+            'aml_monitoring' => true,
+            'fraud_detection' => true,
+            'jurisdiction_restrictions' => true,
+            'geolocation' => true,
+            'suspicious_activity_escalation' => true,
+            'ip_geolocation_privacy' => true,
+            'retention' => true,
+        ],
+    ],
+
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company
@@ -295,9 +413,50 @@ return [
             // FALSE = POST guest/exchange answers 410 Gone before validation. Owner-approved step only,
             // after the sunset window. Status/read routes for existing references are never affected.
             'enabled'   => (bool) env('GUEST_LEGACY_EXCHANGE_ENABLED', true),
-            // Sunset header value (any date string Carbon can parse, e.g. 2027-03-01T00:00:00Z).
-            // null = no Sunset header. The owner chooses the date.
-            'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT'),
+            // Sunset header value (any date string Carbon can parse). Default is the owner's PROPOSED
+            // date (8 March 2027); it only makes the Sunset header appear. Set the env var to an empty
+            // string to remove the header.
+            'sunset_at' => env('GUEST_LEGACY_EXCHANGE_SUNSET_AT', '2027-03-08T00:00:00Z'),
+            // OPTIONAL automatic retirement. FALSE (default) = nothing changes. TRUE = once now >= sunset_at
+            // the legacy create answers 410 exactly like the switch-off path. Flipping this or `enabled` is
+            // the "stop new document collection" step: an owner decision after the readiness gate
+            // (php artisan fintech:guest-legacy-exchange-readiness) passes.
+            'retire_after_sunset' => (bool) env('GUEST_LEGACY_EXCHANGE_RETIRE_AFTER_SUNSET', false),
+            // Readiness gate inputs (no legal or traffic value is invented here).
+            'readiness' => [
+                'window_days' => (int) env('GUEST_LEGACY_EXCHANGE_READINESS_WINDOW_DAYS', 30),
+                // Path of a production log export the command may read. Empty = production usage cannot be
+                // verified from local data (NEEDS_OWNER).
+                'production_log_path' => env('GUEST_LEGACY_EXCHANGE_PRODUCTION_LOG_PATH', ''),
+                // Owner attestation references (free text, e.g. a ticket id). Empty = NEEDS_OWNER.
+                'consumer_notification_ref' => env('GUEST_LEGACY_EXCHANGE_CONSUMER_NOTIFICATION_REF', ''),
+                'wants_account_decision_ref' => env('GUEST_LEGACY_EXCHANGE_WANTS_ACCOUNT_DECISION_REF', ''),
+            ],
+        ],
+        // Legacy identity-document data governance (tooling only). Every legal value is null/empty until
+        // qualified counsel approves it. See docs/fintech/GUEST_IDENTITY_DOCUMENTS_GOVERNANCE.md.
+        'identity_documents' => [
+            // Master switch for mutating tools (encrypt/purge --execute). Default false.
+            'tools_enabled' => (bool) env('GUEST_IDENTITY_DOCUMENTS_TOOLS_ENABLED', false),
+            // Retention in days. null = undecided (purge refuses). Value needs qualified legal approval.
+            'retention_days' => env('GUEST_IDENTITY_DOCUMENTS_RETENTION_DAYS') !== null && env('GUEST_IDENTITY_DOCUMENTS_RETENTION_DAYS') !== ''
+                ? (int) env('GUEST_IDENTITY_DOCUMENTS_RETENTION_DAYS') : null,
+            // Per-jurisdiction retention placeholders (ISO country => days). Empty until counsel decides.
+            'retention_by_jurisdiction' => [],
+            // Legal holds: exact storage paths or guest_exchanges ids that must never be deleted.
+            'legal_holds' => ['paths' => [], 'guest_exchange_ids' => []],
+            // Identifier of the key used for per-file encryption. The key itself is managed by the owner.
+            'encryption_key_id' => env('GUEST_IDENTITY_DOCUMENTS_ENCRYPTION_KEY_ID'),
+            // Dedicated key material (base64:...), supplied by the owner/security team. Never generated or
+            // printed by this codebase. null = the encrypt tool refuses to execute.
+            'encryption_key' => env('GUEST_IDENTITY_DOCUMENTS_ENCRYPTION_KEY'),
+            // FALSE (default) = current access control unchanged. TRUE = serving these documents requires the
+            // view-guest-identity-documents permission (compliance_officer / super_admin only). Owner decision.
+            'restrict_access' => (bool) env('GUEST_IDENTITY_DOCUMENTS_RESTRICT_ACCESS', false),
+            'access_permission' => 'view-guest-identity-documents',
+            'disk' => 'local',
+            'directories' => ['guest-kyc', 'guest-proofs'],
+            'report_dir' => 'reports',
         ],
         // Pending-verification / manual-review state for guest orders that cannot get a deposit address.
         // FALSE (default) = behaviour is byte-for-byte unchanged. TRUE = such orders are flagged with a reason
@@ -306,6 +465,31 @@ return [
         // Owner-controlled switch; see docs/fintech/GUEST_MANUAL_REVIEW_AND_RECONCILIATION.md.
         'manual_review' => [
             'enabled' => (bool) env('GUEST_MANUAL_REVIEW_ENABLED', false),
+            // Operator case workflow (sign-off B). Targets are PROPOSED initial values: OWNER DECISION to confirm.
+            'sla' => [
+                'initial_review_minutes' => (int) env('GUEST_MANUAL_REVIEW_INITIAL_REVIEW_MINUTES', 60),
+                'resolution_minutes' => (int) env('GUEST_MANUAL_REVIEW_RESOLUTION_MINUTES', 1440),
+            ],
+            // Separation of duties. TRUE (default) = one person may not hold two roles on the same case.
+            'sod' => [
+                'strict' => (bool) env('GUEST_MANUAL_REVIEW_SOD_STRICT', true),
+            ],
+            // Minimum staffed people per role before the owner should enable the flag (readiness check only).
+            'readiness' => [
+                'min_per_role' => [
+                    'operations_reviewer' => 2,
+                    'finance_approver' => 2,
+                    'compliance_officer' => 1,
+                ],
+                // Owner attestations. Empty = NEEDS_OWNER. Nothing here is invented by engineering: put a
+                // document or ticket reference (not a yes/no) once the owner has the real approval.
+                'tests_attestation' => env('GUEST_MANUAL_REVIEW_TESTS_ATTESTATION', ''),
+                'notification_channel' => env('GUEST_MANUAL_REVIEW_NOTIFY_CHANNEL', ''),
+                'refund_policy_ref' => env('GUEST_MANUAL_REVIEW_REFUND_POLICY_REF', ''),
+                'legal_review_ref' => env('GUEST_MANUAL_REVIEW_LEGAL_REVIEW_REF', ''),
+            ],
+            // Fraction of an SLA window after which a case is reported as "at risk" (report only, no action).
+            'sla_at_risk_ratio' => 0.8,
         ],
         // Guest-order reconciliation (Part C). Detection only, never auto-corrects. It runs only when
         // fintech.reconciliation.enabled is true (there is no second flag). Guest orders are read by order

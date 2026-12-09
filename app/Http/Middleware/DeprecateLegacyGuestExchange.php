@@ -17,7 +17,8 @@ use Throwable;
  *
  * - Adds Deprecation, Sunset (only when configured) and Link rel="successor-version" headers.
  * - Writes a structured, PII-free log line and bumps a cache counter (removal evidence).
- * - When fintech.guest.legacy_exchange.enabled is false, answers 410 Gone BEFORE validation, so no
+ * - When fintech.guest.legacy_exchange.enabled is false (or retire_after_sunset is true and the sunset date
+ *   has passed), answers 410 Gone BEFORE validation, so no
  *   document is stored and no rows are created.
  *
  * It never changes validation or business behavior while the switch is on (default).
@@ -33,7 +34,7 @@ class DeprecateLegacyGuestExchange
 
     public function handle(Request $request, Closure $next): Response
     {
-        $enabled = (bool) config('fintech.guest.legacy_exchange.enabled', true);
+        $enabled = (bool) config('fintech.guest.legacy_exchange.enabled', true) && ! $this->retiredBySunset();
 
         $response = $enabled
             ? $next($request)
@@ -47,6 +48,26 @@ class DeprecateLegacyGuestExchange
         $this->recordUsage($request, $response, $enabled);
 
         return $response;
+    }
+
+    /**
+     * Optional automatic retirement (default off): true only when the flag is on AND a parsable sunset date has passed.
+     * An unset or unparsable date never retires the endpoint.
+     */
+    private function retiredBySunset(): bool
+    {
+        if (! (bool) config('fintech.guest.legacy_exchange.retire_after_sunset', false)) {
+            return false;
+        }
+        $sunset = config('fintech.guest.legacy_exchange.sunset_at');
+        if (! is_string($sunset) || trim($sunset) === '') {
+            return false;
+        }
+        try {
+            return Carbon::now()->greaterThanOrEqualTo(Carbon::parse($sunset));
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function addHeaders(Response $response): void

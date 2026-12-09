@@ -1,0 +1,244 @@
+===== monitoring :: php artisan test tests/Feature/Monitoring =====
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers and routes do not touch monitoring[39m[90m        [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest subject monitoring records never appear in investigation resp[39m[90mΓÇª[39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flag is stored so a future exposure can exclude guests at the[39m[90mΓÇª[39m [90m0.25s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringPrivacyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno pii reaches any monitoring table api response outbox row or log[39m[90m  [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhashes are keyed one way normalized and bucketed[39m[90m                    [39m [90m0.22s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringRulesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall rules are inert with shipped defaults[39m[90m                           [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim fires at percentage of provider limit and not below[39m[90m            [39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim unnormalized amount is not compared and severity is bumped cap[39m[90mΓÇª[39m [90m0.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvelocity fires at n orders in window and not below[39m[90m                  [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maddress reuse fires above n guest orders only[39m[90m                       [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancellations fire per ipv4 bucket and ipv6 is unavailable[39m[90m          [39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review stall fires after sla only for open orders[39m[90m            [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjurisdiction empty policy never triggers and populated test policy[39m[90mΓÇª [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull sanctions driver never triggers and makes no http call[39m[90m         [39m [90m0.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscreening hit and error are flagged clear is not[39m[90m                    [39m [90m0.24s[39m  
+
+  [90mTests:[39m    [32;1m57 passed[39;22m[90m (1385 assertions)[39m
+  [90mDuration:[39m [39m43.59s[39m
+
+
+===== group guest-exchange-regression :: php artisan test --group=guest-exchange-regression =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mpair network endpoint still answers for representative pairs with d[39m[90mΓÇª[39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpair network endpoint still answers for representative pairs with d[39m[90mΓÇª[39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepresentative pairs are still quotable by an unauthenticated guest[39m[90mΓÇª[39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepresentative pairs are still quotable by an unauthenticated guest[39m[90mΓÇª[39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order for a crypto pair is still created with flags on[39m[90m        [39m [90m0.55s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow creates no wallet rows and never calls hold service with[39m[90mΓÇª[39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow behaves identically with holds on and off[39m[90m                [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow succeeds with each fintech flag on individually[39m[90m          [39m [90m2.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records never appear in the investigation api[39m[90m                 [39m [90m2.92s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest responses are identical with monitoring off on and on with a[39m[90mΓÇª [39m [90m3.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meven a failing monitoring pipeline cannot fail a guest order[39m[90m        [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders still reach the provider flow untouched by a flagged o[39m[90mΓÇª[39m [90m1.72s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers and routes do not touch monitoring[39m[90m        [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest subject monitoring records never appear in investigation resp[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flag is stored so a future exposure can exclude guests at the[39m[90mΓÇª[39m [90m1.05s[39m  
+
+  [90mTests:[39m    [33;1m1 skipped[39;22m[90m,[39m[39m [39m[32;1m89 passed[39;22m[90m (736 assertions)[39m
+  [90mDuration:[39m [39m72.62s[39m
+
+
+===== group guest-reconciliation :: php artisan test --group=guest-reconciliation =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders with null user id are included and user orders are not[39m[90m [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders outside the lookback window are not examined[39m[90m                 [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreated case content has decimal strings references and no pii[39m[90m      [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msource records are opaque decimal strings without pii[39m[90m               [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun changes no wallet ledger balance or order row[39m[90m                   [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are logged without pii[39m[90m                                       [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase rejects a second open guest case but allows history[39m[90m        [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while guest case types are in use[39m[90m            [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent[39m[90m                                          [39m [90m0.63s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestReconciliationGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off report and reconcile commands do nothing[39m[90m                   [39m [90m2.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order source is registered only through the flag gated provid[39m[90mΓÇª[39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno authentication or kyc is needed and no user or kyc row is create[39m[90mΓÇª[39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest cases never appear in the investigation api[39m[90m                   [39m [90m3.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records stay out of audit observers[39m[90m                           [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order transitions and manual review flag leave an event trail[39m[90mΓÇª[39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate tatum webhook for a guest order does not double record or[39m[90mΓÇª[39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport command output counts ages and uncovered orders without writ[39m[90mΓÇª[39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile command dry run and exit codes[39m[90m                            [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin dashboard and summary count guest cases with the same shape[39m[90m   [39m [90m0.86s[39m  
+
+  [90mTests:[39m    [32;1m44 passed[39;22m[90m (180 assertions)[39m
+  [90mDuration:[39m [39m75.29s[39m
+
+
+===== Governance :: php artisan test tests/Feature/Governance =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mrow approved after binding returns idempotent success without secon[39m[90mΓÇª[39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate uses locked amount not the stale bound amount[39m[90m         [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate uses locked owner not the stale bound owner[39m[90m           [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate requires approval of amount raised into threshold aft[39m[90mΓÇª[39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbound approval cannot be reused for a second withdrawal[39m[90m             [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve with enforce on is idempotent[39m[90m                        [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon positive amount is refused under lock[39m[90m                           [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off debits the locked amount and stays otherwise unchanged[39m[90m  [39m [90m1.08s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalGovernanceGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90ma no approval request is blocked[39m[90m                                    [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mb approval for a different withdrawal does not satisfy gate[39m[90m         [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mb same reference but wrong id user or amount is blocked[39m[90m             [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mc pending rejected expired requests do not satisfy gate[39m[90m             [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md correct approved request proceeds[39m[90m                                 [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md reference only payload no longer passes when enforced[39m[90m             [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md approval missing any binding field is blocked[39m[90m                     [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md fully bound approval without reference proceeds[39m[90m                   [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90me enforce false with reference only approval is unchanged[39m[90m           [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90me enforce false is unchanged[39m[90m                                        [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbelow threshold needs no approval when enforced[39m[90m                     [39m [90m1.00s[39m  
+
+  [90mTests:[39m    [32;1m78 passed[39;22m[90m (349 assertions)[39m
+  [90mDuration:[39m [39m108.71s[39m
+
+
+===== Fintech (reconciliation) :: php artisan test tests/Feature/Fintech =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped default is high at the existing key path[39m[90m                    [39m [90m0.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped thresholds and asset threshold hook[39m[90m                         [39m [90m0.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mclassifier from shipped config defaults unknown case types to high[39m[90m  [39m [90m0.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig cannot lower wallet or ledger floor[39m[90m                          [39m [90m0.29s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\WalletIntegrityCheckCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean wallet passes integrity check[39m[90m                                 [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved greater than total fails inv hold 1[39m[90m            [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved mismatch fails inv hold 2[39m[90m                      [39m [90m0.35s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\WorkflowEngineTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow start idempotency same key returns same workflow id[39m[90m        [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcrash after step recovery[39m[90m                                           [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry with exponential backoff[39m[90m                                      [39m [90m0.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompensation runs in reverse order[39m[90m                                  [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdead letter on max retries exhaustion[39m[90m                               [39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecover workflows command finds stale running workflows[39m[90m             [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow status command reports correct counts[39m[90m                      [39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall 10 workflow types instantiable[39m[90m                                  [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange type rejected[39m[90m                                        [39m [90m0.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmiddleware not wired to live routes[39m[90m                                 [39m [90m0.44s[39m  
+
+  [90mTests:[39m    [32;1m205 passed[39;22m[90m (911 assertions)[39m
+  [90mDuration:[39m [39m139.67s[39m
+
+
+===== Investigation :: php artisan test tests/Feature/Investigation =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mentity filters use opaque ids[39m[90m                                       [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdate range filter[39m[90m                                                   [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcursor pagination walks every row once[39m[90m                              [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case exposes the read only investigation reference[39m[90m   [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprovider record exposes host and path only[39m[90m                          [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook evidence is metadata with payload hash[39m[90m                      [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit event exposes keys and hashes not state[39m[90m                       [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno response contains planted pii or secrets[39m[90m                         [39m [90m1.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mids are opaque not internal integers[39m[90m                                [39m [90m0.98s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationPythonClientTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery authorized endpoint is retrievable with the service token[39m[90m     [39m [90m1.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are rejected on every list and detail endpoint[39m[90m        [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without the ability is rejected on every endpoint[39m[90m             [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin and user tokens are rejected on every endpoint[39m[90m                [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off returns 503 on every endpoint and with every token kind[39m[90m    [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery request produces exactly one audit record[39m[90m                     [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange records never appear in any response[39m[90m                 [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinancial tables are unchanged after a full sweep[39m[90m                   [39m [90m3.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limiting returns 429 and is audited[39m[90m                            [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limit is per token[39m[90m                                             [39m [90m1.07s[39m  
+
+  [90mTests:[39m    [32;1m81 passed[39;22m[90m (2675 assertions)[39m
+  [90mDuration:[39m [39m107.77s[39m
+
+
+===== Architecture :: php artisan test tests/Unit/Architecture =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has at least one permission[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\AuditorRoleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role exists in seeder[39m[90m                                       [39m [90m0.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery auditor permission is a view permission[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role contains no write or modify permissions[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor does not hold all permissions sentinel[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuper admin uses all sentinel[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscan list covers the known guest files[39m[90m                              [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest files do not reference governance stepup hold workflow ledger[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner detects forbidden references and ignores comments and plain strings[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\NoDirectBalanceUpdateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags known violations and ignores comments[39m[90m                 [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code does not write ledger tables or balances outside the froze[39m[90mΓÇª[39m [90m3.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the ledger domain references the posting service[39m[90m               [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger domain is isolated from holds wallet models and guest exchan[39m[90mΓÇª[39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe two commands are read only and do not use the posting service[39m[90m   [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90magio is never an authoritative actor[39m[90m                                [39m [90m0.01s[39m  
+
+  [90mTests:[39m    [32;1m16 passed[39;22m[90m (94 assertions)[39m
+  [90mDuration:[39m [39m10.70s[39m
+
+
+===== Unit suite :: php artisan test --testsuite=Unit =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "confirm[39m[90mΓÇª[39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "exchang[39m[90mΓÇª[39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "sending[39m[90mΓÇª[39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "finishe[39m[90mΓÇª[39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "failed[39m[90mΓÇª [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "refunde[39m[90mΓÇª[39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "expired[39m[90mΓÇª[39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns tx to when finished[39m[90m                   [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns null txid when pending[39m[90m                [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel execution always returns false without http call[39m[90m             [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthrows fatal when api key not configured[39m[90m                            [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merc20 network resolves to eth[39m[90m                                       [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbep20 network resolves to bsc[39m[90m                                       [39m [90m0.65s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\StepUpAuthServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90missue stores token in cache[39m[90m                                         [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalidate returns false when no token exists[39m[90m                         [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoke removes token[39m[90m                                                [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent sessions are independent[39m[90m                                  [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent actions are independent[39m[90m                                   [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken expires after ttl[39m[90m                                             [39m [90m0.77s[39m  
+
+  [90mTests:[39m    [32;1m454 passed[39;22m[90m (2791 assertions)[39m
+  [90mDuration:[39m [39m148.06s[39m
+
+
+===== FULL backend suite :: php artisan test  =====
+  [32;1mΓ£ô[39;22m[90m [39m[90mip address is recorded[39m[90m                                              [39m [90m1.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Webhooks\TimestampReplayProtectionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing timestamp returns 422 when protection enabled[39m[90m               [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mold timestamp returns 422 when protection enabled[39m[90m                   [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing timestamp passes when protection disabled[39m[90m                   [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid current timestamp passes when protection enabled[39m[90m              [39m [90m0.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mx timestamp header also accepted[39m[90m                                    [39m [90m0.32s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Webhooks\WebhookDedupTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msame event id twice returns 200 both times[39m[90m                          [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly one webhook events record created[39m[90m                              [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msecond delivery marks processing status duplicate[39m[90m                   [39m [90m0.52s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Webhooks\WebhookRegressionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook rejected without valid signature[39m[90m                            [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook accepted with valid signature[39m[90m                               [39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook rejected for unknown provider[39m[90m                               [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin can retry failed webhook[39m[90m                                      [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin cannot retry already processed webhook[39m[90m                        [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook persists raw body before processing[39m[90m                         [39m [90m0.45s[39m  
+
+  [90mTests:[39m    [33;1m6 skipped[39;22m[90m,[39m[39m [39m[32;1m1451 passed[39;22m[90m (12335 assertions)[39m
+  [90mDuration:[39m [39m1009.98s[39m
+
+
+ALLDONE
