@@ -1,0 +1,48 @@
+Earlier evidence: guest-review-migration-b.txt and guest-review-migration-c.txt (local Docker DB only) 
+Migrations: 2027_02_01_000001_add_manual_review_columns_to_orders_table, 2027_02_02_000001_add_guest_reconciliation_case_types 
+NOTE: an interrupted earlier attempt rolled back and re-applied; 2027_01_23_000001/2 (not this work) were applied in the process. 
+ 
+=== state before: both pending (rolled back) === 
+=== php artisan migrate --pretend === 
+
+   INFO  Running migrations.  
+
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ................  
+  ⇂ select a.attname as name, t.typname as type_name, format_type(a.atttypid, a.atttypmod) as type, (select tc.collcollate from pg_catalog.pg_collation tc where tc.oid = a.attcollation) as collation, not a.attnotnull as nullable, (select pg_get_expr(adbin, adrelid) from pg_attrdef where c.oid = pg_attrdef.adrelid and pg_attrdef.adnum = a.attnum) as default, a.attgenerated as generated, col_description(c.oid, a.attnum) as comment from pg_attribute a, pg_class c, pg_type t, pg_namespace n where c.relname = 'orders' and n.nspname = current_schema() and a.attnum > 0 and a.attrelid = c.oid and a.atttypid = t.oid and n.oid = c.relnamespace order by a.attnum  
+  ⇂ alter table "orders" add column "manual_review_reason" varchar(64) null  
+  ⇂ select a.attname as name, t.typname as type_name, format_type(a.atttypid, a.atttypmod) as type, (select tc.collcollate from pg_catalog.pg_collation tc where tc.oid = a.attcollation) as collation, not a.attnotnull as nullable, (select pg_get_expr(adbin, adrelid) from pg_attrdef where c.oid = pg_attrdef.adrelid and pg_attrdef.adnum = a.attnum) as default, a.attgenerated as generated, col_description(c.oid, a.attnum) as comment from pg_attribute a, pg_class c, pg_type t, pg_namespace n where c.relname = 'orders' and n.nspname = current_schema() and a.attnum > 0 and a.attrelid = c.oid and a.atttypid = t.oid and n.oid = c.relnamespace order by a.attnum  
+  ⇂ alter table "orders" add column "manual_review_at" timestamp(0) without time zone null  
+  ⇂ CREATE INDEX IF NOT EXISTS orders_manual_review_at_idx ON orders (manual_review_at) WHERE manual_review_at IS NOT NULL  
+  2027_02_02_000001_add_guest_reconciliation_case_types ......................  
+  ⇂ ALTER TABLE reconciliation_cases DROP CONSTRAINT IF EXISTS reconciliation_cases_case_type_check  
+  ⇂ ALTER TABLE reconciliation_cases ADD CONSTRAINT reconciliation_cases_case_type_check CHECK (case_type::text = ANY(ARRAY['payout_missing', 'payout_amount_mismatch', 'payout_address_mismatch', 'payout_network_mismatch', 'provider_status_mismatch', 'deposit_mismatch', 'duplicate_deposit', 'settlement_pending_too_long', 'provider_api_error', 'provider_hold', 'unknown_provider_state', 'refund_required', 'wallet_ledger_drift', 'hold_reserved_mismatch', 'trial_balance_break', 'duplicate_posting', 'duplicate_provider_execution', 'duplicate_tx_hash', 'missing_journal', 'orphan_journal', 'outbox_parity_break', 'rounding_residual', 'external_statement_break', 'agio_finding', 'MISSING_INTERNAL', 'MISSING_EXTERNAL', 'AMOUNT_MISMATCH', 'ASSET_MISMATCH', 'STATUS_MISMATCH', 'DUPLICATE_DETECTED', 'DELAYED_SETTLEMENT', 'UNMATCHED_DEPOSIT', 'FEE_DISCREPANCY', 'guest_deposit_not_progressed', 'guest_completed_without_payout', 'guest_payout_unverified', 'guest_payout_without_order', 'guest_order_stalled', 'guest_manual_review_stale']::text[]))  
+  ⇂ CREATE UNIQUE INDEX IF NOT EXISTS rec_cases_guest_open_unique ON reconciliation_cases (case_type, internal_ref) WHERE source_a = 'guest_order' AND internal_ref IS NOT NULL AND status IN ('open','investigating','action_required','awaiting_provider','awaiting_approval','escalated')  
+
+=== php artisan migrate --force === 
+
+   INFO  Running migrations.  
+
+  2027_02_01_000001_add_manual_review_columns_to_orders_table .. 171.63ms DONE
+  2027_02_02_000001_add_guest_reconciliation_case_types ......... 39.25ms DONE
+
+=== php artisan migrate:rollback --step=2 --force === 
+
+   INFO  Rolling back migrations.  
+
+  2027_02_02_000001_add_guest_reconciliation_case_types ........ 175.49ms DONE
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ... 83.23ms DONE
+
+=== php artisan migrate --force (re-apply) === 
+
+   INFO  Running migrations.  
+
+  2027_02_01_000001_add_manual_review_columns_to_orders_table .. 223.77ms DONE
+  2027_02_02_000001_add_guest_reconciliation_case_types ......... 39.75ms DONE
+
+=== php artisan migrate --force (idempotent second run) === 
+
+   INFO  Nothing to migrate.  
+
+=== migrate:status (tail) === 
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ....... [14] Ran  
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  

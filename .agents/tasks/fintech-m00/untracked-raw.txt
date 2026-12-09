@@ -1,0 +1,36 @@
+$ git status --porcelain
+ M app/Http/Middleware/EnsureUserIsAdmin.php
+?? .agents/tasks/fintech-m00/review-guest-regression.json
+?? .agents/tasks/fintech-m00/review-guest-regression.md
+?? .agents/tasks/fintech-m00/review-m10.json
+?? .agents/tasks/fintech-m00/review-m10.md
+?? .agents/tasks/fintech-m00/review-m11.json
+?? .agents/tasks/fintech-m00/review-m11.md
+?? .agents/tasks/fintech-m00/review-phase1-closeout.json
+?? .agents/tasks/fintech-m00/review-phase1-closeout.md
+?? .agents/tasks/fintech-m00/review-phase1-hardening.json
+?? .agents/tasks/fintech-m00/review-phase1-hardening.md
+?? .agents/tasks/fintech-m00/review-phase1b.json
+?? .agents/tasks/fintech-m00/review-phase1b.md
+?? .agents/tasks/user-dashboard-fix-plan.md
+?? .agents/tasks/user-dashboard-fix-review.json
+?? .agents/tasks/user-dashboard-fix-review.md
+?? .agents/tasks/user-dashboard-health.md
+
+$ git ls-files --others --exclude-standard
+.agents/tasks/fintech-m00/review-guest-regression.json
+.agents/tasks/fintech-m00/review-guest-regression.md
+.agents/tasks/fintech-m00/review-m10.json
+.agents/tasks/fintech-m00/review-m10.md
+.agents/tasks/fintech-m00/review-m11.json
+.agents/tasks/fintech-m00/review-m11.md
+.agents/tasks/fintech-m00/review-phase1-closeout.json
+.agents/tasks/fintech-m00/review-phase1-closeout.md
+.agents/tasks/fintech-m00/review-phase1-hardening.json
+.agents/tasks/fintech-m00/review-phase1-hardening.md
+.agents/tasks/fintech-m00/review-phase1b.json
+.agents/tasks/fintech-m00/review-phase1b.md
+.agents/tasks/user-dashboard-fix-plan.md
+.agents/tasks/user-dashboard-fix-review.json
+.agents/tasks/user-dashboard-fix-review.md
+.agents/tasks/user-dashboard-health.md

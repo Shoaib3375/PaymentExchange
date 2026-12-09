@@ -228,6 +228,11 @@ class Order extends Model
         return $this->belongsTo(Network::class, 'buy_network_id');
     }
 
+    public function blockchainDeposits(): HasMany
+    {
+        return $this->hasMany(BlockchainDeposit::class);
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(OrderEvent::class)->orderBy('created_at');

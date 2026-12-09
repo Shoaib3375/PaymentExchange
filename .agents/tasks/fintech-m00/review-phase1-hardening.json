@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Optional gate binding fields (confirmed, non-blocking): reference-only LARGE_WITHDRAWAL payloads still pass the gate. Require withdrawal_id, user_id and amount at submission before enabling fintech.governance.enforce.",
+    "Optional escalate actor (confirmed, non-blocking): escalate() skips the maker-as-actor check when actorId is null. Only the admin controller calls it today and it passes the actor.",
+    "Unrelated commit in range / inaccurate file count (confirmed, non-blocking): 354b8da (frontend plus ExchangeRequestController::index status filter) is inside ae55132..HEAD but is not Phase 1. The report's '25 files' and full-suite-at-df0cceb do not cover it. Correct the report's range.",
+    "Listener depends on event auto-discovery (likely, non-blocking): PermissionChangeListener is no longer registered explicitly. Keep the e2e tests so a discovery change is caught.",
+    "No static analysis, new Pint debt (confirmed, non-blocking): no PHPStan configured, and 8 of 9 new PHP files fail Pint style. Format in a separate commit.",
+    "Phase 1 test counts (1054 / 1074) rest on tables in the working notes with no raw logs. They are arithmetically consistent with the verified 1032 baseline and the new test counts."
+  ],
+  "reviewDoc": "e:/laravel/payments/PaymentExchange/.agents/tasks/fintech-m00/review-phase1-hardening.md"
+}
