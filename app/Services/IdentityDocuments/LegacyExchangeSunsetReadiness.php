@@ -30,11 +30,10 @@ final class LegacyExchangeSunsetReadiness
     public const CONSUMER_AUDIT_DOC = '.agents/tasks/fintech-m00/legacy-guest-consumers.md';
 
     /**
-     * 
-ational_id_number (not the bare 
+ational_id_number (not the bare
 ational_id) because the logged-in user KYC page legitimately uses the
-     * 
-ational_id document type; the legacy guest field is 
+     *
+ational_id document type; the legacy guest field is
 ational_id_number.
      *
      * @var list<string>

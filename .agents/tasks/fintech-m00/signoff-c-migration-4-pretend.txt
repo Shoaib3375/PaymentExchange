@@ -1,0 +1,14 @@
+
+   INFO  Running migrations.  
+
+  2027_05_01_000001_create_guest_document_events_table .......................  
+  Γçé CREATE OR REPLACE FUNCTION guest_document_events_immutable() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ BEGIN RAISE EXCEPTION 'guest_document_events rows are immutable' USING ERRCODE = 'P0001'; END; $$;  
+  Γçé CREATE TABLE IF NOT EXISTS guest_document_events ( id bigserial PRIMARY KEY, tool varchar(64) NOT NULL, event varchar(64) NOT NULL, mode varchar(16) NOT NULL, subject_hash varchar(64) NULL, actor_id bigint NULL, summary jsonb NULL, created_at timestamptz NOT NULL DEFAULT now() ); CREATE INDEX IF NOT EXISTS idx_gde_tool_event ON guest_document_events (tool, event, created_at DESC); CREATE INDEX IF NOT EXISTS idx_gde_subject ON guest_document_events (subject_hash);  
+  Γçé DROP TRIGGER IF EXISTS trg_gde_no_update ON guest_document_events;  
+  Γçé CREATE TRIGGER trg_gde_no_update BEFORE UPDATE ON guest_document_events FOR EACH ROW EXECUTE FUNCTION guest_document_events_immutable();  
+  Γçé DROP TRIGGER IF EXISTS trg_gde_no_delete ON guest_document_events;  
+  Γçé CREATE TRIGGER trg_gde_no_delete BEFORE DELETE ON guest_document_events FOR EACH ROW EXECUTE FUNCTION guest_document_events_immutable();  
+  Γçé DROP TRIGGER IF EXISTS trg_gde_no_truncate ON guest_document_events;  
+  Γçé CREATE TRIGGER trg_gde_no_truncate BEFORE TRUNCATE ON guest_document_events FOR EACH STATEMENT EXECUTE FUNCTION guest_document_events_immutable();  
+
+

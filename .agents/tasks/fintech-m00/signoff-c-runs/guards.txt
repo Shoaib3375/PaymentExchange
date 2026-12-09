@@ -1,0 +1,108 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\ExchangeRequestBoundaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus filter contract test remains skipped by design[39m[90m               [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent behavior index test is still present[39m[90m                        [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno guest regression test depends on the reverted status filter[39m[90m      [39m [90m0.03s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestControlsBaselineTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent guest limit controls are unchanged[39m[90m                          [39m [90m3.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent guest limit fails closed when amount cannot be valued[39m[90m       [39m [90m3.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent guest rate limit controls are unchanged[39m[90m                     [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent guest route middleware controls are unchanged[39m[90m               [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent guest jurisdiction controls are unchanged[39m[90m                   [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent guest files reference no sanctions fraud or aml services ch[39m[90mΓÇª[39m [90m0.60s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestGovernanceIsolationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow needs no approval request step up token or permission wh[39m[90mΓÇª[39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest amount far above the large withdrawal threshold still needs n[39m[90mΓÇª[39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest routes are not behind governance or step up middleware[39m[90m        [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin withdrawal approval gate and idempotency leave guest orders u[39m[90mΓÇª[39m [90m4.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestLedgerBoundaryWithFlagsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mposting service still rejects guest reference types[39m[90m                 [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mposting service rejects a real guest order reference[39m[90m                [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order lifecycle posts nothing to the ledger with ledger enabl[39m[90mΓÇª[39m [90m1.12s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefaults keep the legacy endpoint enabled with the proposed sunset[39m[90mΓÇª [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault still returns 422 without id document[39m[90m                       [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault valid legacy request still creates the exchange[39m[90m             [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeprecation and link headers are present on legacy create without s[39m[90mΓÇª[39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mheaders are also present on validation failures[39m[90m                     [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msunset header is an http date only when configured[39m[90m                  [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munparsable sunset value never breaks the endpoint[39m[90m                   [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessor link points at a real registered route[39m[90m                    [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeprecation headers are absent on guest orders[39m[90m                      [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the legacy create route carries the deprecation middleware[39m[90m     [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musage is logged without pii and counted[39m[90m                             [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch off returns 410 before validation and stores nothing[39m[90m         [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch off is logged and the 410 is stable for a missing body[39m[90m       [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mread routes keep working for existing references with switch off[39m[90m    [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders work in every switch configuration[39m[90m                     [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno authentication or kyc is introduced on any guest route[39m[90m           [39m [90m0.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestManualReviewTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false[39m[90m                                              [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off no address order is exactly as before[39m[90m                      [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off cancel and second cancel behave as before[39m[90m                  [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off normal order unchanged[39m[90m                                     [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on no address order is flagged without deposit instructions[39m[90m    [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on never exposes an address even if one is set while in review[39m[90m [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on cancel works and is idempotent without new events or payout[39m[90mΓÇª[39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on cancel with provider execution opens one operator case and[39m[90mΓÇª [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on late deposit after cancel opens refund review case and no p[39m[90mΓÇª[39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off late deposit after cancel creates no case[39m[90m                  [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on happy path is unchanged[39m[90m                                     [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on requires no auth kyc or documents[39m[90m                           [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin resource shows manual review fields only when flag on[39m[90m         [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice reason codes first reason wins and unknown is rejected[39m[90m      [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice never flags orders with an address or registered users[39m[90m      [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice does nothing when flag off[39m[90m                                  [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport command lists review orders read only[39m[90m                        [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while orders are flagged[39m[90m                     [39m [90m1.92s[39m  
+
+  [30;43;1m WARN [39;49;22m[39m Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlive guest flow succeeds unauthenticated without kyc or account fie[39m[90mΓÇª[39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlive guest order does not require or store identity fields[39m[90m          [39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest user row is created only when guest explicitly asks for an ac[39m[90mΓÇª[39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent legacy guest exchange requires id document characterization[39m[90m [39m [90m0.99s[39m  
+  [33;1m-[39;22m[90m [39m[90mlegacy guest exchange works without identity document[39m[90m [39m[33mΓåÆ SUPERSEDED[39m[90mΓÇª [39m [90m1.61s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mover limit transaction is rejected explicitly and the next guest tr[39m[90mΓÇª[39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma per transaction rejection does not change the global guest policy[39m[90m [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent provider unavailable for one order characterization[39m[90m         [39m [90m1.48s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestReconciliationGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off report and reconcile commands do nothing[39m[90m                   [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order source is registered only through the flag gated provid[39m[90mΓÇª[39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno authentication or kyc is needed and no user or kyc row is create[39m[90mΓÇª[39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest cases never appear in the investigation api[39m[90m                   [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records stay out of audit observers[39m[90m                           [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order transitions and manual review flag leave an event trail[39m[90mΓÇª[39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate tatum webhook for a guest order does not double record or[39m[90mΓÇª[39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport command output counts ages and uncovered orders without writ[39m[90mΓÇª[39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile command dry run and exit codes[39m[90m                            [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin dashboard and summary count guest cases with the same shape[39m[90m   [39m [90m1.68s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepresentative stablecoins and cryptocurrencies are still listed wi[39m[90mΓÇª[39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepresentative stablecoins and cryptocurrencies are still listed wi[39m[90mΓÇª[39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt networks and other asset networks are still returned with data[39m[90mΓÇª[39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt networks and other asset networks are still returned with data[39m[90mΓÇª[39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpair network endpoint still answers for representative pairs with d[39m[90mΓÇª[39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpair network endpoint still answers for representative pairs with d[39m[90mΓÇª[39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepresentative pairs are still quotable by an unauthenticated guest[39m[90mΓÇª[39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepresentative pairs are still quotable by an unauthenticated guest[39m[90mΓÇª[39m [90m2.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order for a crypto pair is still created with flags on[39m[90m        [39m [90m1.59s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow creates no wallet rows and never calls hold service with[39m[90mΓÇª[39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow behaves identically with holds on and off[39m[90m                [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow succeeds with each fintech flag on individually[39m[90m          [39m [90m3.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records never appear in the investigation api[39m[90m                 [39m [90m3.32s[39m  
+
+  [90mTests:[39m    [33;1m1 skipped[39;22m[90m,[39m[39m [39m[32;1m80 passed[39;22m[90m (595 assertions)[39m
+  [90mDuration:[39m [39m107.05s[39m
+
+

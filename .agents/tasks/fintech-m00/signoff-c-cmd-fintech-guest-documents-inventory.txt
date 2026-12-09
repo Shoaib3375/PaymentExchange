@@ -1,0 +1,12 @@
+Legacy identity document inventory (counts only; no contents opened).
+  guest-kyc    files=3 bytes=55352
+  guest-proofs files=3 bytes=1830273
+  rows with document: 0
+  orphan files (no row): 6
+  rows referencing a missing file: 0
+  age: {"lt_30d":0,"30_90d":2,"90_365d":4,"gt_365d":0}
+  older than retention: retention undecided
+  orphan ids (hashed): 18587ff83b49, eacd60ba0553, 5c618e9191d4, 99e39450fdd8, 2b107241df89, ab1ff45f6451
+  report written to /app/storage/app/reports (counts only)
+
+EXIT=0

@@ -1,0 +1,36 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Compliance\ScreeningGateGuestPauseTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefaults change nothing and the driver is never called[39m[90m              [39m [90m9.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate on with empty required list changes nothing[39m[90m                    [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired and clear keeps the guest happy path[39m[90m                       [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired with the null driver pauses and the guest output is the ne[39m[90mΓÇª[39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhit pauses with the internal hit reason and no guest leak[39m[90m           [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdriver exception pauses the order[39m[90m                                   [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpause is held even when manual review is disabled and nothing is pr[39m[90mΓÇª[39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpause is idempotent no duplicate events cases or driver calls[39m[90m       [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit events and logs carry no pii[39m[90m                                  [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma human resolve releases the pause[39m[90m                                  [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mregistered user orders are never touched by the hook[39m[90m                [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmessage key and outward reason for existing codes are unchanged[39m[90m     [39m [90m0.77s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Compliance\ScreeningGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefaults are off and empty[39m[90m                                          [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate off proceeds without calling the driver[39m[90m                        [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate on with empty required list proceeds without calling the drive[39m[90mΓÇª[39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mproduct not in the required list proceeds[39m[90m                           [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired with the null driver pauses and never proceeds[39m[90m             [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma null named driver cannot produce proceed even if it says clear[39m[90m    [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdriver exception pauses[39m[90m                                             [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mslow driver pauses as a timeout even with a clear answer[39m[90m            [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "error"[39m[90m   [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "not scre[39m[90mΓÇª[39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "unknown"[39m[90m [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "empty"[39m[90m   [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhit pauses with the hit decision[39m[90m                                    [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly a definitive clear from a real driver proceeds[39m[90m                 [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe container default driver is the null driver[39m[90m                     [39m [90m0.49s[39m  
+
+  [90mTests:[39m    [32;1m27 passed[39;22m[90m (126 assertions)[39m
+  [90mDuration:[39m [39m45.63s[39m
+
+
