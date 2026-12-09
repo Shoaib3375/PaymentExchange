@@ -118,3 +118,15 @@ Case id, order reference, recommendation (asset, network, amount, reason code), 
 - Define staffing, shift coverage, on-call and the notification channel.
 - Define the refund policy: who may be refunded, to where, limits, how the destination is verified and whether it may be retained.
 - Confirm or change the SLA targets (60 minutes and 24 hours are PROPOSED).
+
+## Addendum A (DRAFT): screening pauses
+
+DRAFT. Needs owner and counsel approval with the rest of this SOP. See `COMPLIANCE_INTEGRATIONS.md`.
+
+When `fintech.compliance.fail_closed.enabled` is on and `guest_order` is in `fintech.compliance.sanctions.required_products` (both off and empty by default), the screening gate can pause a guest order before a deposit address is provisioned. The case opens with `reason_code` `SCREENING_UNAVAILABLE` (screening could not be completed) or `SCREENING_HIT` (the driver returned a match).
+
+- The guest sees only the neutral pending-verification message. Do not tell the guest that screening is involved, and do not contact the guest about a hit without compliance instruction.
+- `SCREENING_HIT`: escalate to the Compliance Officer (`escalate`). The compliance decision and any external reporting follow the procedure defined by counsel.
+- `SCREENING_UNAVAILABLE`: confirm that the screening provider is available again and record the re-screen outcome in a note (codes only). Release only on a definitive clear result.
+- Release: the existing `resolve` action (`resolved_release`). It clears the pause. Provisioning the deposit address afterwards is the same operator step as for any other manual-review order.
+- Refund or cancel: use the existing actions. Nothing is cancelled or refunded automatically.

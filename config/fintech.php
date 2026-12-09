@@ -254,6 +254,83 @@ return [
         // null = never purge; no purge job ships. PLACEHOLDER: needs legal/compliance review.
         'retention_days' => ['evaluations' => null, 'cases' => null, 'audit' => null],
     ],
+    // Configurable compliance integrations (registry). docs/fintech/COMPLIANCE_INTEGRATIONS.md.
+    // Wiring points only. No vendor is chosen, no list, threshold, jurisdiction rule or retention period
+    // ships, nothing here makes an outbound call and nothing here is a legal conclusion or a claim of
+    // compliance. Every value is null / empty / disabled until qualified compliance/legal approval:
+    // provider selection, applicable sanctions lists, thresholds, jurisdiction rules, retention periods.
+    'compliance' => [
+        // Fail-closed pause gate (ScreeningGate). FALSE (default) = nothing changes anywhere.
+        // Even when TRUE it only acts for products listed in sanctions.required_products (EMPTY by default).
+        'fail_closed' => [
+            'enabled' => (bool) env('FINTECH_COMPLIANCE_FAIL_CLOSED_ENABLED', false),
+            // A driver answer slower than this counts as "unavailable" (pause). null = no elapsed-time check.
+            'timeout_seconds' => null,
+        ],
+        // Sanctions screening. The driver binding is the existing monitoring seam; it is not duplicated.
+        'sanctions' => [
+            'provider_key_source' => 'fintech.monitoring.sanctions.provider',
+            'driver_binding' => \App\Domain\Monitoring\Screening\SanctionsScreeningInterface::class,
+            // Applicable sanctions list source. null = none chosen. Needs qualified compliance/legal approval.
+            'list_source' => null,
+            // Product keys for which screening is treated as legally required (decided by counsel, not by
+            // engineering). EMPTY = no product is gated. Known keys: 'guest_order' (the only wired one).
+            'required_products' => [],
+        ],
+        // AML monitoring reuses the MON-* rules; thresholds stay null (inert) until approved.
+        'aml' => ['rules_source' => 'fintech.monitoring.rules'],
+        // Fraud detection: vendor adapter seam, null driver, no outbound call.
+        'fraud' => [
+            'provider' => 'null',
+            'rule_toggles' => [],
+        ],
+        // Jurisdiction restrictions: the policy reader is the existing monitoring JurisdictionPolicy
+        // (fintech.monitoring.jurisdiction.policy, EMPTY). Per-country, per-product allow/deny/review stays empty.
+        'jurisdiction' => [
+            'policy_source' => 'fintech.monitoring.jurisdiction.policy',
+            'per_product_policy' => [],
+            'geo_provider' => 'null',
+        ],
+        // Suspicious-activity escalation routes into existing human workflows. External reporting is a
+        // human procedure defined by counsel; no code files any report.
+        'escalation' => [
+            'routes' => ['guest_order' => 'guest_manual_review', 'monitoring' => 'monitoring_cases'],
+            'external_reporting' => 'HUMAN_PROCEDURE_DEFINED_BY_COUNSEL',
+        ],
+        // IP / geolocation privacy. Defaults are the privacy-protective choice and are an OWNER DECISION to confirm.
+        'privacy' => [
+            'store_raw_ip' => false,
+            // null = derive the keyed hash from APP_KEY (HKDF, same scheme as monitoring SubjectHasher).
+            'ip_hash_key' => env('FINTECH_COMPLIANCE_IP_HASH_KEY'),
+            'geo_precision' => 'country',
+            'ip_retention_days' => null,
+        ],
+        // Retention. null = no period decided (needs qualified legal approval). No purge job ships.
+        'retention' => [
+            'days' => [
+                'screening_results' => null,
+                'fraud_signals' => null,
+                'ip_data' => null,
+                'compliance_cases' => null,
+                'audit' => null,
+            ],
+            'legal_hold' => ['enabled' => false, 'refs' => []],
+        ],
+        // Readiness only (fintech:compliance-integrations-status): which integrations must leave the null
+        // driver before the owner considers the compliance posture ready. It is not a statement of what
+        // any law requires.
+        'readiness_required' => [
+            'sanctions_screening' => true,
+            'aml_monitoring' => true,
+            'fraud_detection' => true,
+            'jurisdiction_restrictions' => true,
+            'geolocation' => true,
+            'suspicious_activity_escalation' => true,
+            'ip_geolocation_privacy' => true,
+            'retention' => true,
+        ],
+    ],
+
     // Double-entry ledger (FE-M02). Everything here is PROPOSED and pending owner,
     // accountant (G1/Q32) and independent review (G2). No live flow reads this block.
     // Production activation additionally needs business/regulatory approval of the company

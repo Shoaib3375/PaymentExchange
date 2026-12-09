@@ -1377,7 +1377,7 @@ flowchart LR
 
 ### 17.3 Verified facts for the record
 
-Admin compliance routes sit under the flat admin gate (`routes/api.php:342-351`): jurisdiction rules, risk cases, screening results, manual `screen-user/{user}`. Automatic screening on withdrawal or exchange was not found (NEEDS_VERIFICATION). `ScreeningService::screenKycDocument` is called by `ProcessKycDocument.php:35`, whose docblock states that the stub returns `clear`. The AGIO read side exposes `users/{id}/compliance` and `risk-cases/{uuid}` (`routes/api.php:502,513`) with no write path.
+Admin compliance routes sit under the flat admin gate (`routes/api.php:342-351`): jurisdiction rules, risk cases, screening results, manual `screen-user/{user}`. Automatic screening on withdrawal or exchange was not found (NEEDS_VERIFICATION). Configurable integration seams and a fail-closed screening gate (off by default, guest-order hook only, registered-user wiring design-only) are described in `COMPLIANCE_INTEGRATIONS.md`; no compliance claim is made there. `ScreeningService::screenKycDocument` is called by `ProcessKycDocument.php:35`, whose docblock states that the stub returns `clear`. The AGIO read side exposes `users/{id}/compliance` and `risk-cases/{uuid}` (`routes/api.php:502,513`) with no write path.
 
 ---
 

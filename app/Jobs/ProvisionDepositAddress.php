@@ -64,6 +64,11 @@ class ProvisionDepositAddress implements ShouldQueue
             return;
         }
 
+        // Fail-closed screening pause. Inert unless fintech.compliance.fail_closed.enabled and 'guest_order' is required.
+        if (app(\App\Domain\Compliance\OrderScreeningPause::class)->holds($order)) {
+            return;
+        }
+
         // Find the provider: use the one selected at quote time (§25 — no silent switching).
         // Falls back to first routable provider only for legacy/sandbox orders (no quote).
         $selectedProviderId = $order->quote?->selected_provider_id;

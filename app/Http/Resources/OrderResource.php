@@ -98,7 +98,7 @@ class OrderResource extends JsonResource
 
         if ($reviewFlag) {
             $data['manual_review']             = $inReview;
-            $data['manual_review_reason']      = ($inReview || $isAdmin) ? $this->manual_review_reason : null;
+            $data['manual_review_reason']      = ($inReview || $isAdmin) ? ($isAdmin ? $this->manual_review_reason : OrderManualReviewService::outwardReason($this->manual_review_reason)) : null;
             $data['manual_review_message_key'] = $inReview ? OrderManualReviewService::messageKey($this->manual_review_reason) : null;
             if ($isAdmin) {
                 $data['manual_review_at'] = $this->manual_review_at?->toIso8601String();

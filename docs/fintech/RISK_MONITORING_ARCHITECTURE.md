@@ -6,6 +6,8 @@ Owner instruction: `COMPLIANCE AND SECURITY` item of the Guest Exchange and Phas
 
 **No legal conclusion is made here.** This document does not claim that any part of the platform complies with, or is certified under, any AML, sanctions, KYC, Travel Rule or data-protection law. Every threshold, country list, retention period and policy value below is EMPTY or a marked PLACEHOLDER. Each one is listed in section 16 as "needs legal review". No real sanctions list is used and no regulatory threshold is invented.
 
+Cross-reference: `COMPLIANCE_INTEGRATIONS.md` lists the configurable integration seams (`fintech.compliance.*`) and the fail-closed `ScreeningGate`. That gate is the only piece that can pause a transaction. It reuses this document's sanctions driver binding, and it is off by default with an empty required-products list. Monitoring itself stays detect-only.
+
 ## 1. Purpose, scope and non-goals
 
 Purpose: observe guest and registered-user transactions, record risk signals, and give human reviewers a queue with evidence and an audit trail.

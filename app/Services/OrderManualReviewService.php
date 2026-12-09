@@ -31,6 +31,19 @@ class OrderManualReviewService
         self::REASON_PROVIDER_UNAVAILABLE,
     ];
 
+    /**
+     * Internal-only codes set by the compliance ScreeningGate (docs/fintech/COMPLIANCE_INTEGRATIONS.md).
+     * Never shown to a guest: outwardReason() maps them to the neutral provider-verification code.
+     */
+    public const REASON_SCREENING_UNAVAILABLE = 'SCREENING_UNAVAILABLE';
+
+    public const REASON_SCREENING_HIT = 'SCREENING_HIT';
+
+    public const SCREENING_REASONS = [
+        self::REASON_SCREENING_UNAVAILABLE,
+        self::REASON_SCREENING_HIT,
+    ];
+
     /** Stable human message keys (the frontend owns the wording). */
     public const MESSAGE_KEYS = [
         self::REASON_NO_DEPOSIT_ADDRESS => 'guest_order.manual_review.no_deposit_address',
@@ -57,7 +70,13 @@ class OrderManualReviewService
 
     public static function messageKey(?string $reason): ?string
     {
-        return $reason === null ? null : (self::MESSAGE_KEYS[$reason] ?? self::MESSAGE_KEYS[self::REASON_NO_DEPOSIT_ADDRESS]);
+        return self::MESSAGE_KEYS[self::outwardReason($reason)] ?? ($reason === null ? null : self::MESSAGE_KEYS[self::REASON_NO_DEPOSIT_ADDRESS]);
+    }
+
+    /** Reason code safe to show a guest. Screening codes are shown as the existing neutral verification code (no tipping off). */
+    public static function outwardReason(?string $reason): ?string
+    {
+        return in_array($reason, self::SCREENING_REASONS, true) ? self::REASON_PROVIDER_VERIFICATION_REQUIRED : $reason;
     }
 
     /**
@@ -66,7 +85,7 @@ class OrderManualReviewService
      */
     public function flag(Order $order, string $reason): bool
     {
-        if (! self::enabled() || ! in_array($reason, self::REASONS, true)) {
+        if (! self::enabled() || ! in_array($reason, array_merge(self::REASONS, self::SCREENING_REASONS), true)) {
             return false;
         }
 
@@ -89,7 +108,7 @@ class OrderManualReviewService
             'to_status' => 'awaiting_deposit',
             'actor_type' => 'system',
             'actor_id' => null,
-            'reason' => "Manual review: {$reason}",
+            'reason' => 'Manual review: '.self::outwardReason($reason),
             'metadata' => ['manual_review_reason' => $reason],
             'created_at' => now(),
         ]);

@@ -1,0 +1,77 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringAdminApiTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery status has a self edge and terminals only have it[39m[90m             [39m [90m4.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid edges are applied and audited[39m[90m                                 [39m [90m3.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edge returns 422 with allowed list and changes nothing[39m[90m      [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent 200 unchanged with no audit outbox[39m[90mΓÇª [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolving or dismissing requires a reason and records the decision[39m[90mΓÇª [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated requests are 401[39m[90m                                    [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary admin without the permission gets 403 everywhere[39m[90m           [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon admin user with the permission is still rejected by the admin m[39m[90mΓÇª[39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mview only permission reads but cannot patch[39m[90m                         [39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeded roles auditor is view only and compliance and super admin c[39m[90mΓÇª[39m [90m13.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder adds the permissions idempotently without widening other rol[39m[90mΓÇª[39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdashboard and lists return counts and pii free rows[39m[90m                 [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mescalation emits a registered outbox event for non guest subjects o[39m[90mΓÇª[39m [90m1.13s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringEvaluatorTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtriggered high rule records evaluation audit and one open case[39m[90m      [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmedium result does not open a case below the placeholder threshold[39m[90m  [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreevaluating the same subject and window creates no duplicates[39m[90m      [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma later triggered result joins the existing open case[39m[90m               [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma throwing rule is isolated logged and counted and other rules stil[39m[90mΓÇª[39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off evaluates and writes nothing[39m[90m                               [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon shadow mode is treated as shadow and warns[39m[90m                      [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevaluation never changes orders wallets ledger holds or calls provi[39m[90mΓÇª[39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatic scan monitoring classes reference no money moving or provide[39m[90mΓÇª[39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders and models are only read by monitoring code[39m[90m                  [39m [90m0.66s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringFoundationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped defaults are off shadow null driver empty policy and null t[39m[90mΓÇª[39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munsupported sanctions driver falls back to null and warns[39m[90m           [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself check reports flag registry null driver empty policy and queue[39m[90m [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself check fails when the registry is empty[39m[90m                         [39m [90m0.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport is read only and works with the flag off[39m[90m                     [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtables have no pii style columns[39m[90m                                    [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit table rejects update delete and truncate and chains hashes[39m[90m    [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevaluation unique key and one open case per subject[39m[90m                 [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while rows exist and changes nothing[39m[90m         [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit writer leaves financial audit entries alone[39m[90m                   [39m [90m0.52s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest responses are identical with monitoring off on and on with a[39m[90mΓÇª [39m [90m3.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meven a failing monitoring pipeline cannot fail a guest order[39m[90m        [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders still reach the provider flow untouched by a flagged o[39m[90mΓÇª[39m [90m1.33s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringIngestionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off order events dispatch no job and write no monitoring row[39m[90m   [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on order created and status change dispatch one job each on th[39m[90mΓÇª[39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjob payload carries only an order uuid and a source label[39m[90m           [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mobserver failure never reaches the caller and is counted[39m[90m            [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on sync queue end to end records a case without touching the o[39m[90mΓÇª[39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit and provider response rows resolve to their order[39m[90m           [39m [90m0.69s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers and routes do not touch monitoring[39m[90m        [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest subject monitoring records never appear in investigation resp[39m[90mΓÇª[39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flag is stored so a future exposure can exclude guests at the[39m[90mΓÇª[39m [90m0.84s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringPrivacyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno pii reaches any monitoring table api response outbox row or log[39m[90m  [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhashes are keyed one way normalized and bucketed[39m[90m                    [39m [90m0.62s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringRulesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall rules are inert with shipped defaults[39m[90m                           [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim fires at percentage of provider limit and not below[39m[90m            [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim unnormalized amount is not compared and severity is bumped cap[39m[90mΓÇª[39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvelocity fires at n orders in window and not below[39m[90m                  [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maddress reuse fires above n guest orders only[39m[90m                       [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancellations fire per ipv4 bucket and ipv6 is unavailable[39m[90m          [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review stall fires after sla only for open orders[39m[90m            [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjurisdiction empty policy never triggers and populated test policy[39m[90mΓÇª [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull sanctions driver never triggers and makes no http call[39m[90m         [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscreening hit and error are flagged clear is not[39m[90m                    [39m [90m0.64s[39m  
+
+  [90mTests:[39m    [32;1m57 passed[39;22m[90m (1385 assertions)[39m
+  [90mDuration:[39m [39m80.24s[39m
+
