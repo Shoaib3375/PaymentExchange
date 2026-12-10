@@ -7,6 +7,8 @@ use App\Models\Currency;
 use App\Models\OutboxEvent;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Exceptions\Fintech\InsufficientFundsException;
+use App\Services\Fintech\WithdrawalHoldCoordinator;
 use App\Services\OutboxEventFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -175,14 +177,20 @@ class WalletWithdrawalController extends Controller
             ]);
         }
 
-        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount) {
+        // Phase 2 (default OFF): reserve funds at submission when both hold flags are on.
+        $holds = app(WithdrawalHoldCoordinator::class);
+        $useHolds = $holds->isEnabledForSubmit();
+
+        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount, $holds, $useHolds) {
             $wallet = Wallet::where('user_id', $user->id)
                 ->where('currency_id', $currency->id)
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (bccomp($amount, $wallet->balance, 8) > 0) {
+            // With holds the comparison is against AVAILABLE (balance minus active reservations).
+            $spendable = $useHolds ? $holds->availableForWithdrawal($wallet) : $wallet->balance;
+            if (bccomp($amount, $spendable, 8) > 0) {
                 throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
             }
 
@@ -205,10 +213,19 @@ class WalletWithdrawalController extends Controller
                 'payload'    => OutboxEventFactory::withdrawalSubmitted($wr),
             ]);
 
+            if ($useHolds) {
+                // Same transaction: if the reservation fails the withdrawal row and outbox event roll back too.
+                try {
+                    $holds->reserveFor($wr, $wallet, (int) $user->id);
+                } catch (InsufficientFundsException) {
+                    throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
+                }
+            }
+
             return $wr;
         });
 
-        return response()->json([
+        $body = [
             'success' => true,
             'message' => 'Withdrawal request submitted successfully',
             'withdraw_request' => [
@@ -220,7 +237,12 @@ class WalletWithdrawalController extends Controller
                 'status' => $withdrawRequest->status,
                 'created_at' => $withdrawRequest->created_at
             ]
-        ], 201);
+        ];
+        if ($useHolds) {
+            $body['hold_reserved'] = true;
+        }
+
+        return response()->json($body, 201);
     }
 
     /**

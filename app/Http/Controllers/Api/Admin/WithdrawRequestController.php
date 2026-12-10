@@ -8,6 +8,7 @@ use App\Models\OutboxEvent;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Services\Fintech\WithdrawalHoldCoordinator;
 use App\Services\OutboxEventFactory;
 use App\Services\WalletLedgerService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,8 +22,20 @@ use Illuminate\Validation\ValidationException;
 class WithdrawRequestController extends Controller
 {
     public function __construct(
-        private WalletLedgerService $walletService
+        private WalletLedgerService $walletService,
+        private WithdrawalHoldCoordinator $holdCoordinator
     ) {}
+
+    /** Codes produced by the funds-reservation (hold) checks; single approve/reject map them to HTTP 409. */
+    private const HOLD_CODES = [
+        'HOLD_SERVICE_DISABLED', 'HOLD_EXPIRED', 'HOLD_AMOUNT_MISMATCH',
+        'HOLD_MISSING', 'HOLD_STATE_INVALID', 'HOLD_NOT_ACTIVE',
+    ];
+
+    private function holdConflict(array $result): JsonResponse
+    {
+        return response()->json(['success' => false, 'code' => $result['code'], 'message' => $result['message']], 409);
+    }
 
     /**
      * Lock the request row (must run inside a transaction) and load its current
@@ -115,6 +128,9 @@ class WithdrawRequestController extends Controller
         $result = DB::transaction(fn () => $this->approveLocked($withdrawRequest, $actor, $request->admin_notes));
 
         if ($result['status'] === 'failed') {
+            if (in_array($result['code'], self::HOLD_CODES, true)) {
+                return $this->holdConflict($result);
+            }
             switch ($result['code']) {
                 case 'GOVERNANCE_DENIED':
                     return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
@@ -212,7 +228,15 @@ class WithdrawRequestController extends Controller
             return $this->itemResult('failed', 'INVALID_AMOUNT', 'Withdrawal amount is invalid');
         }
 
+        // Funds reservation (flag-gated; LEGACY and a no-op unless the withdrawal is hold-backed).
+        $holdCtx = $this->holdCoordinator->classify($withdrawRequest);
+        $holdFailure = $this->holdCoordinator->approveFailure($holdCtx, $withdrawRequest, $wallet);
+        if ($holdFailure !== null) {
+            return $this->itemResult('failed', $holdFailure[0], $holdFailure[1]);
+        }
+
         // Check if user still has sufficient balance
+        // (a hold-backed withdrawal compares against TOTAL: its own reservation is already inside reserved.)
         if (bccomp((string) $withdrawRequest->amount, (string) $wallet->balance, 8) > 0) {
             return $this->itemResult('failed', 'INSUFFICIENT_FUNDS', 'User has insufficient balance for this withdrawal');
         }
@@ -227,6 +251,11 @@ class WithdrawRequestController extends Controller
             note: "Withdrawal approved: {$withdrawRequest->reference}",
             createdBy: $actor?->getKey()
         );
+
+        // Same transaction as the debit: consume exactly this withdrawal's hold.
+        if ($holdCtx['hold'] !== null) {
+            $this->holdCoordinator->settleOnApprove($holdCtx['hold'], (string) $withdrawRequest->amount, (int) ($actor?->getKey() ?? 0));
+        }
 
         // Update withdrawal request (the model's activity log records the status transition).
         $withdrawRequest->update([
@@ -370,7 +399,7 @@ class WithdrawRequestController extends Controller
             'admin_notes' => 'required|string|max:1000'
         ]);
 
-        DB::transaction(function () use ($withdrawRequest, $request) {
+        $result = DB::transaction(function () use ($withdrawRequest, $request) {
             $this->lockAndRefresh($withdrawRequest);
 
             if (in_array($withdrawRequest->status, ['completed', 'rejected'])) {
@@ -379,8 +408,12 @@ class WithdrawRequestController extends Controller
                 ]);
             }
 
-            $this->applyReject($withdrawRequest, $request->user() ?? auth()->user(), $request->admin_notes);
+            return $this->applyReject($withdrawRequest, $request->user() ?? auth()->user(), $request->admin_notes);
         });
+
+        if ($result['status'] === 'failed') {
+            return $this->holdConflict($result);
+        }
 
         return response()->json([
             'success' => true,
@@ -394,8 +427,24 @@ class WithdrawRequestController extends Controller
      * Reject core shared by reject() and bulkAction(). Runs inside the caller's transaction with the
      * row already locked and the status already checked. Refunds the wallet when funds were debited.
      */
-    private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): void
+    private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): array
     {
+        // A PENDING hold-backed withdrawal has had no debit: release its reservation (same
+        // transaction as the status change) and refund nothing. Approved/processing withdrawals keep
+        // today's refund semantics and leave their SETTLED hold alone. Classification runs before
+        // any write, so a hold failure returns without side effects.
+        $holdCtx = ['class' => WithdrawalHoldCoordinator::LEGACY, 'hold' => null];
+        if ($withdrawRequest->status === 'pending') {
+            $holdCtx = $this->holdCoordinator->classify($withdrawRequest);
+            $holdFailure = $this->holdCoordinator->rejectFailure($holdCtx);
+            if ($holdFailure !== null) {
+                return $this->itemResult('failed', $holdFailure[0], $holdFailure[1]);
+            }
+            if ($this->holdCoordinator->needsRelease($holdCtx)) {
+                $this->holdCoordinator->releaseOnReject($holdCtx['hold'], (string) $withdrawRequest->reference, (int) ($actor?->getKey() ?? 0));
+            }
+        }
+
         // If withdrawal was approved, refund the user
         if (in_array($withdrawRequest->status, ['approved', 'processing'])) {
             $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
@@ -430,6 +479,8 @@ class WithdrawRequestController extends Controller
                 $withdrawRequest, $adminNotes
             ),
         ]);
+
+        return $this->itemResult('rejected', 'REJECTED', 'Withdrawal rejected');
     }
 
     /**
@@ -474,9 +525,7 @@ class WithdrawRequestController extends Controller
                     if ($withdrawal->status === 'completed') {
                         return $this->itemResult('failed', 'NOT_REJECTABLE', 'Completed withdrawals cannot be rejected');
                     }
-                    $this->applyReject($withdrawal, $actor, $notes);
-
-                    return $this->itemResult('rejected', 'REJECTED', 'Withdrawal rejected');
+                    return $this->applyReject($withdrawal, $actor, $notes);
                 });
             } catch (ModelNotFoundException $e) {
                 $item = $this->itemResult('failed', 'NOT_FOUND', 'Withdrawal or its wallet was not found');
