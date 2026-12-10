@@ -99,7 +99,9 @@ class WalletIntegrityCheckCommandTest extends TestCase
             'amount'         => '200.000000000000000000',
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
-            'reference_type' => 'withdraw_request',
+            // Phase 2: the integrity check now flags withdraw_request holds that have no withdrawal row
+            // (defect (e)). This FE-M04 fixture has no withdrawal, so it uses an un-checked reference type.
+            'reference_type' => 'manual',
             'reference_id'   => '20001',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
@@ -166,7 +168,8 @@ class WalletIntegrityCheckCommandTest extends TestCase
             'amount'         => '100.000000000000000000',
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
-            'reference_type' => 'withdraw_request',
+            // Phase 2: see the note on reference 20001 above.
+            'reference_type' => 'manual',
             'reference_id'   => '20003',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
@@ -182,7 +185,8 @@ class WalletIntegrityCheckCommandTest extends TestCase
             'amount'         => '200.000000000000000000',
             'settled_amount' => '200.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
-            'reference_type' => 'withdraw_request',
+            // Phase 2: see the note on reference 20001 above (defects (b) and (e) apply to withdraw_request holds).
+            'reference_type' => 'manual',
             'reference_id'   => '20004',
             'state'          => WalletHold::STATE_SETTLED,
             'expires_at'     => now()->addDays(7),
