@@ -114,6 +114,22 @@ return [
         // INV-GATE-1: holds change available balance; blocked until governance enforced.
         // HoldService refuses to place or modify holds while this is false.
         'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
+
+        // Phase 2: reserve funds (wallet_holds via HoldService) when a registered user submits a
+        // withdrawal. OFF by default. Requires holds_enabled as well. Governs creation of NEW
+        // holds only; existing hold-backed withdrawals keep settling/releasing while holds_enabled
+        // stays on (drain before turning holds_enabled off, see the activation runbook).
+        'withdrawal_holds' => [
+            'enabled' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED', false),
+            // null = holds never expire automatically. Otherwise minutes until expires_at.
+            'ttl_minutes' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES') !== null
+                ? (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES')
+                : null,
+            // Expiry monitor: warn this many minutes before a hold on a pending withdrawal expires.
+            'expiry_warn_minutes' => (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_EXPIRY_WARN_MINUTES', 60),
+            // Manual release (maker-checker): minimum reason length.
+            'manual_release_min_reason_length' => 10,
+        ],
     ],
 
     // Financial reconciliation engine (FE-M08). Shadow-only. No reconciliation
