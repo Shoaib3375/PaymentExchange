@@ -1,0 +1,232 @@
+=== 01-group-withdrawal-holds :: php artisan test --group=withdrawal-holds
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig defaults are off[39m[90m                                            [39m [90m12.98s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit flag off response rows and no hold queries[39m[90m                   [39m [90m6.79s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mholds master flag on but withdrawal flag off is legacy[39m[90m              [39m [90m1.01s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove reject and bulk flag off behave as before with no hold quer[39m[90mΓÇª[39m [90m2.45s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mflag off reject of approved withdrawal still refunds[39m[90m                [39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource json is identical when holds are off[39m[90m                [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker column exists and is null for every legacy row[39m[90m               [39m [90m1.93s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull happy path releases the hold with audit and restores available[39m[90m [39m [90m2.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing withdrawal is eligible[39m[90m                                      [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot approve their own request at service and database leve[39m[90mΓÇª[39m [90m2.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing or short reason is refused[39m[90m                                  [39m [90m3.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrong withdrawal reference or id is refused[39m[90m                         [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma hold on a pending withdrawal must be released by rejecting it[39m[90m     [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma hold on an approved withdrawal is refused[39m[90m                         [39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90man inactive hold is refused[39m[90m                                         [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdouble execution is a no op with no second event[39m[90m                    [39m [90m2.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstate changed since filing is rechecked at execution[39m[90m                [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease failure rolls back the approval[39m[90m                             [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthorized and unauthenticated callers are refused[39m[90m                [39m [90m2.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchecker can reject without any hold change[39m[90m                          [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse the manual release operation[39m[90m      [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly finance admin and super admin are seeded with the permission[39m[90m   [39m [90m5.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno release path exists that bypasses hold service[39m[90m                   [39m [90m1.91s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean state passes the integrity check[39m[90m                              [39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a active hold on an approved withdrawal is detected[39m[90m          [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a double debit is detected[39m[90m                                   [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect b settled hold without a debit is detected[39m[90m                   [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect c debit without hold consumption is detected[39m[90m                 [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect d active hold on a rejected withdrawal is detected[39m[90m           [39m [90m0.94s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdefect e hold without a withdrawal is detected[39m[90m                      [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect f duplicate holds for one withdrawal are detected[39m[90m            [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect g negative available is detected[39m[90m                             [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morphan command detects each defect and never corrects[39m[90m               [39m [90m2.49s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mstatus command reports two populations without pii[39m[90m                  [39m [90m1.28s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mrollback check exits 1 while active holds exist and lists resolutio[39m[90mΓÇª[39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry monitor alerts once per hold and takes no financial action[39m[90m   [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired pending holds are reported by the status command[39m[90m            [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommands exist and the expiry monitor is not scheduled[39m[90m              [39m [90m0.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money math in changed files[39m[90m                                [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit controller has no float math[39m[90m                      [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly hold service creates wallet hold rows[39m[90m                          [39m [90m6.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code never references balance holds or wallet hold writes[39m[90m       [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest code never references holds or the withdrawal coordinator[39m[90m     [39m [90m2.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service still refuses guest exchange holds[39m[90m                     [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno shipped default enables any flag[39m[90m                                 [39m [90m0.51s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mworked example numbers asserted after every step[39m[90m                    [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject releases without debit or refund and is idempotent[39m[90m           [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold reserves gross amount and settle consumes exactly it with a fe[39m[90mΓÇª[39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve produces no new rows anywhere[39m[90m                        [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold amount mismatch blocks approve with no write[39m[90m                   [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaster flag off with an active hold returns 409 for approve and rej[39m[90mΓÇª[39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the withdrawal flag off still settles and releases existing ho[39m[90mΓÇª[39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired hold with ttl blocks approve and pending withdrawal is neve[39m[90mΓÇª[39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject of expired pending hold releases it before the job runs[39m[90m      [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mttl null means nothing expires[39m[90m                                      [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing invalid and released hold states fail safe[39m[90m                  [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending legacy withdrawals stay legacy after activation and are nev[39m[90mΓÇª[39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti currency wallets are isolated[39m[90m                                 [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource gains available and reserved only while holds are o[39m[90mΓÇª[39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserve failure leaves no withdrawal row hold or outbox event[39m[90m       [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal insert failure leaves no hold[39m[90m                            [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdebit failure rolls back and leaves the request pending with an act[39m[90mΓÇª[39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettle failure after the debit rolls the debit back[39m[90m                 [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease failure rolls back the reject[39m[90m                               [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off and on both work with hold backed withdrawal[39m[90mΓÇª[39m [90m1.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal gate still blocks a hold backed withdrawal without[39m[90mΓÇª[39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is still denied and keeps the hold[39m[90m                    [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mownership policy denial keeps the hold and the wallet[39m[90m               [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve mixes hold backed and legacy items with per item resul[39m[90mΓÇª[39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject releases each hold exactly once and isolates failures[39m[90m   [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mone hold per withdrawal is enforced by idempotent reserve[39m[90m           [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery hold transition has an audit entry when audit is enabled[39m[90m      [39m [90m1.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration pretend sql is additive and idempotent[39m[90m             [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration applies twice rolls back when clean and reapplies[39m[90m  [39m [90m0.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while a hold backed pending withdrawal exis[39m[90mΓÇª[39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while an active withdrawal hold exists even[39m[90mΓÇª[39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moperation type migration pretend sql and constraint behaviour[39m[90m       [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno new reservation table and balance holds untouched[39m[90m                [39m [90m0.58s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[22m [90m>[39m submiΓÇª   
+[39;1m  Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39m:[32m66[39m
+     62Γûò         $this->assertArrayNotHasKey('hold_reserved', $res->json());
+     63Γûò         $w = WithdrawRequest::where('reference', $res->json('withdraw_request.reference'))->firstOrFail();
+     64Γûò         $this->assertNull($w->funds_reserved_at);
+     65Γûò         $this->assertSame('pending', $w->status);
+  Γ₧£  66Γûò         $this->assertSame(0, DB::table('wallet_holds')->count());
+     67Γûò         // Old check: balance (not available) is the limit, and nothing is reserved.
+     68Γûò         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '100', 8));
+     69Γûò         $this->submitWithdrawal($user, $currency, '60.00000000')->assertStatus(201); // 2 x 60 > 100 still allowed (legacy)
+     70Γûò         $this->submitWithdrawal($user, $currency, '101.00000000')->assertStatus(422)->assertJsonValidationErrors('amount');
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39;22m:[39;1m66[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[22m [90m>[39m holdsΓÇª   
+[39;1m  Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39m:[32m83[39m
+     79Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+     80Γûò 
+     81Γûò         $this->assertNull($w->funds_reserved_at);
+     82Γûò         $this->assertNull($this->holdOf($w));
+  Γ₧£  83Γûò         $this->assertSame(0, DB::table('wallet_holds')->count());
+     84Γûò     }
+     85Γûò 
+     86Γûò     public function test_approve_reject_and_bulk_flag_off_behave_as_before_with_no_hold_queries(): void
+     87Γûò     {
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39;22m:[39;1m83[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[22m [90m>[39m approΓÇª   
+[39;1m  Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39m:[32m114[39m
+    110Γûò         $this->assertSame(['requested' => 1, 'approved' => 1, 'already_approved' => 0, 'rejected' => 0, 'failed' => 0, 'skipped' => 0], $bulk->json('counts'));
+    111Γûò         $this->assertSame(0, bccomp((string) $w1->fresh()->balance, '900', 8));
+    112Γûò         $this->assertSame(0, bccomp((string) $w2->fresh()->balance, '1000', 8));
+    113Γûò         $this->assertSame(0, bccomp((string) $w3->fresh()->balance, '900', 8));
+  Γ₧£ 114Γûò         $this->assertSame(0, DB::table('wallet_holds')->count());
+    115Γûò     }
+    116Γûò 
+    117Γûò     public function test_flag_off_reject_of_approved_withdrawal_still_refunds(): void
+    118Γûò     {
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39;22m:[39;1m114[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[22m [90m>[39m flagΓÇª    
+[39;1m  Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39m:[32m128[39m
+    124Γûò         $this->approve($wd)->assertOk();
+    125Γûò         $this->assertSame(0, bccomp((string) $w->fresh()->balance, '300', 8));
+    126Γûò         $this->reject($wd)->assertOk();
+    127Γûò         $this->assertSame(0, bccomp((string) $w->fresh()->balance, '500', 8));
+  Γ₧£ 128Γûò         $this->assertSame(0, DB::table('wallet_holds')->count());
+    129Γûò     }
+    130Γûò 
+    131Γûò     public function test_wallet_resource_json_is_identical_when_holds_are_off(): void
+    132Γûò     {
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php[39;22m:[39;1m128[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[22m [90m>[39m defectΓÇª   
+[39;1m  integrity check must never modify data
+Failed asserting that two strings are identical.
+  [39;22m[31m-'768b2010f95cc262e4ce42b63941ce07'[39m[39;1m
+  [39;22m[32m+'003977afb98f75db2cc60051174ece1f'[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m39[39m
+     35Γûò     {
+     36Γûò         $before = $this->dataFingerprint();
+     37Γûò         $code = Artisan::call('fintech:wallet-integrity-check');
+     38Γûò         $out = Artisan::output();
+  Γ₧£  39Γûò         $this->assertSame($before, $this->dataFingerprint(), 'integrity check must never modify data');
+     40Γûò 
+     41Γûò         return [$code, $out];
+     42Γûò     }
+     43Γûò
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m39[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m125[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[22m [90m>[39m statusΓÇª   
+[39;1m  Failed asserting that 'Withdrawal holds status (read-only)\n
+holds_enabled=false withdrawal_holds.enabled=false\n
++-------------+---------+----------+------------+-----------+----------+\n
+| population  | pending | approved | processing | completed | rejected |\n
++-------------+---------+----------+------------+-----------+----------+\n
+| hold_backed | 4       | 0        | 0          | 0         | 0        |\n
+| legacy      | 1       | 1        | 0          | 0         | 0        |\n
++-------------+---------+----------+------------+-----------+----------+\n
+active_withdrawal_holds=4\n
+expired_holds_on_pending_withdrawals=0\n
+orphan_active_holds=0\n
+hold_backed_without_hold=0\n
+' matches PCRE pattern "/hold_backed\s*\|\s*1\s*\|/".[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m203[39m
+    199Γûò         $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-status'));
+    200Γûò         $out = Artisan::output();
+    201Γûò         $this->assertSame($before, $this->dataFingerprint());
+    202Γûò 
+  Γ₧£ 203Γûò         $this->assertMatchesRegularExpression('/hold_backed\s*\|\s*1\s*\|/', $out);
+    204Γûò         $this->assertMatchesRegularExpression('/legacy\s*\|\s*1\s*\|\s*1\s*\|/', $out);
+    205Γûò         $this->assertStringContainsString('active_withdrawal_holds=1', $out);
+    206Γûò         $this->assertStringContainsString('orphan_active_holds=0', $out);
+    207Γûò         $this->assertStringContainsString('hold_backed_without_hold=0', $out);
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m203[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[22m [90m>[39m rollbaΓÇª   
+[39;1m  Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m230[39m
+    226Γûò         $this->assertStringContainsString('maker-checker manual release', $out);
+    227Γûò 
+    228Γûò         $this->reject($pending)->assertOk();
+    229Γûò         DB::table('wallet_holds')->where('id', $this->holdOf($stranded)->id)->update(['state' => 'RELEASED']);
+  Γ₧£ 230Γûò         $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-rollback-check'));
+    231Γûò     }
+    232Γûò 
+    233Γûò     public function test_expiry_monitor_alerts_once_per_hold_and_takes_no_financial_action(): void
+    234Γûò     {
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m230[39;22m
+
+
+  [90mTests:[39m    [31;1m7 failed[39;22m[90m,[39m[39m [39m[32;1m71 passed[39;22m[90m (709 assertions)[39m
+  [90mDuration:[39m [39m163.60s[39m
+
+

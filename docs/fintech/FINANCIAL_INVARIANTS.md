@@ -53,6 +53,11 @@ gates pass.
   domain references no holds, wallets or guest classes.
 - **Tests.** `LedgerGatesTest`, `NoDirectBalanceUpdateTest`.
 
+## INV-HOLD-1..3 and INV-WH-1..3: withdrawal holds (Phase 2, flag OFF)
+- **Rule.** `available = total - reserved` is never negative (INV-HOLD-1) and `reserved` equals the independent sum over active holds (INV-HOLD-2). For a hold-backed withdrawal, funds are encumbered exactly once, from submit until approve or reject (INV-WH-1). The debit and the settle happen in one transaction, so a withdrawal is never debited without consuming its hold and never settled without a debit (INV-WH-2). At most one hold exists per withdrawal (INV-WH-3).
+- **Enforcement.** `WithdrawalHoldCoordinator` (single transaction, lock order withdrawal, wallet, hold), `wh_unique_ref_purpose`, and the report-only checks (a)-(g) in `fintech:wallet-integrity-check` and `fintech:detect-orphan-holds`.
+- **Tests.** Group `withdrawal-holds`, `tests/Feature/Ledger/Concurrency/WithdrawalHolds*Test.php`.
+
 ## INV-GATE-1: the ledger is OFF by default; authoritative mode needs M09a
 - **Rule.** `fintech.ledger.enabled` defaults false (shadow capability). `authoritative` defaults
   false and is refused by `LedgerFlags::assertAuthoritativeAllowed()` until

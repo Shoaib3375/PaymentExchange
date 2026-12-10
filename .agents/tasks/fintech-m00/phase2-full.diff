@@ -1,0 +1,1536 @@
+diff --git a/app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php b/app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php
+index 9e10d51..5a505e3 100644
+--- a/app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php
++++ b/app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php
+@@ -108,6 +108,14 @@ public function handle(): int
+                     ) {
+                         $suspect = true;
+                         $reason  = 'reference_in_terminal_state:' . $row->{$mapping['status_column']};
++                    } elseif (
++                        $refType === 'withdraw_request'
++                        && in_array($row->status, ['approved', 'processing'], true)
++                    ) {
++                        // Phase 2: an approved withdrawal's hold must already be SETTLED. An ACTIVE hold
++                        // here means the funds are encumbered although the debit already happened.
++                        $suspect = true;
++                        $reason  = 'withdrawal_' . $row->status . '_hold_still_active';
+                     }
+ 
+                     if ($suspect) {
+@@ -127,6 +135,25 @@ public function handle(): int
+                 }
+             });
+ 
++        // Phase 2: more than one hold (any state) for the same withdrawal. The UNIQUE constraint only
++        // covers one wallet/asset, so this catches cross-wallet or cross-asset duplicates. Report only.
++        $duplicates = DB::table('wallet_holds')
++            ->select('reference_id', DB::raw('COUNT(*) AS holds'))
++            ->where('reference_type', 'withdraw_request')
++            ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL)
++            ->groupBy('reference_id')
++            ->havingRaw('COUNT(*) > 1')
++            ->get();
++        foreach ($duplicates as $dup) {
++            Log::warning('fintech:detect-orphan-holds: duplicate holds for one withdrawal.', [
++                'reference_type' => 'withdraw_request',
++                'reference_id'   => $dup->reference_id,
++                'holds'          => (int) $dup->holds,
++                'reason'         => 'duplicate_holds_for_withdrawal',
++            ]);
++            $count++;
++        }
++
+         $this->info("Orphan detection complete. Found {$count} suspect holds.");
+ 
+         return 0;
+diff --git a/app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php b/app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
+index 6158b5d..9874041 100644
+--- a/app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
++++ b/app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
+@@ -109,6 +109,9 @@ public function handle(): int
+             }
+         }
+ 
++        // ΓöÇΓöÇ Phase 2: withdrawal-specific hold checks (report only, never corrected) ΓöÇΓöÇ
++        $violations += $this->checkWithdrawalHolds();
++
+         $this->info(sprintf(
+             'fintech:wallet-integrity-check complete. Pairs checked: %d. Violations: %d.',
+             $totalPairs,
+@@ -122,6 +125,73 @@ public function handle(): int
+     // Private helpers
+     // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ 
++    /**
++     * Withdrawal-hold checks (a)-(f). (g) available < 0 is INV-HOLD-1 above. Read-only; ids only (no PII).
++     *
++     *  (a) approved/processing/completed withdrawal debited AND its hold still active, or debited more than once
++     *  (b) hold SETTLED without a matching debit row
++     *  (c) hold-backed withdrawal debited but its hold is not SETTLED (debit without consumption)
++     *  (d) active hold whose withdrawal is terminal and not approved (rejected/cancelled/failed)
++     *  (e) hold without a withdrawal
++     *  (f) more than one hold per withdrawal
++     */
++    private function checkWithdrawalHolds(): int
++    {
++        $active = "'" . implode("','", WalletHold::ACTIVE_STATES) . "'";
++        $debitExists = "EXISTS (SELECT 1 FROM wallet_transactions t WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal' AND t.reference_id::text = %s)";
++
++        $queries = [
++            '(a) active hold on an approved withdrawal' =>
++                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
++                 JOIN withdraw_requests w ON w.id::text = h.reference_id
++                 WHERE h.reference_type = 'withdraw_request' AND h.state IN ({$active})
++                   AND w.status IN ('approved','processing','completed')",
++            '(a) withdrawal debited more than once' =>
++                "SELECT NULL AS hold_id, t.reference_id::text AS reference_id FROM wallet_transactions t
++                 WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal'
++                 GROUP BY t.reference_id HAVING COUNT(*) > 1",
++            '(b) settled hold without a debit' =>
++                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
++                 WHERE h.reference_type = 'withdraw_request' AND h.state = 'SETTLED'
++                   AND NOT " . sprintf($debitExists, 'h.reference_id'),
++            '(c) debit without hold consumption' =>
++                "SELECT NULL AS hold_id, w.id::text AS reference_id FROM withdraw_requests w
++                 WHERE w.funds_reserved_at IS NOT NULL AND " . sprintf($debitExists, 'w.id::text') . "
++                   AND NOT EXISTS (SELECT 1 FROM wallet_holds h WHERE h.reference_type = 'withdraw_request'
++                                   AND h.reference_id = w.id::text AND h.state = 'SETTLED')",
++            '(d) active hold on a terminal non-approved withdrawal' =>
++                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
++                 JOIN withdraw_requests w ON w.id::text = h.reference_id
++                 WHERE h.reference_type = 'withdraw_request' AND h.state IN ({$active})
++                   AND w.status IN ('rejected','cancelled','failed')",
++            '(e) hold without a withdrawal' =>
++                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
++                 WHERE h.reference_type = 'withdraw_request'
++                   AND NOT EXISTS (SELECT 1 FROM withdraw_requests w WHERE w.id::text = h.reference_id)",
++            '(f) more than one hold for a withdrawal' =>
++                "SELECT NULL AS hold_id, h.reference_id FROM wallet_holds h
++                 WHERE h.reference_type = 'withdraw_request' AND h.purpose = 'WITHDRAWAL'
++                 GROUP BY h.reference_id HAVING COUNT(*) > 1",
++        ];
++
++        $violations = 0;
++        foreach ($queries as $label => $sql) {
++            foreach (DB::select($sql) as $row) {
++                $violations++;
++                $msg = sprintf(
++                    'WITHDRAWAL-HOLD %s VIOLATED: withdrawal_id=%s hold_id=%s',
++                    $label,
++                    $row->reference_id,
++                    $row->hold_id ?? '-',
++                );
++                Log::error($msg);
++                $this->error($msg);
++            }
++        }
++
++        return $violations;
++    }
++
+     /**
+      * Independently compute reserved = SUM(amount ΓêÆ settled_amount) for active holds.
+      * This replicates WalletBalanceReader::computeReserved() using raw SQL for
+diff --git a/app/Console/Commands/Fintech/WithdrawalHoldsExpiryMonitorCommand.php b/app/Console/Commands/Fintech/WithdrawalHoldsExpiryMonitorCommand.php
+new file mode 100644
+index 0000000..b2adfd3
+--- /dev/null
++++ b/app/Console/Commands/Fintech/WithdrawalHoldsExpiryMonitorCommand.php
+@@ -0,0 +1,100 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Console\Commands\Fintech;
++
++use App\Models\OutboxEvent;
++use App\Models\WalletHold;
++use Illuminate\Console\Command;
++use Illuminate\Support\Facades\Cache;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Log;
++use Illuminate\Support\Str;
++
++/**
++ * fintech:withdrawal-holds-expiry-monitor (Phase 2). Alert only; NO financial action.
++ *
++ * Finds (1) holds on still-pending withdrawals that expire within the warn threshold and
++ * (2) expired holds on still-pending withdrawals (these block approval with HOLD_EXPIRED).
++ * Emits one structured critical log and one outbox event per hold and kind, de-duplicated
++ * by a cache key. NOT added to the schedule (fintech:expire-holds is already scheduled every
++ * 15 minutes; schedule this command alongside it when the owner approves, see the runbook).
++ */
++class WithdrawalHoldsExpiryMonitorCommand extends Command
++{
++    protected $signature = 'fintech:withdrawal-holds-expiry-monitor';
++
++    protected $description = 'Alert on withdrawal holds nearing expiry and expired holds on pending withdrawals (Phase 2). No financial action.';
++
++    public function handle(): int
++    {
++        $warn = max(1, (int) config('fintech.wallet.withdrawal_holds.expiry_warn_minutes', 60));
++        $now = now();
++
++        $base = fn () => DB::table('wallet_holds as h')
++            ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_id')
++            ->where('h.reference_type', 'withdraw_request')
++            ->where('w.status', 'pending')
++            ->whereNotNull('h.expires_at')
++            ->select('h.id as hold_id', 'h.wallet_id', 'h.amount', 'h.expires_at', 'h.state', 'w.id as withdrawal_id', 'w.reference');
++
++        $approaching = $base()
++            ->whereIn('h.state', WalletHold::ACTIVE_STATES)
++            ->where('h.expires_at', '>', $now)
++            ->where('h.expires_at', '<=', $now->copy()->addMinutes($warn))
++            ->get();
++
++        $expired = $base()
++            ->where(function ($q) use ($now) {
++                $q->where('h.state', WalletHold::STATE_EXPIRED)
++                    ->orWhere(fn ($q2) => $q2->whereIn('h.state', WalletHold::ACTIVE_STATES)->where('h.expires_at', '<=', $now));
++            })
++            ->get();
++
++        $alerts = 0;
++        foreach (['approaching_expiry' => $approaching, 'expired_on_pending_withdrawal' => $expired] as $kind => $rows) {
++            foreach ($rows as $r) {
++                $key = "withdrawal-hold-expiry-alert:{$r->hold_id}:{$kind}";
++                if (! Cache::add($key, 1, now()->addHours(24))) {
++                    continue; // already alerted
++                }
++
++                $data = [
++                    'kind' => $kind,
++                    'hold_id' => (int) $r->hold_id,
++                    'wallet_id' => (int) $r->wallet_id,
++                    'withdrawal_id' => (int) $r->withdrawal_id,
++                    'withdrawal_reference' => $r->reference,
++                    'amount' => (string) $r->amount,
++                    'hold_state' => $r->state,
++                    'expires_at' => (string) $r->expires_at,
++                ];
++
++                Log::critical('fintech:withdrawal-holds-expiry-monitor: '.$kind, $data);
++
++                $eventId = (string) Str::uuid();
++                OutboxEvent::create([
++                    'event_id' => $eventId,
++                    'event_type' => 'withdrawal_hold.expiry_alert',
++                    'payload' => [
++                        'event_id' => $eventId,
++                        'event_type' => 'withdrawal_hold.expiry_alert',
++                        'event_version' => '1.0',
++                        'occurred_at' => now()->toIso8601ZuluString(),
++                        'producer' => 'agio-paymentexchange',
++                        'entity' => ['type' => 'wallet_hold', 'id' => (string) $r->hold_id],
++                        'data' => $data,
++                    ],
++                ]);
++
++                $this->line("ALERT {$kind} hold_id={$r->hold_id} withdrawal_id={$r->withdrawal_id}");
++                $alerts++;
++            }
++        }
++
++        $this->info("Expiry monitor complete. New alerts: {$alerts}. (alert only, no financial action)");
++
++        return 0;
++    }
++}
+diff --git a/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php b/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+new file mode 100644
+index 0000000..ec7d2c0
+--- /dev/null
++++ b/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+@@ -0,0 +1,60 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Console\Commands\Fintech;
++
++use App\Models\WalletHold;
++use Illuminate\Console\Command;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * fintech:withdrawal-holds-rollback-check (Phase 2). READ-ONLY.
++ *
++ * Exit 1 while any ACTIVE withdrawal hold exists. Run before turning fintech.wallet.holds_enabled
++ * off. Lists withdrawal ids with the permitted resolution; never changes anything.
++ */
++class WithdrawalHoldsRollbackCheckCommand extends Command
++{
++    protected $signature = 'fintech:withdrawal-holds-rollback-check';
++
++    protected $description = 'Exit 1 while active withdrawal holds exist; lists the permitted resolution per withdrawal (Phase 2). Read-only.';
++
++    public function handle(): int
++    {
++        $holds = DB::table('wallet_holds as h')
++            ->leftJoin('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_id')
++            ->where('h.reference_type', 'withdraw_request')
++            ->whereIn('h.state', WalletHold::ACTIVE_STATES)
++            ->orderBy('h.id')
++            ->get(['h.id as hold_id', 'h.reference_id', 'w.status as withdrawal_status']);
++
++        if ($holds->isEmpty()) {
++            $this->info('No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.');
++
++            return 0;
++        }
++
++        $this->error("{$holds->count()} active withdrawal hold(s) must be resolved before disabling holds:");
++        foreach ($holds as $h) {
++            $this->line(sprintf(
++                'withdrawal_id=%s hold_id=%d withdrawal_status=%s resolution=%s',
++                $h->reference_id,
++                $h->hold_id,
++                $h->withdrawal_status ?? 'MISSING',
++                $this->resolution($h->withdrawal_status),
++            ));
++        }
++
++        return 1;
++    }
++
++    private function resolution(?string $status): string
++    {
++        return match ($status) {
++            'pending' => 'approve OR reject (reject releases the hold)',
++            null, 'rejected', 'cancelled', 'failed' => 'maker-checker manual release (stranded hold)',
++            default => 'finance investigation (withdrawal already approved; hold should be SETTLED)',
++        };
++    }
++}
+diff --git a/app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php b/app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php
+new file mode 100644
+index 0000000..4e19d7c
+--- /dev/null
++++ b/app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php
+@@ -0,0 +1,87 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Console\Commands\Fintech;
++
++use App\Models\WalletHold;
++use Illuminate\Console\Command;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * fintech:withdrawal-holds-status (Phase 2). READ-ONLY, PII-free: counts and ids only.
++ *
++ * Reports the two withdrawal populations separately:
++ *   hold-backed = withdraw_requests.funds_reserved_at IS NOT NULL (funds were reserved at submission)
++ *   legacy      = funds_reserved_at IS NULL (old workflow: debit at approval, never backfilled)
++ */
++class WithdrawalHoldsStatusCommand extends Command
++{
++    protected $signature = 'fintech:withdrawal-holds-status';
++
++    protected $description = 'Report hold-backed vs legacy withdrawals, active withdrawal holds and orphans (Phase 2). Read-only.';
++
++    private const STATUSES = ['pending', 'approved', 'processing', 'completed', 'rejected'];
++
++    public function handle(): int
++    {
++        $this->info('Withdrawal holds status (read-only)');
++        $this->line('holds_enabled='.(config('fintech.wallet.holds_enabled', false) ? 'true' : 'false')
++            .' withdrawal_holds.enabled='.(config('fintech.wallet.withdrawal_holds.enabled', false) ? 'true' : 'false'));
++
++        $rows = [];
++        foreach (['hold_backed' => true, 'legacy' => false] as $label => $backed) {
++            $counts = DB::table('withdraw_requests')
++                ->select('status', DB::raw('COUNT(*) AS n'))
++                ->when($backed, fn ($q) => $q->whereNotNull('funds_reserved_at'), fn ($q) => $q->whereNull('funds_reserved_at'))
++                ->groupBy('status')
++                ->pluck('n', 'status');
++            $row = [$label];
++            foreach (self::STATUSES as $s) {
++                $row[] = (int) ($counts[$s] ?? 0);
++            }
++            $rows[] = $row;
++        }
++        $this->table(array_merge(['population'], self::STATUSES), $rows);
++
++        $active = DB::table('wallet_holds')
++            ->where('reference_type', 'withdraw_request')
++            ->whereIn('state', WalletHold::ACTIVE_STATES)
++            ->count();
++        $this->line("active_withdrawal_holds={$active}");
++
++        $expiredPending = DB::table('wallet_holds as h')
++            ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_id')
++            ->where('h.reference_type', 'withdraw_request')
++            ->where('w.status', 'pending')
++            ->where(function ($q) {
++                $q->where('h.state', WalletHold::STATE_EXPIRED)
++                    ->orWhere(fn ($q2) => $q2->whereIn('h.state', WalletHold::ACTIVE_STATES)->where('h.expires_at', '<=', now()));
++            })
++            ->pluck('w.id')
++            ->all();
++        $this->line('expired_holds_on_pending_withdrawals='.count($expiredPending).($expiredPending ? ' ids='.implode(',', $expiredPending) : ''));
++
++        $orphans = DB::table('wallet_holds as h')
++            ->where('h.reference_type', 'withdraw_request')
++            ->whereIn('h.state', WalletHold::ACTIVE_STATES)
++            ->where(function ($q) {
++                $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('withdraw_requests as w')->whereRaw('w.id::text = h.reference_id'))
++                    ->orWhereExists(fn ($s) => $s->select(DB::raw(1))->from('withdraw_requests as w')->whereRaw('w.id::text = h.reference_id')
++                        ->whereIn('w.status', ['rejected', 'cancelled', 'failed', 'approved', 'processing', 'completed']));
++            })
++            ->pluck('h.id')
++            ->all();
++        $this->line('orphan_active_holds='.count($orphans).($orphans ? ' hold_ids='.implode(',', $orphans) : ''));
++
++        $missing = DB::table('withdraw_requests as w')
++            ->whereNotNull('w.funds_reserved_at')
++            ->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('wallet_holds as h')
++                ->where('h.reference_type', 'withdraw_request')->whereRaw('h.reference_id = w.id::text'))
++            ->pluck('w.id')
++            ->all();
++        $this->line('hold_backed_without_hold='.count($missing).($missing ? ' withdrawal_ids='.implode(',', $missing) : ''));
++
++        return 0;
++    }
++}
+diff --git a/app/Exceptions/Fintech/ManualHoldReleaseException.php b/app/Exceptions/Fintech/ManualHoldReleaseException.php
+new file mode 100644
+index 0000000..c3df98f
+--- /dev/null
++++ b/app/Exceptions/Fintech/ManualHoldReleaseException.php
+@@ -0,0 +1,16 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Exceptions\Fintech;
++
++use DomainException;
++
++/** A manual hold release request or execution was refused. Carries a stable error code. */
++final class ManualHoldReleaseException extends DomainException
++{
++    public function __construct(public readonly string $errorCode, string $message)
++    {
++        parent::__construct($message);
++    }
++}
+diff --git a/app/Http/Controllers/Admin/ApprovalRequestController.php b/app/Http/Controllers/Admin/ApprovalRequestController.php
+index 19450fb..cf2efe5 100644
+--- a/app/Http/Controllers/Admin/ApprovalRequestController.php
++++ b/app/Http/Controllers/Admin/ApprovalRequestController.php
+@@ -8,6 +8,7 @@
+ use App\Exceptions\ApprovalBindingException;
+ use App\Models\ApprovalRequest;
+ use App\Services\ApprovalRequestService;
++use App\Services\Fintech\ManualHoldReleaseService;
+ use Carbon\Carbon;
+ use Illuminate\Http\JsonResponse;
+ use Illuminate\Http\Request;
+@@ -22,6 +23,15 @@ class ApprovalRequestController extends Controller
+ {
+     public function __construct(private readonly ApprovalRequestService $service) {}
+ 
++    /** MANUAL_HOLD_RELEASE can only be filed and executed through the dedicated hold-release endpoints. */
++    private function useDedicatedEndpoint(): JsonResponse
++    {
++        return response()->json([
++            'message' => 'Manual hold release requests must use the dedicated wallet-holds/release-requests endpoints.',
++            'code'    => 'use_dedicated_endpoint',
++        ], 422);
++    }
++
+     /**
+      * GET /api/v1/admin/approval-requests
+      * Paginated list with optional filters: status, type, maker_id.
+@@ -85,6 +95,10 @@ public function store(Request $request): JsonResponse
+             'metadata'         => 'nullable|array',
+         ]);
+ 
++        if ($data['operation_type'] === ManualHoldReleaseService::OPERATION) {
++            return $this->useDedicatedEndpoint();
++        }
++
+         $expiresAt = Carbon::now()->addHours($data['expires_in_hours'] ?? 24);
+ 
+         try {
+@@ -119,6 +133,10 @@ public function approve(Request $request, string $id): JsonResponse
+             'step_up_token' => 'nullable|string',
+         ]);
+ 
++        if (ApprovalRequest::whereKey($id)->where('operation_type', ManualHoldReleaseService::OPERATION)->exists()) {
++            return $this->useDedicatedEndpoint();
++        }
++
+         try {
+             $approval = $this->service->approve(
+                 requestId:    $id,
+@@ -197,6 +215,10 @@ public function emergencyOverride(Request $request, string $id): JsonResponse
+             'reason' => 'required|string|max:1000',
+         ]);
+ 
++        if (ApprovalRequest::whereKey($id)->where('operation_type', ManualHoldReleaseService::OPERATION)->exists()) {
++            return $this->useDedicatedEndpoint();
++        }
++
+         $approval = $this->service->emergencyOverride(
+             requestId: $id,
+             actorId:   $request->user()->id,
+diff --git a/app/Http/Controllers/Admin/WalletHoldReleaseController.php b/app/Http/Controllers/Admin/WalletHoldReleaseController.php
+new file mode 100644
+index 0000000..b5cca76
+--- /dev/null
++++ b/app/Http/Controllers/Admin/WalletHoldReleaseController.php
+@@ -0,0 +1,89 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Http\Controllers\Admin;
++
++use App\Exceptions\Fintech\ManualHoldReleaseException;
++use App\Http\Controllers\Controller;
++use App\Models\ApprovalRequest;
++use App\Services\ApprovalRequestService;
++use App\Services\Fintech\ManualHoldReleaseService;
++use DomainException;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++/**
++ * Maker-checker manual release of stranded withdrawal holds (Phase 2). Routes require the
++ * release-wallet-hold permission (finance roles and super_admin only).
++ */
++class WalletHoldReleaseController extends Controller
++{
++    public function __construct(
++        private readonly ManualHoldReleaseService $service,
++        private readonly ApprovalRequestService $approvals,
++    ) {}
++
++    /** POST admin/wallet-holds/release-requests (maker). */
++    public function store(Request $request): JsonResponse
++    {
++        $data = $request->validate([
++            'hold_id' => 'required|integer',
++            'withdrawal_id' => 'required|integer',
++            'withdrawal_reference' => 'required|string|max:100',
++            'reason' => 'required|string|max:1000',
++        ]);
++
++        try {
++            $approval = $this->service->submit(
++                (int) $request->user()->id,
++                (int) $data['hold_id'],
++                (int) $data['withdrawal_id'],
++                $data['withdrawal_reference'],
++                $data['reason'],
++            );
++        } catch (ManualHoldReleaseException $e) {
++            return response()->json(['message' => $e->getMessage(), 'code' => $e->errorCode], 422);
++        }
++
++        return response()->json(['data' => $approval], 201);
++    }
++
++    /** POST admin/wallet-holds/release-requests/{id}/approve (checker): approves and executes atomically. */
++    public function approve(Request $request, string $id): JsonResponse
++    {
++        $data = $request->validate([
++            'reason' => 'required|string|max:1000',
++            'step_up_token' => 'nullable|string',
++        ]);
++
++        try {
++            $approval = $this->service->approveAndExecute($id, (int) $request->user()->id, $data['reason'], $data['step_up_token'] ?? null);
++        } catch (ManualHoldReleaseException $e) {
++            return response()->json(['message' => $e->getMessage(), 'code' => $e->errorCode], 422);
++        } catch (DomainException $e) {
++            return response()->json(['message' => $e->getMessage()], 422);
++        }
++
++        return response()->json(['data' => $approval]);
++    }
++
++    /** POST admin/wallet-holds/release-requests/{id}/reject (checker): plain rejection, no hold change. */
++    public function reject(Request $request, string $id): JsonResponse
++    {
++        $data = $request->validate(['reason' => 'required|string|max:1000']);
++
++        $existing = ApprovalRequest::findOrFail($id);
++        if ($existing->operation_type !== ManualHoldReleaseService::OPERATION) {
++            return response()->json(['message' => 'This is not a manual hold release request.', 'code' => 'wrong_operation_type'], 422);
++        }
++
++        try {
++            $approval = $this->approvals->reject($id, (int) $request->user()->id, $data['reason']);
++        } catch (DomainException $e) {
++            return response()->json(['message' => $e->getMessage()], 422);
++        }
++
++        return response()->json(['data' => $approval]);
++    }
++}
+diff --git a/app/Http/Controllers/Api/Admin/WithdrawRequestController.php b/app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+index d039d28..e0265b4 100644
+--- a/app/Http/Controllers/Api/Admin/WithdrawRequestController.php
++++ b/app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+@@ -8,6 +8,7 @@
+ use App\Models\User;
+ use App\Models\Wallet;
+ use App\Models\WithdrawRequest;
++use App\Services\Fintech\WithdrawalHoldCoordinator;
+ use App\Services\OutboxEventFactory;
+ use App\Services\WalletLedgerService;
+ use Illuminate\Database\Eloquent\ModelNotFoundException;
+@@ -21,9 +22,21 @@
+ class WithdrawRequestController extends Controller
+ {
+     public function __construct(
+-        private WalletLedgerService $walletService
++        private WalletLedgerService $walletService,
++        private WithdrawalHoldCoordinator $holdCoordinator
+     ) {}
+ 
++    /** Codes produced by the funds-reservation (hold) checks; single approve/reject map them to HTTP 409. */
++    private const HOLD_CODES = [
++        'HOLD_SERVICE_DISABLED', 'HOLD_EXPIRED', 'HOLD_AMOUNT_MISMATCH',
++        'HOLD_MISSING', 'HOLD_STATE_INVALID', 'HOLD_NOT_ACTIVE',
++    ];
++
++    private function holdConflict(array $result): JsonResponse
++    {
++        return response()->json(['success' => false, 'code' => $result['code'], 'message' => $result['message']], 409);
++    }
++
+     /**
+      * Lock the request row (must run inside a transaction) and load its current
+      * state into the route-bound instance, so status checks see committed data.
+@@ -115,6 +128,9 @@ public function approve(WithdrawRequest $withdrawRequest, Request $request): Jso
+         $result = DB::transaction(fn () => $this->approveLocked($withdrawRequest, $actor, $request->admin_notes));
+ 
+         if ($result['status'] === 'failed') {
++            if (in_array($result['code'], self::HOLD_CODES, true)) {
++                return $this->holdConflict($result);
++            }
+             switch ($result['code']) {
+                 case 'GOVERNANCE_DENIED':
+                     return response()->json(['message' => 'Governance approval required for large withdrawals'], 403);
+@@ -212,7 +228,15 @@ private function approveLocked(WithdrawRequest $withdrawRequest, ?User $actor, ?
+             return $this->itemResult('failed', 'INVALID_AMOUNT', 'Withdrawal amount is invalid');
+         }
+ 
++        // Funds reservation (flag-gated; LEGACY and a no-op unless the withdrawal is hold-backed).
++        $holdCtx = $this->holdCoordinator->classify($withdrawRequest);
++        $holdFailure = $this->holdCoordinator->approveFailure($holdCtx, $withdrawRequest, $wallet);
++        if ($holdFailure !== null) {
++            return $this->itemResult('failed', $holdFailure[0], $holdFailure[1]);
++        }
++
+         // Check if user still has sufficient balance
++        // (a hold-backed withdrawal compares against TOTAL: its own reservation is already inside reserved.)
+         if (bccomp((string) $withdrawRequest->amount, (string) $wallet->balance, 8) > 0) {
+             return $this->itemResult('failed', 'INSUFFICIENT_FUNDS', 'User has insufficient balance for this withdrawal');
+         }
+@@ -228,6 +252,11 @@ private function approveLocked(WithdrawRequest $withdrawRequest, ?User $actor, ?
+             createdBy: $actor?->getKey()
+         );
+ 
++        // Same transaction as the debit: consume exactly this withdrawal's hold.
++        if ($holdCtx['hold'] !== null) {
++            $this->holdCoordinator->settleOnApprove($holdCtx['hold'], (string) $withdrawRequest->amount, (int) ($actor?->getKey() ?? 0));
++        }
++
+         // Update withdrawal request (the model's activity log records the status transition).
+         $withdrawRequest->update([
+             'status' => 'approved',
+@@ -370,7 +399,7 @@ public function reject(WithdrawRequest $withdrawRequest, Request $request): Json
+             'admin_notes' => 'required|string|max:1000'
+         ]);
+ 
+-        DB::transaction(function () use ($withdrawRequest, $request) {
++        $result = DB::transaction(function () use ($withdrawRequest, $request) {
+             $this->lockAndRefresh($withdrawRequest);
+ 
+             if (in_array($withdrawRequest->status, ['completed', 'rejected'])) {
+@@ -379,9 +408,13 @@ public function reject(WithdrawRequest $withdrawRequest, Request $request): Json
+                 ]);
+             }
+ 
+-            $this->applyReject($withdrawRequest, $request->user() ?? auth()->user(), $request->admin_notes);
++            return $this->applyReject($withdrawRequest, $request->user() ?? auth()->user(), $request->admin_notes);
+         });
+ 
++        if ($result['status'] === 'failed') {
++            return $this->holdConflict($result);
++        }
++
+         return response()->json([
+             'success' => true,
+             'message' => 'Withdrawal rejected successfully' . 
+@@ -394,8 +427,24 @@ public function reject(WithdrawRequest $withdrawRequest, Request $request): Json
+      * Reject core shared by reject() and bulkAction(). Runs inside the caller's transaction with the
+      * row already locked and the status already checked. Refunds the wallet when funds were debited.
+      */
+-    private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): void
++    private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): array
+     {
++        // A PENDING hold-backed withdrawal has had no debit: release its reservation (same
++        // transaction as the status change) and refund nothing. Approved/processing withdrawals keep
++        // today's refund semantics and leave their SETTLED hold alone. Classification runs before
++        // any write, so a hold failure returns without side effects.
++        $holdCtx = ['class' => WithdrawalHoldCoordinator::LEGACY, 'hold' => null];
++        if ($withdrawRequest->status === 'pending') {
++            $holdCtx = $this->holdCoordinator->classify($withdrawRequest);
++            $holdFailure = $this->holdCoordinator->rejectFailure($holdCtx);
++            if ($holdFailure !== null) {
++                return $this->itemResult('failed', $holdFailure[0], $holdFailure[1]);
++            }
++            if ($this->holdCoordinator->needsRelease($holdCtx)) {
++                $this->holdCoordinator->releaseOnReject($holdCtx['hold'], (string) $withdrawRequest->reference, (int) ($actor?->getKey() ?? 0));
++            }
++        }
++
+         // If withdrawal was approved, refund the user
+         if (in_array($withdrawRequest->status, ['approved', 'processing'])) {
+             $wallet = Wallet::where('user_id', $withdrawRequest->user_id)
+@@ -430,6 +479,8 @@ private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?st
+                 $withdrawRequest, $adminNotes
+             ),
+         ]);
++
++        return $this->itemResult('rejected', 'REJECTED', 'Withdrawal rejected');
+     }
+ 
+     /**
+@@ -474,9 +525,7 @@ public function bulkAction(Request $request): JsonResponse
+                     if ($withdrawal->status === 'completed') {
+                         return $this->itemResult('failed', 'NOT_REJECTABLE', 'Completed withdrawals cannot be rejected');
+                     }
+-                    $this->applyReject($withdrawal, $actor, $notes);
+-
+-                    return $this->itemResult('rejected', 'REJECTED', 'Withdrawal rejected');
++                    return $this->applyReject($withdrawal, $actor, $notes);
+                 });
+             } catch (ModelNotFoundException $e) {
+                 $item = $this->itemResult('failed', 'NOT_FOUND', 'Withdrawal or its wallet was not found');
+diff --git a/app/Http/Controllers/Api/WalletWithdrawalController.php b/app/Http/Controllers/Api/WalletWithdrawalController.php
+index 4fb350c..ba84ac3 100644
+--- a/app/Http/Controllers/Api/WalletWithdrawalController.php
++++ b/app/Http/Controllers/Api/WalletWithdrawalController.php
+@@ -7,6 +7,8 @@
+ use App\Models\OutboxEvent;
+ use App\Models\Wallet;
+ use App\Models\WithdrawRequest;
++use App\Exceptions\Fintech\InsufficientFundsException;
++use App\Services\Fintech\WithdrawalHoldCoordinator;
+ use App\Services\OutboxEventFactory;
+ use Illuminate\Http\JsonResponse;
+ use Illuminate\Http\Request;
+@@ -175,14 +177,20 @@ public function submitWithdrawal(Request $request): JsonResponse
+             ]);
+         }
+ 
+-        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount) {
++        // Phase 2 (default OFF): reserve funds at submission when both hold flags are on.
++        $holds = app(WithdrawalHoldCoordinator::class);
++        $useHolds = $holds->isEnabledForSubmit();
++
++        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount, $holds, $useHolds) {
+             $wallet = Wallet::where('user_id', $user->id)
+                 ->where('currency_id', $currency->id)
+                 ->where('status', 'active')
+                 ->lockForUpdate()
+                 ->firstOrFail();
+ 
+-            if (bccomp($amount, $wallet->balance, 8) > 0) {
++            // With holds the comparison is against AVAILABLE (balance minus active reservations).
++            $spendable = $useHolds ? $holds->availableForWithdrawal($wallet) : $wallet->balance;
++            if (bccomp($amount, $spendable, 8) > 0) {
+                 throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
+             }
+ 
+@@ -205,10 +213,19 @@ public function submitWithdrawal(Request $request): JsonResponse
+                 'payload'    => OutboxEventFactory::withdrawalSubmitted($wr),
+             ]);
+ 
++            if ($useHolds) {
++                // Same transaction: if the reservation fails the withdrawal row and outbox event roll back too.
++                try {
++                    $holds->reserveFor($wr, $wallet, (int) $user->id);
++                } catch (InsufficientFundsException) {
++                    throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
++                }
++            }
++
+             return $wr;
+         });
+ 
+-        return response()->json([
++        $body = [
+             'success' => true,
+             'message' => 'Withdrawal request submitted successfully',
+             'withdraw_request' => [
+@@ -220,7 +237,12 @@ public function submitWithdrawal(Request $request): JsonResponse
+                 'status' => $withdrawRequest->status,
+                 'created_at' => $withdrawRequest->created_at
+             ]
+-        ], 201);
++        ];
++        if ($useHolds) {
++            $body['hold_reserved'] = true;
++        }
++
++        return response()->json($body, 201);
+     }
+ 
+     /**
+diff --git a/app/Http/Resources/WalletResource.php b/app/Http/Resources/WalletResource.php
+index e3e4900..5c97dc8 100644
+--- a/app/Http/Resources/WalletResource.php
++++ b/app/Http/Resources/WalletResource.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Resources;
+ 
++use App\Services\Fintech\WalletBalanceReader;
+ use Illuminate\Http\Request;
+ use Illuminate\Http\Resources\Json\JsonResource;
+ 
+@@ -9,7 +10,7 @@ class WalletResource extends JsonResource
+ {
+     public function toArray(Request $request): array
+     {
+-        return [
++        $data = [
+             'id' => $this->id,
+             'currency' => $this->currency?->code,
+             'currency_id' => $this->currency_id,
+@@ -18,5 +19,16 @@ public function toArray(Request $request): array
+             'pending_balance' => $this->pending_balance,
+             'status' => $this->status,
+         ];
++
++        // Additive (Phase 2): only while wallet holds are enabled. Decimal strings, never floats.
++        // Not to be confused with the legacy 'available_balance' field of the withdrawal currencies
++        // endpoint, which is the raw wallet balance and is intentionally left unchanged.
++        if (config('fintech.wallet.holds_enabled', false)) {
++            $b = app(WalletBalanceReader::class)->getBalance((int) $this->id, (int) $this->currency_id);
++            $data['available_balance'] = bcadd($b['available'], '0', 8);
++            $data['reserved_balance'] = bcadd($b['reserved'], '0', 8);
++        }
++
++        return $data;
+     }
+ }
+diff --git a/app/Models/WithdrawRequest.php b/app/Models/WithdrawRequest.php
+index 0bef887..7344d5b 100644
+--- a/app/Models/WithdrawRequest.php
++++ b/app/Models/WithdrawRequest.php
+@@ -30,11 +30,13 @@ class WithdrawRequest extends Model
+         'processed_at',
+         'rejected_by',
+         'rejected_at',
++        'funds_reserved_at',
+     ];
+ 
+     protected function casts(): array
+     {
+         return [
++            'funds_reserved_at' => 'datetime',
+             'amount' => 'decimal:8',
+             'fee_amount' => 'decimal:8',
+             'net_amount' => 'decimal:8',
+diff --git a/app/Services/Fintech/ManualHoldReleaseService.php b/app/Services/Fintech/ManualHoldReleaseService.php
+new file mode 100644
+index 0000000..0d65b51
+--- /dev/null
++++ b/app/Services/Fintech/ManualHoldReleaseService.php
+@@ -0,0 +1,173 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Services\Fintech;
++
++use App\Domain\Audit\FinancialAuditEntry;
++use App\Domain\Audit\FinancialAuditWriter;
++use App\Exceptions\Fintech\ManualHoldReleaseException;
++use App\Models\ApprovalRequest;
++use App\Models\WalletHold;
++use App\Models\WithdrawRequest;
++use App\Services\ApprovalRequestService;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Str;
++
++/**
++ * Maker-checker manual release of a STRANDED withdrawal hold (Phase 2, owner decision 4).
++ *
++ * Direct database edits are never an operational release mechanism. A release is valid only for
++ * an ACTIVE withdrawal hold whose withdrawal is missing or rejected (terminal, not approved).
++ * A hold on a still-pending withdrawal must be released by rejecting the withdrawal; a hold on an
++ * approved/processing/completed withdrawal needs finance investigation and is refused.
++ *
++ * Maker != checker is enforced by ApprovalRequestService (service level) and the
++ * chk_maker_checker_differ DB constraint. Execution runs in ONE transaction with the approval
++ * decision, the hold release (HoldService::release) and the audit row; any failure rolls all back.
++ */
++final class ManualHoldReleaseService
++{
++    public const OPERATION = 'MANUAL_HOLD_RELEASE';
++
++    public function __construct(
++        private readonly ApprovalRequestService $approvals,
++        private readonly HoldService $holds,
++        private readonly FinancialAuditWriter $audit,
++    ) {}
++
++    /** Maker action. Validates, then files the approval request. Moves no money. */
++    public function submit(int $makerId, int $holdId, int $withdrawalId, string $withdrawalReference, string $reason): ApprovalRequest
++    {
++        $reason = trim($reason);
++        $min = (int) config('fintech.wallet.withdrawal_holds.manual_release_min_reason_length', 10);
++        if (mb_strlen($reason) < $min) {
++            throw new ManualHoldReleaseException('reason_required', "A reason of at least {$min} characters is required.");
++        }
++        if (trim($withdrawalReference) === '') {
++            throw new ManualHoldReleaseException('reference_required', 'The withdrawal reference is required.');
++        }
++
++        $hold = WalletHold::find($holdId);
++        $withdrawal = WithdrawRequest::find($withdrawalId);
++        $this->assertEligible($hold, $withdrawal, $withdrawalId, $withdrawalReference);
++
++        $alreadyPending = ApprovalRequest::where('operation_type', self::OPERATION)
++            ->where('maker_id', $makerId)
++            ->where('status', 'PENDING')
++            ->exists();
++        if ($alreadyPending) {
++            throw new ManualHoldReleaseException('pending_request_exists', 'You already have a pending manual hold release request.');
++        }
++
++        return $this->approvals->submit(
++            self::OPERATION,
++            $makerId,
++            [
++                'hold_id' => $holdId,
++                'withdrawal_id' => $withdrawalId,
++                'withdrawal_reference' => $withdrawalReference,
++                'reason' => $reason,
++            ],
++            now()->addHours(24),
++            true,
++        );
++    }
++
++    /**
++     * Checker action: approve AND execute atomically.
++     *
++     * @throws \DomainException maker==checker, not pending, step-up missing, or ManualHoldReleaseException
++     */
++    public function approveAndExecute(string $requestId, int $checkerId, string $reason, ?string $stepUpToken = null): ApprovalRequest
++    {
++        return DB::transaction(function () use ($requestId, $checkerId, $reason, $stepUpToken) {
++            $request = ApprovalRequest::whereKey($requestId)->lockForUpdate()->firstOrFail();
++            if ($request->operation_type !== self::OPERATION) {
++                throw new ManualHoldReleaseException('wrong_operation_type', 'This is not a manual hold release request.');
++            }
++
++            // Refuses checker == maker, a non-PENDING request (idempotent: a repeat fails here) and missing step-up.
++            $approved = $this->approvals->approve($requestId, $checkerId, $reason, $stepUpToken);
++
++            $payload = (array) $approved->payload;
++            $holdId = (int) ($payload['hold_id'] ?? 0);
++            $withdrawalId = (int) ($payload['withdrawal_id'] ?? 0);
++            $reference = (string) ($payload['withdrawal_reference'] ?? '');
++
++            // Lock order: withdraw_requests -> wallets -> wallet_holds. The wallet id is immutable on a hold.
++            $holdRaw = WalletHold::find($holdId);
++            $withdrawal = WithdrawRequest::whereKey($withdrawalId)->lockForUpdate()->first();
++            if ($holdRaw !== null) {
++                DB::table('wallets')->where('id', $holdRaw->wallet_id)->lockForUpdate()->first();
++            }
++            $hold = $holdRaw === null ? null : WalletHold::whereKey($holdId)->lockForUpdate()->first();
++
++            // Re-check eligibility under the locks; the state may have changed since submission.
++            $this->assertEligible($hold, $withdrawal, $withdrawalId, $reference);
++
++            $before = (string) $hold->state;
++            $correlationId = (string) Str::uuid();
++            $released = $this->holds->release(
++                (int) $hold->id,
++                'Manual release approved: request '.$approved->id,
++                $checkerId,
++                $correlationId,
++            );
++
++            $this->audit->write(new FinancialAuditEntry(
++                action: 'wallet_hold.manual_release',
++                entityType: 'wallet_hold',
++                entityId: (string) $hold->id,
++                actorId: $checkerId,
++                actorType: 'admin',
++                beforeState: ['state' => $before, 'amount' => (string) $hold->amount],
++                afterState: [
++                    'state' => (string) $released->state,
++                    'withdrawal_id' => $withdrawalId,
++                    'withdrawal_reference' => $reference,
++                    'withdrawal_status' => $withdrawal?->status,
++                    'maker_id' => (int) $approved->maker_id,
++                    'checker_id' => $checkerId,
++                    'maker_reason' => (string) ($payload['reason'] ?? ''),
++                    'checker_reason' => $reason,
++                    'approval_request_id' => (string) $approved->id,
++                ],
++                reason: $reason,
++                correlationId: $correlationId,
++                approvalReference: (string) $approved->id,
++                streamId: 'wallet-hold-release:'.now()->format('Y-m'),
++            ));
++
++            return $approved;
++        });
++    }
++
++    /** @throws ManualHoldReleaseException */
++    private function assertEligible(?WalletHold $hold, ?WithdrawRequest $withdrawal, int $withdrawalId, string $reference): void
++    {
++        if ($hold === null) {
++            throw new ManualHoldReleaseException('hold_not_found', 'The hold does not exist.');
++        }
++        if ($hold->reference_type !== WithdrawalHoldCoordinator::REFERENCE_TYPE || $hold->purpose !== WalletHold::PURPOSE_WITHDRAWAL) {
++            throw new ManualHoldReleaseException('not_a_withdrawal_hold', 'Only withdrawal holds can be released here.');
++        }
++        if ((string) $hold->reference_id !== (string) $withdrawalId) {
++            throw new ManualHoldReleaseException('reference_mismatch', 'The hold does not belong to the given withdrawal id.');
++        }
++        if ($withdrawal !== null && (string) $withdrawal->reference !== $reference) {
++            throw new ManualHoldReleaseException('reference_mismatch', 'The withdrawal reference does not match.');
++        }
++        if (! in_array($hold->state, WalletHold::ACTIVE_STATES, true)) {
++            throw new ManualHoldReleaseException('hold_not_active', 'The hold is not active; nothing to release.');
++        }
++        if ($withdrawal === null || in_array($withdrawal->status, ['rejected', 'cancelled', 'failed'], true)) {
++            return;
++        }
++        if ($withdrawal->status === 'pending') {
++            throw new ManualHoldReleaseException('reject_withdrawal_instead', 'The withdrawal is still pending. Reject the withdrawal to release its hold.');
++        }
++
++        throw new ManualHoldReleaseException('requires_finance_investigation', 'The withdrawal was already approved. Its hold should be settled; escalate to finance investigation.');
++    }
++}
+diff --git a/app/Services/Fintech/WithdrawalHoldCoordinator.php b/app/Services/Fintech/WithdrawalHoldCoordinator.php
+new file mode 100644
+index 0000000..1376cab
+--- /dev/null
++++ b/app/Services/Fintech/WithdrawalHoldCoordinator.php
+@@ -0,0 +1,279 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Services\Fintech;
++
++use App\Models\Wallet;
++use App\Models\WalletHold;
++use App\Models\WithdrawRequest;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Str;
++use RuntimeException;
++
++/**
++ * WithdrawalHoldCoordinator (Phase 2, flag-gated, default OFF).
++ *
++ * The only code the withdrawal controllers call to reserve, settle or release funds for a
++ * registered-user withdrawal. It delegates every hold write to HoldService (the sole writer of
++ * wallet_holds) and never creates a hold row itself.
++ *
++ * Every method that writes MUST run inside a DB transaction owned by the caller, so the hold
++ * change, the wallet debit, the status change and the outbox/audit rows commit or roll back
++ * together. Lock order: withdraw_requests -> wallets -> wallet_holds (HoldService re-locks the
++ * same wallet row, which is a no-op inside the caller's transaction).
++ *
++ * Money is always a BCMath string. The amount reserved is the gross withdrawal amount, which is
++ * exactly what approval debits (the fee is retained inside it; net_amount is paid out off-platform).
++ */
++final class WithdrawalHoldCoordinator
++{
++    public const REFERENCE_TYPE = 'withdraw_request';
++
++    // Hold classification for a withdrawal (see phase2-design.md section 5).
++    public const LEGACY = 'LEGACY';
++
++    public const ACTIVE = 'ACTIVE';
++
++    public const DISABLED = 'DISABLED';
++
++    public const EXPIRED_PENDING = 'EXPIRED_PENDING';
++
++    public const EXPIRED = 'EXPIRED';
++
++    public const SETTLED = 'SETTLED';
++
++    public const RELEASED = 'RELEASED';
++
++    public const MISSING = 'MISSING';
++
++    public const INVALID = 'INVALID';
++
++    public function __construct(
++        private readonly HoldService $holds,
++        private readonly WalletBalanceReader $reader,
++    ) {}
++
++    public function holdsEnabled(): bool
++    {
++        return (bool) config('fintech.wallet.holds_enabled', false);
++    }
++
++    /** Creation of new withdrawal holds needs both the master flag and the withdrawal flag. */
++    public function isEnabledForSubmit(): bool
++    {
++        return $this->holdsEnabled() && (bool) config('fintech.wallet.withdrawal_holds.enabled', false);
++    }
++
++    /**
++     * Available balance for a new withdrawal, computed on the locked wallet row.
++     * When the ledger reader and wallets.balance disagree the SMALLER available figure is used,
++     * so a divergence can only make submit stricter.
++     */
++    public function availableForWithdrawal(Wallet $lockedWallet): string
++    {
++        $this->assertInTransaction();
++
++        $b = $this->reader->getBalance((int) $lockedWallet->id, (int) $lockedWallet->currency_id);
++        $legacy = bcsub((string) $lockedWallet->balance, $b['reserved'], 18);
++
++        return bccomp($b['available'], $legacy, 18) <= 0 ? $b['available'] : $legacy;
++    }
++
++    /**
++     * Reserve the withdrawal's gross amount and set the funds_reserved_at marker.
++     * Any exception propagates so the caller's transaction rolls back the withdrawal row too.
++     */
++    public function reserveFor(WithdrawRequest $withdrawal, Wallet $wallet, int $actorId): WalletHold
++    {
++        $this->assertInTransaction();
++
++        // Use the persisted decimal(24,8) value, never the raw request value (may arrive as float).
++        $withdrawal->refresh();
++        $amount = (string) $withdrawal->amount;
++
++        $ttl = config('fintech.wallet.withdrawal_holds.ttl_minutes');
++        $expiresAt = $ttl !== null && (int) $ttl > 0 ? now()->addMinutes((int) $ttl) : null;
++
++        $hold = $this->holds->reserve(
++            walletId: (int) $wallet->id,
++            userId: (int) $withdrawal->user_id,
++            assetId: (int) $withdrawal->currency_id,
++            amount: $amount,
++            purpose: WalletHold::PURPOSE_WITHDRAWAL,
++            referenceType: self::REFERENCE_TYPE,
++            referenceId: (string) $withdrawal->id,
++            expiresAt: $expiresAt,
++            actorId: $actorId,
++            metadata: ['withdrawal_reference' => $withdrawal->reference],
++        );
++
++        $withdrawal->funds_reserved_at = now();
++        $withdrawal->saveQuietly();
++
++        return $hold;
++    }
++
++    /**
++     * Classify the withdrawal's hold under lock. Call AFTER the existing lock/pending/gate/
++     * ownership/amount checks. Locks the wallet row, then the hold row (never the reverse).
++     *
++     * @return array{class:string, hold:?WalletHold}
++     */
++    public function classify(WithdrawRequest $withdrawal): array
++    {
++        $marker = $withdrawal->funds_reserved_at !== null;
++
++        // Flag-off fast path: no wallet_holds query at all for legacy withdrawals.
++        if (! $marker && ! $this->holdsEnabled()) {
++            return ['class' => self::LEGACY, 'hold' => null];
++        }
++
++        $base = fn () => WalletHold::query()
++            ->where('reference_type', self::REFERENCE_TYPE)
++            ->where('reference_id', (string) $withdrawal->id)
++            ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL);
++
++        // Legacy pending withdrawal while holds are on: no locks unless a hold really exists.
++        if (! $marker && ! $base()->exists()) {
++            return ['class' => self::LEGACY, 'hold' => null];
++        }
++
++        $this->assertInTransaction();
++
++        DB::table('wallets')
++            ->where('user_id', $withdrawal->user_id)
++            ->where('currency_id', $withdrawal->currency_id)
++            ->lockForUpdate()
++            ->first();
++
++        $holds = $base()->lockForUpdate()->get();
++
++        if ($holds->isEmpty()) {
++            return ['class' => $marker ? self::MISSING : self::LEGACY, 'hold' => null];
++        }
++
++        $hold = $holds->first();
++
++        if ($holds->count() > 1) {
++            return ['class' => self::INVALID, 'hold' => $hold];
++        }
++
++        if (in_array($hold->state, WalletHold::ACTIVE_STATES, true)) {
++            if (! $this->holdsEnabled()) {
++                return ['class' => self::DISABLED, 'hold' => $hold];
++            }
++            if ($hold->expires_at !== null && $hold->expires_at->lte(now())) {
++                return ['class' => self::EXPIRED_PENDING, 'hold' => $hold];
++            }
++
++            return ['class' => self::ACTIVE, 'hold' => $hold];
++        }
++
++        return match ($hold->state) {
++            WalletHold::STATE_EXPIRED => ['class' => self::EXPIRED, 'hold' => $hold],
++            WalletHold::STATE_SETTLED => ['class' => self::SETTLED, 'hold' => $hold],
++            WalletHold::STATE_RELEASED => ['class' => self::RELEASED, 'hold' => $hold],
++            default => ['class' => self::INVALID, 'hold' => $hold],
++        };
++    }
++
++    /**
++     * Approve decision for a PENDING withdrawal. Null = proceed; otherwise [code, message] and
++     * nothing may be written.
++     *
++     * @param  array{class:string, hold:?WalletHold}  $ctx
++     * @return array{0:string,1:string}|null
++     */
++    public function approveFailure(array $ctx, WithdrawRequest $withdrawal, Wallet $wallet): ?array
++    {
++        $hold = $ctx['hold'];
++
++        $failure = match ($ctx['class']) {
++            self::LEGACY, self::ACTIVE => null,
++            self::DISABLED => ['HOLD_SERVICE_DISABLED', 'Wallet holds are disabled while this withdrawal has an active hold. Re-enable holds and finish the drain.'],
++            self::EXPIRED_PENDING, self::EXPIRED => ['HOLD_EXPIRED', 'The funds reservation for this withdrawal has expired. Reject the withdrawal.'],
++            self::MISSING => ['HOLD_MISSING', 'This withdrawal was created with a funds reservation but no hold exists. Investigate before acting.'],
++            self::RELEASED => ['HOLD_NOT_ACTIVE', 'The funds reservation for this withdrawal is no longer active.'],
++            default => ['HOLD_STATE_INVALID', 'The funds reservation for this withdrawal is in an invalid state.'],
++        };
++        if ($failure !== null) {
++            return $failure;
++        }
++
++        if ($ctx['class'] === self::ACTIVE && $hold !== null) {
++            if ((int) $hold->wallet_id !== (int) $wallet->id || (int) $hold->asset_id !== (int) $withdrawal->currency_id) {
++                return ['HOLD_STATE_INVALID', 'The funds reservation does not belong to the withdrawal wallet.'];
++            }
++            if (bccomp((string) $hold->amount, (string) $withdrawal->amount, 8) !== 0) {
++                return ['HOLD_AMOUNT_MISMATCH', 'The reserved amount does not equal the withdrawal amount.'];
++            }
++        }
++
++        return null;
++    }
++
++    /**
++     * Reject decision for a PENDING withdrawal. Null = proceed (see needsRelease()).
++     *
++     * @param  array{class:string, hold:?WalletHold}  $ctx
++     * @return array{0:string,1:string}|null
++     */
++    public function rejectFailure(array $ctx): ?array
++    {
++        return match ($ctx['class']) {
++            self::LEGACY, self::ACTIVE, self::EXPIRED_PENDING, self::EXPIRED, self::RELEASED => null,
++            self::DISABLED => ['HOLD_SERVICE_DISABLED', 'Wallet holds are disabled while this withdrawal has an active hold. Re-enable holds and finish the drain.'],
++            self::MISSING => ['HOLD_MISSING', 'This withdrawal was created with a funds reservation but no hold exists. Investigate before acting.'],
++            default => ['HOLD_STATE_INVALID', 'The funds reservation for this withdrawal is in an invalid state.'],
++        };
++    }
++
++    /** @param array{class:string, hold:?WalletHold} $ctx */
++    public function needsRelease(array $ctx): bool
++    {
++        return in_array($ctx['class'], [self::ACTIVE, self::EXPIRED_PENDING], true) && $ctx['hold'] !== null;
++    }
++
++    /**
++     * Consume exactly this withdrawal's hold, after the wallet debit in the same transaction.
++     * Throws (rolling the whole transaction back, debit included) unless the hold ends up
++     * SETTLED with settled_amount == amount == the debited amount.
++     */
++    public function settleOnApprove(WalletHold $hold, string $debitedAmount, int $actorId): WalletHold
++    {
++        $this->assertInTransaction();
++
++        $settled = $this->holds->fullSettle((int) $hold->id, $actorId, (string) Str::uuid());
++
++        if (
++            $settled->state !== WalletHold::STATE_SETTLED
++            || bccomp((string) $settled->settled_amount, (string) $settled->amount, 18) !== 0
++            || bccomp((string) $settled->settled_amount, $debitedAmount, 8) !== 0
++        ) {
++            throw new RuntimeException("Withdrawal hold #{$hold->id} did not settle exactly the debited amount.");
++        }
++
++        return $settled;
++    }
++
++    /** Release the hold in the caller's transaction (same transaction as the status change). */
++    public function releaseOnReject(WalletHold $hold, string $withdrawalReference, int $actorId): WalletHold
++    {
++        $this->assertInTransaction();
++
++        return $this->holds->release(
++            (int) $hold->id,
++            'Withdrawal rejected: '.$withdrawalReference,
++            $actorId,
++            (string) Str::uuid(),
++        );
++    }
++
++    private function assertInTransaction(): void
++    {
++        if (DB::transactionLevel() < 1) {
++            throw new RuntimeException('WithdrawalHoldCoordinator must run inside a database transaction.');
++        }
++    }
++}
+diff --git a/config/fintech.php b/config/fintech.php
+index cc67681..93141cc 100644
+--- a/config/fintech.php
++++ b/config/fintech.php
+@@ -114,6 +114,22 @@
+         // INV-GATE-1: holds change available balance; blocked until governance enforced.
+         // HoldService refuses to place or modify holds while this is false.
+         'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
++
++        // Phase 2: reserve funds (wallet_holds via HoldService) when a registered user submits a
++        // withdrawal. OFF by default. Requires holds_enabled as well. Governs creation of NEW
++        // holds only; existing hold-backed withdrawals keep settling/releasing while holds_enabled
++        // stays on (drain before turning holds_enabled off, see the activation runbook).
++        'withdrawal_holds' => [
++            'enabled' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED', false),
++            // null = holds never expire automatically. Otherwise minutes until expires_at.
++            'ttl_minutes' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES') !== null
++                ? (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES')
++                : null,
++            // Expiry monitor: warn this many minutes before a hold on a pending withdrawal expires.
++            'expiry_warn_minutes' => (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_EXPIRY_WARN_MINUTES', 60),
++            // Manual release (maker-checker): minimum reason length.
++            'manual_release_min_reason_length' => 10,
++        ],
+     ],
+ 
+     // Financial reconciliation engine (FE-M08). Shadow-only. No reconciliation
+diff --git a/config/outbox_schemas.php b/config/outbox_schemas.php
+index 7f6f17b..c7c4b66 100644
+--- a/config/outbox_schemas.php
++++ b/config/outbox_schemas.php
+@@ -62,6 +62,12 @@
+         'description'         => 'An admin rejected a pending withdrawal.',
+     ],
+ 
++    'withdrawal_hold.expiry_alert' => [
++        'current_version'     => '1.0',
++        'compatible_versions' => ['1.0'],
++        'description'         => 'A withdrawal hold is near expiry, or expired on a still-pending withdrawal (alert only; no financial action).',
++    ],
++
+     // ΓöÇΓöÇ KYC events ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+     'kyc.approved' => [
+         'current_version'     => '1.0',
+diff --git a/database/migrations/2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests.php b/database/migrations/2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests.php
+new file mode 100644
+index 0000000..600a61d
+--- /dev/null
++++ b/database/migrations/2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests.php
+@@ -0,0 +1,69 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++
++/**
++ * Phase 2 (withdrawal holds): additive nullable marker on withdraw_requests.
++ *
++ * funds_reserved_at IS NULL     = old workflow (debit at approval, no hold). Every existing row.
++ * funds_reserved_at IS NOT NULL = a wallet_holds row was created in the same transaction as the
++ *                                 withdrawal, and approval must settle it.
++ *
++ * Nothing writes the column unless fintech.wallet.withdrawal_holds.enabled is true (default false).
++ * Idempotent (IF NOT EXISTS). PostgreSQL only; other drivers are a no-op.
++ *
++ * down() REFUSES while a hold-backed pending withdrawal or an ACTIVE withdrawal hold exists.
++ */
++return new class extends Migration
++{
++    public function up(): void
++    {
++        if (DB::getDriverName() !== 'pgsql') {
++            return;
++        }
++
++        DB::statement('ALTER TABLE withdraw_requests ADD COLUMN IF NOT EXISTS funds_reserved_at timestamptz NULL');
++        DB::statement("CREATE INDEX IF NOT EXISTS withdraw_requests_funds_reserved_pending_idx ON withdraw_requests (funds_reserved_at) WHERE funds_reserved_at IS NOT NULL AND status = 'pending'");
++    }
++
++    public function down(): void
++    {
++        if (DB::getDriverName() !== 'pgsql') {
++            return;
++        }
++
++        if (Schema::hasColumn('withdraw_requests', 'funds_reserved_at')) {
++            $pending = DB::table('withdraw_requests')
++                ->whereNotNull('funds_reserved_at')
++                ->where('status', 'pending')
++                ->count();
++
++            if ($pending > 0) {
++                throw new RuntimeException(
++                    "Cannot roll back withdraw_requests.funds_reserved_at: {$pending} pending withdrawal(s) are hold-backed. "
++                    .'Approve or reject them first (run fintech:withdrawal-holds-rollback-check). '
++                    .'Dropping the marker later only loses the historical flag on terminal withdrawals.'
++                );
++            }
++        }
++
++        if (Schema::hasTable('wallet_holds')) {
++            $active = DB::table('wallet_holds')
++                ->where('reference_type', 'withdraw_request')
++                ->whereIn('state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
++                ->count();
++
++            if ($active > 0) {
++                throw new RuntimeException(
++                    "Cannot roll back withdraw_requests.funds_reserved_at: {$active} active withdrawal hold(s) exist. "
++                    .'Drain them first (run fintech:withdrawal-holds-rollback-check).'
++                );
++            }
++        }
++
++        DB::statement('DROP INDEX IF EXISTS withdraw_requests_funds_reserved_pending_idx');
++        DB::statement('ALTER TABLE withdraw_requests DROP COLUMN IF EXISTS funds_reserved_at');
++    }
++};
+diff --git a/database/migrations/2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release.php b/database/migrations/2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release.php
+new file mode 100644
+index 0000000..c08e659
+--- /dev/null
++++ b/database/migrations/2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release.php
+@@ -0,0 +1,62 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * Phase 2 (withdrawal holds): adds the MANUAL_HOLD_RELEASE operation type to approval_requests.
++ *
++ * operation_type is a Laravel enum() (varchar + CHECK approval_requests_operation_type_check on
++ * PostgreSQL). The CHECK is dropped and re-added with the extra value. Idempotent.
++ *
++ * down() REFUSES while any approval_requests row uses MANUAL_HOLD_RELEASE.
++ */
++return new class extends Migration
++{
++    private const BASE = [
++        'LARGE_WITHDRAWAL',
++        'MANUAL_WALLET_ADJUSTMENT',
++        'LEDGER_CORRECTION',
++        'TREASURY_TRANSFER',
++        'COLD_WALLET_MOVEMENT',
++        'FEE_CHANGE',
++        'RATE_OVERRIDE',
++        'WITHDRAWAL_LIMIT_CHANGE',
++        'PROVIDER_CONFIG_CHANGE',
++    ];
++
++    public function up(): void
++    {
++        $this->replaceConstraint([...self::BASE, 'MANUAL_HOLD_RELEASE']);
++    }
++
++    public function down(): void
++    {
++        if (DB::getDriverName() !== 'pgsql') {
++            return;
++        }
++
++        $used = DB::table('approval_requests')->where('operation_type', 'MANUAL_HOLD_RELEASE')->count();
++        if ($used > 0) {
++            throw new RuntimeException(
++                "Cannot roll back MANUAL_HOLD_RELEASE operation type: {$used} approval request(s) use it. "
++                .'They are part of the financial audit trail and must not be deleted or rewritten.'
++            );
++        }
++
++        $this->replaceConstraint(self::BASE);
++    }
++
++    /** @param list<string> $values */
++    private function replaceConstraint(array $values): void
++    {
++        if (DB::getDriverName() !== 'pgsql') {
++            return;
++        }
++
++        $list = implode(', ', array_map(fn (string $v) => "'".$v."'::character varying", $values));
++
++        DB::statement('ALTER TABLE approval_requests DROP CONSTRAINT IF EXISTS approval_requests_operation_type_check');
++        DB::statement("ALTER TABLE approval_requests ADD CONSTRAINT approval_requests_operation_type_check CHECK (operation_type::text = ANY (ARRAY[{$list}]::text[]))");
++    }
++};
+diff --git a/database/seeders/RolesAndPermissionsSeeder.php b/database/seeders/RolesAndPermissionsSeeder.php
+index 58f4449..c8b2644 100644
+--- a/database/seeders/RolesAndPermissionsSeeder.php
++++ b/database/seeders/RolesAndPermissionsSeeder.php
+@@ -40,6 +40,8 @@ class RolesAndPermissionsSeeder extends Seeder
+         'view-webhooks',
+         'replay-webhooks',
+         'view-provider-logs',
++        // Phase 2: maker-checker manual release of stranded withdrawal holds (finance_admin + super_admin only).
++        'release-wallet-hold',
+     ];
+ 
+     private const GOVERNANCE_PERMISSIONS = [
+@@ -126,6 +128,7 @@ class RolesAndPermissionsSeeder extends Seeder
+             'manage-rate-config',
+             'manage-asset-config',
+             'manage-withdrawal-limits',
++            'release-wallet-hold',
+         ],
+ 
+         'treasury_operator' => [
+diff --git a/routes/api.php b/routes/api.php
+index 4c43433..07cb0b8 100644
+--- a/routes/api.php
++++ b/routes/api.php
+@@ -565,6 +565,13 @@
+                 Route::post('{id}/emergency-override', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'emergencyOverride'])->middleware('can:emergency-override');
+             });
+ 
++            // ΓöÇΓöÇ Phase 2: maker-checker manual release of stranded withdrawal holds ΓöÇΓöÇΓöÇ
++            Route::prefix('wallet-holds/release-requests')->middleware('can:release-wallet-hold')->group(function () {
++                Route::post('/', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'store']);
++                Route::post('{id}/approve', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'approve']);
++                Route::post('{id}/reject', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'reject']);
++            });
++
+             // ΓöÇΓöÇ FE-M09b: User Governance (role/permission revocation) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+             Route::prefix('users')->group(function () {
+                 Route::post('{user}/revoke-role', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokeRole'])->middleware('can:manage-roles');

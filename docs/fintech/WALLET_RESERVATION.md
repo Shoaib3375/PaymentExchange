@@ -344,4 +344,31 @@ The following decisions remain open (from `m04-baseline.md` section 8 and design
 
 ---
 
-*This document covers FE-M04 scope only. For the broader fintech architecture see `FINTECH_ARCHITECTURE.md`. For the roadmap see `FINTECH_IMPLEMENTATION_ROADMAP.md`.*
+## 13. Withdrawal integration (Phase 2, development only, flags OFF)
+
+Registered-user withdrawals can reserve funds through `HoldService` on the existing `wallet_holds` table. No new reservation table exists and `balance_holds` is untouched. Nothing is enabled: `fintech.wallet.withdrawal_holds.enabled` (`FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED`) defaults to false and also requires `fintech.wallet.holds_enabled`. Production activation needs a separate written owner approval. Guest Exchange never creates holds.
+
+Hold reference: `reference_type = withdraw_request`, `reference_id = withdraw_requests.id`, `purpose = WITHDRAWAL`, amount = gross `withdraw_requests.amount` (the same value debited at approval; the fee is inside it and is not added). `withdraw_requests.funds_reserved_at` marks hold-backed withdrawals (NULL = legacy workflow, never backfilled).
+
+| Event | Effect (one DB transaction) |
+|---|---|
+| Submit | wallet lock, check `amount <= available`, insert withdrawal, `reserve`, set `funds_reserved_at` |
+| Approve | withdrawal lock, wallet lock, hold lock, verify amount, debit, `fullSettle`, assert SETTLED |
+| Reject (pending) | withdrawal lock, wallet lock, hold lock, `release`; no refund because nothing was debited |
+| Reject (approved/processing) | existing refund of the earlier debit; the SETTLED hold is left alone |
+| Repeat approve | 200 `already_approved`, no write of any kind |
+
+Worked example (balance 100):
+
+| Step | total | reserved | available |
+|---|---|---|---|
+| Submit W1 = 60 | 100 | 60 | 40 |
+| Submit W2 = 60 | 100 | 60 | 40 (W2 rejected with 422 Insufficient balance) |
+| Approve W1 (debit 60 and settle) | 40 | 0 | 40 |
+| Alternative: reject W1 (release) | 100 | 0 | 100 |
+
+Hold-related error codes (HTTP 409, per-item in bulk): `HOLD_SERVICE_DISABLED`, `HOLD_EXPIRED`, `HOLD_AMOUNT_MISMATCH`, `HOLD_MISSING`, `HOLD_STATE_INVALID`, `HOLD_NOT_ACTIVE`. Stranded holds are released only through the maker-checker `MANUAL_HOLD_RELEASE` operation (permission `release-wallet-hold`). Operations: `fintech:withdrawal-holds-status`, `fintech:withdrawal-holds-rollback-check`, `fintech:withdrawal-holds-expiry-monitor` (not scheduled), plus extended `fintech:detect-orphan-holds` and `fintech:wallet-integrity-check`. All are report-only. See `WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md` and `milestone-reports/PHASE2-WITHDRAWAL-HOLDS-REPORT.md`.
+
+---
+
+*This document covers FE-M04 scope only (section 13 adds the Phase 2 withdrawal integration). For the broader fintech architecture see `FINTECH_ARCHITECTURE.md`. For the roadmap see `FINTECH_IMPLEMENTATION_ROADMAP.md`.*
