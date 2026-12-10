@@ -1,6 +1,8 @@
 # Withdrawal Holds Activation Runbook
 
-Status: DRAFT for owner review. Nothing described here has been executed. Both flags are OFF everywhere. Production activation needs a separate explicit written owner approval. Guest Exchange is not part of this procedure.
+Status: DRAFT for owner review. Nothing described here has been executed in any environment where a flag is on; both flags are OFF everywhere. Production activation needs a separate explicit written owner approval. Guest Exchange is not part of this procedure.
+
+Evidence for this runbook (Phase 2 acceptance package, `.agents/tasks/fintech-m00/phase2-acceptance/`): migration pretend, rollback and refusal transcripts in `docs/fintech/milestone-reports/PHASE2-MIGRATION-ROLLBACK-REPORT.md`; ledger and reconciliation command output and test results in `docs/fintech/milestone-reports/PHASE2-ACCEPTANCE-SUMMARY.md`; threat model in `docs/fintech/PHASE2-SECURITY-REVIEW.md`. The owner's sign-off sheet is section 7 (blank).
 
 Flags (both default false):
 - `FINTECH_WALLET_HOLDS_ENABLED` (`fintech.wallet.holds_enabled`), master switch for `HoldService`.
@@ -27,6 +29,12 @@ Flags (both default false):
 5. Set `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=true` for a canary window. New submissions now reserve funds.
 6. Monitor (section 5). Continue only if success metrics hold.
 
+Canary scope (to be filled in and approved by the owner; nothing is pre-selected):
+- Canary wallets: an explicit list of wallet ids and currencies named in the approval. The flags are global, not per wallet, so the canary is a time window plus a staff watch, not a wallet filter. If a per-wallet filter is required it is NOT built and needs a separate change.
+- Window: a stated start and end (suggested: a low-traffic period of a few hours with both maker and checker finance staff on shift), after the pending queue was drained (section 3).
+- Staff: at least two holders of `release-wallet-hold`, one person running the monitoring commands every 15 minutes, and a named person with authority to abort.
+- Volume cap: the owner states the maximum number of hold-backed withdrawals accepted before review. There is no automatic cap in code.
+
 Success metrics: integrity check exit 0 at each run; zero `suspect` holds; every hold-backed pending withdrawal has an ACTIVE hold; no `HOLD_*` approve failures other than expected; no negative `available`.
 
 Abort criteria: any integrity violation, any orphan hold, any approved withdrawal whose hold is still active, any unexplained `HOLD_MISSING` or `HOLD_STATE_INVALID`. Abort means the rollback in section 4.
@@ -43,7 +51,9 @@ Withdrawals pending at activation have `funds_reserved_at = NULL`. They finish t
 2. Run `php artisan fintech:withdrawal-holds-rollback-check`. It is read-only and exits 1 while any active withdrawal hold exists, listing withdrawal ids. Resolve each by approving it, rejecting it, or, only if the hold is stranded (withdrawal missing or rejected), the maker-checker manual release.
 3. Only when the check exits 0, set `FINTECH_WALLET_HOLDS_ENABLED=false`.
 4. If the master switch is turned off while holds are active, approve and reject for those withdrawals return 409 `HOLD_SERVICE_DISABLED` and write nothing. Turn the master switch back on and finish the drain. The drain must complete before the master switch is turned off.
-5. Schema `down()` for both migrations refuses while active holds, hold-backed pending withdrawals or `MANUAL_HOLD_RELEASE` rows exist.
+5. Schema `down()` for both migrations refuses while active holds, hold-backed pending withdrawals or `MANUAL_HOLD_RELEASE` rows exist. A real refusal transcript (exception text, nothing changed, then clean rollback and re-apply) is in `PHASE2-MIGRATION-ROLLBACK-REPORT.md`. Never bypass the refusal with SQL; drain through approve, reject or maker-checker release. **Observed in the acceptance run:** `migrate:rollback --step=2` rolls the newer migration (`..._000002`, the operation-type CHECK) back and commits it BEFORE the older one (`..._000001`, the marker) refuses, because each migration has its own transaction. The refusal is real and no hold or withdrawal data changed, but the database was left half rolled back: `MANUAL_HOLD_RELEASE` was no longer an allowed `operation_type`, so the manual release tool would fail exactly while holds are active. Therefore: always run `fintech:withdrawal-holds-rollback-check` (exit 0) BEFORE any `migrate:rollback`; if a rollback was attempted and refused, run `php artisan migrate` immediately to re-apply `..._000002` (done in the transcript, `migration-17-testdb-reapply-after-refusal.txt`). A code change to make `..._000002` refuse as well is an owner decision and was not made (docs and evidence only).
+6. Drain order summary: flag `..._WITHDRAWAL_HOLDS_ENABLED` off, then approve or reject every remaining hold-backed pending withdrawal, then manual release of any stranded hold (maker and checker are different people, reason of at least 10 characters, withdrawal reference), then `fintech:withdrawal-holds-rollback-check` exit 0, then the master switch off, then (only if the schema must go) the migration rollback. Rehearse this whole sequence on staging before production activation (checklist item in section 7).
+7. Approved withdrawals whose hold is still active are a defect, not a drain case. There is no repair tool (open decision O4). Stop and escalate to finance investigation; do not release by hand.
 
 ## 5. Monitoring and verification
 
@@ -52,6 +62,8 @@ Commands (all report-only, none corrects data):
 - `php artisan fintech:detect-orphan-holds`.
 - `php artisan fintech:withdrawal-holds-status`.
 - `php artisan fintech:withdrawal-holds-expiry-monitor` (not scheduled; `fintech:expire-holds` is scheduled every 15 minutes in `routes/console.php`). With no TTL nothing expires. With a TTL, an expired hold on a pending withdrawal blocks approval with `HOLD_EXPIRED`; the operator rejects it. Re-reservation is not built.
+
+Dashboards and alerts: no Grafana panel or alert rule for withdrawal holds is created by Phase 2. Before activation the owner needs a panel or a scheduled job for at least: count of active withdrawal holds, oldest active hold age, `fintech:wallet-integrity-check` exit code, `fintech:withdrawal-holds-expiry-monitor` alert count (the `withdrawal_hold.expiry_alert` outbox event), and the rate of `HOLD_*` 409 responses from the admin withdrawal endpoints. The expiry monitor is not in the scheduler (only `fintech:expire-holds` is), so run it by hand or add it by an approved change.
 
 Example queries (read-only):
 
@@ -71,3 +83,24 @@ FROM withdraw_requests GROUP BY 1, 2;
 Operators: approving a hold-backed withdrawal debits and settles in one step; rejecting a pending one releases the reservation with no refund because nothing was debited. Never edit `wallet_holds` in the database. Stranded holds are released only through the maker-checker endpoints (`admin/wallet-holds/release-requests`), which need a reason and the withdrawal reference, and the maker cannot approve their own request.
 
 Users: with the feature on, funds for a pending withdrawal are shown as reserved; available balance is lower than total until the request is approved or rejected. Wallet responses add `available_balance` and `reserved_balance` only while the master switch is on. The submit response adds `hold_reserved: true`.
+
+## 7. Activation approval checklist (owner sign-off; intentionally blank)
+
+Nothing below is signed. Production activation needs the owner's separate explicit written approval in addition to this sheet. This sheet is an internal engineering aid, not a compliance or legal attestation.
+
+| # | Item | Evidence to attach | Decision / sign-off | Name | Date |
+|---|---|---|---|---|---|
+| 1 | Independent security review done (reviewer other than the implementer; `PHASE2-SECURITY-REVIEW.md` is an internal review only) | reviewer report | | | |
+| 2 | Governance gaps closed (admin withdrawal routes have no per-permission check; self-approval only under enforce; see security review sections 5 and 9) | list of gaps and fixes | | | |
+| 3 | `FINTECH_GOVERNANCE_ENFORCE` decision (currently false; separate flag from the reservation flags) | written decision, value, date | | | |
+| 4 | Open decisions O1 to O6 made (O1 table choice, O2 admin adjust/exchange debits vs holds, O3 expired-hold re-reservation, O4 repair path, O5 ledger reader vs wallet balance, O6 audit flag) | decision record per item | | | |
+| 5 | `fintech.audit.enabled` decision (hold audit rows exist only when on) | written decision | | | |
+| 6 | Canary wallet list, window, volume cap and abort authority (section 2) | named list | | | |
+| 7 | Monitoring dashboards and alerts configured (section 5) | screenshots or rule ids | | | |
+| 8 | Rollback drill rehearsed on staging (section 4, including the migration refusal) | drill log | | | |
+| 9 | Finance sign-off (maker and checker staff named, `release-wallet-hold` assigned to two people) | finance approval | | | |
+| 10 | TTL value and expiry-monitor schedule decided | written decision | | | |
+| 11 | Mixed-mode handling accepted or pending queue drained (section 3) | status command output | | | |
+| 12 | Fresh full test run and ledger/reconciliation commands on the release candidate | outputs | | | |
+
+Approval to activate the reservation flags: ______________________   Date: ____________

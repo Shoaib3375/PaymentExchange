@@ -1,0 +1,12 @@
+### git diff --name-only d70e4e77e48be4b79dfb36530249f8d8ef922c9f HEAD | filter (case-insensitive) guest|GuestExchange|GuestOrder|ExchangeRequest|provider|quote|pricing|deposit|exchange|legacy|HoldService
+matches: 7
+.agents/tasks/fintech-m00/phase2-runs/10-group-guest-exchange-regression.txt
+.agents/tasks/fintech-m00/phase2-runs/10-group-guest-manual-review-ops.txt
+.agents/tasks/fintech-m00/phase2-runs/10-group-guest-reconciliation.txt
+.agents/tasks/fintech-m00/phase2-runs/11-guest-guards.txt
+.agents/tasks/fintech-m00/phase2-runs/final/09-guest-regression.txt
+.agents/tasks/fintech-m00/phase2-runs/final/10-guest-recon.txt
+.agents/tasks/fintech-m00/phase2-runs/final/11-guest-manual.txt
+
+### owner-held paths present in the diff?
+(end)

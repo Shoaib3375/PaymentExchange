@@ -1,0 +1,4 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:withdrawal-holds-rollback-check
+No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.
+
+### exit code: 0

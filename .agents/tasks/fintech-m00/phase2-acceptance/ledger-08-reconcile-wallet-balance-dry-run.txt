@@ -1,0 +1,3 @@
+### timeout 90 php artisan fintech:reconcile WALLET_BALANCE --dry-run
+Reconciliation is disabled. Set FINTECH_RECONCILIATION_ENABLED=true to enable.
+### exit code: 2

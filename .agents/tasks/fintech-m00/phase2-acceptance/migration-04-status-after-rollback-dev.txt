@@ -1,0 +1,118 @@
+### php artisan migrate:status
+
+  Migration name .............................................. Batch / Status  
+  0001_01_01_000000_create_users_table ............................... [1] Ran  
+  0001_01_01_000001_create_cache_table ............................... [1] Ran  
+  0001_01_01_000002_create_jobs_table ................................ [1] Ran  
+  2026_07_29_101203_create_permission_tables ......................... [1] Ran  
+  2026_07_29_101203_create_personal_access_tokens_table .............. [1] Ran  
+  2026_07_29_101204_create_activity_log_table ........................ [1] Ran  
+  2026_07_29_101300_create_agio_core_tables .......................... [1] Ran  
+  2026_07_31_175249_update_currencies_table_for_advanced_management .. [1] Ran  
+  2026_08_06_141240_create_subscription_orders_table ................. [1] Ran  
+  2026_08_06_144429_create_subscription_catalog_tables ............... [1] Ran  
+  2026_08_15_000000_add_transaction_fields_to_exchange_requests ...... [1] Ran  
+  2026_08_16_005648_add_conversion_rate_fields_to_currencies ......... [1] Ran  
+  2026_08_17_231932_create_subscription_payment_methods_table ........ [1] Ran  
+  2026_08_19_113417_populate_conversion_rates_for_currencies ......... [1] Ran  
+  2026_08_20_154038_cleanup_duplicate_currencies_and_restore_unique_constraint  [1] Ran  
+  2026_08_21_040633_drop_payment_providers_table ..................... [1] Ran  
+  2026_08_21_084008_add_receiving_wallet_to_exchange_requests_table .. [1] Ran  
+  2026_08_21_092547_add_wallet_fields_to_currencies_table ............ [1] Ran  
+  2026_08_21_092558_update_exchange_requests_receiving_wallet ........ [1] Ran  
+  2026_08_27_161622_create_wallet_addresses_table .................... [1] Ran  
+  2026_08_27_161626_create_deposit_requests_table .................... [1] Ran  
+  2026_08_27_161630_create_withdraw_requests_table ................... [1] Ran  
+  2026_08_31_100000_create_networks_and_asset_networks_tables ........ [1] Ran  
+  2026_08_31_100001_add_network_to_wallet_addresses .................. [1] Ran  
+  2026_08_31_110000_create_quotes_table .............................. [1] Ran  
+  2026_08_31_120000_create_orders_and_order_events_tables ............ [1] Ran  
+  2026_08_31_130000_create_liquidity_providers_tables ................ [1] Ran  
+  2026_08_31_140000_create_ledger_tables ............................. [1] Ran  
+  2026_08_31_150000_create_webhook_events_table ...................... [1] Ran  
+  2026_08_31_160000_create_reconciliation_tables ..................... [1] Ran  
+  2026_08_31_170000_create_compliance_tables ......................... [1] Ran  
+  2026_09_01_000000_widen_currencies_code_column ..................... [1] Ran  
+  2026_09_01_100000_add_source_to_currencies_table ................... [1] Ran  
+  2026_09_02_000000_add_selected_provider_to_quotes .................. [1] Ran  
+  2026_09_05_000000_create_exchange_pairs_table ...................... [1] Ran  
+  2026_09_08_000000_add_admin_fields_to_exchange_pairs_table ......... [1] Ran  
+  2026_09_08_100000_add_performance_indexes .......................... [1] Ran  
+  2026_09_10_000001_add_referral_code_to_users_table ................. [1] Ran  
+  2026_09_10_000002_create_referral_rewards_table .................... [1] Ran  
+  2026_09_29_000001_add_quote_engine_columns_to_quotes_table ......... [1] Ran  
+  2026_09_29_000002_add_m6_statuses_to_orders_table .................. [1] Ran  
+  2026_09_29_000003_create_blockchain_deposits_table ................. [1] Ran  
+  2026_09_29_000004_create_blockchain_payouts_table .................. [1] Ran  
+  2026_09_29_000005_create_reconciliation_cases_table ................ [1] Ran  
+  2026_09_29_000006_add_m11_payout_statuses_to_orders_table .......... [1] Ran  
+  2026_09_29_000007_extend_reconciliation_runs_scope_enum ............ [1] Ran  
+  2026_09_29_000008_create_recovery_actions_table .................... [1] Ran  
+  2026_09_29_000009_add_degraded_to_liquidity_providers_table ........ [1] Ran  
+  2026_10_14_100000_add_market_profile_fields_to_liquidity_providers . [1] Ran  
+  2026_10_14_100001_create_provider_reviews_table .................... [1] Ran  
+  2026_10_18_143000_add_partner_branding_to_liquidity_providers ...... [1] Ran  
+  2026_10_18_181524_create_outbox_events_table ....................... [1] Ran  
+  2026_11_01_000001_create_tatum_webhook_subscriptions_table ......... [1] Ran  
+  2026_11_07_000001_create_user_two_factor_authentications_table ..... [1] Ran  
+  2026_11_12_000001_add_created_from_ip_to_orders_table .............. [1] Ran  
+  2026_11_12_000002_add_blockchain_fields_to_blockchain_deposits_table  [1] Ran  
+  2026_11_12_000003_add_block_number_to_blockchain_payouts_table ..... [1] Ran  
+  2026_11_12_000004_add_failure_reason_to_provider_executions_table .. [1] Ran  
+  2026_11_12_000005_add_account_fields_to_users_table ................ [1] Ran  
+  2026_11_12_000006_create_login_attempts_table ...................... [1] Ran  
+  2026_11_14_000001_make_quotes_user_id_nullable ..................... [1] Ran  
+  2026_11_20_000001_add_guest_support_to_orders_table ................ [1] Ran  
+  2026_11_21_000001_create_rate_snapshots_table ...................... [1] Ran  
+  2026_11_21_000002_add_asset_registry_columns ....................... [1] Ran  
+  2026_11_22_000001_ledger_foundation_schema ......................... [1] Ran  
+  2026_11_22_000002_ledger_widen_amount_scale ........................ [1] Ran  
+  2026_11_22_000003_ledger_immutability_triggers ..................... [1] Ran  
+  2026_11_22_000004_seed_proposed_chart_of_accounts .................. [1] Ran  
+  2026_11_24_000001_ledger_accounts_truncate_guard ................... [1] Ran  
+  2026_11_24_000002_create_financial_audit_entries_table ............. [1] Ran  
+  2026_11_24_000003_create_audit_pii_details_table ................... [1] Ran  
+  2026_11_24_000004_add_rejected_columns_to_withdraw_requests ........ [1] Ran  
+  2026_11_24_000005_create_audit_checkpoints_table ................... [1] Ran  
+  2026_11_30_064633_add_processing_columns_to_webhook_events_table ... [4] Ran  
+  2026_12_01_000001_create_wallet_holds_table ........................ [1] Ran  
+  2026_12_01_000002_fix_wallet_holds_unique_constraint ............... [1] Ran  
+  2026_12_02_000001_create_idempotency_requests_table ................ [1] Ran  
+  2026_12_03_000001_create_financial_workflows_table ................. [1] Ran  
+  2026_12_03_000002_create_workflow_steps_table ...................... [1] Ran  
+  2026_12_03_000003_create_workflow_events_table ..................... [1] Ran  
+  2026_12_10_000001_create_provider_responses_table .................. [2] Ran  
+  2026_12_10_000002_add_m06_columns_to_webhook_events_table .......... [4] Ran  
+  2026_12_10_000003_create_unmatched_deposits_table .................. [4] Ran  
+  2026_12_10_000004_add_m06_columns_to_blockchain_deposits_table ..... [4] Ran  
+  2026_12_10_000005_add_m06_columns_to_blockchain_payouts_table ...... [4] Ran  
+  2026_12_10_000006_add_m06_columns_to_liquidity_providers_table ..... [3] Ran  
+  2026_12_10_000007_add_m06_columns_to_provider_executions_table ..... [3] Ran  
+  2026_12_10_000008_add_response_direction_to_provider_responses_table  [5] Ran  
+  2026_12_11_000001_add_m07_columns_to_outbox_events_table ........... [5] Ran  
+  2026_12_11_000002_create_processed_outbox_events_table ............. [5] Ran  
+  2027_01_10_000001_extend_reconciliation_runs_for_m08 ............... [6] Ran  
+  2027_01_10_000002_create_reconciliation_snapshots_table ............ [6] Ran  
+  2027_01_10_000003_extend_reconciliation_cases_for_m08 .............. [6] Ran  
+  2027_01_10_000004_make_reconciliation_cases_order_id_nullable ...... [7] Ran  
+  2027_01_11_000001_create_permission_changes_table .................. [8] Ran  
+  2027_01_11_000002_add_ip_address_to_permission_changes_table ....... [9] Ran  
+  2027_01_12_000001_create_approval_requests_table .................. [10] Ran  
+  2027_01_20_000001_create_investigation_api_requests_table ......... [11] Ran  
+  2027_01_21_000001_add_status_expires_at_index_to_approval_requests  [12] Ran  
+  2027_01_22_000001_extend_reconciliation_cases_status_check ........ [12] Ran  
+  2027_01_23_000001_add_rate_updated_at_to_currencies ............... [13] Ran  
+  2027_01_23_000002_add_asset_network_id_to_ledger_accounts ......... [13] Ran  
+  2027_02_01_000001_add_manual_review_columns_to_orders_table ....... [14] Ran  
+  2027_02_02_000001_add_guest_reconciliation_case_types ............. [14] Ran  
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables .. [15] Ran  
+  2027_03_01_000002_create_monitoring_audit_entries_table ........... [15] Ran  
+  2027_04_01_000001_create_guest_review_case_tables ................. [16] Ran  
+  2027_04_01_000002_create_guest_review_audit_entries_table ......... [16] Ran  
+  2027_04_01_000003_add_manual_review_resolved_at_to_orders_table ... [16] Ran  
+  2027_04_02_000001_extend_guest_review_for_operator_workflow ....... [16] Ran  
+  2027_05_01_000001_create_guest_document_events_table .............. [17] Ran  
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests ....... Pending  
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  Pending  
+
+### exit code: 0

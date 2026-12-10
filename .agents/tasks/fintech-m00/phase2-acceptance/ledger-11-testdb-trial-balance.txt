@@ -1,0 +1,21 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:ledger-trial-balance
+Database: paymentexchange_test   scope: all   writes: none
++-------+-------+--------+------------+-------+
+| asset | debit | credit | difference | state |
++-------+-------+--------+------------+-------+
+v2.unbalanced_journal                         0
+v2.fewer_than_two_postings                    0
+v2.posting_asset_differs_from_account         0
+legacy.unbalanced_journal                     0
+legacy.fewer_than_two_postings                0
+legacy.posting_asset_differs_from_account     0
+v2.incomplete_or_missing_evidence             0
+v2.pending_journal_committed                  0
+v2.reversal_pair_inconsistent                 0
+v2.non_negative_account_is_negative           0
+v2.posted_after_period_closed                 0
+v2.duplicate_standard_content                 0
+v2.closed_period_hash_mismatch                0
+Status: OK. Nothing was changed or corrected.
+
+### exit code: 0

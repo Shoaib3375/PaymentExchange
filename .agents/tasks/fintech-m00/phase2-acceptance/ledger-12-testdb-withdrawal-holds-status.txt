@@ -1,0 +1,15 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:withdrawal-holds-status
+Withdrawal holds status (read-only)
+holds_enabled=false withdrawal_holds.enabled=false
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 0       | 0        | 0          | 0         | 0        |
+| legacy      | 0       | 0        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=0
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+
+### exit code: 0

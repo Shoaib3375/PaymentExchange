@@ -1,0 +1,4 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php .agents/tasks/fintech-m00/phase2-acceptance/migration-demo.php counts
+{"db":"paymentexchange_test","env":"testing","users":2,"currencies":1,"wallets":1,"wallet_holds":1,"withdraw_requests":1,"approval_requests":0,"outbox_events":2,"wallet_transactions":0,"funds_reserved_at_column":true}
+
+### exit code: 0

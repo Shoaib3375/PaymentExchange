@@ -1,0 +1,80 @@
+=== test-07-guest-manual-ops :: php artisan test --group=guest-manual-review-ops  (started 2026-12-11T00:09:48)
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewGuestFacingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest routes are exactly the existing ones[39m[90m                         [39m [90m11.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off no case is created and the guest responses are as before[39m[90m   [39m [90m7.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on normal order creates no case and the happy path is unchange[39m[90mΓÇª[39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on no address order opens exactly one case with sla targets an[39m[90mΓÇª[39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest cancel with flag on still works and closes the operator case[39m[90m  [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompliance hold keeps the neutral message and the guest response do[39m[90mΓÇª[39m [90m8.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morder resource and guest controller do not reference the operator w[39m[90mΓÇª[39m [90m1.81s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewOpsPermissionsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off every admin endpoint answers 503 and flag defaults false[39m[90m   [39m [90m2.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated and ordinary users are refused[39m[90m                      [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrole permission matrix[39m[90m                                              [39m [90m4.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe specific duty boundaries from the signoff[39m[90m                       [39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor can read cases but not act and reads expose no destination[39m[90m  [39m [90m2.80s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewReadinessTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off by default readiness exits 1 and reports the flag as false[39m[90m [39m [90m1.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mowner items are needs owner and not invented[39m[90m                        [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstaffing minimums and each failing item is reported[39m[90m                 [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall pass exits 0 but the command still does not enable the flag[39m[90m     [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on with open items is a fail for the flag item[39m[90m                 [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mboot guard logs critical once per gap set and never blocks[39m[90m          [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mboot guard is silent when the flag is off or everything is ready[39m[90m    [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mboot guard is wired into the app provider for web processes only[39m[90m    [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag default stays false in config[39m[90m                                  [39m [90m0.25s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecommendation stores hash and last4 never the destination and vali[39m[90mΓÇª[39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrefund full path records evidence closes the reconciliation case an[39m[90mΓÇª[39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecuted amount must equal the approved amount under bccomp scale 8[39m[90m [39m [90m2.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mafter a mismatch a new approval is required[39m[90m                         [39m [90m2.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mone external transaction reference cannot close two cases[39m[90m           [39m [90m2.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest review code has no hold ledger wallet payout or provider refe[39m[90mΓÇª[39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moperator cancel reuses order service cancel and is idempotent[39m[90m       [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel with provider execution ensures and links the refund review[39m[90mΓÇª [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel without possible funds opens no reconciliation case[39m[90m          [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel of an order that cannot be cancelled is 422 and rolls everyt[39m[90mΓÇª[39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolve is refused without a deposit address and keeps the pending[39m[90mΓÇª [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolve with an address clears the guest visible state and never to[39m[90mΓÇª[39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolve is not possible while the case is on compliance hold or esc[39m[90mΓÇª[39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off the resolved marker is irrelevant to the order state check[39m[90m [39m [90m1.43s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecommender cannot approve or reject the refund they recommended[39m[90m    [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprover cannot record the execution[39m[90m                                [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mescalator cannot decide the compliance case they escalated[39m[90m          [39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompliance decider cannot approve the refund and the reverse[39m[90m        [39m [90m3.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict mode blocks one person holding operations and finance author[39m[90mΓÇª[39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon strict mode allows the per case role overlap that strict mode b[39m[90mΓÇª[39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase constraints still hold if the service were bypassed[39m[90m        [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbreak glass is not implemented and super admin is subject to the sa[39m[90mΓÇª[39m [90m1.91s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdue dates come from config defaults 60 and 1440[39m[90m                     [39m [90m2.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mat risk and breached classification and dashboard[39m[90m                   [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msla command is read only and lists flagged cases[39m[90m                    [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbreach event is emitted once per case and sla type and nothing acts[39m[90mΓÇª[39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno breach events while the flag is off and terminal cases are not f[39m[90mΓÇª[39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit and transition rows are append only[39m[90m                           [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhash chain verifies after real activity and tampering is detected[39m[90m   [39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma removed entry is detected as a sequence gap[39m[90m                       [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit trail covers the actions and holds no personal data[39m[90m           [39m [90m1.98s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewTransitionMapTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmap is complete every state has a self edge and terminals only that[39m[90m [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge works through the api[39m[90m                           [39m [90m36.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges are 422 with the allowed set and change nothing[39m[90m       [39m [90m7.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mterminal states refuse every other action[39m[90m                           [39m [90m2.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90midempotent self edges return unchanged without new rows events or a[39m[90mΓÇª[39m [90m9.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecording different evidence after the refund was recorded is refus[39m[90mΓÇª[39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnote is validated stripped and stored only on the transition[39m[90m        [39m [90m2.15s[39m  
+
+  [90mTests:[39m    [32;1m59 passed[39;22m[90m (1020 assertions)[39m
+  [90mDuration:[39m [39m188.48s[39m
+
+
+exit=0 (finished 2026-12-11T00:13:05)
