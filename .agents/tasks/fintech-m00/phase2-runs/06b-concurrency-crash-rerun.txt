@@ -1,0 +1,18 @@
+=== 06b-concurrency-crash-rerun :: php artisan test tests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m22.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m13.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m13.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m15.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m31.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m28.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m44.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m30.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m39.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m44.22s[39m  
+
+  [90mTests:[39m    [32;1m10 passed[39;22m[90m (308 assertions)[39m
+  [90mDuration:[39m [39m304.85s[39m
+
+

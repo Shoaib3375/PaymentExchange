@@ -1,0 +1,11 @@
+=== 04b-integrity-test-rerun :: php artisan test tests/Feature/Fintech/WalletIntegrityCheckCommandTest.php
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\WalletIntegrityCheckCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean wallet passes integrity check[39m[90m                                [39m [90m22.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved greater than total fails inv hold 1[39m[90m            [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved mismatch fails inv hold 2[39m[90m                      [39m [90m1.53s[39m  
+
+  [90mTests:[39m    [32;1m3 passed[39;22m[90m (4 assertions)[39m
+  [90mDuration:[39m [39m50.15s[39m
+
+

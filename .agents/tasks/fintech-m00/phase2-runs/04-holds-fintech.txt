@@ -1,0 +1,76 @@
+=== 04-holds-fintech :: php artisan test tests/Feature/Fintech/WalletIntegrityCheckCommandTest.php tests/Feature/Fintech/HoldExpiryCommandTest.php tests/Feature/Fintech/HoldAuditEventTest.php tests/Feature/Fintech/HoldOutboxAtomicityTest.php tests/Feature/Fintech/HoldConcurrencyTest.php tests/Feature/Fintech/PropertyBasedHoldTest.php tests/Feature/Admin/WalletHoldsTest.php tests/Unit/Fintech/HoldServiceReserveTest.php tests/Unit/Fintech/HoldServiceTransitionsTest.php
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Fintech\WalletIntegrityCheckCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean wallet passes integrity check[39m[90m                                 [39m [90m9.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved greater than total fails inv hold 1[39m[90m            [39m [90m0.81s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mwallet with reserved mismatch fails inv hold 2[39m[90m                      [39m [90m0.43s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldExpiryCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand expires overdue reserved hold[39m[90m                               [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand writes outbox event on expiry[39m[90m                               [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is idempotent on second run[39m[90m                                 [39m [90m0.23s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldAuditEventTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserve writes audit entry with hold reserved action[39m[90m                [39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull settle writes audit entry with hold settled action[39m[90m             [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease writes audit entry with hold released action[39m[90m                [39m [90m0.92s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldOutboxAtomicityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailed reserve does not write outbox event[39m[90m                          [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful reserve writes outbox event[39m[90m                              [39m [90m0.27s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo concurrent reserves only one succeeds[39m[90m                           [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet lock blocks concurrent reserve[39m[90m                               [39m [90m0.89s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\PropertyBasedHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold invariants hold after random operations[39m[90m                        [39m [90m1.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\WalletHoldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds requires authentication[39m[90m                               [39m [90m18.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns paginated holds[39m[90m                                [39m [90m2.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns active holds[39m[90m                                   [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds can filter by state[39m[90m                                    [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions requires authentication[39m[90m                         [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions returns paginated list[39m[90m                          [39m [90m1.43s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\HoldServiceReserveTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful reserve creates hold in reserved state[39m[90m                   [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minsufficient funds throws exception and no hold created[39m[90m             [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90midempotent reserve returns existing hold[39m[90m                            [39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange reference type throws exception[39m[90m                      [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mholds disabled throws exception[39m[90m                                     [39m [90m0.39s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\HoldServiceTransitionsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved to settled via full settle[39m[90m                                 [39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved to released[39m[90m                                                [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved to expired via expire[39m[90m                                      [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending to released[39m[90m                                                 [39m [90m0.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpartially settled to settled via full settle[39m[90m                        [39m [90m0.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpartially settled to released[39m[90m                                       [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettled to released throws invalid transition[39m[90m                       [39m [90m0.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired cannot be expired again[39m[90m                                     [39m [90m0.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreleased cannot be full settled[39m[90m                                     [39m [90m0.25s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Fintech\WalletIntegrityCheckCommandTest[22m [90m>[39m wallet wiΓÇª   
+[39;1m  Integrity check should pass when SETTLED holds are correctly excluded from reserved sum
+Failed asserting that 1 matches expected 0.[39;22m
+
+  at [32mtests/Feature/Fintech/WalletIntegrityCheckCommandTest.php[39m:[32m201[39m
+    197Γûò         // because both computations agree (reader vs independent).
+    198Γûò         $exitCode = Artisan::call('fintech:wallet-integrity-check');
+    199Γûò 
+    200Γûò         // This should be 0 ΓÇö both holds are consistent
+  Γ₧£ 201Γûò         $this->assertEquals(0, $exitCode,
+    202Γûò             'Integrity check should pass when SETTLED holds are correctly excluded from reserved sum');
+    203Γûò     }
+    204Γûò }
+    205Γûò
+
+  [33m1   [39m[39;1mtests/Feature/Fintech/WalletIntegrityCheckCommandTest.php[39;22m:[39;1m201[39;22m
+
+
+  [90mTests:[39m    [31;1m1 failed[39;22m[90m,[39m[39m [39m[32;1m33 passed[39;22m[90m (222 assertions)[39m
+  [90mDuration:[39m [39m58.53s[39m
+
+
