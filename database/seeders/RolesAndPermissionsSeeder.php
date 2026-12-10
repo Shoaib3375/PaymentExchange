@@ -40,6 +40,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'view-webhooks',
         'replay-webhooks',
         'view-provider-logs',
+        // Phase 2: maker-checker manual release of stranded withdrawal holds (finance_admin + super_admin only).
+        'release-wallet-hold',
     ];
 
     private const GOVERNANCE_PERMISSIONS = [
@@ -126,6 +128,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-rate-config',
             'manage-asset-config',
             'manage-withdrawal-limits',
+            'release-wallet-hold',
         ],
 
         'treasury_operator' => [

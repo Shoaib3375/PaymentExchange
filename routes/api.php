@@ -565,6 +565,13 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('{id}/emergency-override', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'emergencyOverride'])->middleware('can:emergency-override');
             });
 
+            // ── Phase 2: maker-checker manual release of stranded withdrawal holds ───
+            Route::prefix('wallet-holds/release-requests')->middleware('can:release-wallet-hold')->group(function () {
+                Route::post('/', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'store']);
+                Route::post('{id}/approve', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'approve']);
+                Route::post('{id}/reject', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'reject']);
+            });
+
             // ── FE-M09b: User Governance (role/permission revocation) ────────────────
             Route::prefix('users')->group(function () {
                 Route::post('{user}/revoke-role', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokeRole'])->middleware('can:manage-roles');

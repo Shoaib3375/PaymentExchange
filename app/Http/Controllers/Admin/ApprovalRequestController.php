@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Exceptions\ApprovalBindingException;
 use App\Models\ApprovalRequest;
 use App\Services\ApprovalRequestService;
+use App\Services\Fintech\ManualHoldReleaseService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,15 @@ use Illuminate\Http\Request;
 class ApprovalRequestController extends Controller
 {
     public function __construct(private readonly ApprovalRequestService $service) {}
+
+    /** MANUAL_HOLD_RELEASE can only be filed and executed through the dedicated hold-release endpoints. */
+    private function useDedicatedEndpoint(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Manual hold release requests must use the dedicated wallet-holds/release-requests endpoints.',
+            'code'    => 'use_dedicated_endpoint',
+        ], 422);
+    }
 
     /**
      * GET /api/v1/admin/approval-requests
@@ -85,6 +95,10 @@ class ApprovalRequestController extends Controller
             'metadata'         => 'nullable|array',
         ]);
 
+        if ($data['operation_type'] === ManualHoldReleaseService::OPERATION) {
+            return $this->useDedicatedEndpoint();
+        }
+
         $expiresAt = Carbon::now()->addHours($data['expires_in_hours'] ?? 24);
 
         try {
@@ -118,6 +132,10 @@ class ApprovalRequestController extends Controller
             'reason'        => 'required|string|max:1000',
             'step_up_token' => 'nullable|string',
         ]);
+
+        if (ApprovalRequest::whereKey($id)->where('operation_type', ManualHoldReleaseService::OPERATION)->exists()) {
+            return $this->useDedicatedEndpoint();
+        }
 
         try {
             $approval = $this->service->approve(
@@ -196,6 +214,10 @@ class ApprovalRequestController extends Controller
         $data = $request->validate([
             'reason' => 'required|string|max:1000',
         ]);
+
+        if (ApprovalRequest::whereKey($id)->where('operation_type', ManualHoldReleaseService::OPERATION)->exists()) {
+            return $this->useDedicatedEndpoint();
+        }
 
         $approval = $this->service->emergencyOverride(
             requestId: $id,
