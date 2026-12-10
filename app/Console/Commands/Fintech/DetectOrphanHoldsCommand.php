@@ -108,6 +108,14 @@ class DetectOrphanHoldsCommand extends Command
                     ) {
                         $suspect = true;
                         $reason  = 'reference_in_terminal_state:' . $row->{$mapping['status_column']};
+                    } elseif (
+                        $refType === 'withdraw_request'
+                        && in_array($row->status, ['approved', 'processing'], true)
+                    ) {
+                        // Phase 2: an approved withdrawal's hold must already be SETTLED. An ACTIVE hold
+                        // here means the funds are encumbered although the debit already happened.
+                        $suspect = true;
+                        $reason  = 'withdrawal_' . $row->status . '_hold_still_active';
                     }
 
                     if ($suspect) {
@@ -126,6 +134,25 @@ class DetectOrphanHoldsCommand extends Command
                     }
                 }
             });
+
+        // Phase 2: more than one hold (any state) for the same withdrawal. The UNIQUE constraint only
+        // covers one wallet/asset, so this catches cross-wallet or cross-asset duplicates. Report only.
+        $duplicates = DB::table('wallet_holds')
+            ->select('reference_id', DB::raw('COUNT(*) AS holds'))
+            ->where('reference_type', 'withdraw_request')
+            ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL)
+            ->groupBy('reference_id')
+            ->havingRaw('COUNT(*) > 1')
+            ->get();
+        foreach ($duplicates as $dup) {
+            Log::warning('fintech:detect-orphan-holds: duplicate holds for one withdrawal.', [
+                'reference_type' => 'withdraw_request',
+                'reference_id'   => $dup->reference_id,
+                'holds'          => (int) $dup->holds,
+                'reason'         => 'duplicate_holds_for_withdrawal',
+            ]);
+            $count++;
+        }
 
         $this->info("Orphan detection complete. Found {$count} suspect holds.");
 

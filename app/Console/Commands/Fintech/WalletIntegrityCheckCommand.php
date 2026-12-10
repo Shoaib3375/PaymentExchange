@@ -109,6 +109,9 @@ class WalletIntegrityCheckCommand extends Command
             }
         }
 
+        // ── Phase 2: withdrawal-specific hold checks (report only, never corrected) ──
+        $violations += $this->checkWithdrawalHolds();
+
         $this->info(sprintf(
             'fintech:wallet-integrity-check complete. Pairs checked: %d. Violations: %d.',
             $totalPairs,
@@ -121,6 +124,73 @@ class WalletIntegrityCheckCommand extends Command
     // ─────────────────────────────────────────────────────────────────────────
     // Private helpers
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Withdrawal-hold checks (a)-(f). (g) available < 0 is INV-HOLD-1 above. Read-only; ids only (no PII).
+     *
+     *  (a) approved/processing/completed withdrawal debited AND its hold still active, or debited more than once
+     *  (b) hold SETTLED without a matching debit row
+     *  (c) hold-backed withdrawal debited but its hold is not SETTLED (debit without consumption)
+     *  (d) active hold whose withdrawal is terminal and not approved (rejected/cancelled/failed)
+     *  (e) hold without a withdrawal
+     *  (f) more than one hold per withdrawal
+     */
+    private function checkWithdrawalHolds(): int
+    {
+        $active = "'" . implode("','", WalletHold::ACTIVE_STATES) . "'";
+        $debitExists = "EXISTS (SELECT 1 FROM wallet_transactions t WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal' AND t.reference_id::text = %s)";
+
+        $queries = [
+            '(a) active hold on an approved withdrawal' =>
+                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
+                 JOIN withdraw_requests w ON w.id::text = h.reference_id
+                 WHERE h.reference_type = 'withdraw_request' AND h.state IN ({$active})
+                   AND w.status IN ('approved','processing','completed')",
+            '(a) withdrawal debited more than once' =>
+                "SELECT NULL AS hold_id, t.reference_id::text AS reference_id FROM wallet_transactions t
+                 WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal'
+                 GROUP BY t.reference_id HAVING COUNT(*) > 1",
+            '(b) settled hold without a debit' =>
+                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
+                 WHERE h.reference_type = 'withdraw_request' AND h.state = 'SETTLED'
+                   AND NOT " . sprintf($debitExists, 'h.reference_id'),
+            '(c) debit without hold consumption' =>
+                "SELECT NULL AS hold_id, w.id::text AS reference_id FROM withdraw_requests w
+                 WHERE w.funds_reserved_at IS NOT NULL AND " . sprintf($debitExists, 'w.id::text') . "
+                   AND NOT EXISTS (SELECT 1 FROM wallet_holds h WHERE h.reference_type = 'withdraw_request'
+                                   AND h.reference_id = w.id::text AND h.state = 'SETTLED')",
+            '(d) active hold on a terminal non-approved withdrawal' =>
+                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
+                 JOIN withdraw_requests w ON w.id::text = h.reference_id
+                 WHERE h.reference_type = 'withdraw_request' AND h.state IN ({$active})
+                   AND w.status IN ('rejected','cancelled','failed')",
+            '(e) hold without a withdrawal' =>
+                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
+                 WHERE h.reference_type = 'withdraw_request'
+                   AND NOT EXISTS (SELECT 1 FROM withdraw_requests w WHERE w.id::text = h.reference_id)",
+            '(f) more than one hold for a withdrawal' =>
+                "SELECT NULL AS hold_id, h.reference_id FROM wallet_holds h
+                 WHERE h.reference_type = 'withdraw_request' AND h.purpose = 'WITHDRAWAL'
+                 GROUP BY h.reference_id HAVING COUNT(*) > 1",
+        ];
+
+        $violations = 0;
+        foreach ($queries as $label => $sql) {
+            foreach (DB::select($sql) as $row) {
+                $violations++;
+                $msg = sprintf(
+                    'WITHDRAWAL-HOLD %s VIOLATED: withdrawal_id=%s hold_id=%s',
+                    $label,
+                    $row->reference_id,
+                    $row->hold_id ?? '-',
+                );
+                Log::error($msg);
+                $this->error($msg);
+            }
+        }
+
+        return $violations;
+    }
 
     /**
      * Independently compute reserved = SUM(amount − settled_amount) for active holds.

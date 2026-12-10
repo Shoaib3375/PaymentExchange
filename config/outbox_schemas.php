@@ -62,6 +62,12 @@ return [
         'description'         => 'An admin rejected a pending withdrawal.',
     ],
 
+    'withdrawal_hold.expiry_alert' => [
+        'current_version'     => '1.0',
+        'compatible_versions' => ['1.0'],
+        'description'         => 'A withdrawal hold is near expiry, or expired on a still-pending withdrawal (alert only; no financial action).',
+    ],
+
     // ── KYC events ────────────────────────────────────────────────────────
     'kyc.approved' => [
         'current_version'     => '1.0',
