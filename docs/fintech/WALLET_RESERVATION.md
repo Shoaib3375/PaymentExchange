@@ -242,7 +242,8 @@ php artisan fintech:expire-holds
 php artisan fintech:expire-holds --dry-run
 ```
 
-- Scheduled every 15 minutes in `routes/console.php`.
+- Scheduled every 15 minutes in `routes/console.php` as `fintech:expire-holds --allow-skip`.
+- Exit codes (Phase 2B-2, `COMMAND_OUTCOMES.md`): `0` when it ran (also "Expired 0 holds"), `3` SKIPPED (first line `SKIPPED: ...`) while `fintech.wallet.holds_enabled` is false. `--allow-skip` turns `3` into `0`; the scheduler uses it so a holds-off deployment keeps a green schedule.
 - Idempotent: re-running after all candidates are expired finds 0 holds.
 - Writes `hold.expired` outbox event and audit entry for each expired hold.
 - Logs `Log::error` for any hold that fails to expire (continues to next hold).
@@ -257,7 +258,7 @@ php artisan fintech:detect-orphan-holds
 
 - **Read-only command.** Never modifies any data.
 - Logs `Log::warning` for each suspect hold (reference row missing or in terminal state).
-- Returns exit code 0 always (detection only; remediation is manual).
+- Required operational check. Exit codes (Phase 2B-2): `0` PASSED (0 suspects), `1` FAILED (at least one suspect; remediation is still manual, nothing is changed), `3` SKIPPED while `fintech.wallet.holds_enabled` is false (first line `SKIPPED: ...`). Before Phase 2B-2 it returned `0` always, including when it was skipped or found suspects. `--allow-skip` turns `3` into `0`.
 
 ### 8.3 `fintech:wallet-integrity-check`
 
@@ -268,7 +269,7 @@ php artisan fintech:wallet-integrity-check
 ```
 
 - **Read-only command.** Never modifies any data.
-- Returns exit code 0 if no violations; exit code 1 if any violation found.
+- Required operational check. Returns exit code 0 (PASSED) if no violations; exit code 1 (FAILED) if any violation found; exit code 3 (SKIPPED, first line `SKIPPED: ...`) while `fintech.wallet.holds_enabled` is false. Before Phase 2B-2 a skip returned `0`. `--allow-skip` turns `3` into `0`.
 - Checks every distinct `(wallet_id, asset_id)` pair that has holds.
 - INV-HOLD-3 check is only active when `fintech.audit.enabled = true`.
 

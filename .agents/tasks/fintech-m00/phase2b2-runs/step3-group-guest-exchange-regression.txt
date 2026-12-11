@@ -1,0 +1,13 @@
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+.......N..N.NN.N.NN........N.....N..NNNNNNNNNNNNNNNNNNN..SNNN.... 65 / 97 ( 67%)
+..N...NNNNNNNNNNNNN.NNNNN.NNN...                                  97 / 97 (100%)
+
+Time: 01:59.417, Memory: 129.00 MB
+
+OK, but there were issues!
+Tests: 97, Assertions: 810, PHPUnit Notices: 53, Skipped: 1.
+EXIT=0

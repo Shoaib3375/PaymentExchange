@@ -4,25 +4,38 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * fintech:withdrawal-holds-rollback-check (Phase 2). READ-ONLY.
  *
  * Exit 1 while any ACTIVE withdrawal hold exists. Run before turning fintech.wallet.holds_enabled
  * off. Lists withdrawal ids with the permitted resolution; never changes anything.
+ *
+ * REQUIRED operational check (Phase 2B-2, fix 4): exit 0 PASSED (no active withdrawal hold), 1 FAILED
+ * (active holds listed), 3 SKIPPED (the wallet-hold storage columns of balance_holds do not exist, so
+ * nothing could be checked; never 0 unless --allow-skip).
  */
 class WithdrawalHoldsRollbackCheckCommand extends Command
 {
-    protected $signature = 'fintech:withdrawal-holds-rollback-check';
+    use ReportsCheckOutcome;
+
+    protected $signature = 'fintech:withdrawal-holds-rollback-check
+                            {--allow-skip : Exit 0 instead of 3 when the check is skipped (only for callers that run it on purpose before the hold storage exists)}';
 
     protected $description = 'Exit 1 while active withdrawal holds exist; lists the permitted resolution per withdrawal (Phase 2). Read-only.';
 
     public function handle(): int
     {
+        if (! Schema::hasColumn('balance_holds', 'hold_kind') || ! Schema::hasColumn('balance_holds', 'reference_key')) {
+            return $this->skipped('fintech:withdrawal-holds-rollback-check: the wallet-hold storage columns of balance_holds (hold_kind, reference_key) do not exist; no hold could be checked.');
+        }
+
         $holds = HoldStore::wallet('h')
             ->leftJoin('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_key')
             ->where('h.reference_type', 'withdraw_request')
@@ -33,7 +46,7 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
         if ($holds->isEmpty()) {
             $this->info('No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.');
 
-            return 0;
+            return $this->passed('no active withdrawal hold.');
         }
 
         $this->error("{$holds->count()} active withdrawal hold(s) must be resolved before disabling holds:");
@@ -47,7 +60,7 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
             ));
         }
 
-        return 1;
+        return $this->failed("{$holds->count()} active withdrawal hold(s); do not disable holds yet.");
     }
 
     private function resolution(?string $status): string
@@ -55,7 +68,7 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
         return match ($status) {
             'pending' => 'approve OR reject (reject releases the hold)',
             null, 'rejected', 'cancelled', 'failed' => 'maker-checker manual release (stranded hold)',
-            default => 'finance investigation (withdrawal already approved; hold should be SETTLED)',
+            default => 'hold repair procedure (withdrawal already approved; hold should be SETTLED): fintech:withdrawal-holds-repair <withdrawal_id> dry-run, then a HOLD_REPAIR maker-checker approval (runbook section 8)',
         };
     }
 }

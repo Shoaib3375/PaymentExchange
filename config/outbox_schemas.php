@@ -68,6 +68,15 @@ return [
         'description'         => 'A withdrawal hold is near expiry, or expired on a still-pending withdrawal (alert only; no financial action).',
     ],
 
+    // Phase 2B-2 (O5): monitoring hook of fintech:wallet-ledger-compare. Emitted once per NEW
+    // wallet_ledger_drift case (not on re-runs). Alert only; nothing is corrected.
+    'wallet.ledger_drift_detected' => [
+        'current_version'     => '1.0',
+        'compatible_versions' => ['1.0'],
+        'description'         => 'The operational wallet balance differs from the ledger balance of its customer account; a wallet_ledger_drift reconciliation case was opened (alert only, no correction).',
+        'required_fields'     => ['case_id', 'wallet_id', 'currency', 'operational', 'ledger', 'difference'],
+    ],
+
     // ── KYC events ────────────────────────────────────────────────────────
     'kyc.approved' => [
         'current_version'     => '1.0',

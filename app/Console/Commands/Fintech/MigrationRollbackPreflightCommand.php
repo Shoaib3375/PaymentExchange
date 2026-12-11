@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Support\Fintech\PhaseTwoRollbackGuard;
 use Illuminate\Console\Command;
 use Illuminate\Database\Migrations\MigrationRepositoryInterface;
@@ -17,9 +18,13 @@ use Throwable;
  * condition against live data WITHOUT running anything, and reports SAFE / UNSAFE per migration and
  * overall.
  *
- *  - Exit 0: every listed Phase 2 migration is SAFE (unregistered migrations are reported as
+ *  - Exit 0 PASSED: every listed Phase 2 migration is SAFE (unregistered migrations are reported as
  *    NOT_EVALUATED: this command does not know their conditions).
- *  - Exit 1: at least one is UNSAFE, or the migration list could not be read.
+ *  - Exit 1 FAILED: at least one is UNSAFE, or the migration list could not be read.
+ *  - Exit 2 USAGE: invalid --steps.
+ *  - Exit 3 SKIPPED (Phase 2B-2, fix 4): nothing was evaluated, because no migration would roll back or
+ *    none of the planned migrations is a registered Phase 2 migration. Previously exit 0. --allow-skip
+ *    turns it into 0. This is a REQUIRED operational check: it never exits 0 when nothing was evaluated.
  *
  * --steps=0 lists the last batch (what `migrate:rollback` without --step runs).
  *
@@ -33,7 +38,10 @@ use Throwable;
  */
 class MigrationRollbackPreflightCommand extends Command
 {
-    protected $signature = 'fintech:migration-rollback-preflight {--steps=1 : Number of migrations (migrate:rollback --step=N); 0 = last batch}';
+    use ReportsCheckOutcome;
+
+    protected $signature = 'fintech:migration-rollback-preflight {--steps=1 : Number of migrations (migrate:rollback --step=N); 0 = last batch}
+                            {--allow-skip : Exit 0 instead of 3 when nothing was evaluated (no Phase 2 migration in the planned list)}';
 
     protected $description = 'Read-only: report whether the next rollback would be refused by the Phase 2 guards (SAFE/UNSAFE per migration).';
 
@@ -59,9 +67,17 @@ class MigrationRollbackPreflightCommand extends Command
         }
 
         if ($planned === []) {
-            $this->line('No migrations would be rolled back.');
+            return $this->skipped('fintech:migration-rollback-preflight: no migrations would be rolled back; nothing was evaluated.');
+        }
 
-            return 0;
+        $registered = array_filter($planned, static fn ($row) => PhaseTwoRollbackGuard::isRegistered((string) $row->migration));
+        if ($registered === []) {
+            $skip = $this->skipped('fintech:migration-rollback-preflight: none of the '.count($planned).' planned migration(s) is a registered Phase 2 migration; their refusal conditions are unknown to this command, nothing was evaluated.');
+            foreach (array_values($planned) as $i => $row) {
+                $this->line(sprintf('%d. %s NOT_EVALUATED', $i + 1, (string) $row->migration));
+            }
+
+            return $skip;
         }
 
         $this->line('Rollback order (migrate:rollback '.($steps === 0 ? '' : "--step={$steps}").'):');
@@ -112,11 +128,11 @@ class MigrationRollbackPreflightCommand extends Command
         if ($unsafe > 0) {
             $this->error("OVERALL: UNSAFE ({$unsafe} migration(s) would refuse). Do not run the rollback. Nothing was changed.");
 
-            return 1;
+            return $this->failed("{$unsafe} Phase 2 migration(s) UNSAFE.");
         }
 
         $this->info('OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.');
 
-        return 0;
+        return $this->passed(count($registered).' Phase 2 migration(s) SAFE'.($notEvaluated > 0 ? ", {$notEvaluated} NOT_EVALUATED" : '').'.');
     }
 }

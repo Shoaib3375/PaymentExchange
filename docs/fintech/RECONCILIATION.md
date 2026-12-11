@@ -144,9 +144,9 @@ Returns `by_status`, `by_severity`, `aging` (over 1d/7d/30d), and `outstanding_d
 
 ### fintech:reconcile
 ```
-php artisan fintech:reconcile {type} {--from=} {--to=} {--dry-run}
+php artisan fintech:reconcile {type} {--from=} {--to=} {--dry-run} {--allow-skip}
 ```
-Runs a named reconciliation type. `--dry-run` calls `runDry()` and writes no DB rows except the run record. Exits `0` on clean, `1` if breaks found, `2` if the run itself failed.
+Runs a named reconciliation type. `--dry-run` calls `runDry()` and writes no DB rows except the run record. Exits `0` on clean, `1` if breaks found, `2` if the run itself failed or the type is unknown, `3` (SKIPPED, first line `SKIPPED: Reconciliation is disabled ...`) while `fintech.reconciliation.enabled` is false. Before Phase 2B-2 the disabled case also exited `2`, the same code as a failed run. `--allow-skip` turns `3` into `0`. The daily scheduled run is unchanged and still exits non-zero (now `3`) while the flag is off. See `COMMAND_OUTCOMES.md`.
 
 ### fintech:reconciliation-status
 ```
@@ -164,7 +164,7 @@ Prints feature flag status, last run summary, open case counts, overdue SLAs, an
 
 Every entry point checks this flag:
 - `ReconciliationService::run()` / `runDry()` — throw `ReconciliationDisabledException`
-- `FintechReconcile` command — exits with error message
+- `FintechReconcile` command — reports `SKIPPED: ...` and exits `3` (Phase 2B-2; `--allow-skip` exits `0`)
 - Admin API routes — return `503 Service Unavailable`
 - Scheduled jobs — skip silently
 

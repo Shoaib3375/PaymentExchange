@@ -43,6 +43,11 @@ class Phase2b2ConcurrencyTest extends TestCase
     protected function tearDown(): void
     {
         DB::statement('SET session_replication_role = replica');
+        if (isset($this->wallet)) {
+            DB::table('reconciliation_cases')->where('case_type', 'wallet_ledger_drift')->where('internal_ref', 'wallet:'.$this->wallet->id)->delete();
+            DB::table('outbox_events')->where('event_type', 'wallet.ledger_drift_detected')
+                ->whereRaw("payload->'entity'->>'id' = ?", [(string) $this->wallet->id])->delete();
+        }
         DB::table('exchange_requests')->where('user_id', $this->user->id ?? 0)->delete();
         $accountIds = DB::table('ledger_accounts')->where('currency_id', $this->toCurrency->id ?? 0)->pluck('id')->all();
         $journalIds = DB::table('ledger_postings')->whereIn('ledger_account_id', $accountIds)->pluck('journal_entry_id')->all();
@@ -189,6 +194,35 @@ class Phase2b2ConcurrencyTest extends TestCase
         $this->assertSame(0, bccomp($b['reserved'], '0', 8));
         $this->assertSame(0, bccomp($b['available'], '0', 8));
         $this->assertConsistent('exchange debit vs settle (fits)');
+    }
+
+    /** Phase 2B-2 (O5): two parallel compare runs on one drifting wallet open exactly ONE drift case and ONE event. */
+    public function test_parallel_ledger_compare_runs_open_exactly_one_drift_case(): void
+    {
+        $this->fund('100.00000000');
+        // Legacy customer account with no postings: ledger 0, operational 100 -> DRIFT 100.
+        app(\App\Services\LedgerService::class)->customerAssetAccount((int) $this->user->id, (int) $this->currency->id);
+        $before = DB::table('wallets')->where('id', $this->wallet->id)->value('balance');
+
+        $job = ['action' => 'compare', 'wallet_id' => $this->wallet->id, 'config' => array_merge(self::FLAGS_ON, ['fintech.ledger.enabled' => true])];
+        $results = $this->race2b2([$job, $job, $job]);
+
+        $caseIds = [];
+        $created = 0;
+        foreach ($results as $r) {
+            $this->assertSame(1, $r['status'], 'every run reports DRIFT: '.json_encode($results));
+            $this->assertSame('failed', $r['body']['outcome']);
+            $this->assertSame('DRIFT', $r['body']['results'][0]['status']);
+            $this->assertSame('100', $r['body']['results'][0]['difference']);
+            $caseIds[] = $r['body']['results'][0]['case_id'];
+            $created += $r['body']['cases_opened'];
+        }
+        $this->assertCount(1, array_unique($caseIds), 'all runs report the same case');
+        $this->assertSame(1, $created, 'exactly one run created it');
+        $this->assertSame(1, DB::table('reconciliation_cases')->where('case_type', 'wallet_ledger_drift')->where('internal_ref', 'wallet:'.$this->wallet->id)->count());
+        $this->assertSame(1, DB::table('outbox_events')->where('event_type', 'wallet.ledger_drift_detected')
+            ->whereRaw("payload->'entity'->>'id' = ?", [(string) $this->wallet->id])->count());
+        $this->assertSame($before, DB::table('wallets')->where('id', $this->wallet->id)->value('balance'), 'never corrected');
     }
 
     public function test_exchange_debit_racing_withdrawal_settle_cannot_spend_the_settling_reservation(): void

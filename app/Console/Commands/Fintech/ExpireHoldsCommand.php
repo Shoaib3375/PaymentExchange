@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldService;
 use Illuminate\Console\Command;
@@ -21,12 +22,19 @@ use Illuminate\Support\Str;
  *
  * --dry-run prints candidate hold ids without making changes.
  *
- * Schedule: every 15 minutes (registered in routes/console.php).
+ * Schedule: every 15 minutes (registered in routes/console.php with --allow-skip, so the scheduler
+ * keeps exit 0 while holds are off).
+ *
+ * Exit codes (Phase 2B-2, fix 4): 0 ran (including "Expired 0 holds"), 3 SKIPPED (holds disabled;
+ * previously exit 0). --allow-skip turns 3 into 0.
  */
 class ExpireHoldsCommand extends Command
 {
+    use ReportsCheckOutcome;
+
     protected $signature = 'fintech:expire-holds
-                            {--dry-run : Report expired candidates without making changes}';
+                            {--dry-run : Report expired candidates without making changes}
+                            {--allow-skip : Exit 0 instead of 3 when skipped because holds are disabled (the scheduler uses it)}';
 
     protected $description = 'Expire wallet holds whose expiry date has passed (FE-M04).';
 
@@ -38,8 +46,7 @@ class ExpireHoldsCommand extends Command
     public function handle(): int
     {
         if (! config('fintech.wallet.holds_enabled', false)) {
-            $this->warn('fintech:expire-holds: holds are disabled (fintech.wallet.holds_enabled = false). Nothing to do.');
-            return 0;
+            return $this->skipped('fintech:expire-holds: holds are disabled (fintech.wallet.holds_enabled = false); no hold was examined or expired.');
         }
 
         $dryRun = (bool) $this->option('dry-run');

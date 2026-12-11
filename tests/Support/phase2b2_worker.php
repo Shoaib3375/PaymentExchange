@@ -12,9 +12,12 @@
  *   {"action":"exchange_sell","user_id":3,"from_currency_id":4,"to_currency_id":6,"amount":"40"}
  *        service level (ExchangeService::createForUser, the code behind POST exchange-requests, without the
  *        proof upload so no file is left behind); InvalidArgumentException -> 422 like the controller.
+ *   {"action":"compare","wallet_id":1,"config":{"fintech.ledger.enabled":true}}
+ *        fintech:wallet-ledger-compare --wallet=<id> --json; "status" is the command exit code.
  */
 
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use App\Services\ExchangeService;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -47,6 +50,12 @@ try {
 
     while (microtime(true) < (float) $job['start_at']) {
         usleep(200);
+    }
+
+    if ($job['action'] === 'compare') {
+        $exit = Artisan::call('fintech:wallet-ledger-compare', ['--wallet' => (string) $job['wallet_id'], '--json' => true]);
+        echo json_encode(['status' => $exit, 'body' => json_decode(Artisan::output(), true)]);
+        exit(0);
     }
 
     if ($job['action'] === 'exchange_sell') {

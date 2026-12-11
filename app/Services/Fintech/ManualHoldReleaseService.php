@@ -20,7 +20,8 @@ use Illuminate\Support\Str;
  * Direct database edits are never an operational release mechanism. A release is valid only for
  * an ACTIVE withdrawal hold whose withdrawal is missing or rejected (terminal, not approved).
  * A hold on a still-pending withdrawal must be released by rejecting the withdrawal; a hold on an
- * approved/processing/completed withdrawal needs finance investigation and is refused.
+ * approved/processing/completed withdrawal is refused here: it goes through the hold repair procedure
+ * (fintech:withdrawal-holds-repair dry-run, then a HOLD_REPAIR maker-checker approval; runbook section 8).
  *
  * Maker != checker is enforced by ApprovalRequestService (service level) and the
  * chk_maker_checker_differ DB constraint. Execution runs in ONE transaction with the approval
@@ -168,6 +169,6 @@ final class ManualHoldReleaseService
             throw new ManualHoldReleaseException('reject_withdrawal_instead', 'The withdrawal is still pending. Reject the withdrawal to release its hold.');
         }
 
-        throw new ManualHoldReleaseException('requires_finance_investigation', 'The withdrawal was already approved. Its hold should be settled; escalate to finance investigation.');
+        throw new ManualHoldReleaseException('requires_finance_investigation', 'The withdrawal was already approved. Its hold should be settled; use the hold repair procedure (fintech:withdrawal-holds-repair dry-run, then a HOLD_REPAIR maker-checker approval; runbook section 8).');
     }
 }

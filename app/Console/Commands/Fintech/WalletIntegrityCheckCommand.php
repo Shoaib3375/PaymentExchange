@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldStore;
 use App\Services\Fintech\WalletBalanceReader;
@@ -31,11 +32,15 @@ use Illuminate\Support\Facades\Log;
  *     This check is best-effort only: it only fires when fintech.audit.enabled
  *     is true, because audit entries are only written when the flag is on.
  *
- * This command makes NO data mutations. Exit code 1 if any violation found.
+ * This command makes NO data mutations. REQUIRED operational check (Phase 2B-2, fix 4):
+ * exit 0 PASSED, 1 FAILED (any violation), 3 SKIPPED (holds disabled; never 0 unless --allow-skip).
  */
 class WalletIntegrityCheckCommand extends Command
 {
-    protected $signature = 'fintech:wallet-integrity-check';
+    use ReportsCheckOutcome;
+
+    protected $signature = 'fintech:wallet-integrity-check
+                            {--allow-skip : Exit 0 instead of 3 when the check is skipped (only for callers that run it with holds off on purpose)}';
 
     protected $description = 'Verify wallet hold invariants (INV-HOLD-1..3). Read-only (FE-M04).';
 
@@ -54,11 +59,9 @@ class WalletIntegrityCheckCommand extends Command
 
         // Guard: when the holds feature is disabled, querying balance_holds would
         // return zero results, which is indistinguishable from a healthy active
-        // system with no violations. Emit an explicit message so operators know
-        // the check was skipped, not passed. Consistent with ExpireHoldsCommand.
+        // system with no violations. Report SKIPPED (exit 3), never PASSED.
         if (! config('fintech.wallet.holds_enabled', false)) {
-            $this->warn('fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false). Skipping invariant check.');
-            return 0;
+            return $this->skipped('fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false); the invariant check was not executed.');
         }
 
         // Get all distinct (wallet_id, asset_id) pairs that have any holds
@@ -119,7 +122,9 @@ class WalletIntegrityCheckCommand extends Command
             $violations,
         ));
 
-        return $violations > 0 ? 1 : 0;
+        return $violations > 0
+            ? $this->failed("{$violations} violation(s) in {$totalPairs} wallet/asset pair(s).")
+            : $this->passed("no violations in {$totalPairs} wallet/asset pair(s).");
     }
 
     // ─────────────────────────────────────────────────────────────────────────

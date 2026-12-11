@@ -171,7 +171,8 @@ class WithdrawalHoldCommandsTest extends TestCase
         $copy->save();
 
         $before = $this->dataFingerprint();
-        $this->assertSame(0, Artisan::call('fintech:detect-orphan-holds'));
+        // Phase 2B-2 (fix 4, OD-B2-6): suspects make the check FAILED (exit 1); it used to exit 0 always.
+        $this->assertSame(1, Artisan::call('fintech:detect-orphan-holds'));
         $out = Artisan::output();
         $this->assertSame($before, $this->dataFingerprint(), 'orphan detection must never modify data');
         // approved-with-active, rejected-with-active, missing withdrawal, duplicate (2 holds on same withdrawal active & fine) = at least 4

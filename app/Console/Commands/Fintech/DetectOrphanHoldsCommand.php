@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
@@ -28,10 +29,16 @@ use Illuminate\Support\Facades\Log;
  * config('fintech.ledger.reference_types') with an optional status column
  * and terminal states configured below. Unknown reference_types are logged
  * as UNKNOWN_REFERENCE_TYPE and counted as suspect.
+ *
+ * REQUIRED operational check (Phase 2B-2, fix 4): exit 0 PASSED (0 suspects), 1 FAILED (at least one
+ * suspect hold; OD-B2-6, previously exit 0), 3 SKIPPED (holds disabled; never 0 unless --allow-skip).
  */
 class DetectOrphanHoldsCommand extends Command
 {
-    protected $signature = 'fintech:detect-orphan-holds';
+    use ReportsCheckOutcome;
+
+    protected $signature = 'fintech:detect-orphan-holds
+                            {--allow-skip : Exit 0 instead of 3 when the check is skipped (only for callers that run it with holds off on purpose)}';
 
     protected $description = 'Detect wallet holds whose source reference no longer exists or is in a terminal state (FE-M04). Read-only.';
 
@@ -55,10 +62,9 @@ class DetectOrphanHoldsCommand extends Command
         // Guard: when the holds feature is disabled, querying balance_holds would
         // return zero results, which is indistinguishable from a healthy active
         // system with no orphaned holds. Emit an explicit message so operators
-        // know the check was skipped, not passed. Consistent with ExpireHoldsCommand.
+        // know the check was skipped, not passed: SKIPPED (exit 3), never PASSED.
         if (! config('fintech.wallet.holds_enabled', false)) {
-            $this->warn('fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false). Skipping orphan detection.');
-            return 0;
+            return $this->skipped('fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false); orphan detection was not executed.');
         }
 
         $count = 0;
@@ -158,6 +164,8 @@ class DetectOrphanHoldsCommand extends Command
 
         $this->info("Orphan detection complete. Found {$count} suspect holds.");
 
-        return 0;
+        return $count > 0
+            ? $this->failed("{$count} suspect hold(s); see the warning log lines (report only, nothing was changed).")
+            : $this->passed('no suspect holds.');
     }
 }
