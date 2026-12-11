@@ -9,9 +9,11 @@
  *   {"action":"approve|reject","withdrawal_id":1,"admin_id":2,"start_at":1700000000.5}
  *   {"action":"bulk_approve|bulk_reject","withdrawal_ids":[1,2],"admin_id":2,"start_at":...}
  *   {"action":"submit","user_id":3,"currency_id":4,"amount":"60.00000000","address":"T...","start_at":...}   (Phase 2)
+ *   {"action":"repair|expire_hold|retry_reserve", ...} service-level jobs (Phase 2B-1), see the block below.
  *
  * Fault injection (Phase 2, test worker only, never in production code). Either job fields or env:
  *   fault_point / WH_FAULT_POINT: after_withdrawal_insert | after_reserve | after_debit | after_settle | after_release
+ *                                 | after_case_insert | after_expire   (the last two: Phase 2B-1)
  *   fault_mode  / WH_FAULT_MODE : kill (SIGKILL self; exit(137) without posix) | throw (RuntimeException)
  * A DB::listen callback fires right after the matching statement executed, inside the open transaction.
  */
@@ -53,6 +55,9 @@ if ($faultPoint !== null) {
         'after_debit' => fn (string $sql) => str_starts_with($sql, 'insert into "wallet_transactions"'),
         'after_settle' => fn (string $sql) => str_starts_with($sql, 'update "balance_holds"') && str_contains($sql, '"settled_at"'),
         'after_release' => fn (string $sql) => str_starts_with($sql, 'update "balance_holds"') && str_contains($sql, '"released_at"'),
+        // Phase 2B-1 (repair): the ambiguous-case insert, and the hold expiry update.
+        'after_case_insert' => fn (string $sql) => str_starts_with($sql, 'insert into "reconciliation_cases"'),
+        'after_expire' => fn (string $sql) => str_starts_with($sql, 'update "balance_holds"') && str_contains($sql, '"state"') && ! str_contains($sql, '"settled_at"') && ! str_contains($sql, '"released_at"'),
     ];
     $matches = $matchers[$faultPoint] ?? null;
     if ($matches === null) {
@@ -83,6 +88,38 @@ try {
     // Barrier: all workers boot first, then fire at the same instant.
     while (microtime(true) < (float) $job['start_at']) {
         usleep(200);
+    }
+
+    // Phase 2B-1 service-level jobs (no HTTP route exists for them): repair, expire_hold, retry_reserve.
+    //   {"action":"repair","withdrawal_id":1,"approval_id":"uuid","token":"..","admin_id":2,"start_at":..}
+    //   {"action":"expire_hold","hold_id":5,..}
+    //   {"action":"retry_reserve","wallet_id":..,"user_id":..,"asset_id":..,"amount":"..","withdrawal_id":..,..}
+    if (in_array($job['action'], ['repair', 'expire_hold', 'retry_reserve'], true)) {
+        try {
+            if ($job['action'] === 'repair') {
+                $body = $app->make(\App\Services\Fintech\RepairWithdrawalHold::class)
+                    ->executeApproved((string) $job['approval_id'], (int) $job['withdrawal_id'], (string) $job['token'], (int) $job['admin_id']);
+                $body = ['outcome' => $body['outcome'], 'branch' => $body['branch'], 'hold_id' => $body['hold_id'], 'case_id' => $body['case_id']];
+                echo json_encode(['status' => 200, 'body' => $body]);
+            } elseif ($job['action'] === 'expire_hold') {
+                $hold = \App\Models\WalletHold::findOrFail((int) $job['hold_id']);
+                $expired = $app->make(\App\Services\Fintech\HoldService::class)->expire($hold, (string) \Illuminate\Support\Str::uuid());
+                echo json_encode(['status' => 200, 'body' => ['hold_id' => $expired->id, 'state' => $expired->state]]);
+            } else {
+                $hold = $app->make(\App\Services\Fintech\HoldService::class)->reserve(
+                    (int) $job['wallet_id'], (int) $job['user_id'], (int) $job['asset_id'], (string) $job['amount'],
+                    'WITHDRAWAL', 'withdraw_request', (string) $job['withdrawal_id'], now()->addMinutes(60), (int) $job['admin_id'],
+                );
+                echo json_encode(['status' => 201, 'body' => ['hold_id' => $hold->id, 'attempt' => (int) $hold->attempt, 'state' => $hold->state]]);
+            }
+        } catch (\App\Exceptions\Fintech\HoldRepairException $e) {
+            echo json_encode(['status' => 422, 'body' => ['code' => $e->errorCode]]);
+        } catch (\App\Exceptions\Fintech\InvalidHoldTransitionException $e) {
+            echo json_encode(['status' => 409, 'body' => ['message' => $e->getMessage()]]);
+        } catch (\App\Exceptions\Fintech\InsufficientFundsException $e) {
+            echo json_encode(['status' => 422, 'body' => ['message' => $e->getMessage()]]);
+        }
+        exit(0);
     }
 
     $http = $app->make(HttpKernel::class);

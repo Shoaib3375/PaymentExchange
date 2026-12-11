@@ -1,0 +1,34 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\RepairWithdrawalHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a debits and settles exactly once[39m[90m                           [39m [90m13.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a rerun is a no op with no second debit event or audit[39m[90m       [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a wallet balance below the amount is ambiguous not a debit[39m[90m   [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b reconciles the hold without a second debit and the wallet[39m[90mΓÇª [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b rerun is idempotent[39m[90m                                        [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b aborts and rolls back if the balance would move[39m[90m            [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m2.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database allows only one open case per withdrawal[39m[90m               [39m [90m2.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnothing to repair for pending missing rejected without debit and no[39m[90mΓÇª[39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly withdrawal holds are considered never other reference types or[39m[90mΓÇª[39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange holds cannot exist so nothing for repair to touch[39m[90m    [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch defaults to off and blocks submit execute and the command[39m[90m    [39m [90m3.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot check own request at service and database level[39m[90m        [39m [90m1.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musers without the permission are refused and the seeder grants only[39m[90mΓÇª[39m [90m4.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreason and withdrawal reference are required and must match and pen[39m[90mΓÇª[39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute requires an approved request bound to the withdrawal and th[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure after the debit rolls everything back[39m[90m                       [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure while opening the case rolls back case and audit[39m[90m            [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is dry run by default prints a token and writes nothing[39m[90m     [39m [90m2.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand execute needs token approval and actor and uses distinct ex[39m[90mΓÇª[39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand exit codes for the ambiguous branch[39m[90m                         [39m [90m2.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhttp flow maker files checker approves and repair runs once[39m[90m         [39m [90m1.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse hold repair[39m[90m                       [39m [90m1.90s[39m  
+
+  [90mTests:[39m    [32;1m28 passed[39;22m[90m (285 assertions)[39m
+  [90mDuration:[39m [39m79.72s[39m
+

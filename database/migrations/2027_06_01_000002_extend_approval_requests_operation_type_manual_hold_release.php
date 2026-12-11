@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Fintech\PhaseTwoRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -9,7 +10,10 @@ use Illuminate\Support\Facades\DB;
  * operation_type is a Laravel enum() (varchar + CHECK approval_requests_operation_type_check on
  * PostgreSQL). The CHECK is dropped and re-added with the extra value. Idempotent.
  *
- * down() REFUSES while any approval_requests row uses MANUAL_HOLD_RELEASE.
+ * down() REFUSES (Phase 2B-1, additional fix 1) while any approval_requests row uses
+ * MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status), any wallet hold is active, any hold-backed
+ * withdrawal is pending or any hold_repair_ambiguous case exists. The check runs through
+ * PhaseTwoRollbackGuard before any schema change.
  */
 return new class extends Migration
 {
@@ -35,6 +39,10 @@ return new class extends Migration
         if (DB::getDriverName() !== 'pgsql') {
             return;
         }
+
+        // Phase 2B-1: shared guard. Refuses (before any change) while active holds, MANUAL_HOLD_RELEASE or
+        // HOLD_REPAIR approval rows in ANY status, hold-backed pending withdrawals or repair cases exist.
+        PhaseTwoRollbackGuard::assertSafe(basename(__FILE__, '.php'));
 
         $used = DB::table('approval_requests')->where('operation_type', 'MANUAL_HOLD_RELEASE')->count();
         if ($used > 0) {

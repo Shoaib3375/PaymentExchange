@@ -1,0 +1,268 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations/2027 06 02 000003 extend reconciliation cases case type hold repair.php"[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityClassifierTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault is high for unspecified case types[39m[90m                          [39m [90m0.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet and ledger run types are hard floored at high[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalized fail safe cap still holds with high default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset threshold override beats default and usd path[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase type rules[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mamount thresholds use bcmath on absolute value at boundaries[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mper asset thresholds override default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun type floor never lowers severity[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelayed settlement depends on age[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid config and amounts fall back safely[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw units of unpegged asset do not escalate as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlow value asset with trusted rate is not treated as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90m1000 usdt escalates and records normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset thresholds take precedence over usd normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing rate fails safe bumps one level and logs warning[39m[90m            [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno resolver fails safe and zero or malformed amounts are not bumped[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbcmath precision at normalized boundaries[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig lists exactly these six as medium[39m[90m                            [39m [90m3.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach pending type classifies medium through the real classifier[39m[90m     [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalizable amount bumps medium to high but not critical[39m[90m         [39m [90m0.23s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\EnsureUserIsAdminTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "reconciliation[39m[90mΓÇª [39m [90m18.03s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\BackendArchitectureJobsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile wallet balances runs without error[39m[90m                        [39m [90m1.84s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus enum and severity enum match the code[39m[90m                        [39m [90m0.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mruns and cases responses carry the documented keys[39m[90m                  [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseverity normalization and decimal strings match the documentation[39m[90m  [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdashboard has the documented keys[39m[90m                                   [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpatch idempotent and invalid transition bodies match the documentat[39m[90mΓÇª[39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdisabled flag returns the documented 503 body[39m[90m                       [39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mview only admin cannot patch status[39m[90m                                 [39m [90m0.46s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlist endpoint shape is unchanged[39m[90m                                    [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstored evidence is not modified by reading[39m[90m                          [39m [90m0.41s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtimestamp is set on create and on rate change[39m[90m                       [39m [90m0.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munrelated edit moves updated at but not rate updated at[39m[90m             [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msaving the same rate value does not move the timestamp[39m[90m              [39m [90m0.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolver trusts a fresh rate timestamp[39m[90m                              [39m [90m0.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolver ignores a fresh updated at when the rate is old[39m[90m            [39m [90m0.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull rate timestamp is stale[39m[90m                                        [39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmax age is respected[39m[90m                                                [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent and backfills only from rate history[39m[90m     [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up does not overwrite an existing value[39m[90m                   [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down drops only the new column and is repeatable[39m[90m          [39m [90m0.34s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false and run refuses when off[39m[90m                     [39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag default in the shipped config is off[39m[90m                           [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault config values are documented defaults[39m[90m                       [39m [90m0.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit received but order not progressed[39m[90m                           [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecent confirmed deposit is not flagged yet[39m[90m                         [39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted without payout is critical[39m[90m                                [39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted with unverified payout[39m[90m                                    [39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout pending too long is unverified[39m[90m                               [39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout for an order that cannot have one is critical[39m[90m                [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit underpaid creates deposit mismatch with decimal difference[39m[90m  [39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge deposit difference escalates severity through the classifier[39m[90m  [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit asset mismatch[39m[90m                                              [39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit network mismatch uses known aliases only[39m[90m                    [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout network amount and asset mismatch[39m[90m                            [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending payout is not reported as amount or network mismatch[39m[90m        [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate deposit unmatched row and webhook processed twice[39m[90m         [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstalled in flight order[39m[90m                                             [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review older than sla[39m[90m                                        [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msla values are configurable[39m[90m                                         [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancelled order with received funds needs refund review[39m[90m             [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhealthy orders produce no findings[39m[90m                                  [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run creates nothing[39m[90m                                             [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun twice is idempotent[39m[90m                                             [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexisting part b refund case is reused not duplicated[39m[90m                [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolved case allows a new case if the exception persists[39m[90m           [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders with null user id are included and user orders are not[39m[90m [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders outside the lookback window are not examined[39m[90m                 [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreated case content has decimal strings references and no pii[39m[90m      [39m [90m0.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msource records are opaque decimal strings without pii[39m[90m               [39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun changes no wallet ledger balance or order row[39m[90m                   [39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are logged without pii[39m[90m                                       [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase rejects a second open guest case but allows history[39m[90m        [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while guest case types are in use[39m[90m            [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent[39m[90m                                          [39m [90m0.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationCaseModelConsolidationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfintech model extends canonical and shares table[39m[90m                    [39m [90m0.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseverity and status constants are lowercase and identical[39m[90m           [39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase written via fintech model is visible to canonical model[39m[90m        [39m [90m0.29s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> open"[39m[90m            [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> investigating"[39m[90m   [39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> awaiting provide[39m[90mΓÇª[39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> awaiting approva[39m[90mΓÇª[39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> escalated"[39m[90m       [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> rejected"[39m[90m        [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> resolved"[39m[90m        [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> investi[39m[90mΓÇª[39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> awaitin[39m[90mΓÇª[39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> awaitin[39m[90mΓÇª[39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> escalat[39m[90mΓÇª[39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> rejecte[39m[90mΓÇª[39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> resolve[39m[90mΓÇª[39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> actio[39m[90mΓÇª[39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> inves[39m[90mΓÇª[39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> await[39m[90mΓÇª[39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> await[39m[90mΓÇª[39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> escal[39m[90mΓÇª[39m [90m0.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> rejec[39m[90mΓÇª[39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> resol[39m[90mΓÇª[39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> awa[39m[90mΓÇª[39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> inv[39m[90mΓÇª[39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> res[39m[90mΓÇª[39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> rej[39m[90mΓÇª[39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> esc[39m[90mΓÇª[39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> awa[39m[90mΓÇª[39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> inv[39m[90mΓÇª[39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> res[39m[90mΓÇª[39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> rej[39m[90mΓÇª[39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> esc[39m[90mΓÇª[39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> escalated"[39m[90m  [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> investigati[39m[90mΓÇª[39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> resolved"[39m[90m   [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> rejected"[39m[90m   [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "resolved -> resolved"[39m[90m    [39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "auto resolved -> auto re[39m[90mΓÇª[39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "rejected -> rejected"[39m[90m    [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtransition map matches the specification[39m[90m                            [39m [90m0.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery target status is storable in the database[39m[90m                     [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mterminal cases cannot be reopened[39m[90m                                   [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muppercase and mixed case input is normalized to lowercase[39m[90m           [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown status is 422 not 500[39m[90m                                       [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfour new statuses no longer cause a server error[39m[90m                    [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtimestamps set on resolve and escalate[39m[90m                              [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated is rejected[39m[90m                                         [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy flow semantics unchanged[39m[90m                                     [39m [90m0.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "open"[39m[90m           [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "investigating"[39m[90m  [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "action required[39m[90mΓÇª[39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "awaiting provid[39m[90mΓÇª[39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "awaiting approv[39m[90mΓÇª[39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "escalated"[39m[90m      [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "resolved"[39m[90m       [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "auto resolved"[39m[90m  [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "rejected"[39m[90m       [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch fires no model events[39m[90m                             [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreal transition is not reported as unchanged[39m[90m                        [39m [90m1.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation run creates snapshot before matching[39m[90m                 [39m [90m4.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase created for missing internal record[39m[90m                            [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase created for missing external record[39m[90m                            [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase created for amount mismatch[39m[90m                                    [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mheuristic match marked with confidence not auto approved[39m[90m            [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate detection creates case[39m[90m                                    [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet balance cross check detects discrepancy[39m[90m                      [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpatch case status requires permission[39m[90m                               [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdashboard returns correct counts[39m[90m                                    [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run creates no db rows[39m[90m                                          [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moutbox event emitted on critical case[39m[90m                               [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moutbox event emitted on run completed[39m[90m                               [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange regression code not touched[39m[90m                          [39m [90m1.25s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msmall discrepancies keep default medium and emit no critical event[39m[90m  [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge discrepancy is high and huge is critical[39m[90m                      [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcritical case from matcher run emits critical outbox event[39m[90m          [39m [90m0.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun type floor applies to ledger integrity runs[39m[90m                     [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmatcher run never modifies wallet balances[39m[90m                          [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt case stores usd normalization in evidence[39m[90m                      [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw 1000 units of unpegged asset does not escalate as 1000 usd[39m[90m      [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale rate fails safe[39m[90m                                               [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masset threshold config applies end to end[39m[90m                           [39m [90m1.36s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mup allows new statuses and keeps legacy ones[39m[90m                        [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalues outside the list are still rejected[39m[90m                          [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown succeeds when no row uses new statuses and restores old check[39m[90m  [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses when rows use new statuses and changes nothing[39m[90m         [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mup and down are idempotent[39m[90m                                          [39m [90m0.59s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\SeverityConfigDefaultsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped default is high at the existing key path[39m[90m                    [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped thresholds and asset threshold hook[39m[90m                         [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mclassifier from shipped config defaults unknown case types to high[39m[90m  [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig cannot lower wallet or ledger floor[39m[90m                          [39m [90m0.65s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestReconciliationGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off report and reconcile commands do nothing[39m[90m                   [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order source is registered only through the flag gated provid[39m[90mΓÇª[39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno authentication or kyc is needed and no user or kyc row is create[39m[90mΓÇª[39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest cases never appear in the investigation api[39m[90m                   [39m [90m2.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records stay out of audit observers[39m[90m                           [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order transitions and manual review flag leave an event trail[39m[90mΓÇª[39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate tatum webhook for a guest order does not double record or[39m[90mΓÇª[39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport command output counts ages and uncovered orders without writ[39m[90mΓÇª[39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile command dry run and exit codes[39m[90m                            [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin dashboard and summary count guest cases with the same shape[39m[90m   [39m [90m1.45s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrefund full path records evidence closes the reconciliation case an[39m[90mΓÇª[39m [90m2.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel without possible funds opens no reconciliation case[39m[90m          [39m [90m1.88s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationEndpointsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case exposes the read only investigation reference[39m[90m   [39m [90m1.97s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.96s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\RepairWithdrawalHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b reconciles the hold without a second debit and the wallet[39m[90mΓÇª [39m [90m2.34s[39m  
+
+  [30;43;1m WARN [39;49;22m[39m Tests\Feature\Providers\ProviderExecutionGuardTest[39m
+  [33;1m-[39;22m[90m [39m[90mguard creates reconciliation case when lookup unsupported[39m[90m [39m[33mΓåÆ changen[39m[90mΓÇª[39m [90m0.82s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Providers\ReconcileAdoptTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile adopts execution found at original provider[39m[90m               [39m [90m1.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrouter refuses retry while unknown[39m[90m                                  [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrouter refuses failover while unknown[39m[90m                               [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrouter refuses retry while case open[39m[90m                                [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrouter does not redispatch reconcile while case open[39m[90m                [39m [90m0.41s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Providers\UnknownStatusMappingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown status maps to reconciliation required in every adapter[39m[90m     [39m [90m0.58s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\SwapFailureTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout amount mismatch triggers reconciliation[39m[90m                      [39m [90m1.43s[39m  
+
+  [90mTests:[39m    [33;1m1 skipped[39;22m[90m,[39m[39m [39m[32;1m215 passed[39;22m[90m (931 assertions)[39m
+  [90mDuration:[39m [39m160.32s[39m
+

@@ -8,6 +8,7 @@
 //   - amount widens numeric(30,8) -> numeric(40,18) (lossless)
 // down() refuses unless every wallet-kind row is a drained, byte-equal copy of a wallet_holds row.
 
+use App\Support\Fintech\PhaseTwoRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -137,6 +138,10 @@ SQL);
         if (DB::getDriverName() !== 'pgsql' || ! Schema::hasColumn('balance_holds', 'hold_kind')) {
             return;
         }
+
+        // Phase 2B-1 step 3: shared guard first. It evaluates every Phase 2 refusal condition (this
+        // migration's own checks below stay as defence in depth).
+        PhaseTwoRollbackGuard::assertSafe(basename(__FILE__, '.php'));
 
         $active = self::ACTIVE;
         $activeRows = (int) DB::table('balance_holds')->where('hold_kind', 'wallet')

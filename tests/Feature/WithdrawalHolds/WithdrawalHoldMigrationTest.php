@@ -85,7 +85,8 @@ class WithdrawalHoldMigrationTest extends TestCase
             $this->migration(self::MARKER)->down();
             $this->fail('down() must refuse while an active withdrawal hold exists');
         } catch (RuntimeException $e) {
-            $this->assertStringContainsString('active withdrawal hold', $e->getMessage());
+            // Phase 2B-1 step 3: the refusal now comes from the shared PhaseTwoRollbackGuard ("active wallet hold(s)").
+            $this->assertStringContainsString('active wallet hold', $e->getMessage());
         }
 
         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('reference_key', (string) $w->id)->update(['state' => 'RELEASED']));

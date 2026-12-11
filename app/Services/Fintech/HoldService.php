@@ -296,9 +296,30 @@ final class HoldService
      */
     public function fullSettle(int $holdId, int $actorId, string $correlationId): WalletHold
     {
+        return $this->settleFully($holdId, $actorId, $correlationId, null);
+    }
+
+    /**
+     * Phase 2B-1 (O4 branch B): fully settle a hold WITHOUT any wallet write because the debit
+     * already exists. Identical hold transition to fullSettle(); the hold metadata records the
+     * debit reference that was verified (reconciled_debit_ref). The caller (RepairWithdrawalHold)
+     * proves and asserts that the wallet balance is unchanged.
+     *
+     * @param  string  $debitReference  e.g. "wallet_transaction:123"
+     *
+     * @throws HoldsDisabledException
+     * @throws InvalidHoldTransitionException
+     */
+    public function settleReconciled(int $holdId, string $debitReference, int $actorId, string $correlationId): WalletHold
+    {
+        return $this->settleFully($holdId, $actorId, $correlationId, $debitReference);
+    }
+
+    private function settleFully(int $holdId, int $actorId, string $correlationId, ?string $reconciledDebitRef): WalletHold
+    {
         $this->assertHoldsEnabled();
 
-        return DB::transaction(function () use ($holdId, $actorId, $correlationId) {
+        return DB::transaction(function () use ($holdId, $actorId, $correlationId, $reconciledDebitRef) {
             // Load hold (un-locked) to get wallet_id for the wallet lock.
             // Safety: unlocked read is safe here — wallet_id is immutable after
             // creation, and the RESTRICT FK prevents hold deletion while active.
@@ -318,12 +339,15 @@ final class HoldService
             $hold->settled_amount = (string) $hold->amount;
             $hold->state          = WalletHold::STATE_SETTLED;
             $hold->settled_at     = now();
+            if ($reconciledDebitRef !== null) {
+                $hold->metadata = array_merge((array) ($hold->metadata ?? []), ['reconciled_debit_ref' => $reconciledDebitRef]);
+            }
             $hold->save();
 
             $this->writeOutbox('hold.settled', $hold, $correlationId);
 
             $this->writeAudit(
-                action: 'hold.settled',
+                action: $reconciledDebitRef !== null ? 'hold.settled_reconciled' : 'hold.settled',
                 hold: $hold,
                 beforeState: $beforeState,
                 afterState: WalletHold::STATE_SETTLED,

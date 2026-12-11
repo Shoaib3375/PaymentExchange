@@ -1,0 +1,33 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ support/ finte[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ http/ controll[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ exceptions/ fi[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags float use and ignores comments[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                     [39m [90m7.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m[90m                          [39m [90m0.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money math in changed files[39m[90m                                [39m [90m8.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit controller has no float math[39m[90m                      [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly hold service creates wallet hold rows[39m[90m                          [39m [90m7.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code never references balance holds or wallet hold writes[39m[90m       [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest code never references holds or the withdrawal coordinator[39m[90m     [39m [90m3.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service still refuses guest exchange holds[39m[90m                     [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno shipped default enables any flag[39m[90m                                 [39m [90m0.50s[39m  
+
+  [90mTests:[39m    [32;1m23 passed[39;22m[90m (89 assertions)[39m
+  [90mDuration:[39m [39m42.37s[39m
+

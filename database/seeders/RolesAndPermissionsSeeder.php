@@ -42,6 +42,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'view-provider-logs',
         // Phase 2: maker-checker manual release of stranded withdrawal holds (finance_admin + super_admin only).
         'release-wallet-hold',
+        // Phase 2B-1 (O4): maker-checker repair of an approved withdrawal with an active hold (finance_admin + super_admin only).
+        'repair-wallet-hold',
     ];
 
     private const GOVERNANCE_PERMISSIONS = [
@@ -129,6 +131,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-asset-config',
             'manage-withdrawal-limits',
             'release-wallet-hold',
+            'repair-wallet-hold',
         ],
 
         'treasury_operator' => [

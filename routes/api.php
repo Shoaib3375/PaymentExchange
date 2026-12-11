@@ -572,6 +572,13 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('{id}/reject', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'reject']);
             });
 
+            // ── Phase 2B-1 (O4): maker-checker repair of an approved withdrawal with an active hold ───
+            Route::prefix('wallet-holds/repair-requests')->middleware('can:repair-wallet-hold')->group(function () {
+                Route::post('/', [\App\Http\Controllers\Admin\WalletHoldRepairController::class, 'store']);
+                Route::post('{id}/approve', [\App\Http\Controllers\Admin\WalletHoldRepairController::class, 'approve']);
+                Route::post('{id}/reject', [\App\Http\Controllers\Admin\WalletHoldRepairController::class, 'reject']);
+            });
+
             // ── FE-M09b: User Governance (role/permission revocation) ────────────────
             Route::prefix('users')->group(function () {
                 Route::post('{user}/revoke-role', [\App\Http\Controllers\Admin\UserGovernanceController::class, 'revokeRole'])->middleware('can:manage-roles');

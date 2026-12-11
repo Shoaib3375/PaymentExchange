@@ -1,0 +1,11 @@
+
+   INFO  Running migrations.  
+
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair ......  
+  Γçé ALTER TABLE approval_requests DROP CONSTRAINT IF EXISTS approval_requests_operation_type_check  
+  Γçé ALTER TABLE approval_requests ADD CONSTRAINT approval_requests_operation_type_check CHECK (operation_type::text = ANY (ARRAY['LARGE_WITHDRAWAL'::character varying, 'MANUAL_WALLET_ADJUSTMENT'::character varying, 'LEDGER_CORRECTION'::character varying, 'TREASURY_TRANSFER'::character varying, 'COLD_WALLET_MOVEMENT'::character varying, 'FEE_CHANGE'::character varying, 'RATE_OVERRIDE'::character varying, 'WITHDRAWAL_LIMIT_CHANGE'::character varying, 'PROVIDER_CONFIG_CHANGE'::character varying, 'MANUAL_HOLD_RELEASE'::character varying, 'HOLD_REPAIR'::character varying]::text[]))  
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair ........  
+  Γçé ALTER TABLE reconciliation_cases DROP CONSTRAINT IF EXISTS reconciliation_cases_case_type_check  
+  Γçé ALTER TABLE reconciliation_cases ADD CONSTRAINT reconciliation_cases_case_type_check CHECK (case_type::text = ANY(ARRAY['payout_missing', 'payout_amount_mismatch', 'payout_address_mismatch', 'payout_network_mismatch', 'provider_status_mismatch', 'deposit_mismatch', 'duplicate_deposit', 'settlement_pending_too_long', 'provider_api_error', 'provider_hold', 'unknown_provider_state', 'refund_required', 'wallet_ledger_drift', 'hold_reserved_mismatch', 'trial_balance_break', 'duplicate_posting', 'duplicate_provider_execution', 'duplicate_tx_hash', 'missing_journal', 'orphan_journal', 'outbox_parity_break', 'rounding_residual', 'external_statement_break', 'agio_finding', 'MISSING_INTERNAL', 'MISSING_EXTERNAL', 'AMOUNT_MISMATCH', 'ASSET_MISMATCH', 'STATUS_MISMATCH', 'DUPLICATE_DETECTED', 'DELAYED_SETTLEMENT', 'UNMATCHED_DEPOSIT', 'FEE_DISCREPANCY', 'guest_deposit_not_progressed', 'guest_completed_without_payout', 'guest_payout_unverified', 'guest_payout_without_order', 'guest_order_stalled', 'guest_manual_review_stale', 'hold_repair_ambiguous']::text[]))  
+  Γçé CREATE UNIQUE INDEX IF NOT EXISTS rec_cases_hold_repair_open_unique ON reconciliation_cases (case_type, internal_ref) WHERE case_type = 'hold_repair_ambiguous' AND internal_ref IS NOT NULL AND status IN ('open','investigating','action_required','awaiting_provider','awaiting_approval','escalated')  
+

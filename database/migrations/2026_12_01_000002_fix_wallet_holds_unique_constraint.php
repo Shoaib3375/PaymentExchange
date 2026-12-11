@@ -19,6 +19,7 @@
 // down() restores the original (narrow) constraint so the migration is
 // fully reversible.
 
+use App\Support\Fintech\PhaseTwoRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +41,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Phase 2B-1: shared Phase 2 guard first, so a multi-step rollback refuses before any change.
+        PhaseTwoRollbackGuard::assertSafe(basename(__FILE__, '.php'));
+
         DB::statement(
             'ALTER TABLE wallet_holds
              DROP CONSTRAINT IF EXISTS wh_unique_ref_purpose'

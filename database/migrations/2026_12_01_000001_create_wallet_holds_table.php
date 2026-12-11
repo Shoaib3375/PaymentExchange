@@ -2,6 +2,7 @@
 
 // FE-M04 additive migration; down() is safe, no data migration needed.
 
+use App\Support\Fintech\PhaseTwoRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -169,6 +170,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        // Phase 2B-1: refuses while holds are active, operation records exist or wallet_holds has rows
+        // (deprecated history). Before: this dropped the table unconditionally.
+        PhaseTwoRollbackGuard::assertSafe(basename(__FILE__, '.php'));
+
         Schema::dropIfExists('wallet_holds');
     }
 };

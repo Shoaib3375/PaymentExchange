@@ -1,0 +1,9 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\StagingRollbackDrillTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1 refused with active hold and operation records and no[39m[90mΓÇª[39m [90m14.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1b a condition only the oldest migration used to check n[39m[90mΓÇª[39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 2 after draining the rollback succeeds and reapply resto[39m[90mΓÇª[39m [90m2.11s[39m  
+
+  [90mTests:[39m    [32;1m3 passed[39;22m[90m (45 assertions)[39m
+  [90mDuration:[39m [39m31.33s[39m
+

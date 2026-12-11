@@ -1,8 +1,8 @@
 <?php
 
+use App\Support\Fintech\PhaseTwoRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Phase 2 (withdrawal holds): additive nullable marker on withdraw_requests.
@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\Schema;
  * Nothing writes the column unless fintech.wallet.withdrawal_holds.enabled is true (default false).
  * Idempotent (IF NOT EXISTS). PostgreSQL only; other drivers are a no-op.
  *
- * down() REFUSES while a hold-backed pending withdrawal or an ACTIVE withdrawal hold exists.
+ * down() REFUSES (via PhaseTwoRollbackGuard, before any change) while a hold-backed pending
+ * withdrawal, an ACTIVE wallet hold, a MANUAL_HOLD_RELEASE/HOLD_REPAIR approval row or a
+ * hold_repair_ambiguous reconciliation case exists.
  */
 return new class extends Migration
 {
@@ -34,34 +36,9 @@ return new class extends Migration
             return;
         }
 
-        if (Schema::hasColumn('withdraw_requests', 'funds_reserved_at')) {
-            $pending = DB::table('withdraw_requests')
-                ->whereNotNull('funds_reserved_at')
-                ->where('status', 'pending')
-                ->count();
-
-            if ($pending > 0) {
-                throw new RuntimeException(
-                    "Cannot roll back withdraw_requests.funds_reserved_at: {$pending} pending withdrawal(s) are hold-backed. "
-                    .'Approve or reject them first (run fintech:withdrawal-holds-rollback-check). '
-                    .'Dropping the marker later only loses the historical flag on terminal withdrawals.'
-                );
-            }
-        }
-
-        if (Schema::hasTable('wallet_holds')) {
-            $active = DB::table('wallet_holds')
-                ->where('reference_type', 'withdraw_request')
-                ->whereIn('state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
-                ->count();
-
-            if ($active > 0) {
-                throw new RuntimeException(
-                    "Cannot roll back withdraw_requests.funds_reserved_at: {$active} active withdrawal hold(s) exist. "
-                    .'Drain them first (run fintech:withdrawal-holds-rollback-check).'
-                );
-            }
-        }
+        // Phase 2B-1: shared guard first (hold-backed pending withdrawals, active holds in the CURRENT
+        // storage, dependent operation records). Refuses before any change; see PhaseTwoRollbackGuard.
+        PhaseTwoRollbackGuard::assertSafe(basename(__FILE__, '.php'));
 
         DB::statement('DROP INDEX IF EXISTS withdraw_requests_funds_reserved_pending_idx');
         DB::statement('ALTER TABLE withdraw_requests DROP COLUMN IF EXISTS funds_reserved_at');

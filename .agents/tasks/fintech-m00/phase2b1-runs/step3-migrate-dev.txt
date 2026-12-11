@@ -1,0 +1,6 @@
+
+   INFO  Running migrations.  
+
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair  142.04ms DONE
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  157.47ms DONE
+

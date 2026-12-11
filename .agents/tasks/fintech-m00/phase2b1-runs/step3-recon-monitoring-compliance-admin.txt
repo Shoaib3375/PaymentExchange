@@ -1,0 +1,250 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Compliance\ComplianceIntegrationsStatusTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery default is null empty or disabled[39m[90m                             [39m [90m4.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull drivers make no outbound call[39m[90m                                  [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munsupported driver values still bind the null driver[39m[90m                [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mregistry lists every integration on the null driver with pending ap[39m[90mΓÇª[39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand exits 1 while a required integration is on the null driver[39m[90m  [39m [90m4.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand exits 0 when no integration is readiness required[39m[90m           [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is read only[39m[90m                                                [39m [90m0.69s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Compliance\ScreeningGateGuestPauseTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefaults change nothing and the driver is never called[39m[90m              [39m [90m5.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate on with empty required list changes nothing[39m[90m                    [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired and clear keeps the guest happy path[39m[90m                       [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired with the null driver pauses and the guest output is the ne[39m[90mΓÇª[39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhit pauses with the internal hit reason and no guest leak[39m[90m           [39m [90m2.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdriver exception pauses the order[39m[90m                                   [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpause is held even when manual review is disabled and nothing is pr[39m[90mΓÇª[39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpause is idempotent no duplicate events cases or driver calls[39m[90m       [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit events and logs carry no pii[39m[90m                                  [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma human resolve releases the pause[39m[90m                                  [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mregistered user orders are never touched by the hook[39m[90m                [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmessage key and outward reason for existing codes are unchanged[39m[90m     [39m [90m0.71s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Compliance\ScreeningGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefaults are off and empty[39m[90m                                          [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate off proceeds without calling the driver[39m[90m                        [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate on with empty required list proceeds without calling the drive[39m[90mΓÇª[39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mproduct not in the required list proceeds[39m[90m                           [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired with the null driver pauses and never proceeds[39m[90m             [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma null named driver cannot produce proceed even if it says clear[39m[90m    [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdriver exception pauses[39m[90m                                             [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mslow driver pauses as a timeout even with a clear answer[39m[90m            [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "error"[39m[90m   [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "not scre[39m[90mΓÇª[39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "unknown"[39m[90m [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merror not screened or unknown status pauses with data set "empty"[39m[90m   [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhit pauses with the hit decision[39m[90m                                    [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly a definitive clear from a real driver proceeds[39m[90m                 [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe container default driver is the null driver[39m[90m                     [39m [90m0.66s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringAdminApiTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery status has a self edge and terminals only have it[39m[90m             [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid edges are applied and audited[39m[90m                                 [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edge returns 422 with allowed list and changes nothing[39m[90m      [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent 200 unchanged with no audit outbox[39m[90mΓÇª [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolving or dismissing requires a reason and records the decision[39m[90mΓÇª [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated requests are 401[39m[90m                                    [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary admin without the permission gets 403 everywhere[39m[90m           [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon admin user with the permission is still rejected by the admin m[39m[90mΓÇª[39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mview only permission reads but cannot patch[39m[90m                         [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeded roles auditor is view only and compliance and super admin c[39m[90mΓÇª[39m [90m18.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder adds the permissions idempotently without widening other rol[39m[90mΓÇª[39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdashboard and lists return counts and pii free rows[39m[90m                 [39m [90m2.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mescalation emits a registered outbox event for non guest subjects o[39m[90mΓÇª[39m [90m1.35s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringEvaluatorTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtriggered high rule records evaluation audit and one open case[39m[90m      [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmedium result does not open a case below the placeholder threshold[39m[90m  [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreevaluating the same subject and window creates no duplicates[39m[90m      [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma later triggered result joins the existing open case[39m[90m               [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma throwing rule is isolated logged and counted and other rules stil[39m[90mΓÇª[39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off evaluates and writes nothing[39m[90m                               [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon shadow mode is treated as shadow and warns[39m[90m                      [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevaluation never changes orders wallets ledger holds or calls provi[39m[90mΓÇª[39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatic scan monitoring classes reference no money moving or provide[39m[90mΓÇª[39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders and models are only read by monitoring code[39m[90m                  [39m [90m0.63s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringFoundationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped defaults are off shadow null driver empty policy and null t[39m[90mΓÇª[39m [90m0.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munsupported sanctions driver falls back to null and warns[39m[90m           [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself check reports flag registry null driver empty policy and queue[39m[90m [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself check fails when the registry is empty[39m[90m                         [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreport is read only and works with the flag off[39m[90m                     [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtables have no pii style columns[39m[90m                                    [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit table rejects update delete and truncate and chains hashes[39m[90m    [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevaluation unique key and one open case per subject[39m[90m                 [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while rows exist and changes nothing[39m[90m         [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit writer leaves financial audit entries alone[39m[90m                   [39m [90m0.49s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest responses are identical with monitoring off on and on with a[39m[90mΓÇª [39m [90m4.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meven a failing monitoring pipeline cannot fail a guest order[39m[90m        [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders still reach the provider flow untouched by a flagged o[39m[90mΓÇª[39m [90m1.91s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringIngestionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off order events dispatch no job and write no monitoring row[39m[90m   [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on order created and status change dispatch one job each on th[39m[90mΓÇª[39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjob payload carries only an order uuid and a source label[39m[90m           [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mobserver failure never reaches the caller and is counted[39m[90m            [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag on sync queue end to end records a case without touching the o[39m[90mΓÇª[39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit and provider response rows resolve to their order[39m[90m           [39m [90m0.63s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers and routes do not touch monitoring[39m[90m        [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest subject monitoring records never appear in investigation resp[39m[90mΓÇª[39m [90m2.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flag is stored so a future exposure can exclude guests at the[39m[90mΓÇª[39m [90m0.54s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringPrivacyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno pii reaches any monitoring table api response outbox row or log[39m[90m  [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhashes are keyed one way normalized and bucketed[39m[90m                    [39m [90m0.66s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Monitoring\MonitoringRulesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall rules are inert with shipped defaults[39m[90m                           [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim fires at percentage of provider limit and not below[39m[90m            [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplim unnormalized amount is not compared and severity is bumped cap[39m[90mΓÇª[39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvelocity fires at n orders in window and not below[39m[90m                  [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maddress reuse fires above n guest orders only[39m[90m                       [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancellations fire per ipv4 bucket and ipv6 is unavailable[39m[90m          [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review stall fires after sla only for open orders[39m[90m            [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjurisdiction empty policy never triggers and populated test policy[39m[90mΓÇª [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull sanctions driver never triggers and makes no http call[39m[90m         [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscreening hit and error are flagged clear is not[39m[90m                    [39m [90m0.63s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityClassifierTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault is high for unspecified case types[39m[90m                          [39m [90m0.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet and ledger run types are hard floored at high[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalized fail safe cap still holds with high default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset threshold override beats default and usd path[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase type rules[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mamount thresholds use bcmath on absolute value at boundaries[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mper asset thresholds override default[39m[90m                               [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun type floor never lowers severity[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelayed settlement depends on age[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid config and amounts fall back safely[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw units of unpegged asset do not escalate as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlow value asset with trusted rate is not treated as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90m1000 usdt escalates and records normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset thresholds take precedence over usd normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing rate fails safe bumps one level and logs warning[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno resolver fails safe and zero or malformed amounts are not bumped[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbcmath precision at normalized boundaries[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig lists exactly these six as medium[39m[90m                            [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach pending type classifies medium through the real classifier[39m[90m     [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalizable amount bumps medium to high but not critical[39m[90m         [39m [90m0.53s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\AuditAppendOnlyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minsert financial audit entry succeeds[39m[90m                               [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mupdate financial audit entry is rejected at db level[39m[90m                [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelete financial audit entry is rejected at db level[39m[90m                [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtruncate financial audit entries is rejected[39m[90m                        [39m [90m0.42s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\AuditObserverTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal approval creates audit entry[39m[90m                             [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal rejection creates audit entry[39m[90m                            [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirmation creates audit entry[39m[90m                            [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange rate change creates audit entry[39m[90m                            [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order does not create audit entry[39m[90m                             [39m [90m0.43s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\ConcurrentAuditTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent writes to same stream maintain sequence uniqueness[39m[90m       [39m [90m0.74s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\HashChainTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msequential records chain correctly[39m[90m                                  [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtampered record detected by verify command[39m[90m                          [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mverify command exits zero on clean data[39m[90m                             [39m [90m0.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\PiiSeparationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinancial record uses opaque id not name or email[39m[90m                   [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpii detail row is in separate table[39m[90m                                 [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mredaction workflow does not delete financial entry[39m[90m                  [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretention policy config loaded[39m[90m                                      [39m [90m0.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\RouteAuditCoverageTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirm route exists[39m[90m                                        [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdraw approve route exists[39m[90m                                       [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdraw reject route exists[39m[90m                                        [39m [90m0.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirm action produces audit entry[39m[90m                         [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal approve action produces audit entry[39m[90m                      [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal reject action produces audit entry[39m[90m                       [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mneeds verification note for remaining routes[39m[90m                        [39m [90m0.42s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\CustodyNetworkTagTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt on two networks with tags yields two rows even with no usable[39m[90mΓÇª[39m [90m23.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtag wins over a conflicting purpose[39m[90m                                 [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muntagged account of a multi network asset stays null and is never c[39m[90mΓÇª[39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muntagged single network and purpose fallbacks still work[39m[90m            [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma tag pointing at another assets network is not trusted[39m[90m             [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand lists untagged and invalid accounts only and changes nothin[39m[90mΓÇª[39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand reports when nothing needs tagging[39m[90m                          [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdocumented runbook sql works with the ledger guards and is audited[39m[90m  [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtagged account is not deletable through its asset network[39m[90m           [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration is additive idempotent and down drops only the column[39m[90m     [39m [90m1.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\EnsureUserIsAdminTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated request gets 401 from the route[39m[90m                     [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmiddleware alone returns 403 json when no user[39m[90m                      [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary user without roles is forbidden[39m[90m                            [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis admin flag is allowed[39m[90m                                            [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin role is allowed[39m[90m                                               [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy hyphenated super admin role is allowed[39m[90m                       [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munderscore super admin role is allowed[39m[90m                              [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "auditor"[39m[90m         [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "support operator[39m[90mΓÇª[39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "finance admin"[39m[90m   [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "treasury operato[39m[90mΓÇª[39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "compliance offic[39m[90mΓÇª[39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "reconciliation o[39m[90mΓÇª[39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "withdrawal appro[39m[90mΓÇª[39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "service account"[39m[90m [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation service identity does not pass[39m[90m                        [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mremoving the role revokes access[39m[90m                                    [39m [90m1.27s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceCustodyNetworkTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset on a single network reports that network[39m[90m                      [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt on two networks is reported as two separate rows[39m[90m               [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti network asset without per network account has null network[39m[90m    [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munrecognised purpose never invents a network[39m[90m                        [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masset with no registered network has null network[39m[90m                   [39m [90m1.58s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary requires authentication[39m[90m                             [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary returns all required keys[39m[90m                           [39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer liabilities is per asset array[39m[90m                             [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall amounts are strings not floats[39m[90m                                  [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary keeps precision and subtracts active hold once[39m[90m      [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno cross asset summation in customer liabilities[39m[90m                    [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved funds exclude settled portion of partially settled hold[39m[90m    [39m [90m1.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\GovernanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary requires authentication[39m[90m                          [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary returns all required keys[39m[90m                        [39m [90m1.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts are integers[39m[90m                              [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts pending approvals[39m[90m                         [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts permission changes last 7 days[39m[90m            [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts emergency overrides[39m[90m                       [39m [90m1.19s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\LedgerTrialBalanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger accounts requires authentication[39m[90m                             [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger accounts returns paginated list[39m[90m                              [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance requires authentication[39m[90m                               [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance returns per asset totals[39m[90m                              [39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance items have string amounts[39m[90m                             [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance keeps precision for large high decimal values[39m[90m         [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance accepts as of date[39m[90m                                    [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger journals returns paginated list[39m[90m                              [39m [90m1.42s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\WalletHoldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds requires authentication[39m[90m                                [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns paginated holds[39m[90m                                [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns active holds[39m[90m                                   [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds can filter by state[39m[90m                                    [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions requires authentication[39m[90m                         [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions returns paginated list[39m[90m                          [39m [90m1.45s[39m  
+
+  [90mTests:[39m    [32;1m194 passed[39;22m[90m (1956 assertions)[39m
+  [90mDuration:[39m [39m236.79s[39m
+

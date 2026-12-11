@@ -1,0 +1,43 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery phase two migration is registered exists and calls the guard[39m[90mΓÇª [39m [90m8.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma clean database has no violations[39m[90m                                  [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach condition is detected for every registered migration[39m[90m           [39m [90m2.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe manual hold release down also refuses for dependent operation r[39m[90mΓÇª[39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight reports unsafe then safe and never writes[39m[90m                 [39m [90m2.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight usage and non phase two migrations are reported honestly[39m[90m  [39m [90m1.22s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Phase2b1\StagingRollbackDrillTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1 refused with active hold and operation records and not[39m[90mΓÇª[39m [90m2.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1b a condition only the oldest migration used to check n[39m[90mΓÇª[39m [90m1.22s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdrill step 2 after draining the rollback succeeds and reapply resto[39m[90mΓÇª[39m [90m1.31s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\StagingRollbackDrillTest[22m [90m>[39m drill step 2 afΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mOVERALL: SAFE[39m
+
+  at [32mtests/Feature/Phase2b1/StagingRollbackDrillTest.php[39m:[32m190[39m
+    186Γûò 
+    187Γûò         HoldFixtureBypass::run(fn () => DB::table('balance_holds')->where('id', $hold->id)->delete()); // test-only removal of the drill's own row
+    188Γûò         $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => self::STEPS]);
+    189Γûò         $this->assertSame(0, $exit, Artisan::output());
+  Γ₧£ 190Γûò         $this->assertStringContainsString('OVERALL: SAFE', Artisan::output());
+    191Γûò 
+    192Γûò         // Rollback for real.
+    193Γûò         $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => self::STEPS, '--force' => true]), Artisan::output());
+    194Γûò         $this->assertNotSame($original, self::schemaFingerprint(), 'the schema really changed');
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/StagingRollbackDrillTest.php[39;22m:[39;1m190[39;22m
+
+
+  [90mTests:[39m    [31;1m1 failed[39;22m[90m,[39m[39m [39m[32;1m15 passed[39;22m[90m (141 assertions)[39m
+  [90mDuration:[39m [39m44.57s[39m
+

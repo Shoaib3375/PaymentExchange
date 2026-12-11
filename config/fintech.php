@@ -129,6 +129,9 @@ return [
             'expiry_warn_minutes' => (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_EXPIRY_WARN_MINUTES', 60),
             // Manual release (maker-checker): minimum reason length.
             'manual_release_min_reason_length' => 10,
+            // Phase 2B-1 (O4): controlled repair of an approved withdrawal that still has an active hold
+            // (fintech:withdrawal-holds-repair and the HOLD_REPAIR approval path). Default OFF; nothing sets it.
+            'repair_enabled' => (bool) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED', false),
         ],
     ],
 
