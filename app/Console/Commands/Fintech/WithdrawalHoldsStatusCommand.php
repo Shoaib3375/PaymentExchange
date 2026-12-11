@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Fintech;
 
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -44,14 +45,14 @@ class WithdrawalHoldsStatusCommand extends Command
         }
         $this->table(array_merge(['population'], self::STATUSES), $rows);
 
-        $active = DB::table('wallet_holds')
+        $active = HoldStore::wallet()
             ->where('reference_type', 'withdraw_request')
             ->whereIn('state', WalletHold::ACTIVE_STATES)
             ->count();
         $this->line("active_withdrawal_holds={$active}");
 
-        $expiredPending = DB::table('wallet_holds as h')
-            ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_id')
+        $expiredPending = HoldStore::wallet('h')
+            ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_key')
             ->where('h.reference_type', 'withdraw_request')
             ->where('w.status', 'pending')
             ->where(function ($q) {
@@ -62,12 +63,12 @@ class WithdrawalHoldsStatusCommand extends Command
             ->all();
         $this->line('expired_holds_on_pending_withdrawals='.count($expiredPending).($expiredPending ? ' ids='.implode(',', $expiredPending) : ''));
 
-        $orphans = DB::table('wallet_holds as h')
+        $orphans = HoldStore::wallet('h')
             ->where('h.reference_type', 'withdraw_request')
             ->whereIn('h.state', WalletHold::ACTIVE_STATES)
             ->where(function ($q) {
-                $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('withdraw_requests as w')->whereRaw('w.id::text = h.reference_id'))
-                    ->orWhereExists(fn ($s) => $s->select(DB::raw(1))->from('withdraw_requests as w')->whereRaw('w.id::text = h.reference_id')
+                $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('withdraw_requests as w')->whereRaw('w.id::text = h.reference_key'))
+                    ->orWhereExists(fn ($s) => $s->select(DB::raw(1))->from('withdraw_requests as w')->whereRaw('w.id::text = h.reference_key')
                         ->whereIn('w.status', ['rejected', 'cancelled', 'failed', 'approved', 'processing', 'completed']));
             })
             ->pluck('h.id')
@@ -76,8 +77,8 @@ class WithdrawalHoldsStatusCommand extends Command
 
         $missing = DB::table('withdraw_requests as w')
             ->whereNotNull('w.funds_reserved_at')
-            ->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('wallet_holds as h')
-                ->where('h.reference_type', 'withdraw_request')->whereRaw('h.reference_id = w.id::text'))
+            ->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('balance_holds as h')->where('h.hold_kind', 'wallet')
+                ->where('h.reference_type', 'withdraw_request')->whereRaw('h.reference_key = w.id::text'))
             ->pluck('w.id')
             ->all();
         $this->line('hold_backed_without_hold='.count($missing).($missing ? ' withdrawal_ids='.implode(',', $missing) : ''));

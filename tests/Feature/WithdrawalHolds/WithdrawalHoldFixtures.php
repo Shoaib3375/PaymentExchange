@@ -129,7 +129,7 @@ trait WithdrawalHoldFixtures
 
     protected function holdOf(WithdrawRequest $w): ?WalletHold
     {
-        return WalletHold::where('reference_type', 'withdraw_request')->where('reference_id', (string) $w->id)->first();
+        return WalletHold::reference('withdraw_request', (string) $w->id)->first();
     }
 
     /** @return array{total:string,reserved:string,available:string} */
@@ -162,7 +162,7 @@ trait WithdrawalHoldFixtures
     {
         $out = [];
         foreach (['wallet_transactions', 'outbox_events', 'financial_audit_entries', 'activity_log', 'wallet_holds'] as $t) {
-            $out[$t] = DB::table($t)->count();
+            $out[$t] = DB::table($t === 'wallet_holds' ? 'balance_holds' : $t)->count(); // wallet_holds key = balance_holds (storage moved, Phase 2B-1)
         }
 
         return $out;
@@ -184,7 +184,7 @@ trait WithdrawalHoldFixtures
     {
         $parts = [];
         foreach (['wallet_holds', 'wallets', 'withdraw_requests', 'wallet_transactions'] as $t) {
-            $parts[$t] = DB::table($t)->orderBy('id')->get()->toJson();
+            $parts[$t] = DB::table($t === 'wallet_holds' ? 'balance_holds' : $t)->orderBy('id')->get()->toJson();
         }
 
         return md5(json_encode($parts));

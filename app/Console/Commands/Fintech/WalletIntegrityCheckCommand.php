@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Fintech;
 
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use App\Services\Fintech\WalletBalanceReader;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class WalletIntegrityCheckCommand extends Command
         $violations  = 0;
         $auditEnabled = config('fintech.audit.enabled', false);
 
-        // Guard: when the holds feature is disabled, querying wallet_holds would
+        // Guard: when the holds feature is disabled, querying balance_holds would
         // return zero results, which is indistinguishable from a healthy active
         // system with no violations. Emit an explicit message so operators know
         // the check was skipped, not passed. Consistent with ExpireHoldsCommand.
@@ -61,7 +62,7 @@ class WalletIntegrityCheckCommand extends Command
         }
 
         // Get all distinct (wallet_id, asset_id) pairs that have any holds
-        $pairs = DB::table('wallet_holds')
+        $pairs = HoldStore::wallet()
             ->select(['wallet_id', 'asset_id'])
             ->distinct()
             ->get();
@@ -142,36 +143,36 @@ class WalletIntegrityCheckCommand extends Command
 
         $queries = [
             '(a) active hold on an approved withdrawal' =>
-                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
-                 JOIN withdraw_requests w ON w.id::text = h.reference_id
-                 WHERE h.reference_type = 'withdraw_request' AND h.state IN ({$active})
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 JOIN withdraw_requests w ON w.id::text = h.reference_key
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.state IN ({$active})
                    AND w.status IN ('approved','processing','completed')",
             '(a) withdrawal debited more than once' =>
                 "SELECT NULL AS hold_id, t.reference_id::text AS reference_id FROM wallet_transactions t
                  WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal'
                  GROUP BY t.reference_id HAVING COUNT(*) > 1",
             '(b) settled hold without a debit' =>
-                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
-                 WHERE h.reference_type = 'withdraw_request' AND h.state = 'SETTLED'
-                   AND NOT " . sprintf($debitExists, 'h.reference_id'),
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.state = 'SETTLED'
+                   AND NOT " . sprintf($debitExists, 'h.reference_key'),
             '(c) debit without hold consumption' =>
                 "SELECT NULL AS hold_id, w.id::text AS reference_id FROM withdraw_requests w
                  WHERE w.funds_reserved_at IS NOT NULL AND " . sprintf($debitExists, 'w.id::text') . "
-                   AND NOT EXISTS (SELECT 1 FROM wallet_holds h WHERE h.reference_type = 'withdraw_request'
-                                   AND h.reference_id = w.id::text AND h.state = 'SETTLED')",
+                   AND NOT EXISTS (SELECT 1 FROM balance_holds h WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request'
+                                   AND h.reference_key = w.id::text AND h.state = 'SETTLED')",
             '(d) active hold on a terminal non-approved withdrawal' =>
-                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
-                 JOIN withdraw_requests w ON w.id::text = h.reference_id
-                 WHERE h.reference_type = 'withdraw_request' AND h.state IN ({$active})
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 JOIN withdraw_requests w ON w.id::text = h.reference_key
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.state IN ({$active})
                    AND w.status IN ('rejected','cancelled','failed')",
             '(e) hold without a withdrawal' =>
-                "SELECT h.id AS hold_id, h.reference_id FROM wallet_holds h
-                 WHERE h.reference_type = 'withdraw_request'
-                   AND NOT EXISTS (SELECT 1 FROM withdraw_requests w WHERE w.id::text = h.reference_id)",
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request'
+                   AND NOT EXISTS (SELECT 1 FROM withdraw_requests w WHERE w.id::text = h.reference_key)",
             '(f) more than one hold for a withdrawal' =>
-                "SELECT NULL AS hold_id, h.reference_id FROM wallet_holds h
-                 WHERE h.reference_type = 'withdraw_request' AND h.purpose = 'WITHDRAWAL'
-                 GROUP BY h.reference_id HAVING COUNT(*) > 1",
+                "SELECT NULL AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.purpose = 'WITHDRAWAL' AND h.state IN ({$active})
+                 GROUP BY h.reference_key HAVING COUNT(*) > 1",
         ];
 
         $violations = 0;
@@ -199,7 +200,7 @@ class WalletIntegrityCheckCommand extends Command
      */
     private function computeIndependentReserved(int $walletId, int $assetId): string
     {
-        $holds = DB::table('wallet_holds')
+        $holds = HoldStore::wallet()
             ->select(['amount', 'settled_amount'])
             ->where('wallet_id', $walletId)
             ->where('asset_id', $assetId)
@@ -236,7 +237,7 @@ class WalletIntegrityCheckCommand extends Command
     {
         $count = 0;
 
-        $mutatedHolds = DB::table('wallet_holds')
+        $mutatedHolds = HoldStore::wallet()
             ->select(['id', 'state', 'updated_at', 'created_at'])
             ->where('wallet_id', $walletId)
             ->where('asset_id', $assetId)

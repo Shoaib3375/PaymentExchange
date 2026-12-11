@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Fintech;
 
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -22,12 +23,12 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
 
     public function handle(): int
     {
-        $holds = DB::table('wallet_holds as h')
-            ->leftJoin('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_id')
+        $holds = HoldStore::wallet('h')
+            ->leftJoin('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_key')
             ->where('h.reference_type', 'withdraw_request')
             ->whereIn('h.state', WalletHold::ACTIVE_STATES)
             ->orderBy('h.id')
-            ->get(['h.id as hold_id', 'h.reference_id', 'w.status as withdrawal_status']);
+            ->get(['h.id as hold_id', 'h.reference_key as reference_id', 'w.status as withdrawal_status']);
 
         if ($holds->isEmpty()) {
             $this->info('No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.');

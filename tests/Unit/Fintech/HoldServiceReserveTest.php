@@ -118,7 +118,7 @@ class HoldServiceReserveTest extends TestCase
         $this->assertEquals(0, bccomp('0', (string) $hold->settled_amount, 18));
 
         // Verify persisted in DB
-        $this->assertDatabaseHas('wallet_holds', [
+        $this->assertDatabaseHas('balance_holds', [
             'id'    => $hold->id,
             'state' => WalletHold::STATE_RESERVED,
         ]);
@@ -132,7 +132,7 @@ class HoldServiceReserveTest extends TestCase
     {
         $this->expectException(InsufficientFundsException::class);
 
-        $countBefore = DB::table('wallet_holds')->where('wallet_id', $this->walletId)->count();
+        $countBefore = \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->walletId)->count();
 
         try {
             $this->service->reserve(
@@ -147,7 +147,7 @@ class HoldServiceReserveTest extends TestCase
                 actorId:       $this->userId,
             );
         } finally {
-            $countAfter = DB::table('wallet_holds')->where('wallet_id', $this->walletId)->count();
+            $countAfter = \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->walletId)->count();
             $this->assertEquals($countBefore, $countAfter, 'No hold should be created on insufficient funds');
         }
     }
@@ -176,10 +176,10 @@ class HoldServiceReserveTest extends TestCase
 
         $this->assertEquals($hold1->id, $hold2->id, 'Second call should return the same hold');
 
-        $count = DB::table('wallet_holds')
+        $count = \App\Services\Fintech\HoldStore::wallet()
             ->where('wallet_id', $this->walletId)
             ->where('reference_type', 'withdraw_request')
-            ->where('reference_id', '3001')
+            ->where('reference_key', '3001')
             ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL)
             ->count();
 

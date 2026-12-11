@@ -60,7 +60,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $this->submitWithdrawal($user, $currency, '60.00000000')
             ->assertStatus(422)->assertJsonValidationErrors('amount')->assertJsonPath('errors.amount.0', 'Insufficient balance');
         $this->assertSame($withdrawalsBefore, WithdrawRequest::count());
-        $this->assertSame($before['wallet_holds'], DB::table('wallet_holds')->count());
+        $this->assertSame($before['wallet_holds'], \App\Services\Fintech\HoldStore::wallet()->count());
         $this->assertSame($before['outbox_events'], DB::table('outbox_events')->count());
         $this->assertBalances($wallet, '100', '60', '40', 'step 2 overlapping submit refused');
         $this->assertSame(0, Artisan::call('fintech:wallet-integrity-check'));
@@ -152,8 +152,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $currency = $this->makeSellCurrency();
         [$user, $wallet] = $this->userWithWallet($currency, '100.00000000');
         $w = $this->submitOk($user, $currency, '60.00000000');
-        DB::table('wallet_holds')->where('id', $this->holdOf($w)->id)->update(['amount' => '50.000000000000000000']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['amount' => '50.000000000000000000']));
         $counts = $this->rowCounts();
         $this->approve($w)->assertStatus(409)->assertJsonPath('code', 'HOLD_AMOUNT_MISMATCH')->assertJsonPath('success', false);
         $this->assertSame($counts, $this->rowCounts());
@@ -284,7 +283,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
 
         // MISSING: marker set but the hold row is gone.
         $missing = $this->submitOk($user, $currency, '10.00000000');
-        DB::table('wallet_holds')->where('id', $this->holdOf($missing)->id)->delete();
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($missing)->id)->delete());
         $counts = $this->rowCounts();
         $this->approve($missing)->assertStatus(409)->assertJsonPath('code', 'HOLD_MISSING');
         $this->reject($missing)->assertStatus(409)->assertJsonPath('code', 'HOLD_MISSING');
@@ -292,7 +291,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
 
         // SETTLED on a pending withdrawal: defect, both refuse.
         $settled = $this->submitOk($user, $currency, '10.00000000');
-        DB::table('wallet_holds')->where('id', $this->holdOf($settled)->id)->update(['state' => 'SETTLED', 'settled_amount' => '10.000000000000000000']);
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($settled)->id)->update(['state' => 'SETTLED', 'settled_amount' => '10.000000000000000000']));
         $counts = $this->rowCounts();
         $this->approve($settled)->assertStatus(409)->assertJsonPath('code', 'HOLD_STATE_INVALID');
         $this->reject($settled)->assertStatus(409)->assertJsonPath('code', 'HOLD_STATE_INVALID');
@@ -300,7 +299,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
 
         // RELEASED on a pending withdrawal: approve blocked, reject proceeds normally.
         $released = $this->submitOk($user, $currency, '10.00000000');
-        DB::table('wallet_holds')->where('id', $this->holdOf($released)->id)->update(['state' => 'RELEASED']);
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($released)->id)->update(['state' => 'RELEASED']));
         $this->approve($released)->assertStatus(409)->assertJsonPath('code', 'HOLD_NOT_ACTIVE');
         $this->assertSame('pending', $released->fresh()->status);
         $this->reject($released)->assertOk();
@@ -315,11 +314,11 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $legacyA = $this->legacyWithdrawal($user, $currency, '30.00000000');
         $legacyB = $this->legacyWithdrawal($user, $currency, '20.00000000');
 
-        $this->assertSame(0, DB::table('wallet_holds')->count());
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->count());
         $this->approve($legacyA)->assertOk();
         $this->reject($legacyB)->assertOk();
 
-        $this->assertSame(0, DB::table('wallet_holds')->count(), 'no automatic backfill, ever');
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->count(), 'no automatic backfill, ever');
         $this->assertNull($legacyA->fresh()->funds_reserved_at);
         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '70', 8));
     }
@@ -368,17 +367,17 @@ class WithdrawalHoldLifecycleTest extends TestCase
     {
         $currency = $this->makeSellCurrency();
         [$user, $wallet] = $this->userWithWallet($currency, '100.00000000');
-        $before = ['w' => WithdrawRequest::count(), 'h' => DB::table('wallet_holds')->count(), 'o' => DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count()];
+        $before = ['w' => WithdrawRequest::count(), 'h' => \App\Services\Fintech\HoldStore::wallet()->count(), 'o' => DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count()];
 
         DB::listen(function ($q) {
-            if (str_starts_with(ltrim($q->sql), 'insert into "wallet_holds"')) {
+            if (str_starts_with(ltrim($q->sql), 'insert into "balance_holds"')) {
                 throw new \RuntimeException('injected reserve failure');
             }
         });
         $this->submitWithdrawal($user, $currency, '60.00000000')->assertStatus(500);
 
         $this->assertSame($before['w'], WithdrawRequest::count());
-        $this->assertSame($before['h'], DB::table('wallet_holds')->count());
+        $this->assertSame($before['h'], \App\Services\Fintech\HoldStore::wallet()->count());
         $this->assertSame($before['o'], DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count());
         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '100', 8));
     }
@@ -387,7 +386,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
     {
         $currency = $this->makeSellCurrency();
         [$user] = $this->userWithWallet($currency, '100.00000000');
-        $holds = DB::table('wallet_holds')->count();
+        $holds = \App\Services\Fintech\HoldStore::wallet()->count();
 
         // The marker update runs after the hold insert; failing it must roll the hold back.
         DB::listen(function ($q) {
@@ -397,7 +396,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         });
         $this->submitWithdrawal($user, $currency, '60.00000000')->assertStatus(500);
 
-        $this->assertSame($holds, DB::table('wallet_holds')->count());
+        $this->assertSame($holds, \App\Services\Fintech\HoldStore::wallet()->count());
         $this->assertSame(0, WithdrawRequest::where('user_id', $user->id)->count());
     }
 
@@ -429,7 +428,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $counts = $this->rowCounts();
 
         DB::listen(function ($q) {
-            if (str_starts_with(ltrim($q->sql), 'update "wallet_holds"') && str_contains($q->sql, '"settled_at"')) {
+            if (str_starts_with(ltrim($q->sql), 'update "balance_holds"') && str_contains($q->sql, '"settled_at"')) {
                 throw new \RuntimeException('injected settle failure');
             }
         });
@@ -450,7 +449,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $counts = $this->rowCounts();
 
         DB::listen(function ($q) {
-            if (str_starts_with(ltrim($q->sql), 'update "wallet_holds"') && str_contains($q->sql, '"released_at"')) {
+            if (str_starts_with(ltrim($q->sql), 'update "balance_holds"') && str_contains($q->sql, '"released_at"')) {
                 throw new \RuntimeException('injected release failure');
             }
         });
@@ -545,8 +544,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $backed = $this->submitOk($u1, $currency, '100.00000000');
         $legacy = $this->legacyWithdrawal($u2, $currency, '100.00000000');
         $expired = $this->submitOk($u3, $currency, '100.00000000');
-        DB::table('wallet_holds')->where('id', $this->holdOf($expired)->id)->update(['state' => 'EXPIRED']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($expired)->id)->update(['state' => 'EXPIRED']));
         $res = $this->bulk([$expired->id, $legacy->id, $backed->id], 'approve');
 
         $res->assertOk();
@@ -573,7 +571,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $a = $this->submitOk($u1, $currency, '100.00000000');
         $b = $this->submitOk($u2, $currency, '100.00000000');
         $bad = $this->submitOk($u3, $currency, '100.00000000');
-        DB::table('wallet_holds')->where('id', $this->holdOf($bad)->id)->update(['state' => 'SETTLED', 'settled_amount' => '100.000000000000000000']);
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($bad)->id)->update(['state' => 'SETTLED', 'settled_amount' => '100.000000000000000000']));
         $holdA = $this->holdOf($a);
         $holdB = $this->holdOf($b);
 
@@ -607,7 +605,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         [$user] = $this->userWithWallet($currency, '100.00000000');
         $w = $this->submitOk($user, $currency, '10.00000000');
 
-        $this->assertSame(1, WalletHold::where('reference_type', 'withdraw_request')->where('reference_id', (string) $w->id)->count());
+        $this->assertSame(1, WalletHold::reference('withdraw_request', (string) $w->id)->count());
         $this->assertSame(1, $this->holdEvents('hold.reserved', $this->holdOf($w)));
     }
 

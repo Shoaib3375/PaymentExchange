@@ -123,7 +123,7 @@ class InvestigationArchitectureTest extends TestCase
         $this->bootInvestigation();
         $this->seedInvestigationData();
         $h = $this->bearer($this->investigationToken());
-        $tables = ['journal_entries', 'ledger_postings', 'ledger_accounts', 'wallets', 'wallet_transactions', 'wallet_holds', 'orders',
+        $tables = ['journal_entries', 'ledger_postings', 'ledger_accounts', 'wallets', 'wallet_transactions', 'wallet_holds', 'balance_holds', 'orders',
             'financial_workflows', 'workflow_steps', 'workflow_events', 'webhook_events', 'provider_responses', 'reconciliation_runs',
             'reconciliation_cases', 'financial_audit_entries', 'approval_requests', 'permission_changes', 'outbox_events', 'withdraw_requests',
             'deposit_requests', 'guest_exchanges'];

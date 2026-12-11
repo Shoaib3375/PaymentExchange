@@ -16,11 +16,11 @@ use RuntimeException;
  *
  * The only code the withdrawal controllers call to reserve, settle or release funds for a
  * registered-user withdrawal. It delegates every hold write to HoldService (the sole writer of
- * wallet_holds) and never creates a hold row itself.
+ * balance_holds (wallet kind)) and never creates a hold row itself.
  *
  * Every method that writes MUST run inside a DB transaction owned by the caller, so the hold
  * change, the wallet debit, the status change and the outbox/audit rows commit or roll back
- * together. Lock order: withdraw_requests -> wallets -> wallet_holds (HoldService re-locks the
+ * together. Lock order: withdraw_requests -> wallets -> balance_holds (wallet kind) (HoldService re-locks the
  * same wallet row, which is a no-op inside the caller's transaction).
  *
  * Money is always a BCMath string. The amount reserved is the gross withdrawal amount, which is
@@ -124,14 +124,13 @@ final class WithdrawalHoldCoordinator
     {
         $marker = $withdrawal->funds_reserved_at !== null;
 
-        // Flag-off fast path: no wallet_holds query at all for legacy withdrawals.
+        // Flag-off fast path: no balance_holds (wallet kind) query at all for legacy withdrawals.
         if (! $marker && ! $this->holdsEnabled()) {
             return ['class' => self::LEGACY, 'hold' => null];
         }
 
         $base = fn () => WalletHold::query()
-            ->where('reference_type', self::REFERENCE_TYPE)
-            ->where('reference_id', (string) $withdrawal->id)
+            ->reference(self::REFERENCE_TYPE, (string) $withdrawal->id)
             ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL);
 
         // Legacy pending withdrawal while holds are on: no locks unless a hold really exists.
@@ -147,7 +146,8 @@ final class WithdrawalHoldCoordinator
             ->lockForUpdate()
             ->first();
 
-        $holds = $base()->lockForUpdate()->get();
+        // Latest attempt first (O3): earlier EXPIRED/RELEASED attempts are history.
+        $holds = $base()->orderByDesc('attempt')->lockForUpdate()->get();
 
         if ($holds->isEmpty()) {
             return ['class' => $marker ? self::MISSING : self::LEGACY, 'hold' => null];
@@ -155,7 +155,7 @@ final class WithdrawalHoldCoordinator
 
         $hold = $holds->first();
 
-        if ($holds->count() > 1) {
+        if ($holds->filter(fn (WalletHold $h) => in_array($h->state, WalletHold::ACTIVE_STATES, true))->count() > 1) {
             return ['class' => self::INVALID, 'hold' => $hold];
         }
 

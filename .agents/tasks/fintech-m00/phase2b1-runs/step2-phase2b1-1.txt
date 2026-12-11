@@ -1,0 +1,127 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                    [39m [90m10.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m[90m                          [39m [90m0.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Phase2b1\HoldDataMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run is the default and writes nothing[39m[90m                          [39m [90m13.61s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mexecute copies rows verbatim and sums per state match[39m[90m               [39m [90m1.81s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msecond execute is a no op[39m[90m                                           [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute is refused while holds are enabled[39m[90m                          [39m [90m0.78s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreports a mismatch with exit 1 when a destination row was altered[39m[90m   [39m [90m0.51s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Phase2b1\HoldStorageMappingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service writes only wallet kind rows in balance holds[39m[90m          [39m [90m0.97s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mwallet hold model never returns legacy rows and vice versa[39m[90m          [39m [90m2.51s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mlegacy amounts keep eight decimal semantics after widening[39m[90m          [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb check constraints reject malformed wallet rows[39m[90m                   [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy row still requires a ledger account[39m[90m                          [39m [90m0.47s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldTerminalAndRetryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "expired"[39m[90m     [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "released"[39m[90m    [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "settled"[39m[90m     [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses delete truncate and identity change of wallet rows[39m[90m       [39m [90m0.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapplication refuses to transition terminal holds[39m[90m                    [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry creates a new attempt and never touches the old[39m[90mΓÇª [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry revalidates funds under the wallet lock[39m[90m          [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettled reference cannot get a new attempt[39m[90m                          [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery attempt writes audit and outbox with attempt numbers[39m[90m          [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase allows only one active attempt per reference and unique at[39m[90mΓÇª[39m [90m0.56s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\HoldDataMigrationTest[22m [90m>[39m execute copies rowΓÇª   
+[39;1m  REFUSED: fintech.wallet.holds_enabled is true. The copy needs a quiet table (no hold writers).
+
+Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/Phase2b1/HoldDataMigrationTest.php[39m:[32m59[39m
+     55Γûò 
+     56Γûò         $exit = Artisan::call('fintech:holds-migrate-storage', ['--execute' => true]);
+     57Γûò         $out = Artisan::output();
+     58Γûò 
+  Γ₧£  59Γûò         $this->assertSame(0, $exit, $out);
+     60Γûò         $this->assertStringContainsString('Verified', $out);
+     61Γûò         $src = DB::table('wallet_holds')->orderBy('id')->get();
+     62Γûò         $dst = $this->migratedRows();
+     63Γûò         $this->assertCount(5, $dst);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/HoldDataMigrationTest.php[39;22m:[39;1m59[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\HoldDataMigrationTest[22m [90m>[39m second execute isΓÇª    
+[39;1m  Failed asserting that 1 is identical to 0.[39;22m
+
+  at [32mtests/Feature/Phase2b1/HoldDataMigrationTest.php[39m:[32m94[39m
+     90Γûò 
+     91Γûò         $exit = Artisan::call('fintech:holds-migrate-storage', ['--execute' => true]);
+     92Γûò         $out = Artisan::output();
+     93Γûò 
+  Γ₧£  94Γûò         $this->assertSame(0, $exit);
+     95Γûò         $this->assertStringContainsString('to_copy=0 already_migrated=5', $out);
+     96Γûò         $this->assertSame($ids, $this->migratedRows()->pluck('id')->all());
+     97Γûò     }
+     98Γûò
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/HoldDataMigrationTest.php[39;22m:[39;1m94[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\HoldDataMigrationTest[22m [90m>[39m reports a mismatchΓÇª   
+[39;1m  Expected: [39;22m[31mREFUSED: fintech.wallet.holds_enabled is true. The copy needs a quiet table (no hold writers).\n[39m[39;1m
+  [39;22m[39;1m
+
+  To contain: [39;22m[32mDIFF[39m
+
+  at [32mtests/Feature/Phase2b1/HoldDataMigrationTest.php[39m:[32m116[39m
+    112Γûò         Artisan::call('fintech:holds-migrate-storage', ['--execute' => true]);
+    113Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => DB::table('balance_holds')->where('source_wallet_hold_id', DB::table('wallet_holds')->min('id'))->update(['state' => 'DISPUTED']));
+    114Γûò 
+    115Γûò         $this->assertSame(1, Artisan::call('fintech:holds-migrate-storage', ['--execute' => true]));
+  Γ₧£ 116Γûò         $this->assertStringContainsString('DIFF', Artisan::output());
+    117Γûò     }
+    118Γûò }
+    119Γûò
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/HoldDataMigrationTest.php[39;22m:[39;1m116[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\HoldStorageMappi[22mΓÇª [41;1m InvalidArgumentException [49;22m  
+[39;1m  Insufficient available balance to place hold of 5.00000000 on account [USER-532-CCY220-CUSTOMER-ASSET]. Available: 0.00000000[39;22m
+
+  at [32mapp/Services/LedgerService.php[39m:[32m165[39m
+    161Γûò     ): BalanceHold {
+    162Γûò         $available = $account->computeAvailableBalance();
+    163Γûò 
+    164Γûò         if (bccomp($amount, $available, 8) > 0) {
+  Γ₧£ 165Γûò             throw new \InvalidArgumentException(
+    166Γûò                 "Insufficient available balance to place hold of {$amount} on account [{$account->code}]. " .
+    167Γûò                 "Available: {$available}"
+    168Γûò             );
+    169Γûò         }
+
+  [33m1   [39m[39;1mapp/Services/LedgerService.php[39;22m:[39;1m165[39;22m
+  [33m2   [39m[39;1mtests/Feature/Phase2b1/HoldStorageMappingTest.php[39;22m:[39;1m41[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\HoldStorageMappi[22mΓÇª [41;1m InvalidArgumentException [49;22m  
+[39;1m  Insufficient available balance to place hold of 5.12345678 on account [USER-534-CCY223-CUSTOMER-ASSET]. Available: 0.00000000[39;22m
+
+  at [32mapp/Services/LedgerService.php[39m:[32m165[39m
+    161Γûò     ): BalanceHold {
+    162Γûò         $available = $account->computeAvailableBalance();
+    163Γûò 
+    164Γûò         if (bccomp($amount, $available, 8) > 0) {
+  Γ₧£ 165Γûò             throw new \InvalidArgumentException(
+    166Γûò                 "Insufficient available balance to place hold of {$amount} on account [{$account->code}]. " .
+    167Γûò                 "Available: {$available}"
+    168Γûò             );
+    169Γûò         }
+
+  [33m1   [39m[39;1mapp/Services/LedgerService.php[39;22m:[39;1m165[39;22m
+  [33m2   [39m[39;1mtests/Feature/Phase2b1/HoldStorageMappingTest.php[39;22m:[39;1m58[39;22m
+
+
+  [90mTests:[39m    [31;1m5 failed[39;22m[90m,[39m[39m [39m[32;1m19 passed[39;22m[90m (100 assertions)[39m
+  [90mDuration:[39m [39m69.31s[39m
+

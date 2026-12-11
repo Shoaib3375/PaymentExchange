@@ -71,11 +71,11 @@ trait WithdrawalHoldsConcurrencyHarness
         $refs = WithdrawRequest::where('user_id', $this->user->id ?? 0)->pluck('reference')->all();
         $ids = WithdrawRequest::where('user_id', $this->user->id ?? 0)->pluck('id')->all();
         $walletIds = Wallet::where('user_id', $this->user->id ?? 0)->pluck('id')->all();
-        $holdIds = DB::table('wallet_holds')->whereIn('wallet_id', $walletIds)->pluck('id')->all();
+        $holdIds = \App\Services\Fintech\HoldStore::wallet()->whereIn('wallet_id', $walletIds)->pluck('id')->all();
         foreach ($holdIds as $hid) {
             DB::table('outbox_events')->whereRaw("payload->'entity'->>'id' = ?", [(string) $hid])->whereIn('event_type', ['hold.reserved', 'hold.settled', 'hold.released', 'hold.expired'])->delete();
         }
-        DB::table('wallet_holds')->whereIn('wallet_id', $walletIds)->delete();
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->whereIn('wallet_id', $walletIds)->delete());
         DB::table('wallet_transactions')->whereIn('wallet_id', $walletIds)->delete();
         foreach ($refs as $ref) {
             DB::table('outbox_events')->whereRaw('payload::text like ?', ['%'.$ref.'%'])->delete();
@@ -190,7 +190,7 @@ trait WithdrawalHoldsConcurrencyHarness
 
     private function holdFor(int $withdrawalId): ?object
     {
-        return DB::table('wallet_holds')->where('reference_type', 'withdraw_request')->where('reference_id', (string) $withdrawalId)->first();
+        return \App\Services\Fintech\HoldStore::wallet()->where('reference_type', 'withdraw_request')->where('reference_key', (string) $withdrawalId)->first();
     }
 
     private function debits(): int
@@ -213,7 +213,7 @@ trait WithdrawalHoldsConcurrencyHarness
 
         foreach ($this->withdrawalIds as $id) {
             $w = WithdrawRequest::find($id);
-            $holds = DB::table('wallet_holds')->where('reference_type', 'withdraw_request')->where('reference_id', (string) $id)->get();
+            $holds = \App\Services\Fintech\HoldStore::wallet()->where('reference_type', 'withdraw_request')->where('reference_key', (string) $id)->get();
             $this->assertNotNull($w->funds_reserved_at, "{$why}: withdrawal {$id} has no marker");
             $this->assertCount(1, $holds, "{$why}: withdrawal {$id} must have exactly one hold");
             $state = $holds[0]->state;
@@ -225,12 +225,12 @@ trait WithdrawalHoldsConcurrencyHarness
             };
         }
         $withdrawalIdStrings = array_map('strval', $this->withdrawalIds);
-        $orphanHolds = DB::table('wallet_holds')->where('wallet_id', $this->wallet->id)->whereNotIn('reference_id', $withdrawalIdStrings ?: ['-1'])->count();
+        $orphanHolds = \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->wallet->id)->whereNotIn('reference_key', $withdrawalIdStrings ?: ['-1'])->count();
         $this->assertSame(0, $orphanHolds, "{$why}: hold without withdrawal");
 
         // Independent reserved sum.
         $independent = '0';
-        foreach (DB::table('wallet_holds')->where('wallet_id', $this->wallet->id)->whereIn('state', WalletHold::ACTIVE_STATES)->get() as $h) {
+        foreach (\App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->wallet->id)->whereIn('state', WalletHold::ACTIVE_STATES)->get() as $h) {
             $independent = bcadd($independent, bcsub((string) $h->amount, (string) $h->settled_amount, 18), 18);
         }
         $this->assertSame(0, bccomp($independent, $b['reserved'], 8), "{$why}: INV-HOLD-2");

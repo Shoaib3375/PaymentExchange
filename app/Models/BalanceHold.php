@@ -22,6 +22,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class BalanceHold extends Model
 {
+    /** Legacy ledger-account holds only; wallet-kind rows (HoldService) are never visible here. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('ledger_account_kind', function (\Illuminate\Database\Eloquent\Builder $q) {
+            $q->where('balance_holds.hold_kind', 'ledger_account');
+        });
+    }
+
     protected $fillable = [
         'ledger_account_id',
         'amount',

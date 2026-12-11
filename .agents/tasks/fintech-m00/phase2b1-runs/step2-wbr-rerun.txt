@@ -1,0 +1,10 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\WalletBalanceReaderTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mavailable equals total minus reserved[39m[90m                              [39m [90m14.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved includes active states excludes terminal states[39m[90m            [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnegative available sets negative flag and logs warning[39m[90m              [39m [90m2.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mzero available does not trigger negative flag[39m[90m                       [39m [90m0.68s[39m  
+
+  [90mTests:[39m    [32;1m4 passed[39;22m[90m (12 assertions)[39m
+  [90mDuration:[39m [39m32.65s[39m
+

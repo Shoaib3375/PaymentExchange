@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Fintech;
 
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -51,7 +52,7 @@ class DetectOrphanHoldsCommand extends Command
 
     public function handle(): int
     {
-        // Guard: when the holds feature is disabled, querying wallet_holds would
+        // Guard: when the holds feature is disabled, querying balance_holds would
         // return zero results, which is indistinguishable from a healthy active
         // system with no orphaned holds. Emit an explicit message so operators
         // know the check was skipped, not passed. Consistent with ExpireHoldsCommand.
@@ -135,13 +136,14 @@ class DetectOrphanHoldsCommand extends Command
                 }
             });
 
-        // Phase 2: more than one hold (any state) for the same withdrawal. The UNIQUE constraint only
+        // Phase 2: more than one ACTIVE attempt (terminal attempts are history) for the same withdrawal. The UNIQUE constraint only
         // covers one wallet/asset, so this catches cross-wallet or cross-asset duplicates. Report only.
-        $duplicates = DB::table('wallet_holds')
-            ->select('reference_id', DB::raw('COUNT(*) AS holds'))
+        $duplicates = HoldStore::wallet()
+            ->select('reference_key as reference_id', DB::raw('COUNT(*) AS holds'))
             ->where('reference_type', 'withdraw_request')
             ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL)
-            ->groupBy('reference_id')
+            ->whereIn('state', WalletHold::ACTIVE_STATES)
+            ->groupBy('reference_key')
             ->havingRaw('COUNT(*) > 1')
             ->get();
         foreach ($duplicates as $dup) {

@@ -1,0 +1,5 @@
+
+   INFO  Running migrations.  
+
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ...... 494.52ms DONE
+

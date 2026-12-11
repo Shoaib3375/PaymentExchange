@@ -33,7 +33,7 @@ class FlagOffCharacterizationTest extends TestCase
     {
         $hits = [];
         DB::listen(function ($q) use (&$hits) {
-            if (str_contains($q->sql, 'wallet_holds')) {
+            if (str_contains($q->sql, 'balance_holds')) {
                 $hits[] = $q->sql;
             }
         });
@@ -53,7 +53,7 @@ class FlagOffCharacterizationTest extends TestCase
         });
 
         $res->assertStatus(201);
-        $this->assertSame([], $hits, 'flag off must not touch wallet_holds');
+        $this->assertSame([], $hits, 'flag off must not touch balance_holds');
         $this->assertSame(['success', 'message', 'withdraw_request'], array_keys($res->json()));
         $this->assertSame(
             ['reference', 'currency', 'amount', 'fee_amount', 'net_amount', 'status', 'created_at'],
@@ -63,7 +63,7 @@ class FlagOffCharacterizationTest extends TestCase
         $w = WithdrawRequest::where('reference', $res->json('withdraw_request.reference'))->firstOrFail();
         $this->assertNull($w->funds_reserved_at);
         $this->assertSame('pending', $w->status);
-        $this->assertSame(0, DB::table('wallet_holds')->count());
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->count());
         // Old check: balance (not available) is the limit, and nothing is reserved.
         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '100', 8));
         $this->submitWithdrawal($user, $currency, '60.00000000')->assertStatus(201); // 2 x 60 > 100 still allowed (legacy)
@@ -80,7 +80,7 @@ class FlagOffCharacterizationTest extends TestCase
 
         $this->assertNull($w->funds_reserved_at);
         $this->assertNull($this->holdOf($w));
-        $this->assertSame(0, DB::table('wallet_holds')->count());
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->count());
     }
 
     public function test_approve_reject_and_bulk_flag_off_behave_as_before_with_no_hold_queries(): void
@@ -102,7 +102,7 @@ class FlagOffCharacterizationTest extends TestCase
             $bulk = $this->bulk([$b->id], 'approve', $admin);
         });
 
-        $this->assertSame([], $hits, 'flag off must not touch wallet_holds');
+        $this->assertSame([], $hits, 'flag off must not touch balance_holds');
         $resA->assertOk()->assertJsonPath('message', 'Withdrawal approved successfully. Funds have been debited from user wallet.');
         $again->assertOk()->assertJsonPath('already_approved', true);
         $resR->assertOk()->assertJsonPath('message', 'Withdrawal rejected successfully');
@@ -111,7 +111,7 @@ class FlagOffCharacterizationTest extends TestCase
         $this->assertSame(0, bccomp((string) $w1->fresh()->balance, '900', 8));
         $this->assertSame(0, bccomp((string) $w2->fresh()->balance, '1000', 8));
         $this->assertSame(0, bccomp((string) $w3->fresh()->balance, '900', 8));
-        $this->assertSame(0, DB::table('wallet_holds')->count());
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->count());
     }
 
     public function test_flag_off_reject_of_approved_withdrawal_still_refunds(): void
@@ -125,7 +125,7 @@ class FlagOffCharacterizationTest extends TestCase
         $this->assertSame(0, bccomp((string) $w->fresh()->balance, '300', 8));
         $this->reject($wd)->assertOk();
         $this->assertSame(0, bccomp((string) $w->fresh()->balance, '500', 8));
-        $this->assertSame(0, DB::table('wallet_holds')->count());
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->count());
     }
 
     public function test_wallet_resource_json_is_identical_when_holds_are_off(): void

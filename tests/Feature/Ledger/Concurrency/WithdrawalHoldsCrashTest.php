@@ -53,7 +53,7 @@ class WithdrawalHoldsCrashTest extends TestCase
         }
         $this->assertNoIdleInTransaction();
         $this->assertSame(0, WithdrawRequest::where('user_id', $this->user->id)->count(), 'no orphan withdrawal');
-        $this->assertSame(0, DB::table('wallet_holds')->where('wallet_id', $this->wallet->id)->count(), 'no hold without withdrawal');
+        $this->assertSame(0, \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->wallet->id)->count(), 'no hold without withdrawal');
         $this->assertSame($before, DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count());
         $this->assertSame(0, bccomp($this->walletBalance(), '100', 8));
         $this->assertSame(0, bccomp($this->reader()['available'], '100', 8));

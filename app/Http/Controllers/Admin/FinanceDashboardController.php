@@ -11,6 +11,7 @@ use App\Models\LedgerAccount;
 use App\Models\LedgerPosting;
 use App\Models\WalletHold;
 use App\Models\Wallet;
+use App\Services\Fintech\HoldStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -162,10 +163,10 @@ class FinanceDashboardController extends Controller
             ->keyBy('asset_code');
 
         // Active holds per asset
-        $holds = DB::table('wallet_holds')
-            ->join('currencies', 'wallet_holds.asset_id', '=', 'currencies.id')
-            ->whereIn('wallet_holds.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
-            ->select('currencies.code as asset_code', DB::raw('SUM(wallet_holds.amount - wallet_holds.settled_amount) as total_held'))
+        $holds = HoldStore::wallet()
+            ->join('currencies', 'balance_holds.asset_id', '=', 'currencies.id')
+            ->whereIn('balance_holds.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
+            ->select('currencies.code as asset_code', DB::raw('SUM(balance_holds.amount - balance_holds.settled_amount) as total_held'))
             ->groupBy('currencies.code')
             ->get()
             ->keyBy('asset_code');
@@ -191,10 +192,10 @@ class FinanceDashboardController extends Controller
      */
     private function reservedFunds(): array
     {
-        $rows = DB::table('wallet_holds')
-            ->join('currencies', 'wallet_holds.asset_id', '=', 'currencies.id')
-            ->whereIn('wallet_holds.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
-            ->select('currencies.code as asset_code', DB::raw('SUM(wallet_holds.amount - wallet_holds.settled_amount) as total'))
+        $rows = HoldStore::wallet()
+            ->join('currencies', 'balance_holds.asset_id', '=', 'currencies.id')
+            ->whereIn('balance_holds.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
+            ->select('currencies.code as asset_code', DB::raw('SUM(balance_holds.amount - balance_holds.settled_amount) as total'))
             ->groupBy('currencies.code')
             ->orderBy('currencies.code')
             ->get();

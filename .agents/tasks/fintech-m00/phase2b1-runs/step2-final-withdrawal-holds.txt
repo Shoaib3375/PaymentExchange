@@ -1,0 +1,94 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig defaults are off[39m[90m                                            [39m [90m13.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit flag off response rows and no hold queries[39m[90m                   [39m [90m9.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mholds master flag on but withdrawal flag off is legacy[39m[90m              [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove reject and bulk flag off behave as before with no hold quer[39m[90mΓÇª[39m [90m2.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off reject of approved withdrawal still refunds[39m[90m                [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource json is identical when holds are off[39m[90m                [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker column exists and is null for every legacy row[39m[90m               [39m [90m1.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull happy path releases the hold with audit and restores available[39m[90m [39m [90m2.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing withdrawal is eligible[39m[90m                                      [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot approve their own request at service and database leve[39m[90mΓÇª[39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing or short reason is refused[39m[90m                                  [39m [90m2.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrong withdrawal reference or id is refused[39m[90m                         [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma hold on a pending withdrawal must be released by rejecting it[39m[90m     [39m [90m2.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma hold on an approved withdrawal is refused[39m[90m                         [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90man inactive hold is refused[39m[90m                                         [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdouble execution is a no op with no second event[39m[90m                    [39m [90m3.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstate changed since filing is rechecked at execution[39m[90m                [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease failure rolls back the approval[39m[90m                             [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthorized and unauthenticated callers are refused[39m[90m                [39m [90m3.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchecker can reject without any hold change[39m[90m                          [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse the manual release operation[39m[90m      [39m [90m2.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly finance admin and super admin are seeded with the permission[39m[90m   [39m [90m5.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno release path exists that bypasses hold service[39m[90m                   [39m [90m2.54s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean state passes the integrity check[39m[90m                              [39m [90m1.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a active hold on an approved withdrawal is detected[39m[90m          [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a double debit is detected[39m[90m                                   [39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect b settled hold without a debit is detected[39m[90m                   [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect c debit without hold consumption is detected[39m[90m                 [39m [90m1.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect d active hold on a rejected withdrawal is detected[39m[90m           [39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect e hold without a withdrawal is detected[39m[90m                      [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect f duplicate holds for one withdrawal are detected[39m[90m            [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect g negative available is detected[39m[90m                             [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morphan command detects each defect and never corrects[39m[90m               [39m [90m3.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus command reports two populations without pii[39m[90m                  [39m [90m2.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check exits 1 while active holds exist and lists resolutio[39m[90mΓÇª[39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry monitor alerts once per hold and takes no financial action[39m[90m   [39m [90m2.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired pending holds are reported by the status command[39m[90m            [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommands exist and the expiry monitor is not scheduled[39m[90m              [39m [90m1.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money math in changed files[39m[90m                                [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit controller has no float math[39m[90m                      [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly hold service creates wallet hold rows[39m[90m                         [39m [90m13.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code never references balance holds or wallet hold writes[39m[90m       [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest code never references holds or the withdrawal coordinator[39m[90m     [39m [90m5.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service still refuses guest exchange holds[39m[90m                     [39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno shipped default enables any flag[39m[90m                                 [39m [90m0.65s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mworked example numbers asserted after every step[39m[90m                    [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject releases without debit or refund and is idempotent[39m[90m           [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold reserves gross amount and settle consumes exactly it with a fe[39m[90mΓÇª[39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve produces no new rows anywhere[39m[90m                        [39m [90m2.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold amount mismatch blocks approve with no write[39m[90m                   [39m [90m2.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaster flag off with an active hold returns 409 for approve and rej[39m[90mΓÇª[39m [90m2.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the withdrawal flag off still settles and releases existing ho[39m[90mΓÇª[39m [90m2.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired hold with ttl blocks approve and pending withdrawal is neve[39m[90mΓÇª[39m [90m1.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject of expired pending hold releases it before the job runs[39m[90m      [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mttl null means nothing expires[39m[90m                                      [39m [90m3.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing invalid and released hold states fail safe[39m[90m                  [39m [90m2.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending legacy withdrawals stay legacy after activation and are nev[39m[90mΓÇª[39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti currency wallets are isolated[39m[90m                                 [39m [90m2.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource gains available and reserved only while holds are o[39m[90mΓÇª[39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserve failure leaves no withdrawal row hold or outbox event[39m[90m       [39m [90m2.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal insert failure leaves no hold[39m[90m                            [39m [90m2.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdebit failure rolls back and leaves the request pending with an act[39m[90mΓÇª[39m [90m2.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettle failure after the debit rolls the debit back[39m[90m                 [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease failure rolls back the reject[39m[90m                               [39m [90m2.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off and on both work with hold backed withdrawal[39m[90mΓÇª[39m [90m3.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal gate still blocks a hold backed withdrawal without[39m[90mΓÇª[39m [90m3.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is still denied and keeps the hold[39m[90m                    [39m [90m2.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mownership policy denial keeps the hold and the wallet[39m[90m               [39m [90m3.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve mixes hold backed and legacy items with per item resul[39m[90mΓÇª[39m [90m6.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject releases each hold exactly once and isolates failures[39m[90m   [39m [90m3.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mone hold per withdrawal is enforced by idempotent reserve[39m[90m           [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery hold transition has an audit entry when audit is enabled[39m[90m      [39m [90m3.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration pretend sql is additive and idempotent[39m[90m             [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration applies twice rolls back when clean and reapplies[39m[90m  [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while a hold backed pending withdrawal exis[39m[90mΓÇª[39m [90m3.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while an active withdrawal hold exists even[39m[90mΓÇª[39m [90m1.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moperation type migration pretend sql and constraint behaviour[39m[90m       [39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno new reservation table and balance holds untouched[39m[90m                [39m [90m2.22s[39m  
+
+  [90mTests:[39m    [32;1m78 passed[39;22m[90m (720 assertions)[39m
+  [90mDuration:[39m [39m239.49s[39m
+

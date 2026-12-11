@@ -88,7 +88,7 @@ class WithdrawalHoldMigrationTest extends TestCase
             $this->assertStringContainsString('active withdrawal hold', $e->getMessage());
         }
 
-        DB::table('wallet_holds')->where('reference_id', (string) $w->id)->update(['state' => 'RELEASED']);
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('reference_key', (string) $w->id)->update(['state' => 'RELEASED']));
         $this->migration(self::MARKER)->down(); // now allowed
         $this->assertFalse(Schema::hasColumn('withdraw_requests', 'funds_reserved_at'));
         $this->migration(self::MARKER)->up();

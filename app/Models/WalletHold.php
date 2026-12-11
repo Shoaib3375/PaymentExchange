@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Off-ledger encumbrance on a wallet balance (FE-M04).
+ * Off-ledger encumbrance on a wallet balance (FE-M04). Phase 2B-1: stored in balance_holds (hold_kind = 'wallet'); wallet_holds is DEPRECATED.
  *
  * State is managed exclusively by HoldService. Never call status mutation
  * methods outside HoldService. Direct writes outside HoldService are forbidden.
@@ -47,7 +47,46 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WalletHold extends Model
 {
-    protected $table = 'wallet_holds';
+    protected $table = 'balance_holds';
+
+    public const KIND = 'wallet';
+
+    /**
+     * Wallet-kind rows only: legacy ledger-account holds in the same table are never visible
+     * through this model, and rows created here always carry hold_kind = 'wallet' and attempt >= 1.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('wallet_kind', function (\Illuminate\Database\Eloquent\Builder $q) {
+            $q->where('balance_holds.hold_kind', self::KIND);
+        });
+
+        static::creating(function (self $hold) {
+            $hold->setAttribute('hold_kind', self::KIND);
+            if ($hold->getAttribute('attempt') === null) {
+                $hold->setAttribute('attempt', 1);
+            }
+            if ($hold->getAttribute('reason') === null) {
+                $hold->setAttribute('reason', 'wallet_hold:'.$hold->getAttribute('purpose'));
+            }
+        });
+    }
+
+    /** reference_id is the wallet-hold API name; storage column is reference_key (legacy reference_id is bigint). */
+    public function getReferenceIdAttribute(): ?string
+    {
+        return $this->attributes['reference_key'] ?? null;
+    }
+
+    public function setReferenceIdAttribute($value): void
+    {
+        $this->attributes['reference_key'] = $value === null ? null : (string) $value;
+    }
+
+    public function scopeReference($query, string $type, string $id)
+    {
+        return $query->where('reference_type', $type)->where('reference_key', $id);
+    }
 
     // ── State constants ───────────────────────────────────────────────────────
 
@@ -95,6 +134,7 @@ class WalletHold extends Model
             'updated_at'     => 'datetime',
             // JSON
             'metadata'       => 'array',
+            'attempt'        => 'integer',
         ];
     }
 

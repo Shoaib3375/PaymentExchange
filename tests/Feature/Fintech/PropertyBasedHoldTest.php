@@ -254,7 +254,7 @@ class PropertyBasedHoldTest extends TestCase
 
     private function computeIndependentReserved(): string
     {
-        $holds = DB::table('wallet_holds')
+        $holds = \App\Services\Fintech\HoldStore::wallet()
             ->select(['amount', 'settled_amount'])
             ->where('wallet_id', $this->walletId)
             ->where('asset_id', $this->assetId)

@@ -168,8 +168,7 @@ class ManualHoldReleaseTest extends TestCase
         [$user] = $this->userWithWallet($currency, '100.00000000');
         $w = $this->submitOk($user, $currency, '60.00000000');
         $this->approve($w)->assertOk();
-        DB::table('wallet_holds')->where('id', $this->holdOf($w)->id)->update(['state' => 'RESERVED', 'settled_amount' => '0']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RESERVED', 'settled_amount' => '0']));
         $this->file($this->maker, $this->holdOf($w)->id, $w->id, $w->reference)
             ->assertStatus(422)->assertJsonPath('code', 'requires_finance_investigation');
     }
@@ -177,8 +176,7 @@ class ManualHoldReleaseTest extends TestCase
     public function test_an_inactive_hold_is_refused(): void
     {
         [$w] = $this->stranded();
-        DB::table('wallet_holds')->where('id', $this->holdOf($w)->id)->update(['state' => 'RELEASED']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RELEASED']));
         $this->file($this->maker, $this->holdOf($w)->id, $w->id, $w->reference)->assertStatus(422)->assertJsonPath('code', 'hold_not_active');
     }
 
@@ -193,7 +191,7 @@ class ManualHoldReleaseTest extends TestCase
         $counts = $this->rowCounts();
         $this->decide($this->checker, $id)->assertStatus(422);
         $this->decide($secondChecker, $id)->assertStatus(422);
-        $this->assertSame($counts['wallet_holds'], DB::table('wallet_holds')->count());
+        $this->assertSame($counts['wallet_holds'], \App\Services\Fintech\HoldStore::wallet()->count());
         $this->assertSame($counts['outbox_events'], DB::table('outbox_events')->count());
         $this->assertSame($counts['financial_audit_entries'], DB::table('financial_audit_entries')->count());
         $this->assertSame(1, $this->holdEvents('hold.released', $hold));
@@ -220,7 +218,7 @@ class ManualHoldReleaseTest extends TestCase
         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
 
         DB::listen(function ($q) {
-            if (str_starts_with(ltrim($q->sql), 'update "wallet_holds"') && str_contains($q->sql, '"released_at"')) {
+            if (str_starts_with(ltrim($q->sql), 'update "balance_holds"') && str_contains($q->sql, '"released_at"')) {
                 throw new \RuntimeException('injected release failure');
             }
         });
@@ -293,7 +291,7 @@ class ManualHoldReleaseTest extends TestCase
     {
         $src = (string) file_get_contents(app_path('Services/Fintech/ManualHoldReleaseService.php'));
         $this->assertStringContainsString('$this->holds->release(', $src);
-        $this->assertDoesNotMatchRegularExpression('/DB::table\(\'wallet_holds\'\)->.*update|WalletHold::create|DB::statement/s', $src);
+        $this->assertDoesNotMatchRegularExpression('/DB::table\(\'balance_holds\'\)->.*update|WalletHold::create|DB::statement/s', $src);
     }
 
     private function makeAdminWithRelease(): User

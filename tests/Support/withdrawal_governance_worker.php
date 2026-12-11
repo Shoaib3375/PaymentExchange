@@ -49,10 +49,10 @@ $faultMode = $job['fault_mode'] ?? (getenv('WH_FAULT_MODE') ?: 'kill');
 if ($faultPoint !== null) {
     $matchers = [
         'after_withdrawal_insert' => fn (string $sql) => str_starts_with($sql, 'insert into "withdraw_requests"'),
-        'after_reserve' => fn (string $sql) => str_starts_with($sql, 'insert into "wallet_holds"'),
+        'after_reserve' => fn (string $sql) => str_starts_with($sql, 'insert into "balance_holds"'),
         'after_debit' => fn (string $sql) => str_starts_with($sql, 'insert into "wallet_transactions"'),
-        'after_settle' => fn (string $sql) => str_starts_with($sql, 'update "wallet_holds"') && str_contains($sql, '"settled_at"'),
-        'after_release' => fn (string $sql) => str_starts_with($sql, 'update "wallet_holds"') && str_contains($sql, '"released_at"'),
+        'after_settle' => fn (string $sql) => str_starts_with($sql, 'update "balance_holds"') && str_contains($sql, '"settled_at"'),
+        'after_release' => fn (string $sql) => str_starts_with($sql, 'update "balance_holds"') && str_contains($sql, '"released_at"'),
     ];
     $matches = $matchers[$faultPoint] ?? null;
     if ($matches === null) {

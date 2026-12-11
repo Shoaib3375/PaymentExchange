@@ -16,11 +16,11 @@ use Illuminate\Support\Facades\Log;
  *
  * Balance formula (D-01, D-07):
  *   total     = SUM(credit) − SUM(debit)  over ledger_postings for this wallet+asset
- *   reserved  = SUM(amount − settled_amount) for active wallet_holds
+ *   reserved  = SUM(amount − settled_amount) for active wallet-kind balance_holds
  *   available = total − reserved
  *
  * When fintech.ledger.enabled is false the total is read from wallets.balance
- * (the legacy source of truth). Active holds are always read from wallet_holds.
+ * (the legacy source of truth). Active holds are always read from balance_holds (hold_kind = 'wallet').
  *
  * SHADOW-ONLY: this class is only instantiated / called from paths that check
  * config('fintech.wallet.holds_enabled', false) before calling here.
@@ -130,14 +130,14 @@ final class WalletBalanceReader
 
     /**
      * Compute the reserved amount: SUM(amount − settled_amount) for all active
-     * wallet_holds for this wallet+asset combination.
+     * wallet-kind balance_holds for this wallet+asset combination.
      *
      * Active states: PENDING, RESERVED, PARTIALLY_SETTLED.
      * No float arithmetic — uses a PHP loop with bcadd/bcsub.
      */
     private function computeReserved(int $walletId, int $assetId): string
     {
-        $holds = DB::table('wallet_holds')
+        $holds = HoldStore::wallet()
             ->select(['amount', 'settled_amount'])
             ->where('wallet_id', $walletId)
             ->where('asset_id', $assetId)

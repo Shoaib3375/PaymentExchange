@@ -95,7 +95,7 @@ final class ManualHoldReleaseService
             $withdrawalId = (int) ($payload['withdrawal_id'] ?? 0);
             $reference = (string) ($payload['withdrawal_reference'] ?? '');
 
-            // Lock order: withdraw_requests -> wallets -> wallet_holds. The wallet id is immutable on a hold.
+            // Lock order: withdraw_requests -> wallets -> balance_holds (wallet kind). The wallet id is immutable on a hold.
             $holdRaw = WalletHold::find($holdId);
             $withdrawal = WithdrawRequest::whereKey($withdrawalId)->lockForUpdate()->first();
             if ($holdRaw !== null) {

@@ -1,0 +1,26 @@
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsConcurrencyTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mparallel submits reserve only what fits and never go negative[39m[90m      [39m [90m39.94s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(71) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 71)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+
+  [90mTests:[39m    [31;1m1 failed[39;22m[90m (26 assertions)[39m
+  [90mDuration:[39m [39m53.67s[39m
+

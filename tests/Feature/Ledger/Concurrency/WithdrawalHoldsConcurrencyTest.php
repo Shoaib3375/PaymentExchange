@@ -41,7 +41,7 @@ class WithdrawalHoldsConcurrencyTest extends TestCase
 
         $this->adoptWithdrawals();
         $this->assertCount(2, $this->withdrawalIds, 'exactly the fitting number of withdrawals exist');
-        $this->assertSame(2, DB::table('wallet_holds')->where('wallet_id', $this->wallet->id)->where('state', 'RESERVED')->count());
+        $this->assertSame(2, \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->wallet->id)->where('state', 'RESERVED')->count());
         $b = $this->reader();
         $this->assertSame(0, bccomp($b['total'], '100', 8));
         $this->assertSame(0, bccomp($b['reserved'], '80', 8));
@@ -179,7 +179,7 @@ class WithdrawalHoldsConcurrencyTest extends TestCase
         foreach ($holdIds as $hid) {
             $this->assertSame(1, $this->holdEvents('hold.released', $hid), "hold {$hid} released exactly once");
         }
-        $this->assertSame(4, DB::table('wallet_holds')->where('wallet_id', $this->wallet->id)->where('state', 'RELEASED')->count());
+        $this->assertSame(4, \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->wallet->id)->where('state', 'RELEASED')->count());
         $this->assertSame(0, bccomp($this->walletBalance(), '1000', 8));
         $this->assertSame(0, bccomp($this->reader()['reserved'], '0', 8));
         $this->assertConsistent('racing bulk rejects');

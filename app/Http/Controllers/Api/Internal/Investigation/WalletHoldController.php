@@ -10,7 +10,7 @@ use App\Http\Resources\Investigation\ReservationResource;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-/** FE-M11.1: GET wallet-holds[/{id}] (wallet_holds, fund reservations). Read-only. */
+/** FE-M11.1: GET wallet-holds[/{id}] (balance_holds wallet kind, fund reservations). Read-only. */
 class WalletHoldController extends InvestigationController
 {
     protected function resourceClass(): string
@@ -20,17 +20,18 @@ class WalletHoldController extends InvestigationController
 
     protected function query(): Builder
     {
-        $q = DB::table('wallet_holds as h')
+        $q = DB::table('balance_holds as h')
+            ->where('h.hold_kind', 'wallet')
             ->leftJoin('currencies as c', 'c.id', '=', 'h.asset_id')
             ->select([
                 'h.id', 'h.wallet_id', 'h.user_id', 'c.code as asset_code', 'h.amount', 'h.settled_amount',
-                'h.purpose', 'h.reference_type', 'h.reference_id', 'h.state', 'h.released_reason',
+                'h.purpose', 'h.reference_type', 'h.reference_key as reference_id', 'h.state', 'h.released_reason',
                 'h.expires_at', 'h.settled_at', 'h.released_at', 'h.created_at',
             ]);
 
-        $this->joinReferenceOrder($q, 'h.reference_type', 'h.reference_id');
+        $this->joinReferenceOrder($q, 'h.reference_type', 'h.reference_key');
 
-        return GuestExclusion::byReference($q, 'h.reference_type', 'h.reference_id');
+        return GuestExclusion::byReference($q, 'h.reference_type', 'h.reference_key');
     }
 
     protected function order(Builder $query): Builder

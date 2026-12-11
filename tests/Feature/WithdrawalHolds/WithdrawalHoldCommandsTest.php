@@ -64,8 +64,7 @@ class WithdrawalHoldCommandsTest extends TestCase
     {
         [$w] = $this->backed();
         $this->approve($w)->assertOk();
-        DB::table('wallet_holds')->where('id', $this->holdOf($w)->id)->update(['state' => 'RESERVED', 'settled_amount' => '0']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RESERVED', 'settled_amount' => '0']));
         [$code, $out] = $this->integrity();
         $this->assertSame(1, $code);
         $this->assertStringContainsString('(a) active hold on an approved withdrawal', $out);
@@ -89,8 +88,7 @@ class WithdrawalHoldCommandsTest extends TestCase
     public function test_defect_b_settled_hold_without_a_debit_is_detected(): void
     {
         [$w] = $this->backed();
-        DB::table('wallet_holds')->where('id', $this->holdOf($w)->id)->update(['state' => 'SETTLED', 'settled_amount' => '60.000000000000000000']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'SETTLED', 'settled_amount' => '60.000000000000000000']));
         [$code, $out] = $this->integrity();
         $this->assertSame(1, $code);
         $this->assertStringContainsString('(b) settled hold without a debit', $out);
@@ -100,8 +98,7 @@ class WithdrawalHoldCommandsTest extends TestCase
     {
         [$w] = $this->backed();
         $this->approve($w)->assertOk();
-        DB::table('wallet_holds')->where('id', $this->holdOf($w)->id)->update(['state' => 'RELEASED']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RELEASED']));
         [$code, $out] = $this->integrity();
         $this->assertSame(1, $code);
         $this->assertStringContainsString('(c) debit without hold consumption', $out);
@@ -157,8 +154,7 @@ class WithdrawalHoldCommandsTest extends TestCase
         $holds = ['reserved' => WalletHold::STATE_RESERVED];
         [$approved] = $this->backed();
         $this->approve($approved)->assertOk();
-        DB::table('wallet_holds')->where('id', $this->holdOf($approved)->id)->update(['state' => $holds['reserved'], 'settled_amount' => '0']);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($approved)->id)->update(['state' => $holds['reserved'], 'settled_amount' => '0']));
         [$rejected] = $this->backed();
         DB::table('withdraw_requests')->where('id', $rejected->id)->update(['status' => 'rejected']);
 
@@ -226,7 +222,7 @@ class WithdrawalHoldCommandsTest extends TestCase
         $this->assertStringContainsString('maker-checker manual release', $out);
 
         $this->reject($pending)->assertOk();
-        DB::table('wallet_holds')->where('id', $this->holdOf($stranded)->id)->update(['state' => 'RELEASED']);
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($stranded)->id)->update(['state' => 'RELEASED']));
         $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-rollback-check'));
     }
 
@@ -237,11 +233,10 @@ class WithdrawalHoldCommandsTest extends TestCase
         [$near, $nearWallet] = $this->backed();
         [$late, $lateWallet] = $this->backed();
         [$healthy] = $this->backed();
-        DB::table('wallet_holds')->where('id', $this->holdOf($near)->id)->update(['expires_at' => now()->addMinutes(10)]);
-        DB::table('wallet_holds')->where('id', $this->holdOf($late)->id)->update(['expires_at' => now()->subMinutes(5)]);
-
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($near)->id)->update(['expires_at' => now()->addMinutes(10)]));
+        \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($late)->id)->update(['expires_at' => now()->subMinutes(5)]));
         $alerts = fn () => DB::table('outbox_events')->where('event_type', 'withdrawal_hold.expiry_alert')->count();
-        $holdsBefore = DB::table('wallet_holds')->orderBy('id')->get()->toJson();
+        $holdsBefore = \App\Services\Fintech\HoldStore::wallet()->orderBy('id')->get()->toJson();
         $walletsBefore = DB::table('wallets')->orderBy('id')->get()->toJson();
 
         $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-expiry-monitor'));
@@ -256,7 +251,7 @@ class WithdrawalHoldCommandsTest extends TestCase
         $this->assertSame(2, $alerts());
 
         // No financial action.
-        $this->assertSame($holdsBefore, DB::table('wallet_holds')->orderBy('id')->get()->toJson());
+        $this->assertSame($holdsBefore, \App\Services\Fintech\HoldStore::wallet()->orderBy('id')->get()->toJson());
         $this->assertSame($walletsBefore, DB::table('wallets')->orderBy('id')->get()->toJson());
 
         // Payload is PII-free and the event type is registered.

@@ -23,7 +23,7 @@ class WalletHoldsController extends Controller
 {
     /**
      * GET /api/v1/admin/wallets/{wallet}/holds
-     * Paginated wallet_holds for a given wallet.
+     * Paginated wallet-kind balance_holds for a given wallet.
      * Optionally filter by state query param.
      */
     public function holds(Request $request, Wallet $wallet): JsonResponse

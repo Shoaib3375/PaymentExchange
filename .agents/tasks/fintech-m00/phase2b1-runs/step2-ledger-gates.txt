@@ -1,0 +1,19 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\LedgerGatesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe flags default to off[39m[90m                                           [39m [90m14.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery operation refuses to run while disabled[39m[90m                       [39m [90m4.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauthoritative mode is refused until governance exists[39m[90m               [39m [90m3.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe service has no hold or reservation api and never touches holds[39m[90m  [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mposting does not change balance holds[39m[90m                               [39m [90m0.99s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\NoDirectBalanceUpdateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags known violations and ignores comments[39m[90m                 [39m [90m0.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code does not write ledger tables or balances outside the froze[39m[90mΓÇª[39m [90m7.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the ledger domain references the posting service[39m[90m              [39m [90m10.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger domain is isolated from holds wallet models and guest excha[39m[90mΓÇª[39m [90m13.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe two commands are read only and do not use the posting service[39m[90m   [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90magio is never an authoritative actor[39m[90m                                [39m [90m0.02s[39m  
+
+  [90mTests:[39m    [32;1m11 passed[39;22m[90m (94 assertions)[39m
+  [90mDuration:[39m [39m70.44s[39m
+

@@ -88,7 +88,7 @@ class OrphanDetectionCommandTest extends TestCase
     public function test_command_warns_about_hold_with_nonexistent_reference(): void
     {
         // Create a hold with reference_type='order', reference_id='999999' (nonexistent)
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -96,7 +96,7 @@ class OrphanDetectionCommandTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_EXCHANGE,
             'reference_type' => 'order',
-            'reference_id'   => '999999',  // nonexistent order
+            'reference_key'   => '999999',  // nonexistent order
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -121,7 +121,7 @@ class OrphanDetectionCommandTest extends TestCase
 
     public function test_command_does_not_modify_orphan_hold_state(): void
     {
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -129,7 +129,7 @@ class OrphanDetectionCommandTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_EXCHANGE,
             'reference_type' => 'order',
-            'reference_id'   => '999998',  // nonexistent order
+            'reference_key'   => '999998',  // nonexistent order
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),

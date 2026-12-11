@@ -1,0 +1,556 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\BulkWithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo bulk requests for same withdrawals debit each exactly once[39m[90m     [39m [90m22.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk and single approve of same withdrawal debit exactly once[39m[90m      [39m [90m20.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping bulk requests exceeding balance never go negative[39m[90m      [39m [90m16.47s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\ConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo concurrent debits of one account never overdraw[39m[90m                [39m [90m16.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlock order prevents deadlock when journals touch accounts in oppos[39m[90mΓÇª[39m [90m26.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate idempotency key from two workers replays one post[39m[90m        [39m [90m21.87s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\GuestManualReviewConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo approvers racing approve exactly once[39m[90m                          [39m [90m30.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove and reject racing serialize to a consistent state[39m[90m          [39m [90m31.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo recorders racing record once and close the reconciliation case[39m[90mΓÇª[39m [90m25.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msod holds under racing requests from the recommender[39m[90m               [39m [90m21.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approvals of same withdrawal debit exactly once[39m[90m         [39m [90m18.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approve and reject serialize to a consistent state[39m[90m      [39m [90m18.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping approvals exceeding balance never go negative[39m[90m          [39m [90m17.06s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsConcurrencyTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mparallel submits reserve only what fits and never go negative[39m[90m      [39m [90m20.69s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmany parallel submits of small amounts cap at the balance[39m[90m          [39m [90m28.48s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit racing with approve never oversells the wallet[39m[90m              [39m [90m21.63s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit racing with reject ends consistent whichever wins[39m[90m           [39m [90m16.33s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mtwo approvers racing on one hold backed withdrawal settle and debi[39m[90mΓÇª[39m [90m21.31s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject racing with approve has a single winner and consistent fina[39m[90mΓÇª[39m [90m18.51s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mracing bulk rejects release each hold exactly once[39m[90m                 [39m [90m25.90s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mracing bulk approves settle each hold exactly once[39m[90m                 [39m [90m22.57s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m22.58s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m13.07s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m13.65s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m16.44s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m33.01s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m26.00s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m32.78s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m32.58s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m187.18s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m188.37s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\WalletHoldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds requires authentication[39m[90m                               [39m [90m49.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns paginated holds[39m[90m                                [39m [90m4.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns active holds[39m[90m                                   [39m [90m2.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds can filter by state[39m[90m                                    [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions requires authentication[39m[90m                         [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions returns paginated list[39m[90m                          [39m [90m2.53s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary requires authentication[39m[90m                             [39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary returns all required keys[39m[90m                           [39m [90m3.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer liabilities is per asset array[39m[90m                             [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall amounts are strings not floats[39m[90m                                  [39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary keeps precision and subtracts active hold once[39m[90m      [39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno cross asset summation in customer liabilities[39m[90m                    [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved funds exclude settled portion of partially settled hold[39m[90m    [39m [90m2.36s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\BulkWithdrawalApprovalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmixed batch is processed independently with exact results[39m[90m           [39m [90m3.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery item failing returns 422 with results[39m[90m                         [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off does not require approval request[39m[90m            [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce on passes with bound approval and blocks amount[39m[90mΓÇª [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount item fails without write[39m[90m                         [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is blocked under enforce in bulk and single[39m[90m           [39m [90m2.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat of same bulk request is idempotent[39m[90m                           [39m [90m3.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate ids are deduped and debit once[39m[90m                            [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit entry per approved item and none for failed[39m[90m                   [39m [90m2.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mitems are processed in ascending id order regardless of request ord[39m[90mΓÇª[39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse contract keeps legacy fields and adds structured ones[39m[90m      [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject is independent idempotent and refunds when debited[39m[90m      [39m [90m2.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller has no hold or reservation references[39m[90m                    [39m [90m2.14s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationApiAccessTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false[39m[90m                                              [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreturns 503 when flag is off even with a valid token[39m[90m                [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated request is 401[39m[90m                                      [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid service token is 200[39m[90m                                          [39m [90m3.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormal user token is rejected[39m[90m                                       [39m [90m2.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin token without the ability is rejected[39m[90m                         [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin token with the ability is still rejected[39m[90m                      [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account token with extra abilities is rejected[39m[90m              [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwildcard token is rejected[39m[90m                                          [39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy internal ability is rejected[39m[90m                                 [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without expiry is rejected[39m[90m                                    [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired token is 401[39m[90m                                                [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstateful session cannot reach the api[39m[90m                               [39m [90m2.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice user with an extra role is rejected[39m[90m                         [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoked token is 401[39m[90m                                                [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are not routable[39m[90m                                      [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown query parameter is 422[39m[90m                                      [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlimit above maximum is 422[39m[90m                                          [39m [90m1.81s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Investigation\InvestigationArchitectureTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno route in the investigation group accepts a non get method[39m[90m        [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation prefix is only declared in routes api[39m[90m                 [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew routes carry the full middleware stack in order[39m[90m                 [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery route under the prefix requires authentication[39m[90m                [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers never write[39m[90m                               [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe only write of the api is the request audit row[39m[90m                  [39m [90m1.31s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90minvestigation controllers do not reference guest or financial write[39m[90mΓÇª[39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma read run changes no financial table[39m[90m                               [39m [90m4.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation token is refused on every route outside its api[39m[90m       [39m [90m5.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary user tokens are not affected by the scope guard[39m[90m            [39m [90m2.12s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationAuditTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful request is audited with identity and hashed params[39m[90m       [39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mparams hash ignores key order and differs by value[39m[90m                  [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailures are audited too[39m[90m                                            [39m [90m2.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mforbidden request is audited with outcome forbidden[39m[90m                 [39m [90m2.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit row never contains token or raw query[39m[90m                         [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequests outside the investigation prefix are not audited[39m[90m           [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit log is append only[39m[90m                                            [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse is withheld when the audit row cannot be written[39m[90m           [39m [90m1.84s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder creates least privilege user and is idempotent[39m[90m               [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90missue token mints one read only expiring token[39m[90m                      [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90missued token works against the api[39m[90m                                  [39m [90m2.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault expiry comes from configuration[39m[90m                             [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry outside bounds is refused[39m[90m                                    [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrotate revokes earlier tokens[39m[90m                                       [39m [90m2.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoke command removes all or one token[39m[90m                             [39m [90m2.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand refuses a service user that gained privileges[39m[90m               [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand requires the service account role[39m[90m                           [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken is never written to the log[39m[90m                                   [39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account holds no write permission[39m[90m                           [39m [90m2.00s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationContractTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery endpoint has a schema and list and detail conform[39m[90m             [39m [90m3.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjournal entries conform to the entry schema[39m[90m                         [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation reference schema is read only and matches the field[39m[90m   [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery schema is closed and carries id correlation and reference[39m[90m     [39m [90m2.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mschemas reject unexpected and wrongly typed fields[39m[90m                  [39m [90m4.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mamounts are decimal strings and no float is emitted[39m[90m                 [39m [90m3.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno forbidden field name appears in any response[39m[90m                     [39m [90m2.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery resource carries a stable identifier and correlation field[39m[90m    [39m [90m3.75s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationEndpointsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery list returns exactly the non guest rows[39m[90m                       [39m [90m3.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery detail endpoint returns the record and 404 for unknown ids[39m[90m    [39m [90m3.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records are not retrievable by id[39m[90m                             [39m [90m2.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest filters cannot surface guest rows[39m[90m                             [39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjournal detail has entries with decimal string amounts[39m[90m              [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow detail has steps and events but no payloads[39m[90m                [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcorrelation filters[39m[90m                                                 [39m [90m2.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mentity filters use opaque ids[39m[90m                                       [39m [90m2.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdate range filter[39m[90m                                                   [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcursor pagination walks every row once[39m[90m                              [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case exposes the read only investigation reference[39m[90m   [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprovider record exposes host and path only[39m[90m                          [39m [90m2.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook evidence is metadata with payload hash[39m[90m                      [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit event exposes keys and hashes not state[39m[90m                       [39m [90m2.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno response contains planted pii or secrets[39m[90m                         [39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mids are opaque not internal integers[39m[90m                                [39m [90m2.39s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Investigation\InvestigationPythonClientTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery authorized endpoint is retrievable with the service token[39m[90m     [39m [90m5.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are rejected on every list and detail endpoint[39m[90m        [39m [90m4.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without the ability is rejected on every endpoint[39m[90m             [39m [90m3.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin and user tokens are rejected on every endpoint[39m[90m                [39m [90m3.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off returns 503 on every endpoint and with every token kind[39m[90m    [39m [90m2.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery request produces exactly one audit record[39m[90m                     [39m [90m9.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange records never appear in any response[39m[90m                 [39m [90m2.31s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mfinancial tables are unchanged after a full sweep[39m[90m                   [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limiting returns 429 and is audited[39m[90m                            [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limit is per token[39m[90m                                             [39m [90m2.07s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(144) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 144)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(146) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 146)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(148) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 148)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(150) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 150)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(152) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 152)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(154) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 154)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(156) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 156)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(158) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 158)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(160) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 160)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(162) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 162)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(164) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 164)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(166) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 166)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(168) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 168)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(170) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 170)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(172) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 172)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(174) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 174)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(176) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 176)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsC[22mΓÇª [41;1m QueryException [49;22m  
+[39;1m  SQLSTATE[23503]: Foreign key violation: 7 ERROR:  update or delete on table "users" violates foreign key constraint "permission_changes_user_id_foreign" on table "permission_changes"
+DETAIL:  Key (id)=(178) is still referenced from table "permission_changes". (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: delete from "users" where "id" = 178)[39;22m
+
+  at [32mvendor/laravel/framework/src/Illuminate/Database/Connection.php[39m:[32m857[39m
+    853Γûò             $exceptionType = ($isUniqueConstraintError = $this->isUniqueConstraintError($e))
+    854Γûò                 ? UniqueConstraintViolationException::class
+    855Γûò                 : QueryException::class;
+    856Γûò 
+  Γ₧£ 857Γûò             $exception = new $exceptionType(
+    858Γûò                 $this->getNameWithReadWriteType(),
+    859Γûò                 $query,
+    860Γûò                 $this->prepareBindings($bindings),
+    861Γûò                 $e,
+
+      [2m+8 vendor frames [22m
+  [33m9   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php[39;22m:[39;1m92[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Investigation\InvestigationArchitectureTest[22m [90m>[39m invesΓÇª   
+[39;1m  Expected: [39;22m[31m<?php\n[39m[39;1m
+  [39;22m[31m\n[39m[39;1m
+  [39;22m[31mdeclare(strict_types=1);\n[39m[39;1m
+  [39;22m[90m... (63 more lines)[39m[39;1m
+
+  Not to contain: [39;22m[32mApp\Services[39m
+
+  at [32mtests/Feature/Investigation/InvestigationArchitectureTest.php[39m:[32m115[39m
+    111Γûò     public function test_investigation_controllers_do_not_reference_guest_or_financial_write_services(): void
+    112Γûò     {
+    113Γûò         foreach (glob(app_path('Http/Controllers/Api/Internal/Investigation/*.php')) as $file) {
+    114Γûò             $src = (string) file_get_contents($file);
+  Γ₧£ 115Γûò             $this->assertStringNotContainsString('App\Services', $src, basename($file));
+    116Γûò             $this->assertStringNotContainsString('LedgerPostingService', $src, basename($file));
+    117Γûò             $this->assertStringNotContainsString('GuestExchange', $src, basename($file));
+    118Γûò         }
+    119Γûò     }
+
+  [33m1   [39m[39;1mtests/Feature/Investigation/InvestigationArchitectureTest.php[39;22m:[39;1m115[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Investigation\InvestigationPythonClientTest[22m [90m>[39m finanΓÇª   
+[39;1m  wallet_holds must be seeded for the check to mean anything
+Failed asserting that 0 is greater than 0.[39;22m
+
+  at [32mtests/Feature/Investigation/InvestigationPythonClientTest.php[39m:[32m184[39m
+    180Γûò         $headers = $this->bearer($this->investigationToken());
+    181Γûò 
+    182Γûò         $before = $this->snapshot();
+    183Γûò         foreach (self::FINANCIAL_TABLES as $table) {
+  Γ₧£ 184Γûò             $this->assertGreaterThan(0, $before[$table][0], "{$table} must be seeded for the check to mean anything");
+    185Γûò         }
+    186Γûò 
+    187Γûò         $this->sweep($headers, $seed);
+    188Γûò         $this->sweep($headers, $seed);
+
+  [33m1   [39m[39;1mtests/Feature/Investigation/InvestigationPythonClientTest.php[39;22m:[39;1m184[39;22m
+
+
+  [90mTests:[39m    [31;1m20 failed[39;22m[90m,[39m[39m [39m[32;1m118 passed[39;22m[90m (4002 assertions)[39m
+  [90mDuration:[39m [39m1324.88s[39m
+

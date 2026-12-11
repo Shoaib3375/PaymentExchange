@@ -92,7 +92,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
         [$walletId, $assetId, $userId] = $this->createWalletWithBalance('1000.00000000');
 
         // Insert a valid hold (200 of 1000)
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $walletId,
             'user_id'        => $userId,
             'asset_id'       => $assetId,
@@ -102,7 +102,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
             // Phase 2: the integrity check now flags withdraw_request holds that have no withdrawal row
             // (defect (e)). This FE-M04 fixture has no withdrawal, so it uses an un-checked reference type.
             'reference_type' => 'manual',
-            'reference_id'   => '20001',
+            'reference_key'   => '20001',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -124,7 +124,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
         [$walletId, $assetId, $userId] = $this->createWalletWithBalance('100.00000000');
 
         // Insert a hold for 500 — reserved (500) > total (100) → INV-HOLD-1 violation
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $walletId,
             'user_id'        => $userId,
             'asset_id'       => $assetId,
@@ -132,7 +132,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '20002',
+            'reference_key'   => '20002',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -161,7 +161,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
         // But we'll insert it in RESERVED state to simulate a mismatch scenario:
         // Insert TWO holds: one RESERVED (100), one SETTLED (200 fully settled)
         // The second one should NOT contribute to reserved sum.
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $walletId,
             'user_id'        => $userId,
             'asset_id'       => $assetId,
@@ -170,7 +170,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             // Phase 2: see the note on reference 20001 above.
             'reference_type' => 'manual',
-            'reference_id'   => '20003',
+            'reference_key'   => '20003',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -178,7 +178,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
         ]);
 
         // This hold is SETTLED (should NOT contribute to reserved)
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $walletId,
             'user_id'        => $userId,
             'asset_id'       => $assetId,
@@ -187,7 +187,7 @@ class WalletIntegrityCheckCommandTest extends TestCase
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             // Phase 2: see the note on reference 20001 above (defects (b) and (e) apply to withdraw_request holds).
             'reference_type' => 'manual',
-            'reference_id'   => '20004',
+            'reference_key'   => '20004',
             'state'          => WalletHold::STATE_SETTLED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),

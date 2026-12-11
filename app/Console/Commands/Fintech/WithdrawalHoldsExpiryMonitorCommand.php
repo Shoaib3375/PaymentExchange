@@ -6,6 +6,7 @@ namespace App\Console\Commands\Fintech;
 
 use App\Models\OutboxEvent;
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -32,8 +33,8 @@ class WithdrawalHoldsExpiryMonitorCommand extends Command
         $warn = max(1, (int) config('fintech.wallet.withdrawal_holds.expiry_warn_minutes', 60));
         $now = now();
 
-        $base = fn () => DB::table('wallet_holds as h')
-            ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_id')
+        $base = fn () => HoldStore::wallet('h')
+            ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_key')
             ->where('h.reference_type', 'withdraw_request')
             ->where('w.status', 'pending')
             ->whereNotNull('h.expires_at')
