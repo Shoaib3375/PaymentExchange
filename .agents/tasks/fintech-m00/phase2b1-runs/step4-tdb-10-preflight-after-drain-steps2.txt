@@ -1,0 +1,12 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:migration-rollback-preflight --steps=2
+Rollback order (migrate:rollback --step=2):
++---+-----------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                             | status | reasons (counts only) |
++---+-----------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair   | SAFE   | -                     |
+| 2 | 2027_06_02_000002_extend_approval_requests_operation_type_hold_repair | SAFE   | -                     |
++---+-----------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first (all conditions up front), so the first Phase 2 migration to run refuses before changing anything.
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+
+### exit code: 0

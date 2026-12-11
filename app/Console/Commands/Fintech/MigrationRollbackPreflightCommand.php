@@ -25,9 +25,11 @@ use Throwable;
  *
  * Why every down() shares one guard: a multi-step rollback commits migration by migration. A refusal
  * in the second migration used to leave the first already rolled back. Every Phase 2 down() now calls
- * PhaseTwoRollbackGuard (all conditions up front), so whichever Phase 2 migration runs first refuses
- * before any change. A non-Phase-2 migration placed before them in the list is NOT covered; the
- * warning below says so.
+ * PhaseTwoRollbackGuard, so the COMMON conditions refuse at whichever Phase 2 migration runs first,
+ * before any change. Migration-specific conditions (storage history, wallet_holds rows) are checked
+ * only by their own migration, so newer SAFE migrations in the list would still roll back first; the
+ * PARTIAL ROLLBACK RISK warning reports that case. A non-Phase-2 migration placed before them in the
+ * list is NOT covered either; the warning below says so.
  */
 class MigrationRollbackPreflightCommand extends Command
 {
@@ -67,6 +69,7 @@ class MigrationRollbackPreflightCommand extends Command
         $rows = [];
         $unsafe = 0;
         $notEvaluated = 0;
+        $safeBeforeFirstUnsafe = 0;
         $firstNonPhaseTwoBeforePhaseTwo = false;
         $seenPhaseTwo = false;
         foreach ($planned as $i => $row) {
@@ -84,6 +87,9 @@ class MigrationRollbackPreflightCommand extends Command
             $violations = PhaseTwoRollbackGuard::evaluate($name);
             if ($violations === []) {
                 $rows[] = [$i + 1, $name, 'SAFE', '-'];
+                if ($unsafe === 0) {
+                    $safeBeforeFirstUnsafe++;
+                }
             } else {
                 $rows[] = [$i + 1, $name, 'UNSAFE', implode(' ', $violations)];
                 $unsafe++;
@@ -92,7 +98,10 @@ class MigrationRollbackPreflightCommand extends Command
 
         $this->table(['#', 'migration', 'status', 'reasons (counts only)'], $rows);
 
-        $this->warn('A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first (all conditions up front), so the first Phase 2 migration to run refuses before changing anything.');
+        $this->warn('A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.');
+        if ($unsafe > 0 && $safeBeforeFirstUnsafe > 0) {
+            $this->warn("PARTIAL ROLLBACK RISK: the first {$safeBeforeFirstUnsafe} Phase 2 migration(s) in this list are SAFE and would be rolled back and committed before the first UNSAFE migration refuses. Use a smaller --steps or drain first.");
+        }
         if ($firstNonPhaseTwoBeforePhaseTwo) {
             $this->warn('A non-Phase-2 migration runs BEFORE the first Phase 2 migration in this list. Its own down() is not covered by the guard and may change the schema before a Phase 2 refusal.');
         }

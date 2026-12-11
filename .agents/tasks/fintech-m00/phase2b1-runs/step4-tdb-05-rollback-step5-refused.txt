@@ -1,0 +1,18 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan migrate:rollback --step=5 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  358.46ms FAIL
+
+In PhaseTwoRollbackGuard.php line 74:
+                                                                               
+  Refusing to roll back 2027_06_02_000003_extend_reconciliation_cases_case_ty  
+  pe_hold_repair: 2 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_S  
+  ETTLED/DISPUTED); release or settle them. 2 pending withdrawal(s) are hold-  
+  backed (funds_reserved_at set); approve or reject them first. Nothing was c  
+  hanged. Run fintech:migration-rollback-preflight and drain the listed items  
+   first.                                                                      
+                                                                               
+
+
+### exit code: 1

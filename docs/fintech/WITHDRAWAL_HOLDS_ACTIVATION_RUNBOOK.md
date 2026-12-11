@@ -4,7 +4,10 @@ Status: DRAFT for owner review. Nothing described here has been executed in any 
 
 Evidence for this runbook (Phase 2 acceptance package, `.agents/tasks/fintech-m00/phase2-acceptance/`): migration pretend, rollback and refusal transcripts in `docs/fintech/milestone-reports/PHASE2-MIGRATION-ROLLBACK-REPORT.md`; ledger and reconciliation command output and test results in `docs/fintech/milestone-reports/PHASE2-ACCEPTANCE-SUMMARY.md`; threat model in `docs/fintech/PHASE2-SECURITY-REVIEW.md`. The owner's sign-off sheet is section 7 (blank).
 
-Flags (both default false):
+Storage (Phase 2B-1): withdrawal holds live in `balance_holds` with `hold_kind = 'wallet'`. `wallet_holds` is deprecated, frozen and read-only by convention (optionally by trigger after `fintech:holds-migrate-storage --execute --seal`). See `HOLD_STORAGE_MIGRATION.md`.
+
+Flags (all default false):
+- `FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED` (`fintech.wallet.withdrawal_holds.repair_enabled`), the switch for the repair operation in section 8. It also needs the master switch, because `HoldService` refuses writes while holds are disabled.
 - `FINTECH_WALLET_HOLDS_ENABLED` (`fintech.wallet.holds_enabled`), master switch for `HoldService`.
 - `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED` (`fintech.wallet.withdrawal_holds.enabled`), creation of holds at withdrawal submit. Requires the master switch.
 - `FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES` (default unset, no automatic expiry) and `..._EXPIRY_WARN_MINUTES` (default 60).
@@ -23,8 +26,8 @@ Flags (both default false):
 ## 2. Ordered activation steps (each step needs its own approval)
 
 1. Deploy the code with both flags OFF.
-2. Run migrations (`2027_06_01_000001`, `2027_06_01_000002`). Preview with `php artisan migrate --pretend`. The first takes a short ACCESS EXCLUSIVE lock on `withdraw_requests` (metadata-only add of a nullable column).
-3. Run `php artisan fintech:withdrawal-holds-status`. Expected: every withdrawal is in the legacy population, no active holds.
+2. Run migrations (`2027_06_01_000001`, `2027_06_01_000002`, `2027_06_02_000001` balance_holds extension, `2027_06_02_000002` HOLD_REPAIR, `2027_06_02_000003` reconciliation case type). Preview with `php artisan migrate --pretend`. `2027_06_01_000001` takes a short ACCESS EXCLUSIVE lock on `withdraw_requests` (metadata-only add of a nullable column); `2027_06_02_000001` alters `balance_holds` (widens `amount` to numeric(40,18), which rewrites the table; it is small).
+3. Run `php artisan fintech:holds-migrate-storage` (dry-run) and, if it reports rows to copy, `--execute` with holds disabled; the per-state counts and sums must match (exit 0). Then run `php artisan fintech:withdrawal-holds-status`. Expected: every withdrawal is in the legacy population, no active holds.
 4. Set `FINTECH_WALLET_HOLDS_ENABLED=true`. Run the integrity check (exit 0).
 5. Set `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=true` for a canary window. New submissions now reserve funds.
 6. Monitor (section 5). Continue only if success metrics hold.
@@ -51,9 +54,17 @@ Withdrawals pending at activation have `funds_reserved_at = NULL`. They finish t
 2. Run `php artisan fintech:withdrawal-holds-rollback-check`. It is read-only and exits 1 while any active withdrawal hold exists, listing withdrawal ids. Resolve each by approving it, rejecting it, or, only if the hold is stranded (withdrawal missing or rejected), the maker-checker manual release.
 3. Only when the check exits 0, set `FINTECH_WALLET_HOLDS_ENABLED=false`.
 4. If the master switch is turned off while holds are active, approve and reject for those withdrawals return 409 `HOLD_SERVICE_DISABLED` and write nothing. Turn the master switch back on and finish the drain. The drain must complete before the master switch is turned off.
-5. Schema `down()` for both migrations refuses while active holds, hold-backed pending withdrawals or `MANUAL_HOLD_RELEASE` rows exist. A real refusal transcript (exception text, nothing changed, then clean rollback and re-apply) is in `PHASE2-MIGRATION-ROLLBACK-REPORT.md`. Never bypass the refusal with SQL; drain through approve, reject or maker-checker release. **Observed in the acceptance run:** `migrate:rollback --step=2` rolls the newer migration (`..._000002`, the operation-type CHECK) back and commits it BEFORE the older one (`..._000001`, the marker) refuses, because each migration has its own transaction. The refusal is real and no hold or withdrawal data changed, but the database was left half rolled back: `MANUAL_HOLD_RELEASE` was no longer an allowed `operation_type`, so the manual release tool would fail exactly while holds are active. Therefore: always run `fintech:withdrawal-holds-rollback-check` (exit 0) BEFORE any `migrate:rollback`; if a rollback was attempted and refused, run `php artisan migrate` immediately to re-apply `..._000002` (done in the transcript, `migration-17-testdb-reapply-after-refusal.txt`). A code change to make `..._000002` refuse as well is an owner decision and was not made (docs and evidence only).
-6. Drain order summary: flag `..._WITHDRAWAL_HOLDS_ENABLED` off, then approve or reject every remaining hold-backed pending withdrawal, then manual release of any stranded hold (maker and checker are different people, reason of at least 10 characters, withdrawal reference), then `fintech:withdrawal-holds-rollback-check` exit 0, then the master switch off, then (only if the schema must go) the migration rollback. Rehearse this whole sequence on staging before production activation (checklist item in section 7).
-7. Approved withdrawals whose hold is still active are a defect, not a drain case. There is no repair tool (open decision O4). Stop and escalate to finance investigation; do not release by hand.
+5. Schema rollback and the partial-rollback problem (rewritten in Phase 2B-1). `migrate:rollback --step=N` runs one `down()` per migration, newest first, and commits each one separately. In the Phase 2 acceptance run, `--step=2` rolled back and committed the newer operation-type migration before the older marker migration refused, which left `MANUAL_HOLD_RELEASE` disallowed while holds were active. Phase 2B-1 fixes this for the common conditions: every Phase 2 and 2B-1 migration `down()` calls `App\Support\Fintech\PhaseTwoRollbackGuard::assertSafe()` as its first statement. The guard checks the four common conditions in every migration, so they refuse at whichever Phase 2 migration runs first, before any schema change. The two migration-specific conditions (last two bullets) are checked only by their own migration. **Remaining partial-rollback case (observed in the step 4 test-DB demo):** after a drain, a wallet hold created directly in `balance_holds` stays as RELEASED history. `--step=5` would then roll back and commit `2027_06_02_000003` and `..._000002` (HOLD_REPAIR disallowed) before `..._000001` refuses. Preflight reports this as UNSAFE with a `PARTIAL ROLLBACK RISK` warning and exit 1; `--step=2` is SAFE. Making the newer migrations also check the older migrations' specific conditions is an open owner decision (OD-12) because it would also block a `--step=2` rollback. The conditions are:
+   - any wallet-kind hold in PENDING, RESERVED, PARTIALLY_SETTLED or DISPUTED (in `balance_holds`, or in `wallet_holds` if the storage migration is not applied);
+   - any `approval_requests` row of type `MANUAL_HOLD_RELEASE` or `HOLD_REPAIR`, in ANY status;
+   - any hold-backed pending withdrawal (`funds_reserved_at IS NOT NULL AND status = 'pending'`);
+   - any `reconciliation_cases` row of type `hold_repair_ambiguous`;
+   - for the `balance_holds` extension only: any wallet-kind row that is not an exact copy of a `wallet_holds` row (OD-9: once real holds exist this migration cannot be rolled back without an approved archive step);
+   - for the `wallet_holds` create migration only: remaining `wallet_holds` rows.
+   Migrations not in the guard registry (anything outside Phase 2) are not protected by it.
+6. Preflight before every rollback. Run `php artisan fintech:migration-rollback-preflight --steps=N` with the same N you intend to pass to `migrate:rollback --step=N`. It is read-only, lists the migrations that would roll back in order, reports SAFE or UNSAFE per migration (with counts only) and overall, lists non-Phase-2 migrations as NOT_EVALUATED (never SAFE), warns `PARTIAL ROLLBACK RISK` when SAFE migrations would roll back before the first UNSAFE one, and exits 0 only when every listed Phase 2 migration is SAFE. Exit 1 means do not roll back. If a rollback was attempted anyway and some migration refused, run `php artisan migrate` to re-apply whatever had already rolled back, then drain.
+7. Drain order summary: flag `..._WITHDRAWAL_HOLDS_ENABLED` off; approve or reject every remaining hold-backed pending withdrawal; manual release of any stranded hold (maker and checker are different people, reason of at least 10 characters, withdrawal reference); repair any approved withdrawal with an active hold (section 8); `fintech:withdrawal-holds-rollback-check` exit 0; the master switch off; then, only if the schema must go, `fintech:migration-rollback-preflight` exit 0 followed by the migration rollback. Operation records (`MANUAL_HOLD_RELEASE`/`HOLD_REPAIR` approvals, `hold_repair_ambiguous` cases) also block the schema rollback; removing them is an owner and finance decision with an archive, never an ad-hoc delete. Never bypass a refusal with SQL. Rehearse the whole sequence on staging before production activation (checklist item in section 7). The test-DB version of this drill is `tests/Feature/Phase2b1/StagingRollbackDrillTest.php`; the transcript is in `PHASE2B1-HOLD-STORAGE-REPORT.md`.
+8. Approved withdrawals whose hold is still active are a defect, not a drain case. Do not release them by hand. Use the repair procedure in section 8.
 
 ## 5. Monitoring and verification
 
@@ -61,7 +72,7 @@ Commands (all report-only, none corrects data):
 - `php artisan fintech:wallet-integrity-check` (exit 1 on any violation; withdrawal checks a-g).
 - `php artisan fintech:detect-orphan-holds`.
 - `php artisan fintech:withdrawal-holds-status`.
-- `php artisan fintech:withdrawal-holds-expiry-monitor` (not scheduled; `fintech:expire-holds` is scheduled every 15 minutes in `routes/console.php`). With no TTL nothing expires. With a TTL, an expired hold on a pending withdrawal blocks approval with `HOLD_EXPIRED`; the operator rejects it. Re-reservation is not built.
+- `php artisan fintech:withdrawal-holds-expiry-monitor` (not scheduled; `fintech:expire-holds` is scheduled every 15 minutes in `routes/console.php`). With no TTL nothing expires. With a TTL, an expired hold on a pending withdrawal blocks approval with `HOLD_EXPIRED`; the operator rejects it. Expired holds are terminal and never reactivated (O3). `HoldService` can create a new attempt for the same reference after fresh validation, but no operator retry path exists in this phase; the user submits a new withdrawal.
 
 Dashboards and alerts: no Grafana panel or alert rule for withdrawal holds is created by Phase 2. Before activation the owner needs a panel or a scheduled job for at least: count of active withdrawal holds, oldest active hold age, `fintech:wallet-integrity-check` exit code, `fintech:withdrawal-holds-expiry-monitor` alert count (the `withdrawal_hold.expiry_alert` outbox event), and the rate of `HOLD_*` 409 responses from the admin withdrawal endpoints. The expiry monitor is not in the scheduler (only `fintech:expire-holds` is), so run it by hand or add it by an approved change.
 
@@ -69,9 +80,10 @@ Example queries (read-only):
 
 ```sql
 -- active withdrawal holds with their withdrawal state
-SELECT h.id, h.state, h.amount, h.settled_amount, h.expires_at, w.status
-FROM wallet_holds h LEFT JOIN withdraw_requests w ON w.id::text = h.reference_id
-WHERE h.reference_type = 'withdraw_request' AND h.state IN ('PENDING','RESERVED','PARTIALLY_SETTLED');
+SELECT h.id, h.attempt, h.state, h.amount, h.settled_amount, h.expires_at, w.status
+FROM balance_holds h LEFT JOIN withdraw_requests w ON w.id::text = h.reference_key
+WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request'
+  AND h.state IN ('PENDING','RESERVED','PARTIALLY_SETTLED');
 
 -- populations
 SELECT status, (funds_reserved_at IS NOT NULL) AS hold_backed, count(*)
@@ -80,7 +92,7 @@ FROM withdraw_requests GROUP BY 1, 2;
 
 ## 6. What to tell operators and users
 
-Operators: approving a hold-backed withdrawal debits and settles in one step; rejecting a pending one releases the reservation with no refund because nothing was debited. Never edit `wallet_holds` in the database. Stranded holds are released only through the maker-checker endpoints (`admin/wallet-holds/release-requests`), which need a reason and the withdrawal reference, and the maker cannot approve their own request.
+Operators: approving a hold-backed withdrawal debits and settles in one step; rejecting a pending one releases the reservation with no refund because nothing was debited. Never edit `balance_holds` or `wallet_holds` in the database (the trigger refuses most edits of wallet rows anyway). Stranded holds are released only through the maker-checker endpoints (`admin/wallet-holds/release-requests`), which need a reason and the withdrawal reference, and the maker cannot approve their own request.
 
 Users: with the feature on, funds for a pending withdrawal are shown as reserved; available balance is lower than total until the request is approved or rejected. Wallet responses add `available_balance` and `reserved_balance` only while the master switch is on. The submit response adds `hold_reserved: true`.
 
@@ -104,3 +116,19 @@ Nothing below is signed. Production activation needs the owner's separate explic
 | 12 | Fresh full test run and ledger/reconciliation commands on the release candidate | outputs | | | |
 
 Approval to activate the reservation flags: ______________________   Date: ____________
+
+## 8. Repair procedure: approved withdrawal with an active hold (Phase 2B-1, O4)
+
+Applies only to a registered-user withdrawal (`reference_type = withdraw_request`, purpose WITHDRAWAL) whose status is approved, processing or completed while its hold is still RESERVED or PARTIALLY_SETTLED. It never applies to guest orders or any other reference type. Rejected, cancelled or failed withdrawals with no debit stay with the manual release (section 6). The switch `FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED` is OFF by default; turning it on is an owner decision for the duration of the repair only.
+
+1. Find candidates: `php artisan fintech:withdrawal-holds-rollback-check` or `fintech:wallet-integrity-check` lists approved withdrawals with active holds.
+2. Dry-run (writes nothing, works with the switch off): `php artisan fintech:withdrawal-holds-repair <withdrawal_id>`. It prints the branch, evidence ids and a confirm token.
+   - A: no debit exists. The repair will debit once and settle the hold in one transaction.
+   - B: exactly one matching debit exists (and one matching journal when the ledger is on). The repair settles the hold as reconciled. No debit is posted and the wallet balance does not change.
+   - C: anything else (duplicate or mismatched debits, amount mismatch, partial settlement, missing wallet, ledger disagreement, debit on a rejected withdrawal, insufficient balance). The repair opens one `hold_repair_ambiguous` reconciliation case and changes no money. Finance investigates the case; nothing is released or debited automatically.
+3. Maker submits: `POST admin/wallet-holds/repair-requests` with `withdrawal_id`, `withdrawal_reference` (must match the withdrawal) and `reason` (minimum length `manual_release_min_reason_length`). One pending request per withdrawal. Needs permission `repair-wallet-hold` (seeded for `finance_admin` and `super_admin`).
+4. A different person (checker) approves: `POST admin/wallet-holds/repair-requests/{id}/approve` with `reason`. Approval and repair run in ONE transaction; maker = checker is refused by the service and by the DB constraint `chk_maker_checker_differ`. Reject with `.../reject`.
+5. CLI alternative after approval: `php artisan fintech:withdrawal-holds-repair <id> --execute --confirm=<token> --approval=<APPROVED HOLD_REPAIR id> --actor=<user id>`. The CLI cannot bypass maker-checker. A token that no longer matches the locked evidence is refused (`stale_evidence`); run the dry-run again.
+6. Exit codes: 0 OK (applied, or dry-run plan), 1 FAILED (nothing changed), 2 USAGE, 3 NOTHING_TO_DO (for example an idempotent re-run), 4 AMBIGUOUS_CASE_CREATED, 5 AMBIGUOUS_CASE_EXISTS, 6 SKIPPED (`--execute` while the switch is off; nothing checked or done). Never treat 6 as success.
+7. Verify: `fintech:wallet-integrity-check` exit 0, the hold is SETTLED, and for branch B the wallet balance is unchanged. Turn the switch off again.
+8. A repair request and an ambiguous case are operation records: they block a schema rollback (section 4).

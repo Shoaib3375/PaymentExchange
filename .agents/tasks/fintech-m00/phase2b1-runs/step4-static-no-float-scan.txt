@@ -1,0 +1,2 @@
+Scanned 33 changed app/database PHP files for: \(float\)|floatval\(|\bfloat\s+\$|:\s*float\b|round\(\s*\$|number_format\(|\bfloor\(|\bceil\(
+Added-line hits above (none listed = clean).

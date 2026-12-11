@@ -1,0 +1,9 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php .agents/tasks/fintech-m00/phase2b1-runs/migration-demo.php fingerprint
+balance_holds columns=10 constraints(3 tables)=20 indexes=14 triggers=0
+operation_type allows HOLD_REPAIR=no MANUAL_HOLD_RELEASE=no
+case_type allows hold_repair_ambiguous=no
+withdraw_requests.funds_reserved_at=no
+migrations >= 2027_06_01: 
+schema fingerprint sha256=bb6c67ccc1d520de7b09c3532a532a9fe4192b205a47c8e9cfc7d997f0aa112e
+
+### exit code: 0

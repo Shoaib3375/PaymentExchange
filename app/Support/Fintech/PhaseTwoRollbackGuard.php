@@ -13,9 +13,11 @@ use RuntimeException;
  *
  * Each down() calls assertSafe() as its FIRST statement. The guard evaluates ALL refusal
  * conditions that apply to the Phase 2 migration family, not only the ones of the migration being
- * rolled back. Whichever Phase 2 migration a multi-step rollback reaches first therefore refuses
- * before any schema change, so a refused rollback cannot leave an older/newer migration half
- * applied (the partial-rollback finding of the Phase 2 acceptance package).
+ * rolled back. For the COMMON conditions, whichever Phase 2 migration a multi-step rollback reaches
+ * first therefore refuses before any schema change (the partial-rollback finding of the Phase 2
+ * acceptance package). The migration-specific conditions (STORAGE_HISTORY, WALLET_HOLDS_ROWS) are
+ * evaluated only for their own migration, so newer SAFE migrations can still roll back first; the
+ * preflight command reports that as PARTIAL ROLLBACK RISK (owner decision OD-12).
  *
  * Read-only: only SELECT statements. Conditions on tables or columns that no longer exist are
  * skipped (a state that is already rolled back is not an error).

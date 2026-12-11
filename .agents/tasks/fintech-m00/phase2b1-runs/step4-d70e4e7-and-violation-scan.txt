@@ -1,0 +1,8 @@
+git diff base..HEAD for d70e4e7 production files:
+(empty above = untouched)
+working tree:
+violation scan of changed paths:
+.agents/tasks/fintech-m00/phase2b1-runs/step3-conc-GuestManualReviewConcurrencyTest.txt
+.agents/tasks/fintech-m00/phase2b1-runs/step3-guest-manual-review-ops.txt
+.agents/tasks/fintech-m00/phase2b1-runs/step3-guest-reconciliation.txt
+.agents/tasks/fintech-m00/phase2b1-runs/step3-guest-regression.txt

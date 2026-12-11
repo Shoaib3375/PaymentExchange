@@ -1,0 +1,129 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan migrate:fresh --force
+
+  Dropping all tables ................................................ 2s DONE
+
+   INFO  Preparing database.  
+
+  Creating migration table ..................................... 261.84ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table ......................... 436.47ms DONE
+  0001_01_01_000001_create_cache_table ......................... 202.14ms DONE
+  0001_01_01_000002_create_jobs_table .......................... 201.18ms DONE
+  2026_07_29_101203_create_permission_tables ................... 306.90ms DONE
+  2026_07_29_101203_create_personal_access_tokens_table ........ 103.48ms DONE
+  2026_07_29_101204_create_activity_log_table .................. 103.19ms DONE
+  2026_07_29_101300_create_agio_core_tables .................... 971.75ms DONE
+  2026_07_31_175249_update_currencies_table_for_advanced_management  93.38ms DONE
+  2026_08_06_141240_create_subscription_orders_table ........... 113.16ms DONE
+  2026_08_06_144429_create_subscription_catalog_tables ......... 100.72ms DONE
+  2026_08_15_000000_add_transaction_fields_to_exchange_requests . 17.22ms DONE
+  2026_08_16_005648_add_conversion_rate_fields_to_currencies .... 11.43ms DONE
+  2026_08_17_231932_create_subscription_payment_methods_table ... 73.90ms DONE
+  2026_08_19_113417_populate_conversion_rates_for_currencies ..... 9.43ms DONE
+  2026_08_20_154038_cleanup_duplicate_currencies_and_restore_unique_constraint  51.67ms DONE
+  2026_08_21_040633_drop_payment_providers_table ................. 1.27ms DONE
+  2026_08_21_084008_add_receiving_wallet_to_exchange_requests_table  6.75ms DONE
+  2026_08_21_092547_add_wallet_fields_to_currencies_table ....... 15.45ms DONE
+  2026_08_21_092558_update_exchange_requests_receiving_wallet .. 164.52ms DONE
+  2026_08_27_161622_create_wallet_addresses_table .............. 123.91ms DONE
+  2026_08_27_161626_create_deposit_requests_table .............. 286.40ms DONE
+  2026_08_27_161630_create_withdraw_requests_table ............. 114.17ms DONE
+  2026_08_31_100000_create_networks_and_asset_networks_tables .. 213.77ms DONE
+  2026_08_31_100001_add_network_to_wallet_addresses ............. 27.91ms DONE
+  2026_08_31_110000_create_quotes_table ........................ 159.18ms DONE
+  2026_08_31_120000_create_orders_and_order_events_tables ...... 351.47ms DONE
+  2026_08_31_130000_create_liquidity_providers_tables .......... 317.95ms DONE
+  2026_08_31_140000_create_ledger_tables ....................... 384.81ms DONE
+  2026_08_31_150000_create_webhook_events_table ................ 154.98ms DONE
+  2026_08_31_160000_create_reconciliation_tables ............... 227.95ms DONE
+  2026_08_31_170000_create_compliance_tables ................... 450.56ms DONE
+  2026_09_01_000000_widen_currencies_code_column ................ 48.24ms DONE
+  2026_09_01_100000_add_source_to_currencies_table .............. 22.56ms DONE
+  2026_09_02_000000_add_selected_provider_to_quotes ............. 31.76ms DONE
+  2026_09_05_000000_create_exchange_pairs_table ................ 161.57ms DONE
+  2026_09_08_000000_add_admin_fields_to_exchange_pairs_table .... 13.93ms DONE
+  2026_09_08_100000_add_performance_indexes ..................... 58.71ms DONE
+  2026_09_10_000001_add_referral_code_to_users_table ........... 205.99ms DONE
+  2026_09_10_000002_create_referral_rewards_table .............. 127.48ms DONE
+  2026_09_29_000001_add_quote_engine_columns_to_quotes_table .... 15.72ms DONE
+  2026_09_29_000002_add_m6_statuses_to_orders_table ............. 28.81ms DONE
+  2026_09_29_000003_create_blockchain_deposits_table ........... 297.91ms DONE
+  2026_09_29_000004_create_blockchain_payouts_table ............ 292.09ms DONE
+  2026_09_29_000005_create_reconciliation_cases_table .......... 394.46ms DONE
+  2026_09_29_000006_add_m11_payout_statuses_to_orders_table ..... 63.69ms DONE
+  2026_09_29_000007_extend_reconciliation_runs_scope_enum ....... 15.95ms DONE
+  2026_09_29_000008_create_recovery_actions_table .............. 572.41ms DONE
+  2026_09_29_000009_add_degraded_to_liquidity_providers_table ... 26.74ms DONE
+  2026_10_14_100000_add_market_profile_fields_to_liquidity_providers  169.81ms DONE
+  2026_10_14_100001_create_provider_reviews_table .............. 112.03ms DONE
+  2026_10_18_143000_add_partner_branding_to_liquidity_providers . 63.37ms DONE
+  2026_10_18_181524_create_outbox_events_table ................. 328.43ms DONE
+  2026_11_01_000001_create_tatum_webhook_subscriptions_table ... 188.31ms DONE
+  2026_11_07_000001_create_user_two_factor_authentications_table  84.78ms DONE
+  2026_11_12_000001_add_created_from_ip_to_orders_table ......... 32.14ms DONE
+  2026_11_12_000002_add_blockchain_fields_to_blockchain_deposits_table  31.93ms DONE
+  2026_11_12_000003_add_block_number_to_blockchain_payouts_table  27.06ms DONE
+  2026_11_12_000004_add_failure_reason_to_provider_executions_table  13.51ms DONE
+  2026_11_12_000005_add_account_fields_to_users_table ............ 8.69ms DONE
+  2026_11_12_000006_create_login_attempts_table ................ 124.34ms DONE
+  2026_11_14_000001_make_quotes_user_id_nullable ................ 29.95ms DONE
+  2026_11_20_000001_add_guest_support_to_orders_table ........... 59.64ms DONE
+  2026_11_21_000001_create_rate_snapshots_table ................ 913.16ms DONE
+  2026_11_21_000002_add_asset_registry_columns ................. 205.80ms DONE
+  2026_11_22_000001_ledger_foundation_schema ................... 763.43ms DONE
+  2026_11_22_000002_ledger_widen_amount_scale .................. 108.75ms DONE
+  2026_11_22_000003_ledger_immutability_triggers ................ 31.60ms DONE
+  2026_11_22_000004_seed_proposed_chart_of_accounts ............. 72.09ms DONE
+  2026_11_24_000001_ledger_accounts_truncate_guard .............. 15.22ms DONE
+  2026_11_24_000002_create_financial_audit_entries_table ....... 278.12ms DONE
+  2026_11_24_000003_create_audit_pii_details_table ............. 180.49ms DONE
+  2026_11_24_000004_add_rejected_columns_to_withdraw_requests ... 40.31ms DONE
+  2026_11_24_000005_create_audit_checkpoints_table ............. 126.12ms DONE
+  2026_11_30_064633_add_processing_columns_to_webhook_events_table  38.32ms DONE
+  2026_12_01_000001_create_wallet_holds_table .................. 191.64ms DONE
+  2026_12_01_000002_fix_wallet_holds_unique_constraint .......... 31.82ms DONE
+  2026_12_02_000001_create_idempotency_requests_table .......... 484.52ms DONE
+  2026_12_03_000001_create_financial_workflows_table ............ 85.73ms DONE
+  2026_12_03_000002_create_workflow_steps_table ................. 55.81ms DONE
+  2026_12_03_000003_create_workflow_events_table ................ 49.46ms DONE
+  2026_12_10_000001_create_provider_responses_table ............ 174.23ms DONE
+  2026_12_10_000002_add_m06_columns_to_webhook_events_table ..... 58.70ms DONE
+  2026_12_10_000003_create_unmatched_deposits_table ............ 130.50ms DONE
+  2026_12_10_000004_add_m06_columns_to_blockchain_deposits_table  15.82ms DONE
+  2026_12_10_000005_add_m06_columns_to_blockchain_payouts_table . 11.21ms DONE
+  2026_12_10_000006_add_m06_columns_to_liquidity_providers_table  17.31ms DONE
+  2026_12_10_000007_add_m06_columns_to_provider_executions_table  57.25ms DONE
+  2026_12_10_000008_add_response_direction_to_provider_responses_table  14.38ms DONE
+  2026_12_11_000001_add_m07_columns_to_outbox_events_table ...... 49.35ms DONE
+  2026_12_11_000002_create_processed_outbox_events_table ....... 132.16ms DONE
+  2027_01_10_000001_extend_reconciliation_runs_for_m08 ......... 103.09ms DONE
+  2027_01_10_000002_create_reconciliation_snapshots_table ...... 197.39ms DONE
+  2027_01_10_000003_extend_reconciliation_cases_for_m08 ........ 162.37ms DONE
+  2027_01_10_000004_make_reconciliation_cases_order_id_nullable . 15.82ms DONE
+  2027_01_11_000001_create_permission_changes_table ............ 131.95ms DONE
+  2027_01_11_000002_add_ip_address_to_permission_changes_table ... 8.87ms DONE
+  2027_01_12_000001_create_approval_requests_table ............. 453.72ms DONE
+  2027_01_20_000001_create_investigation_api_requests_table .... 427.02ms DONE
+  2027_01_21_000001_add_status_expires_at_index_to_approval_requests  66.72ms DONE
+  2027_01_22_000001_extend_reconciliation_cases_status_check .... 42.36ms DONE
+  2027_01_23_000001_add_rate_updated_at_to_currencies ........... 20.05ms DONE
+  2027_01_23_000002_add_asset_network_id_to_ledger_accounts ..... 33.12ms DONE
+  2027_02_01_000001_add_manual_review_columns_to_orders_table .. 123.37ms DONE
+  2027_02_02_000001_add_guest_reconciliation_case_types ........ 279.12ms DONE
+  2027_03_01_000001_create_monitoring_evaluations_and_cases_tables  685.75ms DONE
+  2027_03_01_000002_create_monitoring_audit_entries_table ...... 360.33ms DONE
+  2027_04_01_000001_create_guest_review_case_tables ............ 656.04ms DONE
+  2027_04_01_000002_create_guest_review_audit_entries_table .... 205.89ms DONE
+  2027_04_01_000003_add_manual_review_resolved_at_to_orders_table  29.60ms DONE
+  2027_04_02_000001_extend_guest_review_for_operator_workflow ... 38.48ms DONE
+  2027_05_01_000001_create_guest_document_events_table ......... 195.14ms DONE
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests . 110.10ms DONE
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  47.99ms DONE
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ...... 518.41ms DONE
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair  9.04ms DONE
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  37.61ms DONE
+
+
+### exit code: 0

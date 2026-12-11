@@ -191,6 +191,25 @@ class PhaseTwoRollbackGuardTest extends HoldStorageTestCase
         $this->assertStringNotContainsString('UNSAFE', $out);
     }
 
+    public function test_preflight_warns_when_newer_safe_migrations_would_roll_back_before_a_migration_specific_refusal(): void
+    {
+        // A drained (RELEASED) hold created directly in balance_holds: only the storage migration's own
+        // history condition is violated, so the two newer 2B-1 migrations are SAFE and would roll back first.
+        $hold = $this->reserve('10.00000000', 'pf-partial');
+        HoldFixtureBypass::run(fn () => DB::table('balance_holds')->where('id', $hold->id)->update(['state' => 'RELEASED', 'released_at' => now()]));
+
+        $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 5]);
+        $out = Artisan::output();
+        $this->assertSame(1, $exit, $out);
+        $this->assertStringContainsString('OVERALL: UNSAFE (1 migration(s) would refuse)', $out);
+        $this->assertStringContainsString('PARTIAL ROLLBACK RISK: the first 2 Phase 2 migration(s)', $out);
+
+        $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 2]);
+        $out = Artisan::output();
+        $this->assertSame(0, $exit, $out);
+        $this->assertStringNotContainsString('PARTIAL ROLLBACK RISK', $out);
+    }
+
     public function test_preflight_usage_and_non_phase_two_migrations_are_reported_honestly(): void
     {
         $this->assertSame(2, Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 'abc']));

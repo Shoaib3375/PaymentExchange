@@ -1,0 +1,131 @@
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+................................................................. 65 / 80 ( 81%)
+..............[31;1mE[0m                                                   80 / 80 (100%)
+
+Time: 03:23.598, Memory: 105.00 MB
+
+There was 1 error:
+
+1) Tests\Feature\Phase2b1\StagingRollbackDrillTest::test_drill_step_2_after_draining_the_rollback_succeeds_and_reapply_restores_the_schema_and_data
+Illuminate\Database\DeadlockException: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected
+DETAIL:  Process 95598 waits for AccessExclusiveLock on relation 955262 of database 119243; blocked by process 95599.
+Process 95599 waits for RowExclusiveLock on relation 955486 of database 119243; blocked by process 95598.
+HINT:  See server log for query details. (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: ALTER TABLE balance_holds DROP CONSTRAINT IF EXISTS bh_user_fk)
+
+/app/vendor/laravel/framework/src/Illuminate/Database/Concerns/ManagesTransactions.php:101
+/app/vendor/laravel/framework/src/Illuminate/Database/Concerns/ManagesTransactions.php:42
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:450
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:417
+/app/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php:43
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:853
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:417
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:340
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:284
+/app/vendor/laravel/framework/src/Illuminate/Database/Console/Migrations/RollbackCommand.php:62
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:672
+/app/vendor/laravel/framework/src/Illuminate/Database/Console/Migrations/RollbackCommand.php:61
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:36
+/app/vendor/laravel/framework/src/Illuminate/Container/Util.php:43
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:96
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:35
+/app/vendor/laravel/framework/src/Illuminate/Container/Container.php:803
+/app/vendor/laravel/framework/src/Illuminate/Console/Command.php:292
+/app/vendor/symfony/console/Command/Command.php:285
+/app/vendor/laravel/framework/src/Illuminate/Console/Command.php:261
+/app/vendor/symfony/console/Application.php:1144
+/app/vendor/symfony/console/Application.php:379
+/app/vendor/symfony/console/Application.php:218
+/app/vendor/laravel/framework/src/Illuminate/Console/Application.php:165
+/app/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php:447
+/app/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php:364
+/app/tests/Feature/Phase2b1/StagingRollbackDrillTest.php:194
+
+Caused by
+Illuminate\Database\QueryException: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected
+DETAIL:  Process 95598 waits for AccessExclusiveLock on relation 955262 of database 119243; blocked by process 95599.
+Process 95599 waits for RowExclusiveLock on relation 955486 of database 119243; blocked by process 95598.
+HINT:  See server log for query details. (Connection: pgsql, Host: db, Port: 5432, Database: paymentexchange_test, SQL: ALTER TABLE balance_holds DROP CONSTRAINT IF EXISTS bh_user_fk)
+
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:857
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:813
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:590
+/app/vendor/laravel/framework/src/Illuminate/Database/DatabaseManager.php:502
+/app/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php:364
+/app/database/migrations/2027_06_02_000001_extend_balance_holds_for_wallet_holds.php:188
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:517
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:442
+/app/vendor/laravel/framework/src/Illuminate/Database/Concerns/ManagesTransactions.php:35
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:450
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:417
+/app/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php:43
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:853
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:417
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:340
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:284
+/app/vendor/laravel/framework/src/Illuminate/Database/Console/Migrations/RollbackCommand.php:62
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:672
+/app/vendor/laravel/framework/src/Illuminate/Database/Console/Migrations/RollbackCommand.php:61
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:36
+/app/vendor/laravel/framework/src/Illuminate/Container/Util.php:43
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:96
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:35
+/app/vendor/laravel/framework/src/Illuminate/Container/Container.php:803
+/app/vendor/laravel/framework/src/Illuminate/Console/Command.php:292
+/app/vendor/symfony/console/Command/Command.php:285
+/app/vendor/laravel/framework/src/Illuminate/Console/Command.php:261
+/app/vendor/symfony/console/Application.php:1144
+/app/vendor/symfony/console/Application.php:379
+/app/vendor/symfony/console/Application.php:218
+/app/vendor/laravel/framework/src/Illuminate/Console/Application.php:165
+/app/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php:447
+/app/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php:364
+/app/tests/Feature/Phase2b1/StagingRollbackDrillTest.php:194
+
+Caused by
+PDOException: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected
+DETAIL:  Process 95598 waits for AccessExclusiveLock on relation 955262 of database 119243; blocked by process 95599.
+Process 95599 waits for RowExclusiveLock on relation 955486 of database 119243; blocked by process 95598.
+HINT:  See server log for query details.
+
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:601
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:846
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:813
+/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php:590
+/app/vendor/laravel/framework/src/Illuminate/Database/DatabaseManager.php:502
+/app/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php:364
+/app/database/migrations/2027_06_02_000001_extend_balance_holds_for_wallet_holds.php:188
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:517
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:442
+/app/vendor/laravel/framework/src/Illuminate/Database/Concerns/ManagesTransactions.php:35
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:450
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:417
+/app/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php:43
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:853
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:417
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:340
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:284
+/app/vendor/laravel/framework/src/Illuminate/Database/Console/Migrations/RollbackCommand.php:62
+/app/vendor/laravel/framework/src/Illuminate/Database/Migrations/Migrator.php:672
+/app/vendor/laravel/framework/src/Illuminate/Database/Console/Migrations/RollbackCommand.php:61
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:36
+/app/vendor/laravel/framework/src/Illuminate/Container/Util.php:43
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:96
+/app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:35
+/app/vendor/laravel/framework/src/Illuminate/Container/Container.php:803
+/app/vendor/laravel/framework/src/Illuminate/Console/Command.php:292
+/app/vendor/symfony/console/Command/Command.php:285
+/app/vendor/laravel/framework/src/Illuminate/Console/Command.php:261
+/app/vendor/symfony/console/Application.php:1144
+/app/vendor/symfony/console/Application.php:379
+/app/vendor/symfony/console/Application.php:218
+/app/vendor/laravel/framework/src/Illuminate/Console/Application.php:165
+/app/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php:447
+/app/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php:364
+/app/tests/Feature/Phase2b1/StagingRollbackDrillTest.php:194
+
+[37;41mERRORS![0m
+[37;41mTests: 80[0m[37;41m, Assertions: 610[0m[37;41m, Errors: 1[0m[37;41m.[0m
