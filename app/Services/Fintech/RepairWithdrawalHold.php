@@ -280,9 +280,12 @@ final class RepairWithdrawalHold
         $amount = $this->n((string) $withdrawal->amount);
         $before = (string) $wallet->balance;
 
-        $tx = $this->walletService->debit(
+        // Phase 2B-2 (O2 exemption b): the debit consumes this withdrawal's own hold (compared against
+        // total, verified under the wallet lock) and is settled below in the same transaction.
+        $tx = $this->walletService->debitConsumingHold(
             wallet: $wallet,
             amount: $amount,
+            holdId: (int) $hold->id,
             type: 'withdrawal',
             refType: 'withdraw_request',
             refId: (int) $withdrawal->id,

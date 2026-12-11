@@ -8,6 +8,7 @@ use App\Models\JournalEntry;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Services\Fintech\AvailableBalanceGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -37,7 +38,7 @@ class WalletLedgerService
     }
 
     /**
-     * @param  array{type: string, amount: string, reference_type?: string, reference_id?: int, note?: string, created_by?: int}  $data
+     * @param  array{type: string, amount: string, reference_type?: string, reference_id?: int, note?: string, created_by?: int, consumes_hold_id?: int}  $data
      */
     public function record(Wallet $wallet, array $data): WalletTransaction
     {
@@ -54,6 +55,17 @@ class WalletLedgerService
 
             if ($locked->status === 'frozen' && bccomp($amount, '0', 8) < 0) {
                 throw new InvalidArgumentException('Wallet is frozen.');
+            }
+
+            // Phase 2B-2 (O2): a debit may not spend funds reserved by active wallet holds
+            // (no-op while fintech.wallet.holds_enabled is false). Runs on the locked row.
+            if (bccomp($amount, '0', 8) < 0) {
+                app(AvailableBalanceGuard::class)->assertCanDebit(
+                    $locked,
+                    $amount,
+                    isset($data['consumes_hold_id']) ? (int) $data['consumes_hold_id'] : null,
+                    (string) $data['type'],
+                );
             }
 
             $locked->update(['balance' => $newBalance]);
@@ -106,6 +118,28 @@ class WalletLedgerService
             'reference_id'   => $refId,
             'note'           => $note,
             'created_by'     => $createdBy,
+        ]);
+    }
+
+    /**
+     * Phase 2B-2 (O2 exemption): debit that consumes the caller's OWN active wallet hold of exactly
+     * this amount (hold-backed withdrawal approval, O4 repair branch A). It is compared against the
+     * total, not the available balance; the caller settles the hold in the same transaction. The hold
+     * is verified under the wallet lock (wallet-kind, active, same wallet and currency, remaining ==
+     * amount); anything else throws and rolls back.
+     */
+    public function debitConsumingHold(Wallet $wallet, string $amount, int $holdId, string $type, ?string $refType = null, ?int $refId = null, ?string $note = null, ?int $createdBy = null): WalletTransaction
+    {
+        $negative = bcsub('0', $this->normalize($amount), 8);
+
+        return $this->record($wallet, [
+            'type'             => $type,
+            'amount'           => $negative,
+            'reference_type'   => $refType,
+            'reference_id'     => $refId,
+            'note'             => $note,
+            'created_by'       => $createdBy,
+            'consumes_hold_id' => $holdId,
         ]);
     }
 

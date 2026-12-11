@@ -138,7 +138,16 @@ class FlagOffCharacterizationTest extends TestCase
         $res = $this->getJson('/api/v1/wallets');
         $res->assertOk();
         $row = $res->json('data.0');
-        $this->assertSame(['id', 'currency', 'currency_id', 'balance', 'frozen_balance', 'pending_balance', 'status'], array_keys($row));
+        // Phase 2B-2 (O5, intended additive change): the pre-existing keys keep their order, values
+        // and types; the three standardized balance keys are appended, equal to balance / 0 while holds are off.
+        $this->assertSame(
+            ['id', 'currency', 'currency_id', 'balance', 'frozen_balance', 'pending_balance', 'status', 'total_balance', 'reserved_balance', 'available_balance'],
+            array_keys($row),
+        );
+        $this->assertSame('100.00000000', $row['balance']);
+        $this->assertSame('100.00000000', $row['total_balance']);
+        $this->assertSame('0.00000000', $row['reserved_balance']);
+        $this->assertSame('100.00000000', $row['available_balance']);
     }
 
     public function test_marker_column_exists_and_is_null_for_every_legacy_row(): void

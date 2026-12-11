@@ -8,6 +8,8 @@ use App\Models\OutboxEvent;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
 use App\Exceptions\Fintech\InsufficientFundsException;
+use App\Http\Resources\Concerns\PresentsWalletBalances;
+use App\Services\Fintech\WalletBalanceReader;
 use App\Services\Fintech\WithdrawalHoldCoordinator;
 use App\Services\OutboxEventFactory;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +20,8 @@ use Illuminate\Validation\ValidationException;
 
 class WalletWithdrawalController extends Controller
 {
+    use PresentsWalletBalances;
+
     /**
      * Get currencies available for withdrawal
      */
@@ -30,6 +34,9 @@ class WalletWithdrawalController extends Controller
             ->get()
             ->keyBy('currency_id');
 
+        // Phase 2B-2 (fix 5, option ii): one batch balance view (no reserved query while holds are off).
+        $views = app(WalletBalanceReader::class)->operationalViews($userWallets->values());
+
         $currencies = Currency::where('available_for_sell', true)
             ->where('status', 'active')
             ->select([
@@ -39,8 +46,11 @@ class WalletWithdrawalController extends Controller
                 'image_path', 'instruction',
             ])
             ->get()
-            ->map(function ($currency) use ($userWallets) {
+            ->map(function ($currency) use ($userWallets, $views) {
                 $wallet = $userWallets->get($currency->id);
+                $balances = $wallet
+                    ? $this->walletBalanceFields((int) $wallet->id, (int) $wallet->currency_id, (string) $wallet->balance, $views[(int) $wallet->id])
+                    : $this->emptyWalletBalanceFields();
 
                 return [
                     'id'                  => $currency->id,
@@ -52,7 +62,13 @@ class WalletWithdrawalController extends Controller
                     'max_sell'            => $currency->max_sell,
                     'sell_fixed_charge'   => $currency->sell_fixed_charge,
                     'sell_percent_charge' => $currency->sell_percent_charge,
-                    'available_balance'   => $wallet ? $wallet->balance : '0.00000000',
+                    // available_balance ALWAYS means total minus reserved (fix 5). Identical to the old
+                    // value while holds are off (reserved = 0); smaller once holds reserve funds.
+                    'available_balance'   => $balances['available_balance'],
+                    'total_balance'       => $balances['total_balance'],
+                    'reserved_balance'    => $balances['reserved_balance'],
+                    // DEPRECATED on arrival: the old meaning of available_balance (raw wallet total).
+                    'legacy_total_balance' => $wallet ? $wallet->balance : '0.00000000',
                     'wallet_frozen'       => $wallet ? ($wallet->status === 'frozen') : false,
                     'has_wallet'          => (bool) $wallet,
                     'image_path'          => $currency->image_path,

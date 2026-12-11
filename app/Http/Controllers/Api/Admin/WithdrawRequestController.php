@@ -8,6 +8,8 @@ use App\Models\OutboxEvent;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Exceptions\Fintech\InsufficientAvailableBalanceException;
+use App\Services\Fintech\AvailableBalanceGuard;
 use App\Services\Fintech\WithdrawalHoldCoordinator;
 use App\Services\OutboxEventFactory;
 use App\Services\WalletLedgerService;
@@ -23,7 +25,8 @@ class WithdrawRequestController extends Controller
 {
     public function __construct(
         private WalletLedgerService $walletService,
-        private WithdrawalHoldCoordinator $holdCoordinator
+        private WithdrawalHoldCoordinator $holdCoordinator,
+        private AvailableBalanceGuard $balanceGuard
     ) {}
 
     /** Codes produced by the funds-reservation (hold) checks; single approve/reject map them to HTTP 409. */
@@ -142,6 +145,13 @@ class WithdrawRequestController extends Controller
                     throw ValidationException::withMessages(['status' => 'Only pending withdrawals can be approved']);
                 case 'INSUFFICIENT_FUNDS':
                     throw ValidationException::withMessages(['amount' => 'User has insufficient balance for this withdrawal']);
+                case InsufficientAvailableBalanceException::CODE:
+                    // Existing validation shape plus an additive stable code (Phase 2B-2, O2).
+                    return response()->json([
+                        'message' => $result['message'],
+                        'errors' => ['amount' => [$result['message']]],
+                        'code' => $result['code'],
+                    ], 422);
                 default:
                     throw ValidationException::withMessages(['amount' => $result['message']]);
             }
@@ -241,16 +251,36 @@ class WithdrawRequestController extends Controller
             return $this->itemResult('failed', 'INSUFFICIENT_FUNDS', 'User has insufficient balance for this withdrawal');
         }
 
-        // Debit the wallet amount (this will reduce available balance)
-        $this->walletService->debit(
-            wallet: $wallet,
-            amount: (string) $withdrawRequest->amount,
-            type: 'withdrawal',
-            refType: 'withdraw_request',
-            refId: $withdrawRequest->id,
-            note: "Withdrawal approved: {$withdrawRequest->reference}",
-            createdBy: $actor?->getKey()
-        );
+        // Phase 2B-2 (O2, holds on only): a LEGACY (non-hold) approval may not spend funds reserved by
+        // other holds. Checked on the locked wallet before any write, so a refusal is a clean 'failed'.
+        if ($holdCtx['hold'] === null && $this->balanceGuard->shortfall($wallet, (string) $withdrawRequest->amount) !== null) {
+            return $this->itemResult('failed', InsufficientAvailableBalanceException::CODE, InsufficientAvailableBalanceException::MESSAGE);
+        }
+
+        // Debit the wallet amount (this will reduce available balance). A hold-backed withdrawal
+        // consumes its own hold (O2 exemption, verified under the wallet lock).
+        if ($holdCtx['hold'] !== null) {
+            $this->walletService->debitConsumingHold(
+                wallet: $wallet,
+                amount: (string) $withdrawRequest->amount,
+                holdId: (int) $holdCtx['hold']->id,
+                type: 'withdrawal',
+                refType: 'withdraw_request',
+                refId: $withdrawRequest->id,
+                note: "Withdrawal approved: {$withdrawRequest->reference}",
+                createdBy: $actor?->getKey()
+            );
+        } else {
+            $this->walletService->debit(
+                wallet: $wallet,
+                amount: (string) $withdrawRequest->amount,
+                type: 'withdrawal',
+                refType: 'withdraw_request',
+                refId: $withdrawRequest->id,
+                note: "Withdrawal approved: {$withdrawRequest->reference}",
+                createdBy: $actor?->getKey()
+            );
+        }
 
         // Same transaction as the debit: consume exactly this withdrawal's hold.
         if ($holdCtx['hold'] !== null) {

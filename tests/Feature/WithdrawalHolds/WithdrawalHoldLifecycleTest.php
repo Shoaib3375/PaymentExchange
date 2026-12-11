@@ -339,7 +339,7 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $this->assertBalances($walletB, '100', '90', '10', 'currency B reserved');
     }
 
-    public function test_wallet_resource_gains_available_and_reserved_only_while_holds_are_on(): void
+    public function test_wallet_resource_reports_reserved_funds_only_while_holds_are_on(): void
     {
         $currency = $this->makeSellCurrency();
         [$user, $wallet] = $this->userWithWallet($currency, '100.00000000');
@@ -359,8 +359,11 @@ class WithdrawalHoldLifecycleTest extends TestCase
         $this->holdsOff();
         $this->actingAs($user, 'sanctum');
         $row = $this->getJson('/api/v1/wallets')->assertOk()->json('data.0');
-        $this->assertArrayNotHasKey('available_balance', $row);
-        $this->assertArrayNotHasKey('reserved_balance', $row);
+        // Phase 2B-2 (O5, intended change): the standardized keys are always present; with holds off
+        // nothing is reserved, so available == total == balance.
+        $this->assertSame('0.00000000', $row['reserved_balance']);
+        $this->assertSame($row['balance'], $row['available_balance']);
+        $this->assertSame($row['balance'], $row['total_balance']);
     }
 
     public function test_reserve_failure_leaves_no_withdrawal_row_hold_or_outbox_event(): void

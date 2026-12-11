@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Exceptions\Fintech\InsufficientAvailableBalanceException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\WalletResource;
 use App\Http\Resources\WalletTransactionResource;
@@ -80,6 +81,9 @@ class WalletController extends Controller
 
         try {
             $tx = $this->ledger->adjust($wallet, (string) $data['amount'], $request->user()->id, $data['note'] ?? null);
+        } catch (InsufficientAvailableBalanceException $e) {
+            // Phase 2B-2 (O2): a negative adjustment may not spend reserved funds. No override in this phase.
+            return response()->json(['message' => $e->getMessage(), 'code' => InsufficientAvailableBalanceException::CODE], 422);
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

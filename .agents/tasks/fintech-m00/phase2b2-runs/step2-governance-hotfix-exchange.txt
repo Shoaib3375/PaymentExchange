@@ -1,0 +1,383 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\ApprovalRequestApiTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthorized role cannot approve withdrawal[39m[90m                        [39m [90m32.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal blocked without approval when governance enforced[39m[90m  [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal passes with approved request[39m[90m                       [39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission grant revoke logged to permission changes[39m[90m                [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker self decisions return 422 and change nothing[39m[90m                  [39m [90m1.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange routes unaffected[39m[90m                                    [39m [90m1.44s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\ApprovalRequestIndexMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mindex exists on status and expires at[39m[90m                               [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down drops only that index and up is idempotent[39m[90m           [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire stale still works[39m[90m                                            [39m [90m0.41s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\BulkWithdrawalApprovalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmixed batch is processed independently with exact results[39m[90m           [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery item failing returns 422 with results[39m[90m                         [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off does not require approval request[39m[90m            [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce on passes with bound approval and blocks amount[39m[90mΓÇª [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount item fails without write[39m[90m                         [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is blocked under enforce in bulk and single[39m[90m           [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat of same bulk request is idempotent[39m[90m                           [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate ids are deduped and debit once[39m[90m                            [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit entry per approved item and none for failed[39m[90m                   [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mitems are processed in ascending id order regardless of request ord[39m[90mΓÇª[39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse contract keeps legacy fields and adds structured ones[39m[90m      [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject is independent idempotent and refunds when debited[39m[90m      [39m [90m3.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller has no hold or reservation references[39m[90m                    [39m [90m1.89s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid bound payload returns 201[39m[90m                                     [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid payload without reference and with equivalent amount returns[39m[90mΓÇª [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach missing field returns 422 with code[39m[90m                            [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrong owner returns 422[39m[90m                                             [39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mamount mismatch returns 422[39m[90m                                         [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount returns 422[39m[90m                                      [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfloat amount returns 422[39m[90m                                            [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown withdrawal returns 422[39m[90m                                      [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon pending withdrawal returns 422[39m[90m                                  [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmismatched reference returns 422[39m[90m                                    [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mother operation types are not subject to binding[39m[90m                    [39m [90m1.40s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionChangeListenerTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are enabled by default config[39m[90m                                [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlistener is auto discovered exactly once per spatie event[39m[90m           [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off writes no history and raises no error[39m[90m                      [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrole and permission changes are recorded with actor[39m[90m                 [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchanges without authenticated user record null actor[39m[90m                [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrole level permission changes do not write user history[39m[90m             [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance seeder is idempotent and writes no user history[39m[90m          [39m [90m3.36s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionHistoryHealthTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand passes when wired[39m[90m                                           [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand fails when flag is off[39m[90m                                      [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand fails when the listener is missing[39m[90m                          [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand fails when the listener is registered twice[39m[90m                 [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself test passes and rolls back[39m[90m                                     [39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself test fails when flag is off[39m[90m                                    [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mboot warning is critical and logged once when enforced and broken[39m[90m   [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno warning when enforce is off or healthy[39m[90m                           [39m [90m1.32s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionHistoryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history requires authentication[39m[90m                          [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history requires view permission history permission[39m[90m      [39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history returns paginated list[39m[90m                           [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history filters by user id[39m[90m                               [39m [90m1.64s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionSeederTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall required roles are created[39m[90m                                      [39m [90m1.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall required permissions are created[39m[90m                                [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has only view permissions[39m[90m                                   [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has no write permissions[39m[90m                                    [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuper admin has all permissions[39m[90m                                     [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account has only read permissions[39m[90m                           [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder is idempotent[39m[90m                                                [39m [90m2.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance admin cannot manage provider config[39m[90m                         [39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msupport operator cannot approve withdrawals[39m[90m                         [39m [90m1.53s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalApprovalPolicyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmatching wallet is allowed[39m[90m                                          [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet of a different user is denied[39m[90m                                [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrency mismatch is denied[39m[90m                                         [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull and unsaved inputs are denied[39m[90m                                  [39m [90m0.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapproval payload user mismatch is denied[39m[90m                            [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger history pointing at another wallet is denied[39m[90m                 [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller returns 403 with no debit or status change on forced mis[39m[90mΓÇª[39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller approves valid withdrawal as before[39m[90m                      [39m [90m1.20s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalApprovalRecheckTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve is idempotent with no second effect[39m[90m                  [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapproving rejected or completed withdrawal is an error without side[39m[90mΓÇª[39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus is rechecked after lock when row changed after binding[39m[90m       [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrow approved after binding returns idempotent success without secon[39m[90mΓÇª[39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate uses locked amount not the stale bound amount[39m[90m         [39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate uses locked owner not the stale bound owner[39m[90m           [39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate requires approval of amount raised into threshold aft[39m[90mΓÇª[39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbound approval cannot be reused for a second withdrawal[39m[90m             [39m [90m2.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve with enforce on is idempotent[39m[90m                        [39m [90m2.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon positive amount is refused under lock[39m[90m                           [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off debits the locked amount and stays otherwise unchanged[39m[90m  [39m [90m1.68s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalGovernanceGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90ma no approval request is blocked[39m[90m                                    [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mb approval for a different withdrawal does not satisfy gate[39m[90m         [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mb same reference but wrong id user or amount is blocked[39m[90m             [39m [90m2.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mc pending rejected expired requests do not satisfy gate[39m[90m             [39m [90m2.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md correct approved request proceeds[39m[90m                                 [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md reference only payload no longer passes when enforced[39m[90m             [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md approval missing any binding field is blocked[39m[90m                     [39m [90m2.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md fully bound approval without reference proceeds[39m[90m                   [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90me enforce false with reference only approval is unchanged[39m[90m           [39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90me enforce false is unchanged[39m[90m                                        [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbelow threshold needs no approval when enforced[39m[90m                     [39m [90m1.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupATest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 100"[39m[90m           [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 1000"[39m[90m          [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 10"[39m[90m            [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 250"[39m[90m           [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "zero"[39m[90m                  [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "fraction 100.50"[39m[90m       [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "padded 100.0..0"[39m[90m       [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "fraction 250.50"[39m[90m       [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 sell exchange debits full amount and reject refunds exactly[39m[90m      [39m [90m6.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh2 currency without source rate keeps previous rate[39m[90m                 [39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh4 referenced currency is not deleted[39m[90m                               [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh4 unreferenced currency is deleted[39m[90m                                 [39m [90m0.64s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupBTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh3 valid signatures accepted including leading prefix charset[39m[90m       [39m [90m4.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh3 altered or wrong signatures rejected[39m[90m                             [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 non sandbox provider without secret is rejected everywhere[39m[90m       [39m [90m0.42s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupCTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 double approve of stale instances debits once[39m[90m                    [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 double deposit confirm credits once[39m[90m                              [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 deposit confirm then stale reject is refused[39m[90m                     [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 approve then stale rejects refund exactly once[39m[90m                   [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 complete and mark processing recheck status on locked row[39m[90m        [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 bulk withdraw failing item does not abort others[39m[90m                 [39m [90m2.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 request row is locked before status check[39m[90m                        [39m [90m1.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 user activity log has no credentials or contact data[39m[90m             [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 withdraw and deposit logs have no address details or notes[39m[90m       [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 read endpoint masks credentials and addresses in existing rows[39m[90m   [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 success marks published without consuming an attempt[39m[90m             [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 failure increments attempts and records error[39m[90m                    [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 mixed ack nack marks only acked rows[39m[90m                             [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 second run does not republish published rows[39m[90m                     [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 broker down consumes no attempt[39m[90m                                  [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 selection uses skip locked[39m[90m                                       [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 rows at cap alert once and stay queryable[39m[90m                        [39m [90m1.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\CustodyNetworkTagTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt on two networks with tags yields two rows even with no usable[39m[90mΓÇª [39m [90m2.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtag wins over a conflicting purpose[39m[90m                                 [39m [90m2.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muntagged account of a multi network asset stays null and is never c[39m[90mΓÇª[39m [90m2.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muntagged single network and purpose fallbacks still work[39m[90m            [39m [90m3.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma tag pointing at another assets network is not trusted[39m[90m             [39m [90m2.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand lists untagged and invalid accounts only and changes nothin[39m[90mΓÇª[39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand reports when nothing needs tagging[39m[90m                          [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdocumented runbook sql works with the ledger guards and is audited[39m[90m  [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtagged account is not deletable through its asset network[39m[90m           [39m [90m2.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration is additive idempotent and down drops only the column[39m[90m     [39m [90m2.24s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\EnsureUserIsAdminTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated request gets 401 from the route[39m[90m                     [39m [90m2.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmiddleware alone returns 403 json when no user[39m[90m                      [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary user without roles is forbidden[39m[90m                            [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis admin flag is allowed[39m[90m                                            [39m [90m2.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin role is allowed[39m[90m                                               [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy hyphenated super admin role is allowed[39m[90m                       [39m [90m2.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munderscore super admin role is allowed[39m[90m                              [39m [90m2.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "auditor"[39m[90m         [39m [90m2.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "support operator[39m[90mΓÇª[39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "finance admin"[39m[90m   [39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "treasury operato[39m[90mΓÇª[39m [90m1.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "compliance offic[39m[90mΓÇª[39m [90m2.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "reconciliation o[39m[90mΓÇª[39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "withdrawal appro[39m[90mΓÇª[39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "service account"[39m[90m [39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation service identity does not pass[39m[90m                        [39m [90m2.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mremoving the role revokes access[39m[90m                                    [39m [90m2.07s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceCustodyNetworkTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset on a single network reports that network[39m[90m                      [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt on two networks is reported as two separate rows[39m[90m               [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti network asset without per network account has null network[39m[90m    [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munrecognised purpose never invents a network[39m[90m                        [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masset with no registered network has null network[39m[90m                   [39m [90m1.71s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary requires authentication[39m[90m                             [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary returns all required keys[39m[90m                           [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer liabilities is per asset array[39m[90m                             [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall amounts are strings not floats[39m[90m                                  [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary keeps precision and subtracts active hold once[39m[90m      [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno cross asset summation in customer liabilities[39m[90m                    [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved funds exclude settled portion of partially settled hold[39m[90m    [39m [90m2.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\GovernanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary requires authentication[39m[90m                          [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary returns all required keys[39m[90m                        [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts are integers[39m[90m                              [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts pending approvals[39m[90m                         [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts permission changes last 7 days[39m[90m            [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts emergency overrides[39m[90m                       [39m [90m1.64s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\LedgerTrialBalanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger accounts requires authentication[39m[90m                             [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger accounts returns paginated list[39m[90m                              [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance requires authentication[39m[90m                               [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance returns per asset totals[39m[90m                              [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance items have string amounts[39m[90m                             [39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance keeps precision for large high decimal values[39m[90m         [39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance accepts as of date[39m[90m                                    [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger journals returns paginated list[39m[90m                              [39m [90m1.60s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\WalletHoldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds requires authentication[39m[90m                                [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns paginated holds[39m[90m                                [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns active holds[39m[90m                                   [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds can filter by state[39m[90m                                    [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions requires authentication[39m[90m                         [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions returns paginated list[39m[90m                          [39m [90m1.68s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ExchangeEstimateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange estimate requires valid parameters[39m[90m                         [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange estimate returns live provider estimate[39m[90m                    [39m [90m0.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ExchangeRequestIndexTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequires authentication[39m[90m                                             [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreturns only own requests with lowercase status[39m[90m                     [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest linked row converted to account is returned to its owner[39m[90m      [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull user guest rows are never returned[39m[90m                             [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus query is currently ignored and never errors[39m[90m                  [39m [90m1.29s[39m  
+
+  [30;43;1m WARN [39;49;22m[39m Tests\Feature\ExchangeRequestStatusFilterGuestLinkedTest[39m
+  [33;1m-[39;22m[90m [39m[90mfilter is case insensitive allow list[39m[90m [39m[33mΓåÆ Server-side ?status= filter is reverted pending the owner's Guest Exchange verification (commit 354b8da). Activate when the owner approves reinstating it.[39m
+  [33;1m-[39;22m[90m [39m[90mguest linked rows are filterable by status[39m[90m [39m[33mΓåÆ Server-side ?status= filter is reverted pending the owner's Guest Exchange verification (commit 354b8da). Activate when the owner approves reinstating it.[39m
+  [33;1m-[39;22m[90m [39m[90mfilter never returns other users or null user rows[39m[90m [39m[33mΓåÆ Server-side ?status= filter is reverted pending the owner's Guest Exchange verification (commit 354b8da). Activate when the owner approves reinstating it.[39m
+  [33;1m-[39;22m[90m [39m[90mfiltered guest linked rows do not leak guest fields[39m[90m [39m[33mΓåÆ Server-side ?status= filter is reverted pending the owner's Guest Exchange verification (commit 354b8da). Activate when the owner approves reinstating it.[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ReferralSystemTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90muser registration with referral code sets referrer[39m[90m                  [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muser registration with username sets referrer[39m[90m                       [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted exchange awards two percent commission to referrer[39m[90m        [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer can fetch referral stats[39m[90m                                   [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin can view stats and update settings[39m[90m                            [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin can manually credit referral reward[39m[90m                           [39m [90m1.19s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\GuestRegressionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order reference is rejected by type and by null user[39m[90m          [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange types are not in the reference allow list[39m[90m            [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno new v2 ledger rows appear after a guest deposit scenario[39m[90m         [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange files are not modified by fe m02[39m[90m                     [39m [90m0.62s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\LedgerGatesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe flags default to off[39m[90m                                            [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery operation refuses to run while disabled[39m[90m                       [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauthoritative mode is refused until governance exists[39m[90m               [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe service has no hold or reservation api and never touches holds[39m[90m  [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mposting does not change balance holds[39m[90m                               [39m [90m0.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\LedgerSchemaTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger flags default off[39m[90m                                            [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeded chart is proposed and disabled[39m[90m                               [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase refuses enabled without approval[39m[90m                           [39m [90m0.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msync is idempotent and never overwrites approved rows[39m[90m               [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mproposed type cannot create account[39m[90m                                 [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown type cannot create account[39m[90m                                  [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menabled type creates v2 account idempotently[39m[90m                        [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mowner type and owner id rules[39m[90m                                       [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrency rules and negative escalation[39m[90m                              [39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrency without asset key is rejected[39m[90m                              [39m [90m0.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mparent must match currency and class[39m[90m                                [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmapping resolves only when mapping and type are approved[39m[90m            [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtype class and side must be consistent[39m[90m                              [39m [90m0.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdimensions default from account and reject contradictions[39m[90m           [39m [90m0.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdimension ids must be positive[39m[90m                                      [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mperiods reject overlap and bad range[39m[90m                                [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mperiod closes once and is final[39m[90m                                     [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbalanced v2 journal posts and is then immutable[39m[90m                     [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcannot add postings to posted journal[39m[90m                               [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munbalanced or short journal cannot be posted[39m[90m                        [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mv2 posting rules are enforced by the database[39m[90m                       [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mperiod must be open and contain booking time to post[39m[90m                [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbooking time outside period cannot post[39m[90m                             [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mv2 journal must be inserted pending and complete when posted[39m[90m        [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit events are append only[39m[90m                                        [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccount identity is frozen once it has postings[39m[90m                     [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccount type class frozen once used[39m[90m                                 [39m [90m0.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mv2 models reject writes outside the scope[39m[90m                           [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mv2 posting attributes need the scope[39m[90m                                [39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew columns are hidden from serialised legacy shape[39m[90m                 [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew foreign keys use restrict[39m[90m                                       [39m [90m0.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy ledger service still posts and reverses[39m[90m                      [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwide scale amounts are stored exactly[39m[90m                               [39m [90m0.58s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\PeriodTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclose records hash actor audit and outbox event[39m[90m                     [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mclose rules[39m[90m                                                         [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mclose is refused while a journal is pending[39m[90m                         [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma closed period is never reopened or changed[39m[90m                        [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database rejects a posted transition into a closed period[39m[90m       [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma correction for a closed period posts in the open period and links[39m[90mΓÇª[39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mperiods cannot overlap[39m[90m                                              [39m [90m0.47s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\PostingAtomicityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90ma posting writes audit evidence and one outbox event in the same tr[39m[90mΓÇª[39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90man outbox failure rolls back journal lines and audit row[39m[90m            [39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90man outer business transaction rolls back the posting too[39m[90m            [39m [90m0.81s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\PostingBalanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbalanced journal is posted and returns a reference[39m[90m                  [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munbalanced journal is rejected and nothing is written[39m[90m               [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mone sided journal and single line are rejected[39m[90m                      [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mzero amount and over precision are rejected[39m[90m                         [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery asset group must balance on its own[39m[90m                           [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfx conversion balances per asset through fx clearing accounts[39m[90m       [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti asset standard journal and missing clearing are rejected[39m[90m      [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mline asset must match the account asset[39m[90m                             [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccount validation[39m[90m                                                  [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon negative account cannot be overdrawn[39m[90m                            [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msource reference is validated and guest orders are refused[39m[90m          [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno open period fails closed[39m[90m                                         [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalue date window[39m[90m                                                   [39m [90m0.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\PostingIdempotencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreplay returns the original reference and creates nothing[39m[90m           [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreplay ignores trace ids and line order[39m[90m                             [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame key with different content is a conflict[39m[90m                       [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database unique key rejects a second row with the same key[39m[90m      [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mkey format is validated[39m[90m                                             [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreplay does not hit the overdraft check[39m[90m                             [39m [90m0.92s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\ReversalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull reversal restores balances and links both journals[39m[90m             [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreversal replay returns the same reference[39m[90m                          [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreason actor and approver rules[39m[90m                                     [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90magio can never act or approve[39m[90m                                       [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma journal cannot be reversed twice and a reversal cannot be reverse[39m[90mΓÇª[39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database allows only one reversal per original[39m[90m                  [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreversal is refused when it would overdraw[39m[90m                          [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpartial correction posts compensating lines and keeps the original[39m[90m  [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreversal is blocked by an unreversed correction until it is reverse[39m[90mΓÇª[39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifference adjustment posts only the delta[39m[90m                          [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifference adjustment rejects zero delta and missing accounts[39m[90m       [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreversal kinds cannot be posted directly and manual kinds are disab[39m[90mΓÇª[39m [90m0.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\ShadowCompareCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreports a difference and a proposed opening balance without writing[39m[90m [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma matching wallet is not reported[39m[90m                                   [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpooled legacy wallets are listed separately[39m[90m                         [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapply is refused[39m[90m                                                    [39m [90m0.58s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\TrialBalanceCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreports totals per asset and never mixes assets[39m[90m                     [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfilters by asset and period[39m[90m                                         [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe command writes nothing and has no fix option[39m[90m                    [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdetects an unbalanced journal and missing evidence[39m[90m                  [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdetects pending journal negative balance and tampered closed period[39m[90m [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdetects a reversal pair that does not cancel[39m[90m                        [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdetects a non negative account below zero[39m[90m                           [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtext output mentions that nothing was changed[39m[90m                       [39m [90m1.15s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\TrialBalancePropertyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrandom operations keep the trial balance at zero per asset[39m[90m          [39m [90m4.03s[39m  
+
+  [90mTests:[39m    [33;1m4 skipped[39;22m[90m,[39m[39m [39m[32;1m303 passed[39;22m[90m (2852 assertions)[39m
+  [90mDuration:[39m [39m436.91s[39m
+
