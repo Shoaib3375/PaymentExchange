@@ -147,9 +147,11 @@ php artisan fintech:audit-verify --stream=<stream_id>
 
 Exit code 0 on clean data, 1 on any chain break. Output is JSON. The command is read-only; it never writes. See `app/Console/Commands/AuditVerify.php`.
 
-Scheduled daily (PROPOSED, production only):
+Options (verified in Phase 2B-3): `--stream` (required), `--from`, `--to`, `--report-path`. There is **no** `--all-streams` option; the schedule below is a PROPOSAL that needs one entry per stream (or a new option, not built).
+
+Scheduled daily (PROPOSED, production only, one line per stream id):
 ```php
-Schedule::command('fintech:audit-verify --all-streams')
+Schedule::command('fintech:audit-verify --stream=withdraw:'.now()->format('Y-m'))
     ->daily()
     ->onFailure(fn() => OperatorAlert::raise('audit-chain-break'));
 ```
@@ -194,19 +196,26 @@ Default proposal: Laravel's `encrypt()` / `decrypt()` using `APP_KEY`. Productio
 
 Each event is captured in both `activity_log` (Spatie — existing, not removed) and `financial_audit_entries` (new). The observers run alongside the Spatie log, never replacing it.
 
-| Class | Model / event | Action strings | Stream |
+Actual writers, verified against the code in Phase 2B-3 (the earlier version of this table listed `wallet.*` actions that did not exist; they exist now). Observers and listeners are registered in `App\Providers\AuditServiceProvider::boot()`.
+
+| Writer | Trigger | Action strings | Stream |
 |---|---|---|---|
-| `WithdrawRequestAuditObserver` | `WithdrawRequest::updated` (status changed) | `withdrawal.approved`, `withdrawal.rejected`, `withdrawal.processing`, `withdrawal.completed` | `withdraw:YYYY-MM` |
+| `WithdrawRequestAuditObserver` | `WithdrawRequest::created` (Phase 2B-3) and `::updated` (status changed) | `withdrawal.submitted` (stream `withdraw-submit:YYYY-MM`, see 11.6), `withdrawal.approved`, `withdrawal.rejected`, `withdrawal.processing`, `withdrawal.completed` | `withdraw:YYYY-MM` |
 | `DepositRequestAuditObserver` | `DepositRequest::updated` (status changed) | `deposit.confirmed`, `deposit.rejected` | `deposit:YYYY-MM` |
 | `ExchangeRateAuditObserver` | `Currency::updated` (rate changed) | `exchange_rate.updated`, `exchange_rate.created` | `config:YYYY-MM` |
 | `AssetConfigAuditObserver` | `Currency`, `Network`, `AssetNetwork` CRUD | `currency.*`, `network.*`, `asset_network.*` | `config:YYYY-MM` |
-| `RoleChangeAuditListener` | Spatie role/permission events | `permission.role_assigned`, `permission.role_revoked`, `permission.granted`, `permission.revoked` | `permission:YYYY-MM` |
-| `LedgerAuditWriter` extension | `LedgerPostingService` events | `ledger.journal.posted`, `ledger.journal.reversed`, `ledger.journal.corrected` | `ledger:YYYY-MM` |
-| `WalletController` (inline) | Wallet freeze/unfreeze/adjust | `wallet.frozen`, `wallet.unfrozen`, `wallet.adjusted` | `wallet:YYYY-MM` |
+| `RoleChangeAuditListener` | Spatie `RoleAttached/Detached`, `PermissionAttached/Detached` (the permission handlers are Phase 2B-3) | `permission.role_assigned`, `permission.role_revoked`, `permission.granted`, `permission.revoked` | `permission:YYYY-MM` |
+| `WalletLedgerService::record()` (Phase 2B-3) | every `wallets.balance` movement | `wallet.credited`, `wallet.debited` | `wallet:YYYY-MM` |
+| `WalletLedgerService::freeze/unfreeze` (Phase 2B-3) | admin freeze / unfreeze | `wallet.frozen`, `wallet.unfrozen` | `wallet:YYYY-MM` |
+| `Api\Admin\WalletController::adjust` (Phase 2B-3) | admin manual adjustment | `wallet.adjusted` (plus the `wallet.credited/debited` row of the movement) | `wallet:YYYY-MM` |
+| `HoldService` | hold lifecycle | `hold.reserved`, `hold.settled`, `hold.partially_settled`, `hold.settled_reconciled`, `hold.released`, `hold.expired` | `default:YYYY-MM` |
+| `ManualHoldReleaseService` | checker executes a manual release | `wallet_hold.manual_release` | `wallet-hold-release:YYYY-MM` |
+| `RepairWithdrawalHold` | checker executes a repair | `hold.repair.settled_with_debit`, `hold.repair.reconciled`, `hold.repair.case_created` | `wallet-hold-repair:YYYY-MM` |
+| `ApprovalRequestService` | maker-checker | `approval_request.submitted/approved/rejected/escalated/emergency_override/expired` | `governance:YYYY-MM` |
+| `Admin\ReconciliationController::updateCaseStatus` (Phase 2B-3) | FE-M08 case status change | `reconciliation_case.status_changed` | `reconciliation:YYYY-MM` |
+| `LedgerAuditWriter` | `LedgerPostingService` post/reverse/correct, period close | `ledger.journal.*` | `ledger:YYYY-MM` |
 
-**Guest Exchange guard:** All observers skip rows where `user_id IS NULL`. Guest Exchange orders are never written to `financial_audit_entries`.
-
-**Production-wiring status (NEEDS_VERIFICATION):** Observers are registered manually in tests. Production registration in `AppServiceProvider::boot()` is deferred until gate G-M03-3 (flag `fintech.audit.enabled = true`, governance cleared).
+**Guest Exchange guard:** the withdrawal and deposit observers skip rows where `user_id IS NULL`. No guest code writes to `financial_audit_entries`; guest review decisions have their own chain (`guest_review_audit_entries`, not changed).
 
 ---
 
@@ -228,7 +237,8 @@ Each event is captured in both `activity_log` (Spatie — existing, not removed)
 The writer (`app/Domain/Audit/FinancialAuditWriter.php`) is the **only** write path to `financial_audit_entries`. Key properties:
 
 - **Flag-gated:** When `config('fintech.audit.enabled')` is `false`, the writer logs a debug message and returns `0` without writing. This allows observers to be registered without side effects in production until the flag is turned on.
-- **PostgreSQL-only:** Returns `0` silently on non-pgsql connections. The `financial_audit_entries` immutability triggers are PostgreSQL-specific.
+- **Fail-closed (Phase 2B-3):** with the flag on, ANY write failure (SQL error, lock failure, constraint) is wrapped into `App\Exceptions\Fintech\AuditUnavailableException` (code `AUDIT_UNAVAILABLE`), a PII-free `Log::critical('fintech.audit.unavailable action=<action>')` line is emitted, and the exception propagates. It never retries or continues (a failed PostgreSQL statement aborts the transaction).
+- **PostgreSQL-only:** with the flag on, a non-pgsql connection throws `AuditUnavailableException` (it used to return `0` silently, which was fail-open). The `financial_audit_entries` immutability triggers are PostgreSQL-specific.
 - **Transaction-aware:** Joins the caller's existing DB transaction if one is active; opens its own otherwise.
 - **Advisory lock:** Acquires a transaction-scoped advisory lock per stream before allocating the next sequence number.
 - **No Eloquent model:** Inserts via raw `DB::selectOne` with `RETURNING id` to avoid observer loops.
@@ -270,4 +280,94 @@ All gates must be cleared before `fintech.audit.enabled` is set to `true` in any
 
 ---
 
-*Document version: FE-M03 shadow build. Next revision: after production-activation gates cleared.*
+## 11. Phase 2B-3 (O6): fail-closed financial audit
+
+Owner decision O6: "Enable FINTECH_AUDIT_ENABLED=true and verify all required financial actions are audited before production activation. Audit failures must not silently permit unaudited financial operations." This section is the engineering side. The flag itself stays off in every `.env` and config default; enabling it is an owner action (11.5).
+
+### 11.1 Fail-closed rule
+
+For every REQUIRED financial action, while `fintech.audit.enabled` is true:
+
+1. the audit row is written inside the same database transaction as the financial effect;
+2. any audit write failure aborts the operation: `AuditUnavailableException` propagates, the transaction rolls back, no financial effect remains;
+3. an HTTP caller receives **503** `{"code": "AUDIT_UNAVAILABLE"}` (`bootstrap/app.php`); a CLI caller exits 1;
+4. one PII-free `Log::critical('fintech.audit.unavailable action=<action>')` line is written (alert hook).
+
+Bulk withdrawal actions stop at the first `AUDIT_UNAVAILABLE` item: that item rolled back, the remaining ids are reported `skipped` with the same code, earlier committed items stay. HTTP 503 if nothing succeeded, else 200 with `partial_failure: true` and `code: AUDIT_UNAVAILABLE`. `fintech:expire-holds` stops and exits 1 (`OUTCOME: FAILED`). With audit off nothing of this applies: no row is written and behavior is identical to before.
+
+### 11.2 Coverage matrix (after Phase 2B-3)
+
+"In txn" = written inside the transaction of the financial effect. Before/after evidence: `.agents/tasks/fintech-m00/phase2b3-audit-coverage-matrix.md` (state at base `8ada553`). Tests: `tests/Feature/Phase2b3/AuditCoverageTest.php` (group `phase2b3-audit`).
+
+| # | Required action | Writer | Audited | In txn | Failure behavior now | Test (coverage / fail-closed) |
+|---|---|---|---|---|---|---|
+| 1 | every `wallets.balance` credit/debit | `WalletLedgerService::record()` | yes `wallet.credited/debited` | yes | thrown, rolled back | adjust, submit/approve, reject refund / `*_fails_closed` |
+| 2 | admin wallet adjust | `Api\Admin\WalletController::adjust` | yes `wallet.adjusted` (+ row 1) | yes (one `DB::transaction`) | 503 | `test_admin_adjust_*` / `test_adjust_fails_closed` |
+| 3 | freeze / unfreeze | `WalletLedgerService::freeze/unfreeze` | yes `wallet.frozen/unfrozen` | yes (row lock) | 503 | `test_freeze_and_unfreeze_*` / `test_freeze_fails_closed` |
+| 4 | withdrawal submit | `WithdrawRequestAuditObserver::created` | yes `withdrawal.submitted` | yes | 503 (withdrawal, outbox, hold roll back) | `test_withdrawal_submit_*` / `test_submit_fails_closed_*` |
+| 5-8 | approve / reject / mark-processing / complete | observer `updated` | yes | yes | 503; bulk stops (11.1) | `test_withdrawal_*`, `test_reject_with_refund_*` / approve, reject, processing, bulk tests |
+| 9-12 | hold reserve / settle / release / expire | `HoldService` | yes | yes | 503; expire command exits 1 | `test_hold_*` / approve, reject, submit, `test_expire_holds_stops_*` |
+| 13-16 | manual release, hold repair (maker files, checker executes) | `ApprovalRequestService`, `ManualHoldReleaseService`, `RepairWithdrawalHold` | yes | yes (the maker's filing is now one transaction too) | 503, request stays PENDING | `test_manual_release_and_repair_*` |
+| 18, 22 | approval request submit / approve / reject / escalate / emergency override / expire | `ApprovalRequestService` (each in `DB::transaction`, row locked) | yes | yes (was NOT before: fail-open by ordering) | 503 | `test_approval_request_lifecycle_*` / `test_generic_approval_decision_fails_closed_*` |
+| 19-20 | ledger posting / reversal / correction / period close | `LedgerPostingService`, `AccountingPeriodService` | yes | yes | thrown (now `AuditUnavailableException`) | existing ledger tests (no HTTP endpoint) |
+| 23 | role assign / revoke | `RoleChangeAuditListener` | yes | yes (controllers wrap in `DB::transaction`) | 503 | `test_permission_changes_*` |
+| 24 | direct permission grant / revoke | `RoleChangeAuditListener::handlePermissionAttached/Detached` | yes `permission.granted/revoked` (new) | yes | 503 | same |
+| 25 | FE-M08 reconciliation case status | `Admin\ReconciliationController::updateCaseStatus` | yes `reconciliation_case.status_changed` (new) | yes (row lock) | 503 | `test_reconciliation_case_status_*` / `test_permission_changes_and_case_status_fail_closed` |
+| 26 | legacy order reconciliation cases | `ReconciliationCasesController` (orders domain) | no | n/a | unchanged | inventory only (orders protected) |
+| 28 | deposit confirm / reject | `DepositRequestAuditObserver` | yes | yes | thrown | deposits protected: not changed; the deposit credit also gets row 1 while audit is on |
+| 29 | guest manual review decisions | `GuestReviewAuditWriter` (own chain) | yes (own chain) | yes | unchanged | guest protected: read-only inventory |
+
+Correlation id: `AuditContext::correlationId()` (X-Correlation-ID, else the request id from the `RequestId` middleware, else one UUID per request/process). Hold rows keep their own per-operation id. Not changed: `DepositRequestAuditObserver` (deposit area) still takes the raw header.
+
+PII: new payloads contain ids, statuses, decimal-string amounts and reference ids only. The adjust `note` is never copied. Tests assert that the owner's email and name do not appear in the payloads.
+
+Non-financial swallowed writes left as they are (they guard no money): guest review rejected-attempt audit, `PermissionHistoryHealth::warnIfBroken`, the repair severity classifier fallback, the legacy journal bridge in `WalletLedgerService::emitJournalEntry` (ledger not authoritative, O5), Spatie `activity()` calls, audit-log read endpoints.
+
+### 11.3 AUDIT_REQUIRED gate
+
+Config `fintech.audit.required_for_activation` (`FINTECH_AUDIT_REQUIRED_FOR_ACTIVATION`, default **true**). When it is true, audit is off and any activation flag is on (`fintech.wallet.withdrawal_holds.enabled`, `fintech.wallet.holds_enabled`, `fintech.governance.enforce`), the hold paths (`HoldService`, reserving submit, manual release, repair) and governance paths (enforce branches, `governed.can`, maker-checker service) refuse with **503 `AUDIT_REQUIRED`** before any write, and `Log::critical('fintech.audit.required_refused path=<path>')` is written once per process. With every activation flag off (today) nothing changes.
+
+Consequence for operations: while a holds flag is on and audit is off, approve, reject and release of hold-backed withdrawals refuse too, so the drain itself needs audit on (or the flag off again). Legacy (non-hold) approvals do not touch HoldService and are not refused by the holds flags.
+
+Commands: `fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED`. FAILED makes the command's overall outcome FAILED (exit 1). NOT_APPLICABLE (no activation flag on; the "skipped" case of the COMMAND_OUTCOMES convention for this sub-check, not spelled SKIPPED because that word is reserved for a command's overall outcome) and DISABLED (`required_for_activation=false`) do not change the exit. `fintech:withdrawal-holds-status` prints the same line and keeps exit 0.
+
+Test default: `tests/TestCase.php` and the three hold/ledger test workers set `required_for_activation=false` so the older suites, which turn hold flags on without audit, keep their characterization. Every Phase 2B-3 gate test sets it to true. The production default stays true.
+
+### 11.4 Audit-on verification run (this workflow)
+
+Process env override only (no `.env` edit): `docker exec -e FINTECH_AUDIT_ENABLED=true payment-exchange-app php artisan test ...`. Probe: under `APP_ENV=testing`, tinker printed `fintech.audit.enabled=true` with the override and `false` without it. Limit: tests that set `fintech.audit.enabled` explicitly through `config()` keep their own value.
+
+| Run | Result | Evidence |
+|---|---|---|
+| groups `withdrawal-holds`, `phase2b1`, `phase2b2`, `bulk-approval`, `phase2b3-audit`, `phase2b3-governance` (final code) | 302 passed (2751 assertions) | `phase2b3-runs/step2-audit-on-groups.txt` (an earlier overlapping attempt is kept as `...-INVALID-overlapping.txt`, see `step2-run-incident-note.md`) |
+| `tests/Feature/Governance`, `Audit`, `Fintech`, `Hotfix`, first run | 9 failed, 355 passed: all 9 were one data-provider test (`ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop`) whose admin fixture was created inside the measured window and now writes a `permission.granted` row. Not a fail-closed defect; the fixture was moved before the count (test-only change). Rerun of that file: 67 passed with audit on, 67 passed with audit off | `step2-audit-on-dirs-first.txt`, `step2-audit-on-reconciliation-rerun.txt`, `step2-reconciliation-transition-audit-off.txt` |
+| same directories, final code | 364 passed (2818 assertions). One earlier attempt was lost to a Docker engine restart and is not counted (`step2-audit-on-dirs-LOST-engine-restart.txt`) | `step2-audit-on-dirs.txt` |
+
+### 11.5 OWNER ACTION: enable audit
+
+Not done by engineering. When the owner decides (before any activation, after the gates in section 9 and the Phase 2 activation gates):
+
+1. Add this exact line to the environment of the target deployment:
+
+   ```
+   FINTECH_AUDIT_ENABLED=true
+   ```
+
+2. Reload configuration (`php artisan config:clear` or redeploy), then verify:
+
+   ```
+   php artisan tinker --execute="echo var_export(config('fintech.audit.enabled'), true);"   # must print true
+   php artisan fintech:audit-verify --stream=withdraw:YYYY-MM                              # one call per stream id; exit 0 = chain intact
+   ```
+
+   Streams in use: `withdraw:`, `withdraw-submit:`, `deposit:`, `wallet:`, `governance:`, `permission:`, `reconciliation:`, `wallet-hold-release:`, `wallet-hold-repair:`, `ledger:`, `config:`, `default:` (hold lifecycle), each suffixed `YYYY-MM`.
+
+3. Expect: every money action now writes rows; an audit store outage now returns 503 `AUDIT_UNAVAILABLE` instead of completing the money action. Monitor `fintech.audit.unavailable` log lines.
+
+### 11.6 Known limits and findings
+
+- `withdrawal.processing/completed` rows store `transaction_hash` in `related_transaction_id varchar(64)`. A longer hash makes the insert fail, so with audit on mark-processing/complete return 503 for such hashes and change nothing. Pre-existing; not changed (truncation would lose data). Owner/engineering decision: widen the column or store a hash.
+- With audit on, every `WalletLedgerService::record()` call (deposits, registered-user exchange, referral credits included) writes one more row and takes the per-stream advisory lock `wallet:YYYY-MM` until its transaction commits. All wallet movements of a month therefore serialize on that lock. The same holds for every other stream (pre-existing design). Not load-tested; the real-process concurrency directory was run with audit at its default (off).
+- Stream lock order. The writer's advisory lock is held until commit, so two transactions that take two streams in opposite order can deadlock (PostgreSQL aborts one; with fail-closed that caller gets 503 and nothing changes). Orders in use: approve `wallet -> default -> withdraw`; reject `default -> withdraw` or `wallet -> withdraw`; manual release `governance -> default -> wallet-hold-release`; repair `governance -> wallet -> default -> wallet-hold-repair`; submit `withdraw-submit -> default`. `withdrawal.submitted` has its own stream for exactly this reason. Any new audit writer must respect this order or use its own stream.
+- `fintech:audit-verify` has no all-streams option (section 3.3).
+- Release-candidate evidence must be regenerated from one committed image on staging/CI; this run used the local image built from the working-tree `Dockerfile` (uncommitted owner change).

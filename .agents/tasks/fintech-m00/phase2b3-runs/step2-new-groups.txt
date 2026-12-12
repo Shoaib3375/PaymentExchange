@@ -1,0 +1,92 @@
+# Phase 2B-3 step 2 recorded run: new groups phase2b3-audit + phase2b3-governance (rerun after the withdraw-submit stream change and the seeder test; flags only via config())
+# started_at_utc: 2026-12-12T19:29:30Z
+# git_head: 9937fd12f068342601f229d84cc8b0eb3faa6419 (working tree has the uncommitted step-2 changes until commit)
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test --group=phase2b3-audit --group=phase2b3-governance
+# ------------------------------------------------------------------
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\AuditCoverageTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin adjust writes one adjusted and one credited row with correla[39m[90mΓÇª[39m [90m42.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfreeze and unfreeze write one row each[39m[90m                              [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit approve processing complete write one row each[39m[90m    [39m [90m3.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject with refund writes one rejected and one credited row[39m[90m         [39m [90m3.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold reserve settle and release write one row each[39m[90m                  [39m [90m2.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold expiry writes one row[39m[90m                                          [39m [90m4.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual release and repair write their rows[39m[90m                          [39m [90m3.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapproval request lifecycle writes one row per decision[39m[90m              [39m [90m2.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission changes write one row each[39m[90m                               [39m [90m2.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case status change writes one row and a repeat write[39m[90mΓÇª[39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve and repeat bulk reject write no new audit row[39m[90m        [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madjust fails closed[39m[90m                                                 [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfreeze fails closed[39m[90m                                                 [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit fails closed with and without holds[39m[90m                          [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove fails closed for legacy and hold backed withdrawals[39m[90m         [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject fails closed for refund and release[39m[90m                          [39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmark processing and complete fail closed[39m[90m                            [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve stops at the first audit failure and returns 503 when[39m[90mΓÇª [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve with a later audit failure keeps earlier items and rep[39m[90mΓÇª[39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual release and repair execution fail closed[39m[90m                     [39m [90m3.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval decision fails closed including its callback effec[39m[90mΓÇª[39m [90m3.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission changes and case status fail closed[39m[90m                      [39m [90m3.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire holds stops and exits failed on an audit failure[39m[90m             [39m [90m5.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwriter refuses a non pgsql connection while audit is on[39m[90m             [39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit off writes nothing and an audit table failure cannot affect m[39m[90mΓÇª[39m [90m4.69s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\AuditRequiredGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall activation flags off means the gate never applies[39m[90m               [39m [90m4.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold backed submit refuses with audit required and writes nothing[39m[90m   [39m [90m4.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service refuses every write before touching the database[39m[90m       [39m [90m3.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce with audit off refuses the admin money routes[39m[90m    [39m [90m3.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwith audit on the gate is satisfied[39m[90m                                 [39m [90m3.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcritical line is logged once per process[39m[90m                            [39m [90m5.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreadiness commands report the gate as failed with exit 1[39m[90m            [39m [90m4.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreadiness commands report not applicable and keep their exit with a[39m[90mΓÇª[39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce does not read or set the reservation flags[39m[90m                  [39m [90m1.81s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\GovernanceGapsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m3.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m2.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m2.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m2.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m2.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m3.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off bulk has no size cap and no permission check[39m[90m            [39m [90m3.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off self actions keep todays behavior[39m[90m                       [39m [90m3.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off emergency override has no pending precondition[39m[90m          [39m [90m3.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "approve"[39m[90m [39m [90m2.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "reject"[39m[90m  [39m [90m2.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "mark-pro[39m[90mΓÇª[39m [90m2.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "complete[39m[90mΓÇª[39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "adjust"[39m[90m  [39m [90m4.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "freeze"[39m[90m  [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "unfreeze[39m[90mΓÇª[39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk permission depends on the action[39m[90m                    [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk cap refuses before any item runs[39m[90m                    [39m [90m3.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk cap is configurable and mixed failures stay per ite[39m[90mΓÇª[39m [90m4.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self approval is denied single and bulk[39m[90m                  [39m [90m4.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self reject that refunds is denied single and bulk[39m[90m       [39m [90m3.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self reject that releases a hold is denied but a legacy[39m[90mΓÇª [39m [90m6.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self adjust is denied[39m[90m                                    [39m [90m3.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self manual release is denied for maker and checker[39m[90m      [39m [90m3.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a applies bind wallet only under enforce[39m[90m              [39m [90m6.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair large withdrawal needs the bound approval under enforce[39m[90m      [39m [90m4.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair by the withdrawal owner is denied under enforce[39m[90m              [39m [90m3.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk large withdrawal requires the bound approval[39m[90m        [39m [90m4.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale instances are rechecked under the lock and move no money[39m[90m      [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale bulk items are rechecked under the lock[39m[90m                       [39m [90m2.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale manual release and repair are rechecked under the lock[39m[90m        [39m [90m2.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery governed permission is seeded and granted to a role[39m[90m           [39m [90m4.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on emergency override requires a pending request[39m[90m            [39m [90m7.47s[39m  
+
+  [90mTests:[39m    [32;1m68 passed[39;22m[90m (443 assertions)[39m
+  [90mDuration:[39m [39m279.53s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 0  wall_seconds: 301

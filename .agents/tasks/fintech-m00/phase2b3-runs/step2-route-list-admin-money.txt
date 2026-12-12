@@ -1,0 +1,130 @@
+# Phase 2B-3 step 2: admin money routes after the governed.can change
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: php artisan route:list --path=admin/withdraw-requests -v ; --path=admin/wallets -v
+# ------------------------------------------------------------------
+
+  GET|HEAD   api/v1/admin/withdraw-requests Api\Admin\WithdrawRequestController@index
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  POST       api/v1/admin/withdraw-requests/bulk-action Api\Admin\WithdrawRequestController@bulkAction
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  GET|HEAD   api/v1/admin/withdraw-requests/statistics Api\Admin\WithdrawRequestController@statistics
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  GET|HEAD   api/v1/admin/withdraw-requests/{withdrawRequest} Api\Admin\WithdrawRequestController@show
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  POST       api/v1/admin/withdraw-requests/{withdrawRequest}/approve Api\Admin\WithdrawRequestController@approve
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:approve-withdrawal
+  POST       api/v1/admin/withdraw-requests/{withdrawRequest}/complete Api\Admin\WithdrawRequestController@complete
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:approve-withdrawal
+  POST       api/v1/admin/withdraw-requests/{withdrawRequest}/mark-processing Api\Admin\WithdrawRequestController@markProcessing
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:approve-withdrawal
+  POST       api/v1/admin/withdraw-requests/{withdrawRequest}/reject Api\Admin\WithdrawRequestController@reject
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:reject-withdrawal
+
+                                                            Showing [8] routes
+
+
+  GET|HEAD   api/v1/admin/wallets ........... Api\Admin\WalletController@index
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  GET|HEAD   api/v1/admin/wallets/{wallet} ... Api\Admin\WalletController@show
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  POST       api/v1/admin/wallets/{wallet}/adjust Api\Admin\WalletController@adjust
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:adjust-wallet-balance
+  POST       api/v1/admin/wallets/{wallet}/freeze Api\Admin\WalletController@freeze
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:freeze-wallet
+  GET|HEAD   api/v1/admin/wallets/{wallet}/holds Admin\WalletHoldsController@holds
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  GET|HEAD   api/v1/admin/wallets/{wallet}/transactions Admin\WalletHoldsController@transactions
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+  POST       api/v1/admin/wallets/{wallet}/unfreeze Api\Admin\WalletController@unfreeze
+             Γçé api
+             Γçé Illuminate\Auth\Middleware\Authenticate:sanctum
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:api
+             Γçé App\Http\Middleware\CheckMaintenanceMode
+             Γçé App\Http\Middleware\EnsureUserIsAdmin
+             Γçé Illuminate\Routing\Middleware\ThrottleRequests:admin
+             Γçé App\Http\Middleware\RequirePermissionWhenGoverned:freeze-wallet
+
+                                                            Showing [7] routes
+

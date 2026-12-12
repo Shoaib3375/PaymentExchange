@@ -1,0 +1,366 @@
+# Phase 2B-3 step 2 recorded run: AUDIT-ON env-override run (process env FINTECH_AUDIT_ENABLED=true) over Phase 2 groups + phase2b3 groups. Clean single run: before it, no docker.exe client process on the host and no client backend on paymentexchange_test on the PRIMARY (checked with the write connection), test DB row counts 0
+# started_at_utc: 2026-12-12T20:19:11Z
+# git_head: 9937fd12f068342601f229d84cc8b0eb3faa6419 (working tree has the uncommitted step-2 changes until commit)
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec -e FINTECH_AUDIT_ENABLED=true payment-exchange-app php artisan test --group=withdrawal-holds --group=phase2b1 --group=phase2b2 --group=bulk-approval --group=phase2b3-audit --group=phase2b3-governance
+# ------------------------------------------------------------------
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                    [39m [90m10.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m[90m                          [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags model builder relation multiline and assigned builder writes[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list is explicit and unchanged[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ support/ finte[39m[90mΓÇª[39m [90m0.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ http/ controll[39m[90mΓÇª[39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ exceptions/ fi[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags float use and ignores comments[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\BulkWithdrawalApprovalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmixed batch is processed independently with exact results[39m[90m         [39m [90m132.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery item failing returns 422 with results[39m[90m                         [39m [90m2.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off does not require approval request[39m[90m            [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce on passes with bound approval and blocks amount[39m[90mΓÇª [39m [90m2.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount item fails without write[39m[90m                         [39m [90m2.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is blocked under enforce in bulk and single[39m[90m           [39m [90m2.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat of same bulk request is idempotent[39m[90m                           [39m [90m2.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate ids are deduped and debit once[39m[90m                            [39m [90m2.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit entry per approved item and none for failed[39m[90m                   [39m [90m2.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mitems are processed in ascending id order regardless of request ord[39m[90mΓÇª[39m [90m2.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse contract keeps legacy fields and adds structured ones[39m[90m      [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject is independent idempotent and refunds when debited[39m[90m      [39m [90m2.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller has no hold or reservation references[39m[90m                    [39m [90m2.68s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldDataMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run is the default and writes nothing[39m[90m                           [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute copies rows verbatim and sums per state match[39m[90m               [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msecond execute is a no op[39m[90m                                           [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute is refused while holds are enabled[39m[90m                          [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreports a mismatch with exit 1 when a destination row was altered[39m[90m   [39m [90m1.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldStorageMappingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service writes only wallet kind rows in balance holds[39m[90m          [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet hold model never returns legacy rows and vice versa[39m[90m          [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy amounts keep eight decimal semantics after widening[39m[90m          [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb check constraints reject malformed wallet rows[39m[90m                   [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy row still requires a ledger account[39m[90m                          [39m [90m0.81s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldTerminalAndRetryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "expired"[39m[90m     [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "released"[39m[90m    [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "settled"[39m[90m     [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses delete truncate and identity change of wallet rows[39m[90m       [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapplication refuses to transition terminal holds[39m[90m                    [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry creates a new attempt and never touches the old[39m[90mΓÇª [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry revalidates funds under the wallet lock[39m[90m          [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettled reference cannot get a new attempt[39m[90m                          [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery attempt writes audit and outbox with attempt numbers[39m[90m          [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase allows only one active attempt per reference and unique at[39m[90mΓÇª[39m [90m0.65s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery phase two migration is registered exists and calls the guard[39m[90mΓÇª [39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma clean database has no violations[39m[90m                                  [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach condition is detected for every registered migration[39m[90m           [39m [90m1.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe manual hold release down also refuses for dependent operation r[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight reports unsafe then safe and never writes[39m[90m                 [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight warns when newer safe migrations would roll back before a[39m[90mΓÇª[39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight usage and non phase two migrations are reported honestly[39m[90m  [39m [90m0.95s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\RepairWithdrawalHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a debits and settles exactly once[39m[90m                            [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a rerun is a no op with no second debit event or audit[39m[90m       [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a wallet balance below the amount is ambiguous not a debit[39m[90m   [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b reconciles the hold without a second debit and the wallet[39m[90mΓÇª [39m [90m2.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b rerun is idempotent[39m[90m                                        [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b aborts and rolls back if the balance would move[39m[90m            [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database allows only one open case per withdrawal[39m[90m               [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnothing to repair for pending missing rejected without debit and no[39m[90mΓÇª[39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly withdrawal holds are considered never other reference types or[39m[90mΓÇª[39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange holds cannot exist so nothing for repair to touch[39m[90m    [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch defaults to off and blocks submit execute and the command[39m[90m    [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot check own request at service and database level[39m[90m        [39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musers without the permission are refused and the seeder grants only[39m[90mΓÇª[39m [90m3.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreason and withdrawal reference are required and must match and pen[39m[90mΓÇª[39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute requires an approved request bound to the withdrawal and th[39m[90mΓÇª[39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure after the debit rolls everything back[39m[90m                       [39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure while opening the case rolls back case and audit[39m[90m            [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is dry run by default prints a token and writes nothing[39m[90m     [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand execute needs token approval and actor and uses distinct ex[39m[90mΓÇª[39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand exit codes for the ambiguous branch[39m[90m                         [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhttp flow maker files checker approves and repair runs once[39m[90m         [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse hold repair[39m[90m                       [39m [90m1.62s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\StagingRollbackDrillTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1 refused with active hold and operation records and not[39m[90mΓÇª[39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1b a condition only the oldest migration used to check n[39m[90mΓÇª[39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 2 after draining the rollback succeeds and reapply resto[39m[90mΓÇª[39m [90m2.83s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\AvailableBalanceGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 negative adjust that spends reserved funds is refused with a sta[39m[90mΓÇª[39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 negative adjust within available succeeds and leaves available a[39m[90mΓÇª[39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 existing errors keep their precedence and messages with holds on[39m[90m [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 holds off ignores leftover active holds exactly as today[39m[90m         [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 sell that spends reserved funds is refused in the existing shape[39m[90mΓÇª[39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 refusal ends in the same state as todays insufficient funds path[39m[90m [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 sell within available succeeds[39m[90m                                   [39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 buy completion that spends reserved funds is refused and the req[39m[90mΓÇª[39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 refusal matches todays insufficient funds end state[39m[90m              [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 buy completion within available succeeds[39m[90m                         [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 legacy approval that spends reserved funds is refused with code[39m[90mΓÇª [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 bulk legacy approval reports the code per item and isolates the[39m[90mΓÇª [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 legacy approval within available succeeds[39m[90m                        [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md5 hold backed approval consumes its own hold even when available i[39m[90mΓÇª[39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md6 repair branch a is exempt and settles while another hold reserve[39m[90mΓÇª[39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdebit consuming hold refuses a missing foreign terminal or mismatch[39m[90mΓÇª[39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguard exception is an invalid argument with decimal figures and no[39m[90mΓÇª [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguard shortfall is null while holds are off[39m[90m                         [39m [90m0.89s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\CommandOutcomeTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check is skipped with exit 3 when holds are off and never[39m[90mΓÇª [39m [90m0.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check is skipped with exit 3 when holds are off and never[39m[90mΓÇª [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check passes with exit 0 when it ran clean with data set "[39m[90mΓÇª[39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check passes with exit 0 when it ran clean with data set "[39m[90mΓÇª[39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet integrity check fails with exit 1 on a violation[39m[90m             [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdetect orphan holds fails with exit 1 when suspects are found[39m[90m       [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check passes fails and points approved withdrawals at the[39m[90mΓÇª [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check is skipped when the wallet hold storage columns do n[39m[90mΓÇª[39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual release refusal for an approved withdrawal points at the rep[39m[90mΓÇª[39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight is skipped when nothing would be evaluated[39m[90m                [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight passes with an outcome line when phase two migrations are[39m[90mΓÇª[39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire holds skips with exit 3 and the schedule passes allow skip[39m[90m   [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile disabled is skipped with exit 3 distinct from a failed ru[39m[90mΓÇª[39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery required check declares allow skip[39m[90m                            [39m [90m0.86s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\GuestHoldIsolationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders create read cancel and deposit create no wallet hold r[39m[90mΓÇª[39m [90m2.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy guest exchange create show proof and admin completion create[39m[90mΓÇª[39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest reconciliation with all hold flags on creates no wallet hold[39m[90mΓÇª [39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service refuses the guest exchange reference type and writes n[39m[90mΓÇª[39m [90m1.15s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\WalletBalanceFieldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery wallet endpoint returns the three keys identical to balance w[39m[90mΓÇª[39m [90m2.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery wallet endpoint reports available as total minus reserved whi[39m[90mΓÇª[39m [90m2.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin write responses carry the standard fields[39m[90m                     [39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtotal is the operational balance even when the ledger is enabled[39m[90m    [39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma newly created wallet reports zero strings[39m[90m                         [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies available balance is byte identical to the ol[39m[90mΓÇª[39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies available balance means total minus reserved[39m[90mΓÇª [39m [90m2.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies without a wallet report zero everywhere[39m[90m       [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies issues no hold query while holds are off and[39m[90mΓÇª [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreader view and batch view agree[39m[90m                                    [39m [90m1.45s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\WalletLedgerCompareTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmatch when the mirrored legacy account equals the wallet[39m[90m            [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrift opens one case with evidence and an outbox event and corrects[39m[90mΓÇª[39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma rerun reports the same case and writes nothing[39m[90m                    [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger disabled makes every wallet not comparable and skips with ex[39m[90mΓÇª[39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet without ledger account is not comparable and never passes[39m[90m    [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mambiguous mapping is not comparable and opens no case[39m[90m               [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mv2 user liability account is mapped[39m[90m                                 [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmixed run exit codes and the wallet filter[39m[90m                          [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtext and json output carry no pii[39m[90m                                   [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcomparator never writes outside drift cases and is not scheduled[39m[90m    [39m [90m1.23s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\AuditCoverageTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin adjust writes one adjusted and one credited row with correlat[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfreeze and unfreeze write one row each[39m[90m                              [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit approve processing complete write one row each[39m[90m    [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject with refund writes one rejected and one credited row[39m[90m         [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold reserve settle and release write one row each[39m[90m                  [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold expiry writes one row[39m[90m                                          [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual release and repair write their rows[39m[90m                          [39m [90m2.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapproval request lifecycle writes one row per decision[39m[90m              [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission changes write one row each[39m[90m                               [39m [90m3.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case status change writes one row and a repeat write[39m[90mΓÇª[39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve and repeat bulk reject write no new audit row[39m[90m        [39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madjust fails closed[39m[90m                                                 [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfreeze fails closed[39m[90m                                                 [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit fails closed with and without holds[39m[90m                          [39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove fails closed for legacy and hold backed withdrawals[39m[90m         [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject fails closed for refund and release[39m[90m                          [39m [90m2.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmark processing and complete fail closed[39m[90m                            [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve stops at the first audit failure and returns 503 when[39m[90mΓÇª [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve with a later audit failure keeps earlier items and rep[39m[90mΓÇª[39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual release and repair execution fail closed[39m[90m                     [39m [90m3.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval decision fails closed including its callback effec[39m[90mΓÇª[39m [90m2.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission changes and case status fail closed[39m[90m                      [39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire holds stops and exits failed on an audit failure[39m[90m             [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwriter refuses a non pgsql connection while audit is on[39m[90m             [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit off writes nothing and an audit table failure cannot affect m[39m[90mΓÇª[39m [90m1.53s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\AuditRequiredGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall activation flags off means the gate never applies[39m[90m               [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold backed submit refuses with audit required and writes nothing[39m[90m   [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service refuses every write before touching the database[39m[90m       [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce with audit off refuses the admin money routes[39m[90m    [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwith audit on the gate is satisfied[39m[90m                                 [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcritical line is logged once per process[39m[90m                            [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreadiness commands report the gate as failed with exit 1[39m[90m            [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreadiness commands report not applicable and keep their exit with a[39m[90mΓÇª[39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce does not read or set the reservation flags[39m[90m                  [39m [90m0.97s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\GovernanceGapsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off bulk has no size cap and no permission check[39m[90m            [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off self actions keep todays behavior[39m[90m                       [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off emergency override has no pending precondition[39m[90m          [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "approve"[39m[90m [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "reject"[39m[90m  [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "mark-pro[39m[90mΓÇª[39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "complete[39m[90mΓÇª[39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "adjust"[39m[90m  [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "freeze"[39m[90m  [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "unfreeze[39m[90mΓÇª[39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk permission depends on the action[39m[90m                    [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk cap refuses before any item runs[39m[90m                    [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk cap is configurable and mixed failures stay per ite[39m[90mΓÇª[39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self approval is denied single and bulk[39m[90m                  [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self reject that refunds is denied single and bulk[39m[90m       [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self reject that releases a hold is denied but a legacy[39m[90mΓÇª [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self adjust is denied[39m[90m                                    [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self manual release is denied for maker and checker[39m[90m      [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a applies bind wallet only under enforce[39m[90m              [39m [90m1.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair large withdrawal needs the bound approval under enforce[39m[90m      [39m [90m2.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair by the withdrawal owner is denied under enforce[39m[90m              [39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk large withdrawal requires the bound approval[39m[90m        [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale instances are rechecked under the lock and move no money[39m[90m      [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale bulk items are rechecked under the lock[39m[90m                       [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale manual release and repair are rechecked under the lock[39m[90m        [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery governed permission is seeded and granted to a role[39m[90m           [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on emergency override requires a pending request[39m[90m            [39m [90m1.24s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig defaults are off[39m[90m                                             [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit flag off response rows and no hold queries[39m[90m                   [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mholds master flag on but withdrawal flag off is legacy[39m[90m              [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove reject and bulk flag off behave as before with no hold quer[39m[90mΓÇª[39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off reject of approved withdrawal still refunds[39m[90m                [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource json is identical when holds are off[39m[90m                [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker column exists and is null for every legacy row[39m[90m               [39m [90m0.70s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull happy path releases the hold with audit and restores available[39m[90m [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing withdrawal is eligible[39m[90m                                      [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot approve their own request at service and database leve[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing or short reason is refused[39m[90m                                  [39m [90m3.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrong withdrawal reference or id is refused[39m[90m                         [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma hold on a pending withdrawal must be released by rejecting it[39m[90m     [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma hold on an approved withdrawal is refused[39m[90m                         [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90man inactive hold is refused[39m[90m                                         [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdouble execution is a no op with no second event[39m[90m                    [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstate changed since filing is rechecked at execution[39m[90m                [39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease failure rolls back the approval[39m[90m                             [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthorized and unauthenticated callers are refused[39m[90m                [39m [90m2.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchecker can reject without any hold change[39m[90m                          [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse the manual release operation[39m[90m      [39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly finance admin and super admin are seeded with the permission[39m[90m   [39m [90m2.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno release path exists that bypasses hold service[39m[90m                   [39m [90m1.58s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean state passes the integrity check[39m[90m                              [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a active hold on an approved withdrawal is detected[39m[90m          [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a double debit is detected[39m[90m                                   [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect b settled hold without a debit is detected[39m[90m                   [39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect c debit without hold consumption is detected[39m[90m                 [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect d active hold on a rejected withdrawal is detected[39m[90m           [39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect e hold without a withdrawal is detected[39m[90m                      [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect f duplicate holds for one withdrawal are detected[39m[90m            [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect g negative available is detected[39m[90m                             [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morphan command detects each defect and never corrects[39m[90m               [39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus command reports two populations without pii[39m[90m                  [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check exits 1 while active holds exist and lists resolutio[39m[90mΓÇª[39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry monitor alerts once per hold and takes no financial action[39m[90m   [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired pending holds are reported by the status command[39m[90m            [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommands exist and the expiry monitor is not scheduled[39m[90m              [39m [90m1.03s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money math in changed files[39m[90m                                [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit controller has no float math[39m[90m                      [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly hold service creates wallet hold rows[39m[90m                          [39m [90m3.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code never references balance holds or wallet hold writes[39m[90m       [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest code never references holds or the withdrawal coordinator[39m[90m     [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service still refuses guest exchange holds[39m[90m                     [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno shipped default enables any flag[39m[90m                                 [39m [90m0.63s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mworked example numbers asserted after every step[39m[90m                    [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject releases without debit or refund and is idempotent[39m[90m           [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold reserves gross amount and settle consumes exactly it with a fe[39m[90mΓÇª[39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve produces no new rows anywhere[39m[90m                        [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold amount mismatch blocks approve with no write[39m[90m                   [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaster flag off with an active hold returns 409 for approve and rej[39m[90mΓÇª[39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the withdrawal flag off still settles and releases existing ho[39m[90mΓÇª[39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired hold with ttl blocks approve and pending withdrawal is neve[39m[90mΓÇª[39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject of expired pending hold releases it before the job runs[39m[90m      [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mttl null means nothing expires[39m[90m                                      [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing invalid and released hold states fail safe[39m[90m                  [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending legacy withdrawals stay legacy after activation and are nev[39m[90mΓÇª[39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti currency wallets are isolated[39m[90m                                 [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource reports reserved funds only while holds are on[39m[90m      [39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserve failure leaves no withdrawal row hold or outbox event[39m[90m       [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal insert failure leaves no hold[39m[90m                            [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdebit failure rolls back and leaves the request pending with an act[39m[90mΓÇª[39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettle failure after the debit rolls the debit back[39m[90m                 [39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease failure rolls back the reject[39m[90m                               [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off and on both work with hold backed withdrawal[39m[90mΓÇª[39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal gate still blocks a hold backed withdrawal without[39m[90mΓÇª[39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is still denied and keeps the hold[39m[90m                    [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mownership policy denial keeps the hold and the wallet[39m[90m               [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk approve mixes hold backed and legacy items with per item resul[39m[90mΓÇª[39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject releases each hold exactly once and isolates failures[39m[90m   [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mone hold per withdrawal is enforced by idempotent reserve[39m[90m           [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery hold transition has an audit entry when audit is enabled[39m[90m      [39m [90m1.77s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration pretend sql is additive and idempotent[39m[90m             [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration applies twice rolls back when clean and reapplies[39m[90m  [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while a hold backed pending withdrawal exis[39m[90mΓÇª[39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while an active withdrawal hold exists even[39m[90mΓÇª[39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moperation type migration pretend sql and constraint behaviour[39m[90m       [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno new reservation table and balance holds untouched[39m[90m                [39m [90m0.64s[39m  
+
+  [90mTests:[39m    [32;1m302 passed[39;22m[90m (2751 assertions)[39m
+  [90mDuration:[39m [39m583.58s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 0  wall_seconds: 608
