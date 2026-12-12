@@ -1,0 +1,49 @@
+### base 25889aa2c3b56a7bc455cea88572bc1189395770 .. HEAD 0483191 | 2026-12-12T19:35:13.8434605+06:00
+### committed files changed: 104
+### production files (non .agents/tests/docs)
+app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php
+app/Console/Commands/Fintech/ExpireHoldsCommand.php
+app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php
+app/Console/Commands/Fintech/ReconcileCommand.php
+app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
+app/Console/Commands/Fintech/WalletLedgerCompareCommand.php
+app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+app/Console/Concerns/ReportsCheckOutcome.php
+app/Exceptions/Fintech/InsufficientAvailableBalanceException.php
+app/Http/Controllers/Api/Admin/WalletController.php
+app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+app/Http/Controllers/Api/WalletWithdrawalController.php
+app/Http/Resources/Concerns/PresentsWalletBalances.php
+app/Http/Resources/WalletResource.php
+app/Services/Fintech/AvailableBalanceGuard.php
+app/Services/Fintech/ManualHoldReleaseService.php
+app/Services/Fintech/RepairWithdrawalHold.php
+app/Services/Fintech/WalletBalanceReader.php
+app/Services/Fintech/WalletLedgerComparator.php
+app/Services/WalletLedgerService.php
+config/outbox_schemas.php
+routes/console.php
+### protected-path scan (excluding .agents): guest|provider|quote|pric|order|deposit|exchange|.env|docker-compose|phpunit.xml|config/fintech|database/migrations|frontend|statemachine|transition
+tests/Feature/Phase2b2/GuestHoldIsolationTest.php
+### diff --stat of config/fintech.php .env .env.example docker-compose.yml phpunit.xml database frontend (empty = unchanged)
+### added lines in config/ routes/ app/ .env* that could enable a flag
++        Log::info('fintech.wallet_ledger_compare', array_diff_key($summary, ['source_of_truth' => true]) + ['exit' => $exit]);
++ * Active only while fintech.wallet.holds_enabled is true. With holds off there are no reserved
++     * holds while fintech.wallet.holds_enabled is true and '0.00000000' (no query) while it is false.
++            return ['case_id' => (int) $case->id, 'created' => true];
+### added/removed lines in app/ config/ routes/ mentioning guest|order|quote|pric|provider|exchange|status assignment|transition
++                ->orderBy('id')
++                'order_id' => null,
++                    'producer' => 'agio-paymentexchange',
++            ->orderBy('a.id')
+### working tree
+ M Dockerfile
+?? .agents/tasks/fintech-m00/phase2b1-runs/migration-demo-state.json
+?? .agents/tasks/fintech-m00/phase2b2-runs/step5-iter1-diff-scan.txt
+?? .agents/tasks/fintech-m00/phase2b2-runs/step5-iter1-flags-dev-runtime.txt
+?? .agents/tasks/fintech-m00/phase2b2-runs/step5-iter1-group-phase2b2.txt
+?? .agents/tasks/fintech-m00/phase2b2-runs/step5-iter1-group-withdrawal-holds.txt
+?? .agents/tasks/fintech-m00/review-phase2.json
+?? .agents/tasks/fintech-m00/review-phase2.md
+?? .agents/tasks/fintech-m00/review-phase2b1.json
+?? .agents/tasks/fintech-m00/review-phase2b1.md
