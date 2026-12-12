@@ -7,6 +7,7 @@ namespace App\Console\Commands\Fintech;
 use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldStore;
+use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Schema;
  * REQUIRED operational check (Phase 2B-2, fix 4): exit 0 PASSED (no active withdrawal hold), 1 FAILED
  * (active holds listed), 3 SKIPPED (the wallet-hold storage columns of balance_holds do not exist, so
  * nothing could be checked; never 0 unless --allow-skip).
+ * Phase 2B-3: also prints the AUDIT_REQUIRED gate line; gate FAILED (activation flag on while audit is off)
+ * makes the outcome FAILED (exit 1). Gate NOT_APPLICABLE / DISABLED does not change the exit.
  */
 class WithdrawalHoldsRollbackCheckCommand extends Command
 {
@@ -32,7 +35,19 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
 
     public function handle(): int
     {
+        // Phase 2B-3 (O6): AUDIT_REQUIRED gate check line. FAILED makes the overall outcome FAILED (exit 1);
+        // NOT_APPLICABLE (no activation flag on) and DISABLED do not change the exit.
+        // Printed after the skip decision so a skip keeps "SKIPPED: <reason>" as its first line.
+        $gate = AuditActivationGate::checkLine();
+        $gateFailed = $gate['outcome'] === 'FAILED';
+
         if (! Schema::hasColumn('balance_holds', 'hold_kind') || ! Schema::hasColumn('balance_holds', 'reference_key')) {
+            if ($gateFailed) {
+                $this->error($gate['line']);
+
+                return $this->failed('AUDIT_REQUIRED gate FAILED; the hold storage columns do not exist either.');
+            }
+
             return $this->skipped('fintech:withdrawal-holds-rollback-check: the wallet-hold storage columns of balance_holds (hold_kind, reference_key) do not exist; no hold could be checked.');
         }
 
@@ -43,8 +58,14 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
             ->orderBy('h.id')
             ->get(['h.id as hold_id', 'h.reference_key as reference_id', 'w.status as withdrawal_status']);
 
+        $gateFailed ? $this->error($gate['line']) : $this->line($gate['line']);
+
         if ($holds->isEmpty()) {
             $this->info('No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.');
+
+            if ($gateFailed) {
+                return $this->failed('no active withdrawal hold, but the AUDIT_REQUIRED gate FAILED (activation flag on while audit is off).');
+            }
 
             return $this->passed('no active withdrawal hold.');
         }

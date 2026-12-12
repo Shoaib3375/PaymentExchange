@@ -31,6 +31,8 @@ $kernel = $app->make(ConsoleKernel::class);
 $kernel->bootstrap();
 
 config(['database.connections.pgsql.sticky' => true]);
+// Phase 2B-3 (D-A6): same test default as tests/TestCase.php; a job may override it via 'config'.
+config(['fintech.audit.required_for_activation' => false]);
 
 $job = json_decode($argv[2] ?? '', true);
 if (! is_array($job)) {

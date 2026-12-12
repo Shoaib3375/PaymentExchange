@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands\Fintech;
 
 use App\Console\Concerns\ReportsCheckOutcome;
+use App\Exceptions\Fintech\AuditRequiredException;
+use App\Exceptions\Fintech\AuditUnavailableException;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldService;
 use Illuminate\Console\Command;
@@ -27,6 +29,8 @@ use Illuminate\Support\Str;
  *
  * Exit codes (Phase 2B-2, fix 4): 0 ran (including "Expired 0 holds"), 3 SKIPPED (holds disabled;
  * previously exit 0). --allow-skip turns 3 into 0.
+ * Phase 2B-3 (O6): 1 FAILED when an expiry hit AUDIT_UNAVAILABLE or AUDIT_REQUIRED (that hold rolled back,
+ * the run stopped). Any other per-hold error keeps today's log-and-continue.
  */
 class ExpireHoldsCommand extends Command
 {
@@ -56,9 +60,10 @@ class ExpireHoldsCommand extends Command
         }
 
         $count = 0;
+        $auditFailure = null;
 
         WalletHold::expired()
-            ->chunkById(100, function ($holds) use ($dryRun, &$count) {
+            ->chunkById(100, function ($holds) use ($dryRun, &$count, &$auditFailure) {
                 foreach ($holds as $hold) {
                     if ($dryRun) {
                         $this->line(sprintf(
@@ -87,6 +92,13 @@ class ExpireHoldsCommand extends Command
                         ]);
 
                         $count++;
+                    } catch (AuditUnavailableException|AuditRequiredException $e) {
+                        // Phase 2B-3 (O6, fail-closed): this hold's expiry rolled back. Stop: nothing more is
+                        // attempted against a broken or missing audit trail, and the command reports FAILED.
+                        $auditFailure = $e::CODE;
+                        $this->error($auditFailure.": hold #{$hold->id} was not expired and the run stopped ({$e->getMessage()})");
+
+                        return false;
                     } catch (\Throwable $e) {
                         Log::error('fintech:expire-holds: failed to expire hold.', [
                             'hold_id' => $hold->id,
@@ -100,6 +112,10 @@ class ExpireHoldsCommand extends Command
 
         $verb = $dryRun ? 'Found' : 'Expired';
         $this->info("{$verb} {$count} holds.");
+
+        if ($auditFailure !== null) {
+            return $this->failed("{$auditFailure}: expired {$count} hold(s) before the audit failure; the remaining holds were not attempted.");
+        }
 
         return 0;
     }

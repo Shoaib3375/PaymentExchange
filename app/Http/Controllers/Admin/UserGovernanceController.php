@@ -9,6 +9,7 @@ use App\Models\PermissionChange;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * FE-M09b: Admin endpoints for revoking roles and permissions.
@@ -33,16 +34,19 @@ class UserGovernanceController extends Controller
             'reason' => 'required|string|max:1000',
         ]);
 
-        $user->removeRole($data['role']);
+        // Phase 2B-3 (O6): the revocation, its history row and its audit row commit together.
+        DB::transaction(function () use ($user, $data, $request) {
+            $user->removeRole($data['role']);
 
-        PermissionChange::create([
-            'user_id'            => $user->id,
-            'changed_by'         => $request->user()->id,
-            'action'             => 'ROLE_REMOVED',
-            'permission_or_role' => $data['role'],
-            'reason'             => $data['reason'],
-            'ip_address'         => $request->ip(),
-        ]);
+            PermissionChange::create([
+                'user_id'            => $user->id,
+                'changed_by'         => $request->user()->id,
+                'action'             => 'ROLE_REMOVED',
+                'permission_or_role' => $data['role'],
+                'reason'             => $data['reason'],
+                'ip_address'         => $request->ip(),
+            ]);
+        });
 
         return response()->json([
             'message' => "Role '{$data['role']}' revoked from user {$user->id}.",
@@ -63,16 +67,19 @@ class UserGovernanceController extends Controller
             'reason'     => 'required|string|max:1000',
         ]);
 
-        $user->revokePermissionTo($data['permission']);
+        // Phase 2B-3 (O6): the revocation, its history row and its permission.revoked audit row commit together.
+        DB::transaction(function () use ($user, $data, $request) {
+            $user->revokePermissionTo($data['permission']);
 
-        PermissionChange::create([
-            'user_id'            => $user->id,
-            'changed_by'         => $request->user()->id,
-            'action'             => 'REVOKED',
-            'permission_or_role' => $data['permission'],
-            'reason'             => $data['reason'],
-            'ip_address'         => $request->ip(),
-        ]);
+            PermissionChange::create([
+                'user_id'            => $user->id,
+                'changed_by'         => $request->user()->id,
+                'action'             => 'REVOKED',
+                'permission_or_role' => $data['permission'],
+                'reason'             => $data['reason'],
+                'ip_address'         => $request->ip(),
+            ]);
+        });
 
         return response()->json([
             'message' => "Permission '{$data['permission']}' revoked from user {$user->id}.",

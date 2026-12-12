@@ -12,6 +12,7 @@ use App\Exceptions\Fintech\HoldsDisabledException;
 use App\Exceptions\Fintech\InsufficientFundsException;
 use App\Exceptions\Fintech\InvalidHoldTransitionException;
 use App\Models\WalletHold;
+use App\Support\Fintech\AuditActivationGate;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -475,6 +476,9 @@ final class HoldService
         if (! config('fintech.wallet.holds_enabled', false)) {
             throw new HoldsDisabledException();
         }
+
+        // Phase 2B-3 (O6): holds on while audit is off -> AUDIT_REQUIRED before any hold write.
+        AuditActivationGate::assertSatisfied('hold_service');
     }
 
     private function assertNotGuestExchange(string $referenceType): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Audit\Observers;
 
+use App\Domain\Audit\AuditContext;
 use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use App\Models\User;
@@ -27,6 +28,41 @@ final class WithdrawRequestAuditObserver
     public function __construct(
         private readonly FinancialAuditWriter $writer,
     ) {}
+
+    /**
+     * Phase 2B-3 (O6): withdrawal submission. Fires inside the submit transaction, so with audit on a
+     * failed write rolls the withdrawal row, its outbox event and any reservation back.
+     */
+    public function created(WithdrawRequest $model): void
+    {
+        // Guest Exchange guard: skip guest orders (user_id IS NULL).
+        if ($model->user_id === null || ! config('fintech.audit.enabled', false)) {
+            return;
+        }
+
+        $this->writer->write(new FinancialAuditEntry(
+            action:        'withdrawal.submitted',
+            entityType:    WithdrawRequest::class,
+            entityId:      (string) $model->id,
+            actorId:       Auth::id(),
+            actorType:     Auth::id() !== null ? User::class : 'System',
+            afterState:    [
+                'status'      => (string) $model->status,
+                'amount'      => (string) $model->amount,
+                'fee_amount'  => (string) $model->fee_amount,
+                'net_amount'  => (string) $model->net_amount,
+                'currency_id' => $model->currency_id,
+                'reference'   => (string) $model->reference,
+            ],
+            sourceIp:      request()->ip(),
+            requestId:     AuditContext::requestId(),
+            correlationId: AuditContext::correlationId(),
+            // Own stream on purpose: the writer takes a per-stream advisory lock until commit. Approve takes
+            // default (hold) then withdraw; a hold-backed submit writes this row BEFORE hold.reserved (default).
+            // Using 'withdraw:' here would invert that order and allow a deadlock between submit and approve.
+            streamId:      'withdraw-submit:' . now()->format('Y-m'),
+        ));
+    }
 
     public function updated(WithdrawRequest $model): void
     {
@@ -57,8 +93,10 @@ final class WithdrawRequestAuditObserver
             beforeState:          $this->buildBeforeState($model, $oldStatus, $newStatus),
             afterState:           $this->buildAfterState($model, $newStatus),
             sourceIp:             request()->ip(),
-            requestId:            request()->header('X-Request-ID'),
-            correlationId:        request()->header('X-Correlation-ID'),
+            // Phase 2B-3: header values longer than the varchar(64) columns are ignored instead of failing the
+            // write; without a header one correlation id per request is generated (AuditContext).
+            requestId:            AuditContext::requestId(),
+            correlationId:        AuditContext::correlationId(),
             relatedTransactionId: $model->transaction_hash,
             streamId:             'withdraw:' . now()->format('Y-m'),
         ));

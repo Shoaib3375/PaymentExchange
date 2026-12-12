@@ -220,11 +220,21 @@ class ApprovalRequestController extends Controller
             return $this->useDedicatedEndpoint();
         }
 
-        $approval = $this->service->emergencyOverride(
-            requestId: $id,
-            actorId:   $request->user()->id,
-            reason:    $data['reason'],
-        );
+        try {
+            $approval = $this->service->emergencyOverride(
+                requestId: $id,
+                actorId:   $request->user()->id,
+                reason:    $data['reason'],
+            );
+        } catch (\DomainException $e) {
+            // Phase 2B-3: under enforcement a non-PENDING request (or a missing permission) is a 422.
+            // With enforce off the exception keeps propagating exactly as before.
+            if (! config('fintech.governance.enforce', false)) {
+                throw $e;
+            }
+
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => $approval]);
     }

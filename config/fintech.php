@@ -43,6 +43,11 @@ return [
             ],
         ],
 
+        // Phase 2B-3: maximum number of withdrawal_ids in one admin bulk-action request. Enforced ONLY
+        // while enforce is true (422 BULK_LIMIT_EXCEEDED before any item runs). With enforce false the
+        // bulk endpoint keeps accepting any size, exactly as before.
+        'bulk_max_items' => (int) env('FINTECH_GOVERNANCE_BULK_MAX_ITEMS', 100),
+
         // Large withdrawal threshold in USD for step-up / maker-checker decisions.
         'large_withdrawal_threshold' => (int) env('FINTECH_GOVERNANCE_LARGE_WITHDRAWAL_THRESHOLD', 10000),
 
@@ -60,6 +65,13 @@ return [
     // profile deletion requests MUST NOT delete financial_audit_entries rows.
     'audit' => [
         'enabled'          => (bool) env('FINTECH_AUDIT_ENABLED', false),
+
+        // Phase 2B-3 (O6) AUDIT_REQUIRED gate. TRUE (default): while any activation flag is on
+        // (fintech.wallet.withdrawal_holds.enabled, fintech.wallet.holds_enabled, fintech.governance.enforce)
+        // and audit.enabled is false, the hold and governance paths refuse with AUDIT_REQUIRED (HTTP 503,
+        // no write) and log one critical line per process. With every activation flag off (today) it has
+        // no effect. See docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md section 11.
+        'required_for_activation' => (bool) env('FINTECH_AUDIT_REQUIRED_FOR_ACTIVATION', true),
 
         // PROPOSED default: 2555 days (7 years). Legal/owner decision required before
         // changing. Ordinary profile deletion requests MUST NOT delete

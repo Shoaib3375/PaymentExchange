@@ -243,6 +243,9 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
             'resolved_at' => null,
             'escalated_at' => null,
         ]);
+        // Phase 2B-3: the admin fixture is created before the counts are taken. Its permission grant writes a
+        // permission.granted audit row while audit is on, which is not part of the no-op being measured.
+        $admin = $this->admin();
         $before = (array) DB::table('reconciliation_cases')->where('id', $case->id)->first();
         $outboxBefore = DB::table('outbox_events')->count();
         $auditBefore = DB::table('financial_audit_entries')->count();
@@ -250,7 +253,7 @@ class ReconciliationCaseStatusTransitionTest extends TestCase
         // Run twice (idempotent), with notes that must NOT be written.
         foreach ([1, 2] as $_) {
             Config::set('fintech.reconciliation.enabled', true);
-            $this->actingAs($this->admin(), 'sanctum')
+            $this->actingAs($admin, 'sanctum')
                 ->patchJson("/api/v1/admin/reconciliation-engine/cases/{$case->id}/status", ['status' => strtoupper($status), 'notes' => 'ignored'])
                 ->assertOk()
                 ->assertExactJson(['unchanged' => true, 'status' => $status]);

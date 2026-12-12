@@ -38,6 +38,13 @@ abstract class TestCase extends BaseTestCase
 
         parent::setUp();
 
+        // Phase 2B-3 (design D-A6): the existing suites turn hold/governance flags on without audit. Keep
+        // their characterization by not enforcing the AUDIT_REQUIRED gate by default in tests; every
+        // phase2b3 test that exercises the gate sets fintech.audit.required_for_activation=true itself.
+        // Production default stays true (config/fintech.php).
+        config(['fintech.audit.required_for_activation' => false]);
+        \App\Support\Fintech\AuditActivationGate::resetLogState();
+
         // Post-boot: also verify the resolved config value.
         if (config('database.connections.pgsql.database') === 'paymentexchange') {
             throw new \RuntimeException("REFUSED: tests resolved to the production database 'paymentexchange'.");

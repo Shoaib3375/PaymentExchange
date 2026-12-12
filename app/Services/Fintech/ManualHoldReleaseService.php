@@ -11,6 +11,7 @@ use App\Models\ApprovalRequest;
 use App\Models\WalletHold;
 use App\Models\WithdrawRequest;
 use App\Services\ApprovalRequestService;
+use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -49,9 +50,12 @@ final class ManualHoldReleaseService
             throw new ManualHoldReleaseException('reference_required', 'The withdrawal reference is required.');
         }
 
+        AuditActivationGate::assertSatisfied('manual_hold_release');
+
         $hold = WalletHold::find($holdId);
         $withdrawal = WithdrawRequest::find($withdrawalId);
         $this->assertEligible($hold, $withdrawal, $withdrawalId, $withdrawalReference);
+        $this->assertNotSelf($makerId, $hold);
 
         $alreadyPending = ApprovalRequest::where('operation_type', self::OPERATION)
             ->where('maker_id', $makerId)
@@ -82,6 +86,8 @@ final class ManualHoldReleaseService
      */
     public function approveAndExecute(string $requestId, int $checkerId, string $reason, ?string $stepUpToken = null): ApprovalRequest
     {
+        AuditActivationGate::assertSatisfied('manual_hold_release');
+
         return DB::transaction(function () use ($requestId, $checkerId, $reason, $stepUpToken) {
             $request = ApprovalRequest::whereKey($requestId)->lockForUpdate()->firstOrFail();
             if ($request->operation_type !== self::OPERATION) {
@@ -106,6 +112,7 @@ final class ManualHoldReleaseService
 
             // Re-check eligibility under the locks; the state may have changed since submission.
             $this->assertEligible($hold, $withdrawal, $withdrawalId, $reference);
+            $this->assertNotSelf($checkerId, $hold);
 
             $before = (string) $hold->state;
             $correlationId = (string) Str::uuid();
@@ -142,6 +149,19 @@ final class ManualHoldReleaseService
 
             return $approved;
         });
+    }
+
+    /**
+     * Phase 2B-3 (governance, enforce only): neither the maker nor the checker may release a hold on
+     * their own wallet. No-op while fintech.governance.enforce is false.
+     *
+     * @throws ManualHoldReleaseException
+     */
+    private function assertNotSelf(int $actorId, ?WalletHold $hold): void
+    {
+        if ($hold !== null && config('fintech.governance.enforce', false) && (int) $hold->user_id === $actorId) {
+            throw new ManualHoldReleaseException('self_action_denied', 'Administrators cannot release a hold on their own wallet while governance is enforced.');
+        }
     }
 
     /** @throws ManualHoldReleaseException */

@@ -8,6 +8,7 @@ use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldStore;
 use App\Services\Fintech\WalletBalanceReader;
+use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -115,6 +116,16 @@ class WalletIntegrityCheckCommand extends Command
 
         // ── Phase 2: withdrawal-specific hold checks (report only, never corrected) ──
         $violations += $this->checkWithdrawalHolds();
+
+        // ── Phase 2B-3 (O6): AUDIT_REQUIRED gate (holds are on here: PASSED, FAILED, or DISABLED by config) ──
+        $gate = AuditActivationGate::checkLine();
+        if ($gate['outcome'] === 'FAILED') {
+            $violations++;
+            Log::error($gate['line']);
+            $this->error($gate['line']);
+        } else {
+            $this->line($gate['line']);
+        }
 
         $this->info(sprintf(
             'fintech:wallet-integrity-check complete. Pairs checked: %d. Violations: %d.',

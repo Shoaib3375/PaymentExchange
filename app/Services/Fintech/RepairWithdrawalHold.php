@@ -17,7 +17,10 @@ use App\Models\WithdrawRequest;
 use App\Services\ApprovalRequestService;
 use App\Services\Reconciliation\SeverityClassifier;
 use App\Services\WalletLedgerService;
+use App\Support\Fintech\AuditActivationGate;
+use App\Support\Fintech\LargeWithdrawalApproval;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -109,6 +112,7 @@ final class RepairWithdrawalHold
     public function submit(int $makerId, int $withdrawalId, string $withdrawalReference, string $reason): ApprovalRequest
     {
         $this->assertEnabled();
+        AuditActivationGate::assertSatisfied('hold_repair');
         $this->assertAuthorized($makerId);
 
         $reason = trim($reason);
@@ -124,6 +128,7 @@ final class RepairWithdrawalHold
         if ($withdrawal === null || (string) $withdrawal->reference !== $withdrawalReference) {
             throw new HoldRepairException('reference_mismatch', 'The withdrawal does not exist or the reference does not match.');
         }
+        $this->assertNotSelf($makerId, (int) $withdrawal->user_id);
 
         $plan = $this->gather($withdrawalId, false);
         if ($plan['decision'] === self::BRANCH_NONE) {
@@ -170,6 +175,7 @@ final class RepairWithdrawalHold
     public function approveAndExecute(string $requestId, int $checkerId, string $reason, ?string $stepUpToken = null): array
     {
         $this->assertEnabled();
+        AuditActivationGate::assertSatisfied('hold_repair');
         $this->assertAuthorized($checkerId);
 
         return DB::transaction(function () use ($requestId, $checkerId, $reason, $stepUpToken) {
@@ -207,6 +213,7 @@ final class RepairWithdrawalHold
     public function executeApproved(string $approvalId, int $withdrawalId, string $confirmToken, int $actorId): array
     {
         $this->assertEnabled();
+        AuditActivationGate::assertSatisfied('hold_repair');
 
         $approval = ApprovalRequest::find($approvalId);
         if ($approval === null || $approval->operation_type !== self::OPERATION) {
@@ -260,6 +267,9 @@ final class RepairWithdrawalHold
         if (! hash_equals((string) $plan['token'], $token)) {
             throw new HoldRepairException('stale_evidence', 'The evidence changed since the confirm token was issued. Re-run the dry-run.');
         }
+
+        // Phase 2B-3 (governance, enforce only; the withdrawal row is locked by gather()).
+        $this->assertGoverned($plan, $actorId, $makerId);
 
         $correlationId = (string) Str::uuid();
         $ctx = ['approval_request_id' => $approvalId, 'maker_id' => $makerId, 'checker_id' => $actorId, 'checker_reason' => $checkerReason];
@@ -661,6 +671,52 @@ final class RepairWithdrawalHold
     {
         if (! self::enabled()) {
             throw new HoldRepairException('repair_disabled', 'Withdrawal hold repair is disabled (fintech.wallet.withdrawal_holds.repair_enabled).');
+        }
+    }
+
+    /** Phase 2B-3 (enforce only): nobody repairs a withdrawal of their own. */
+    private function assertNotSelf(int $actorId, int $withdrawalUserId): void
+    {
+        if (config('fintech.governance.enforce', false) && $actorId === $withdrawalUserId) {
+            throw new HoldRepairException('self_action_denied', 'Administrators cannot repair a hold on their own withdrawal while governance is enforced.');
+        }
+    }
+
+    /**
+     * Phase 2B-3 governance checks at execution, active ONLY while fintech.governance.enforce is true:
+     *  - maker and checker are not the withdrawal owner (every branch);
+     *  - branch A (the only branch that debits): the centralized WithdrawalApprovalPolicy::bindWallet runs on
+     *    the locked wallet, and an amount above the large-withdrawal threshold needs the same APPROVED
+     *    LARGE_WITHDRAWAL binding as a normal approval (LargeWithdrawalApproval).
+     *
+     * @param  array<string,mixed>  $plan
+     */
+    private function assertGoverned(array $plan, int $checkerId, int $makerId): void
+    {
+        if (! config('fintech.governance.enforce', false)) {
+            return;
+        }
+
+        $withdrawal = WithdrawRequest::findOrFail((int) $plan['withdrawal_id']);
+        $this->assertNotSelf($checkerId, (int) $withdrawal->user_id);
+        $this->assertNotSelf($makerId, (int) $withdrawal->user_id);
+
+        if ($plan['decision'] !== self::BRANCH_A) {
+            return;
+        }
+
+        $approvalUserId = null;
+        if (LargeWithdrawalApproval::exceedsThreshold($withdrawal)) {
+            $matched = LargeWithdrawalApproval::findMatching($withdrawal);
+            if ($matched === null) {
+                throw new HoldRepairException('governance_denied', 'Governance approval (LARGE_WITHDRAWAL) is required to debit a large withdrawal through repair.');
+            }
+            $approvalUserId = ((array) $matched->payload)['user_id'];
+        }
+
+        $wallet = Wallet::find((int) $plan['evidence']['wallet_id']);
+        if (Gate::forUser(User::find($checkerId))->denies('bindWallet', [$withdrawal, $wallet, $approvalUserId])) {
+            throw new HoldRepairException('ownership_denied', 'Wallet ownership verification failed for this withdrawal.');
         }
     }
 

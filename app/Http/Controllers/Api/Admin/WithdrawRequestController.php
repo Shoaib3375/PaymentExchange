@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ApprovalRequest;
 use App\Models\OutboxEvent;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Exceptions\Fintech\AuditRequiredException;
+use App\Exceptions\Fintech\AuditUnavailableException;
 use App\Exceptions\Fintech\InsufficientAvailableBalanceException;
+use App\Http\Middleware\RequirePermissionWhenGoverned;
+use App\Support\Fintech\AuditActivationGate;
+use App\Support\Fintech\LargeWithdrawalApproval;
 use App\Services\Fintech\AvailableBalanceGuard;
 use App\Services\Fintech\WithdrawalHoldCoordinator;
 use App\Services\OutboxEventFactory;
@@ -34,6 +38,11 @@ class WithdrawRequestController extends Controller
         'HOLD_SERVICE_DISABLED', 'HOLD_EXPIRED', 'HOLD_AMOUNT_MISMATCH',
         'HOLD_MISSING', 'HOLD_STATE_INVALID', 'HOLD_NOT_ACTIVE',
     ];
+
+    /** Phase 2B-3 (governance, enforce only): the actor owns the withdrawal and the action moves money. */
+    private const SELF_ACTION_DENIED = 'SELF_ACTION_DENIED';
+
+    private const SELF_ACTION_MESSAGE = 'Administrators cannot reject (refund or release) their own withdrawals while governance is enforced';
 
     private function holdConflict(array $result): JsonResponse
     {
@@ -197,6 +206,11 @@ class WithdrawRequestController extends Controller
 
         $enforce = (bool) config('fintech.governance.enforce');
 
+        if ($enforce) {
+            // Phase 2B-3 (O6): enforcement while audit is off refuses with AUDIT_REQUIRED (no write).
+            AuditActivationGate::assertSatisfied('withdrawal_approve');
+        }
+
         // Separation of duties (active only under governance enforcement): an admin may not
         // approve a withdrawal that they requested themselves.
         if ($enforce && $actor !== null && (string) $actor->getKey() === (string) $withdrawRequest->user_id) {
@@ -205,14 +219,10 @@ class WithdrawRequestController extends Controller
 
         // FE-M09b shadow gate (evaluated under the lock): when governance is enforced and the
         // amount exceeds the threshold, require a pre-approved LARGE_WITHDRAWAL maker-checker
-        // request bound to this withdrawal id, user and amount.
+        // request bound to this withdrawal id, user and amount (shared rules: LargeWithdrawalApproval).
         $approvalUserId = null;
-        if ($enforce && bccomp((string) $withdrawRequest->amount, (string) config('fintech.governance.large_withdrawal_threshold', 10000), 8) > 0) {
-            $matched = ApprovalRequest::where('status', 'APPROVED')
-                ->where('operation_type', 'LARGE_WITHDRAWAL')
-                ->whereRaw("payload->>'withdrawal_id' = ?", [(string) $withdrawRequest->id])
-                ->get()
-                ->first(fn (ApprovalRequest $a) => $this->approvalMatchesWithdrawal($a, $withdrawRequest));
+        if ($enforce && LargeWithdrawalApproval::exceedsThreshold($withdrawRequest)) {
+            $matched = LargeWithdrawalApproval::findMatching($withdrawRequest);
             if ($matched === null) {
                 return $this->itemResult('failed', 'GOVERNANCE_DENIED', 'Governance approval required for large withdrawals');
             }
@@ -312,41 +322,6 @@ class WithdrawRequestController extends Controller
         return ['status' => $status, 'code' => $code, 'message' => $message];
     }
     /**
-     * An APPROVED request satisfies the gate only if it carries all three binding fields
-     * (withdrawal_id, user_id, amount) and every one matches this withdrawal. Reference-only
-     * payloads no longer pass. withdrawal_reference is optional metadata; if present it
-     * must still match.
-     */
-    private function approvalMatchesWithdrawal(ApprovalRequest $approval, WithdrawRequest $withdrawRequest): bool
-    {
-        $payload = (array) $approval->payload;
-
-        foreach (['withdrawal_id', 'user_id', 'amount'] as $field) {
-            if (! array_key_exists($field, $payload) || $payload[$field] === null || $payload[$field] === '') {
-                return false;
-            }
-        }
-
-        if ((string) $payload['withdrawal_id'] !== (string) $withdrawRequest->id) {
-            return false;
-        }
-
-        if ((string) $payload['user_id'] !== (string) $withdrawRequest->user_id) {
-            return false;
-        }
-
-        if (! preg_match('/^\d+(\.\d+)?$/', (string) $payload['amount']) || bccomp((string) $payload['amount'], (string) $withdrawRequest->amount, 8) !== 0) {
-            return false;
-        }
-
-        if (isset($payload['withdrawal_reference']) && (string) $payload['withdrawal_reference'] !== (string) $withdrawRequest->reference) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
      * Mark withdrawal as processing (admin is sending funds)
      */
     public function markProcessing(WithdrawRequest $withdrawRequest, Request $request): JsonResponse
@@ -442,6 +417,10 @@ class WithdrawRequestController extends Controller
         });
 
         if ($result['status'] === 'failed') {
+            if ($result['code'] === self::SELF_ACTION_DENIED) {
+                return response()->json(['success' => false, 'code' => $result['code'], 'message' => $result['message']], 403);
+            }
+
             return $this->holdConflict($result);
         }
 
@@ -459,6 +438,19 @@ class WithdrawRequestController extends Controller
      */
     private function applyReject(WithdrawRequest $withdrawRequest, ?User $actor, ?string $adminNotes): array
     {
+        $enforce = (bool) config('fintech.governance.enforce');
+        if ($enforce) {
+            // Phase 2B-3 (O6): enforcement while audit is off refuses with AUDIT_REQUIRED (no write).
+            AuditActivationGate::assertSatisfied('withdrawal_reject');
+        }
+        $isSelf = $enforce && $actor !== null && (string) $actor->getKey() === (string) $withdrawRequest->user_id;
+
+        // Phase 2B-3 (governance, enforce only): a reject that MOVES MONEY (refund of an approved/processing
+        // withdrawal) may not be performed by the withdrawal owner. Checked before any write.
+        if ($isSelf && in_array($withdrawRequest->status, ['approved', 'processing'], true)) {
+            return $this->itemResult('failed', self::SELF_ACTION_DENIED, self::SELF_ACTION_MESSAGE);
+        }
+
         // A PENDING hold-backed withdrawal has had no debit: release its reservation (same
         // transaction as the status change) and refund nothing. Approved/processing withdrawals keep
         // today's refund semantics and leave their SETTLED hold alone. Classification runs before
@@ -469,6 +461,11 @@ class WithdrawRequestController extends Controller
             $holdFailure = $this->holdCoordinator->rejectFailure($holdCtx);
             if ($holdFailure !== null) {
                 return $this->itemResult('failed', $holdFailure[0], $holdFailure[1]);
+            }
+            // Same rule for a pending reject that releases a reservation (money becomes spendable again).
+            // A legacy pending reject without a hold moves no money and stays allowed.
+            if ($isSelf && $this->holdCoordinator->needsRelease($holdCtx)) {
+                return $this->itemResult('failed', self::SELF_ACTION_DENIED, self::SELF_ACTION_MESSAGE);
             }
             if ($this->holdCoordinator->needsRelease($holdCtx)) {
                 $this->holdCoordinator->releaseOnReject($holdCtx['hold'], (string) $withdrawRequest->reference, (int) ($actor?->getKey() ?? 0));
@@ -533,13 +530,43 @@ class WithdrawRequestController extends Controller
         $action = $request->action;
         $notes = $request->admin_notes;
 
+        // Phase 2B-3 (governance, enforce only; no-op otherwise): the permission depends on the body action
+        // (same implementation as the governed.can route middleware), then the size cap, before any item runs.
+        if ((bool) config('fintech.governance.enforce')) {
+            $denied = RequirePermissionWhenGoverned::check($actor, $action === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal');
+            if ($denied !== null) {
+                return $denied;
+            }
+            $max = (int) config('fintech.governance.bulk_max_items', 100);
+            if (count($request->withdrawal_ids) > $max) {
+                $message = "A bulk action may contain at most {$max} withdrawal ids while governance is enforced.";
+
+                return response()->json([
+                    'message' => $message,
+                    'code' => 'BULK_LIMIT_EXCEEDED',
+                    'errors' => ['withdrawal_ids' => [$message]],
+                ], 422);
+            }
+        }
+
         $requestedIds = array_map('intval', array_values($request->withdrawal_ids));
         $uniqueIds = array_values(array_unique($requestedIds));
         sort($uniqueIds);
         $duplicates = array_count_values($requestedIds);
 
         $results = [];
+        $auditStop = null;
         foreach ($uniqueIds as $id) {
+            // Phase 2B-3 (O6): after an AUDIT_UNAVAILABLE / AUDIT_REQUIRED item nothing else is attempted.
+            if ($auditStop !== null) {
+                $results[] = ['id' => $id] + $this->itemResult('skipped', $auditStop, 'Not attempted: the financial audit trail is unavailable or required.');
+                for ($i = 1; $i < $duplicates[$id]; $i++) {
+                    $results[] = ['id' => $id] + $this->itemResult('skipped', 'DUPLICATE_ID', 'Duplicate id in request ignored');
+                }
+
+                continue;
+            }
+
             try {
                 $item = DB::transaction(function () use ($id, $action, $actor, $notes) {
                     $withdrawal = WithdrawRequest::findOrFail($id);
@@ -559,6 +586,10 @@ class WithdrawRequestController extends Controller
                 });
             } catch (ModelNotFoundException $e) {
                 $item = $this->itemResult('failed', 'NOT_FOUND', 'Withdrawal or its wallet was not found');
+            } catch (AuditUnavailableException|AuditRequiredException $e) {
+                // The item's transaction has rolled back (no financial effect). Stop the batch.
+                $auditStop = $e::CODE;
+                $item = $this->itemResult('failed', $e::CODE, $e->getMessage());
             } catch (\Throwable $e) {
                 report($e);
                 $item = $this->itemResult('failed', 'ITEM_ERROR', $e instanceof ValidationException ? $e->getMessage() : 'Unexpected error while processing this withdrawal');
@@ -599,7 +630,8 @@ class WithdrawRequestController extends Controller
             'results' => $results,
             'counts' => $counts,
             'partial_failure' => $counts['failed'] > 0 && $succeeded > 0,
-        ], ($counts['failed'] > 0 && $succeeded === 0) ? 422 : 200);
+        ] + ($auditStop !== null ? ['code' => $auditStop] : []),
+            ($auditStop !== null && $succeeded === 0) ? 503 : (($counts['failed'] > 0 && $succeeded === 0) ? 422 : 200));
     }
     /**
      * Get withdrawal statistics

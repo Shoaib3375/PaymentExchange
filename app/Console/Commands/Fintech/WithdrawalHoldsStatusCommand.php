@@ -6,6 +6,7 @@ namespace App\Console\Commands\Fintech;
 
 use App\Models\WalletHold;
 use App\Services\Fintech\HoldStore;
+use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,8 @@ class WithdrawalHoldsStatusCommand extends Command
         $this->info('Withdrawal holds status (read-only)');
         $this->line('holds_enabled='.(config('fintech.wallet.holds_enabled', false) ? 'true' : 'false')
             .' withdrawal_holds.enabled='.(config('fintech.wallet.withdrawal_holds.enabled', false) ? 'true' : 'false'));
+        // Phase 2B-3 (O6): informational here (status is not an outcome-convention command; exit unchanged).
+        $this->line(AuditActivationGate::checkLine()['line']);
 
         $rows = [];
         foreach (['hold_backed' => true, 'legacy' => false] as $label => $backed) {

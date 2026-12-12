@@ -7,6 +7,7 @@ namespace App\Services\Fintech;
 use App\Models\Wallet;
 use App\Models\WalletHold;
 use App\Models\WithdrawRequest;
+use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -62,7 +63,15 @@ final class WithdrawalHoldCoordinator
     /** Creation of new withdrawal holds needs both the master flag and the withdrawal flag. */
     public function isEnabledForSubmit(): bool
     {
-        return $this->holdsEnabled() && (bool) config('fintech.wallet.withdrawal_holds.enabled', false);
+        $enabled = $this->holdsEnabled() && (bool) config('fintech.wallet.withdrawal_holds.enabled', false);
+
+        // Phase 2B-3 (O6): a reserving submit refuses with AUDIT_REQUIRED instead of silently falling
+        // back to the legacy path while audit is off. Flags off: never reached.
+        if ($enabled) {
+            AuditActivationGate::assertSatisfied('withdrawal_submit');
+        }
+
+        return $enabled;
     }
 
     /**
