@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger\Concurrency;
 
 use App\Models\Currency;
+use App\Services\LedgerService;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
@@ -201,7 +202,7 @@ class Phase2b2ConcurrencyTest extends TestCase
     {
         $this->fund('100.00000000');
         // Legacy customer account with no postings: ledger 0, operational 100 -> DRIFT 100.
-        app(\App\Services\LedgerService::class)->customerAssetAccount((int) $this->user->id, (int) $this->currency->id);
+        app(LedgerService::class)->customerAssetAccount((int) $this->user->id, (int) $this->currency->id);
         $before = DB::table('wallets')->where('id', $this->wallet->id)->value('balance');
 
         $job = ['action' => 'compare', 'wallet_id' => $this->wallet->id, 'config' => array_merge(self::FLAGS_ON, ['fintech.ledger.enabled' => true])];

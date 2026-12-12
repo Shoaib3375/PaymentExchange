@@ -1,0 +1,43 @@
+### HEAD 393ce65 | started 2026-12-12T06:00:11.5226297+06:00 | vendor/bin/pint -v tests/Feature/Ledger/Concurrency/Phase2b2ConcurrencyTest.php tests/Support/phase2b2_worker.php
+
+  Γ£ôΓ£ô
+
+  ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Laravel  
+    FIXED   .................................... 2 files, 2 style issues fixed  
+  Γ£ô tests/Feature/Ledger/Concurrency/Phase2b2ConcurrencyTest.php fully_qualifi  
+  @@ -5,6 +5,7 @@
+   namespace Tests\Feature\Ledger\Concurrency;
+   
+   use App\Models\Currency;
+  +use App\Services\LedgerService;
+   use Illuminate\Support\Facades\DB;
+   use PHPUnit\Framework\Attributes\Group;
+   use Tests\TestCase;
+  @@ -201,7 +202,7 @@
+       {
+           $this->fund('100.00000000');
+           // Legacy customer account with no postings: ledger 0, operational 100 -> DRIFT 100.
+  -        app(\App\Services\LedgerService::class)->customerAssetAccount((int) $this->user->id, (int) $this->currency->id);
+  +        app(LedgerService::class)->customerAssetAccount((int) $this->user->id, (int) $this->currency->id);
+           $before = DB::table('wallets')->where('id', $this->wallet->id)->value('balance');
+   
+           $job = ['action' => 'compare', 'wallet_id' => $this->wallet->id, 'config' => array_merge(self::FLAGS_ON, ['fintech.ledger.enabled' => true])];
+  
+  Γ£ô tests/Support/phase2b2_worker.php unary_operator_spaces, not_operator_with  
+  @@ -17,11 +17,11 @@
+    */
+   
+   use App\Models\User;
+  -use Illuminate\Support\Facades\Artisan;
+   use App\Services\ExchangeService;
+   use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+   use Illuminate\Contracts\Http\Kernel as HttpKernel;
+   use Illuminate\Http\Request;
+  +use Illuminate\Support\Facades\Artisan;
+   use Laravel\Sanctum\Sanctum;
+   
+   require_once $argv[1] ?? (__DIR__.'/../../vendor/autoload.php');
+  
+
+
+### exit code: 0 | finished 2026-12-12T06:00:27.3854493+06:00

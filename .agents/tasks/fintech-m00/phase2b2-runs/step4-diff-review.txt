@@ -1,0 +1,121 @@
+### git diff --stat 25889aa..393ce65 (HEAD at review time; working tree adds pint on 2 new test files and runbook text)
+ .agents/tasks/fintech-m00/phase2b2-base-sha.txt    |   1 +
+ .agents/tasks/fintech-m00/phase2b2-brief.md        |  26 +
+ .agents/tasks/fintech-m00/phase2b2-design.md       | 244 +++++++
+ .../phase2b2-runs/step2-concurrency-all.txt        |  72 +++
+ .../phase2b2-runs/step2-concurrency-phase2b2.txt   |  10 +
+ .../phase2b2-runs/step2-fintech-architecture.txt   | 328 ++++++++++
+ .../step2-governance-hotfix-exchange.txt           | 383 +++++++++++
+ .../step2-group-guest-exchange-regression.txt      | 131 ++++
+ .../step2-group-guest-manual-review-ops.txt        |  77 +++
+ .../step2-group-guest-reconciliation.txt           |  52 ++
+ .../phase2b2-runs/step2-group-phase2b1.txt         | 101 +++
+ .../phase2b2-runs/step2-group-phase2b2.txt         |  40 ++
+ .../phase2b2-runs/step2-group-withdrawal-holds.txt |  94 +++
+ .../phase2b2-runs/step2-list-tests-phase2b2.txt    |  35 ++
+ .../tasks/fintech-m00/phase2b2-runs/step2-notes.md |  63 ++
+ .../phase2b2-runs/step3-concurrency-all.txt        |  11 +
+ .../phase2b2-runs/step3-concurrency-phase2b2.txt   |  11 +
+ .../phase2b2-runs/step3-dev-command-outcomes.txt   |  84 +++
+ .../phase2b2-runs/step3-filter-reconcil.txt        |  15 +
+ .../step3-fintech-architecture-outbox.txt          |  15 +
+ .../step3-governance-hotfix-admin.txt              |  14 +
+ .../step3-group-guest-exchange-regression.txt      |  13 +
+ .../step3-group-guest-manual-review-ops.txt        |  12 +
+ .../step3-group-guest-reconciliation.txt           |  12 +
+ .../phase2b2-runs/step3-group-phase2b1.txt         |  12 +
+ .../phase2b2-runs/step3-group-phase2b2.txt         |  11 +
+ .../phase2b2-runs/step3-group-withdrawal-holds.txt |  12 +
+ .../phase2b2-runs/step3-list-tests-phase2b2.txt    |  66 ++
+ ...-monitoring-compliance-investigation-ledger.txt |  16 +
+ .../tasks/fintech-m00/phase2b2-runs/step3-notes.md |  83 +++
+ .../phase2b2-runs/step3-notices-inventory-full.txt | 700 +++++++++++++++++++++
+ .../phase2b2-runs/step3-pint-new-files.txt         |   7 +
+ .../Commands/Fintech/DetectOrphanHoldsCommand.php  |  18 +-
+ .../Commands/Fintech/ExpireHoldsCommand.php        |  15 +-
+ .../Fintech/MigrationRollbackPreflightCommand.php  |  30 +-
+ app/Console/Commands/Fintech/ReconcileCommand.php  |  13 +-
+ .../Fintech/WalletIntegrityCheckCommand.php        |  19 +-
+ .../Fintech/WalletLedgerCompareCommand.php         | 169 +++++
+ .../WithdrawalHoldsRollbackCheckCommand.php        |  21 +-
+ app/Console/Concerns/ReportsCheckOutcome.php       |  82 +++
+ .../InsufficientAvailableBalanceException.php      |  30 +
+ .../Controllers/Api/Admin/WalletController.php     |   4 +
+ .../Api/Admin/WithdrawRequestController.php        |  52 +-
+ .../Controllers/Api/WalletWithdrawalController.php |  20 +-
+ .../Resources/Concerns/PresentsWalletBalances.php  |  46 ++
+ app/Http/Resources/WalletResource.php              |  18 +-
+ app/Services/Fintech/AvailableBalanceGuard.php     | 127 ++++
+ app/Services/Fintech/ManualHoldReleaseService.php  |   5 +-
+ app/Services/Fintech/RepairWithdrawalHold.php      |   5 +-
+ app/Services/Fintech/WalletBalanceReader.php       |  94 ++-
+ app/Services/Fintech/WalletLedgerComparator.php    | 316 ++++++++++
+ app/Services/WalletLedgerService.php               |  36 +-
+ config/outbox_schemas.php                          |   9 +
+ docs/fintech/API_BALANCE_FIELDS.md                 |  46 ++
+ docs/fintech/COMMAND_OUTCOMES.md                   |  49 ++
+ docs/fintech/LEDGER_AUTHORITY.md                   |  73 +++
+ docs/fintech/RECONCILIATION.md                     |   6 +-
+ docs/fintech/WALLET_RESERVATION.md                 |   7 +-
+ .../fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md |  21 +-
+ docs/fintech/openapi/wallet-balances-v1.yaml       | 354 +++++++++++
+ routes/console.php                                 |   4 +-
+ .../Ledger/Concurrency/Phase2b2ConcurrencyTest.php | 248 ++++++++
+ .../Feature/Phase2b2/AvailableBalanceGuardTest.php | 522 +++++++++++++++
+ tests/Feature/Phase2b2/CommandOutcomeTest.php      | 255 ++++++++
+ tests/Feature/Phase2b2/GuestHoldIsolationTest.php  | 174 +++++
+ tests/Feature/Phase2b2/WalletBalanceFieldsTest.php | 234 +++++++
+ tests/Feature/Phase2b2/WalletLedgerCompareTest.php | 353 +++++++++++
+ .../FlagOffCharacterizationTest.php                |  11 +-
+ .../WithdrawalHolds/WithdrawalHoldCommandsTest.php |   3 +-
+ .../WithdrawalHoldLifecycleTest.php                |   9 +-
+ tests/Support/phase2b2_worker.php                  | 107 ++++
+ tests/Unit/Architecture/HoldSingleWriterTest.php   | 132 +++-
+ 72 files changed, 6402 insertions(+), 86 deletions(-)
+### name-only, production (non .agents, non tests, non docs)
+app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php
+app/Console/Commands/Fintech/ExpireHoldsCommand.php
+app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php
+app/Console/Commands/Fintech/ReconcileCommand.php
+app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
+app/Console/Commands/Fintech/WalletLedgerCompareCommand.php
+app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+app/Console/Concerns/ReportsCheckOutcome.php
+app/Exceptions/Fintech/InsufficientAvailableBalanceException.php
+app/Http/Controllers/Api/Admin/WalletController.php
+app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+app/Http/Controllers/Api/WalletWithdrawalController.php
+app/Http/Resources/Concerns/PresentsWalletBalances.php
+app/Http/Resources/WalletResource.php
+app/Services/Fintech/AvailableBalanceGuard.php
+app/Services/Fintech/ManualHoldReleaseService.php
+app/Services/Fintech/RepairWithdrawalHold.php
+app/Services/Fintech/WalletBalanceReader.php
+app/Services/Fintech/WalletLedgerComparator.php
+app/Services/WalletLedgerService.php
+config/outbox_schemas.php
+routes/console.php
+### violation scan: paths matching guest|provider|quote|pric|order|deposit|exchange|\.env|docker-compose|phpunit.xml|config/fintech|database/migrations|frontend
+.agents/tasks/fintech-m00/phase2b2-runs/step2-governance-hotfix-exchange.txt
+.agents/tasks/fintech-m00/phase2b2-runs/step2-group-guest-exchange-regression.txt
+.agents/tasks/fintech-m00/phase2b2-runs/step2-group-guest-manual-review-ops.txt
+.agents/tasks/fintech-m00/phase2b2-runs/step2-group-guest-reconciliation.txt
+.agents/tasks/fintech-m00/phase2b2-runs/step3-group-guest-exchange-regression.txt
+.agents/tasks/fintech-m00/phase2b2-runs/step3-group-guest-manual-review-ops.txt
+.agents/tasks/fintech-m00/phase2b2-runs/step3-group-guest-reconciliation.txt
+tests/Feature/Phase2b2/GuestHoldIsolationTest.php
+### flag scan: added lines setting a flag true in config/ or .env
++++ b/config/outbox_schemas.php
++    // Phase 2B-2 (O5): monitoring hook of fintech:wallet-ledger-compare. Emitted once per NEW
++    // wallet_ledger_drift case (not on re-runs). Alert only; nothing is corrected.
++    'wallet.ledger_drift_detected' => [
++        'current_version'     => '1.0',
++        'compatible_versions' => ['1.0'],
++        'description'         => 'The operational wallet balance differs from the ledger balance of its customer account; a wallet_ledger_drift reconciliation case was opened (alert only, no correction).',
++        'required_fields'     => ['case_id', 'wallet_id', 'currency', 'operational', 'ledger', 'difference'],
++    ],
++
++++ b/routes/console.php
++// --allow-skip (Phase 2B-2, fix 4): the command exits 3 SKIPPED while holds are off; the scheduler
++// runs it on purpose with holds off, so the skip keeps exit 0 here (OD-B2-9).
++Schedule::command('fintech:expire-holds --allow-skip')

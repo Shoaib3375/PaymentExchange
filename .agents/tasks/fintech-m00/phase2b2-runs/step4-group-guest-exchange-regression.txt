@@ -1,0 +1,15 @@
+### HEAD 393ce65 | started 2026-12-12T05:29:10.9996266+06:00 | vendor/bin/phpunit --group guest-exchange-regression
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+.......[33;1mN[0m..[33;1mN[0m.[33;1mN[0m[33;1mN[0m.[33;1mN[0m.[33;1mN[0m[33;1mN[0m........[33;1mN[0m.....[33;1mN[0m..[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m..[36;1mS[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.... 65 / 97 ( 67%)
+..[33;1mN[0m...[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m...                                  97 / 97 (100%)
+
+Time: 03:02.832, Memory: 129.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 97[0m[30;43m, Assertions: 810[0m[30;43m, PHPUnit Notices: 53[0m[30;43m, Skipped: 1[0m[30;43m.[0m
+
+### exit code: 0 | finished 2026-12-12T05:32:27.2537596+06:00

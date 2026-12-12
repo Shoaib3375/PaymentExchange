@@ -15,7 +15,7 @@ Flags (all default false):
 
 ## 1. Preconditions (all must be true and recorded)
 
-1. Written owner approval for activation, and for the open decisions in the Phase 2 report (table decision, TTL, audit flag, admin adjust and exchange debits ignoring holds).
+1. Written owner approval for activation, and for the open decisions in the Phase 2, 2B-1 and 2B-2 reports (TTL, audit flag, OD-12, and the 2B-2 decisions OD-B2-1 to OD-B2-12 in `milestone-reports/PHASE2B2-AVAILABLE-BALANCE-REPORT.md`). Since Phase 2B-2, admin wallet debits and registered-user exchange debits respect available balance while holds are on (O2).
 2. Full backend suite and the `withdrawal-holds` group green on the release candidate; concurrency and crash tests green.
 3. `php artisan fintech:wallet-integrity-check` and `php artisan fintech:detect-orphan-holds` both exit 0 (PASSED, 0 suspects). Exit 3 means SKIPPED (holds are still disabled, the check did not run) and is NOT a pass; before step 2.4 of the activation these two checks can only report SKIPPED. Never pass `--allow-skip` when recording a precondition. Exit codes for every check: `COMMAND_OUTCOMES.md`.
 4. Reconciliation is green for the period.
@@ -95,7 +95,9 @@ FROM withdraw_requests GROUP BY 1, 2;
 
 Operators: approving a hold-backed withdrawal debits and settles in one step; rejecting a pending one releases the reservation with no refund because nothing was debited. Never edit `balance_holds` or `wallet_holds` in the database (the trigger refuses most edits of wallet rows anyway). Stranded holds are released only through the maker-checker endpoints (`admin/wallet-holds/release-requests`), which need a reason and the withdrawal reference, and the maker cannot approve their own request.
 
-Users: with the feature on, funds for a pending withdrawal are shown as reserved; available balance is lower than total until the request is approved or rejected. Wallet responses add `available_balance` and `reserved_balance` only while the master switch is on. The submit response adds `hold_reserved: true`.
+Users: with the feature on, funds for a pending withdrawal are shown as reserved; available balance is lower than total until the request is approved or rejected. Since Phase 2B-2 every wallet response (user and admin wallets, `withdrawal/currencies`) always carries `total_balance`, `reserved_balance` and `available_balance` as 8-decimal strings; `reserved_balance` is `0.00000000` while the master switch is off. When the switch is turned on, `available_balance` on `withdrawal/currencies` becomes smaller than the total for wallets with reserved funds; `legacy_total_balance` keeps the old total and is deprecated (`API_BALANCE_FIELDS.md`). The submit response adds `hold_reserved: true`.
+
+Spending reserved funds: while the master switch is on, an admin negative adjustment, a registered-user exchange debit or a legacy (non-hold) withdrawal approval that would exceed `available_balance` is refused with 422 and code `INSUFFICIENT_AVAILABLE_BALANCE` (exchange endpoints return their existing `{message}` shape without the code). There is no override; to free reserved funds, the hold must be settled or released through the normal paths above.
 
 ## 7. Activation approval checklist (owner sign-off; intentionally blank)
 

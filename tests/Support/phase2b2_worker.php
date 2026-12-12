@@ -17,11 +17,11 @@
  */
 
 use App\Models\User;
-use Illuminate\Support\Facades\Artisan;
 use App\Services\ExchangeService;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
 
 require_once $argv[1] ?? (__DIR__.'/../../vendor/autoload.php');

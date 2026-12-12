@@ -1,0 +1,1 @@
+### test DB state after Docker Desktop restart, before the full-suite rerun (2026-12-12T07:46:56.6521394+06:00): migrate:status --pending -> 'No pending migrations.'; leftover rows: users whc-% 0, wallets 0, wallet-kind balance_holds 0, wallet_ledger_drift cases 0. No reset was needed.

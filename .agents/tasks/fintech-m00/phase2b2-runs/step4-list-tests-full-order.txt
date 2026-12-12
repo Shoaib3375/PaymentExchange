@@ -1,0 +1,1833 @@
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Available tests:
+ - Tests\Unit\Architecture\AuditorRolePermissionsTest::test_auditor_role_has_only_view_permissions
+ - Tests\Unit\Architecture\AuditorRolePermissionsTest::test_auditor_has_at_least_one_permission
+ - Tests\Unit\Architecture\AuditorRoleTest::test_auditor_role_exists_in_seeder
+ - Tests\Unit\Architecture\AuditorRoleTest::test_every_auditor_permission_is_a_view_permission
+ - Tests\Unit\Architecture\AuditorRoleTest::test_auditor_role_contains_no_write_or_modify_permissions
+ - Tests\Unit\Architecture\AuditorRoleTest::test_auditor_does_not_hold_all_permissions_sentinel
+ - Tests\Unit\Architecture\AuditorRoleTest::test_super_admin_uses_all_sentinel
+ - Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest::test_scan_list_covers_the_known_guest_files
+ - Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest::test_guest_files_do_not_reference_governance_stepup_hold_workflow_ledger_or_kyc_classes
+ - Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest::test_scanner_detects_forbidden_references_and_ignores_comments_and_plain_strings
+ - Tests\Unit\Architecture\HoldSingleWriterTest::test_only_allow_listed_files_in_app_write_hold_state
+ - Tests\Unit\Architecture\HoldSingleWriterTest::test_allow_list_entries_exist_and_are_justified
+ - Tests\Unit\Architecture\HoldSingleWriterTest::test_scanner_flags_every_write_shape_and_ignores_reads_and_comments
+ - Tests\Unit\Architecture\HoldSingleWriterTest::test_scanner_flags_model_builder_relation_multiline_and_assigned_builder_writes
+ - Tests\Unit\Architecture\HoldSingleWriterTest::test_allow_list_is_explicit_and_unchanged
+ - Tests\Unit\Architecture\HoldSingleWriterTest::test_scanner_would_catch_a_new_offender_file
+ - Tests\Unit\Architecture\NoDirectBalanceUpdateTest::test_scanner_flags_known_violations_and_ignores_comments
+ - Tests\Unit\Architecture\NoDirectBalanceUpdateTest::test_new_code_does_not_write_ledger_tables_or_balances_outside_the_frozen_baseline
+ - Tests\Unit\Architecture\NoDirectBalanceUpdateTest::test_only_the_ledger_domain_references_the_posting_service
+ - Tests\Unit\Architecture\NoDirectBalanceUpdateTest::test_ledger_domain_is_isolated_from_holds_wallet_models_and_guest_exchange
+ - Tests\Unit\Architecture\NoDirectBalanceUpdateTest::test_the_two_commands_are_read_only_and_do_not_use_the_posting_service
+ - Tests\Unit\Architecture\NoDirectBalanceUpdateTest::test_agio_is_never_an_authoritative_actor
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Services/Fintech/RepairWithdrawalHold.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Services/Fintech/HoldService.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Services/Fintech/HoldStore.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Support/Fintech/PhaseTwoRollbackGuard.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Console/Commands/Fintech/WithdrawalHoldsRepairCommand.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Console/Commands/Fintech/HoldsMigrateStorageCommand.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Http/Controllers/Admin/WalletHoldRepairController.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"app/Exceptions/Fintech/HoldRepairException.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"database/migrations/2027_06_02_000002_extend_approval_requests_operation_type_hold_repair.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_no_float_money_in_phase2b1_files"database/migrations/2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair.php"
+ - Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest::test_scanner_flags_float_use_and_ignores_comments
+ - Tests\Unit\Assets\ContractAddressTest::test_keccak256_matches_published_vectors
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#0
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#1
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#2
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#3
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#4
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#5
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_valid_checksum_is_stored_lower_case#6
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_all_lower_or_all_upper_hex_is_accepted_and_equal
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_mixed_case_with_bad_checksum_is_rejected
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_rejects_malformed_input"empty"
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_rejects_malformed_input"no prefix"
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_rejects_malformed_input"short"
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_rejects_malformed_input"long"
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_rejects_malformed_input"non hex"
+ - Tests\Unit\Assets\ContractAddressTest::test_evm_rejects_malformed_input"uppercase prefix"
+ - Tests\Unit\Assets\ContractAddressTest::test_tron_case_is_preserved_and_checksum_checked
+ - Tests\Unit\Assets\ContractAddressTest::test_solana_case_is_preserved_and_length_checked
+ - Tests\Unit\Assets\ContractAddressTest::test_bitcoin_has_no_contracts
+ - Tests\Unit\Assets\ContractAddressTest::test_asset_key_format_and_usdt_on_two_networks_differ
+ - Tests\Unit\Assets\ContractAddressTest::test_asset_key_rejects_invalid_parts
+ - Tests\Unit\Assets\ContractAddressTest::test_asset_type_validation
+ - Tests\Unit\Assets\ContractAddressTest::test_network_family_fallback_is_explicit_and_never_guesses
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_all_spec_fields_exist
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_deduplication_key_format
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_deduplication_key_uppercases_network
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_deduplication_key_is_unique_for_different_transfer_indexes
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_native_transaction_type
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_token_transaction_type
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_is_successful_defaults_true
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_is_successful_can_be_false
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_nullable_fields_accept_null
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_canonical_networks#0
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_canonical_networks#1
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_canonical_networks#2
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_canonical_networks#3
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_canonical_networks#4
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_canonical_networks#5
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_backward_compat_networkIdentifier_alias
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_backward_compat_currencyCode_alias
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_backward_compat_contractAddress_alias
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_backward_compat_blockHeight_alias
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_undefined_property_throws
+ - Tests\Unit\Blockchain\NormalizedTransactionTest::test_properties_are_readonly
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_eth_usdt
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_tron_usdt
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_solana_native
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_solana_usdc_spl
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_polygon_usdt
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_failed_tx_returns_null
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_zero_value_returns_null
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_new_format_missing_txid_returns_null
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_legacy_format
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_normalize_legacy_zero_amount_returns_null
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_known_eth_usdt_contract_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_known_eth_usdc_contract_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_unknown_eth_usdt_contract_is_rejected
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_known_bsc_usdt_contract_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_known_polygon_usdt_contract_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_known_tron_usdt_contract_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_known_solana_usdc_mint_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_unknown_solana_usdc_mint_is_rejected
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_unknown_token_symbol_on_known_network_is_accepted
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_raw_to_decimal_conversions"SOL 1 lamport"
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_raw_to_decimal_conversions"SOL 0.5"
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_raw_to_decimal_conversions"USDT 1000"
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_raw_to_decimal_conversions"USDT 0.01"
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_raw_to_decimal_conversions"ETH 1 wei"
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_subscribe_address_returns_subscription_id
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_subscribe_address_unsupported_network_returns_null
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_subscribe_address_api_failure_returns_null
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_unsubscribe_returns_true_on_success
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_unsubscribe_returns_false_on_failure
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_get_incoming_transactions_returns_normalized_array
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_get_incoming_transactions_api_failure_returns_empty
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_get_incoming_transactions_unsupported_network_returns_empty
+ - Tests\Unit\Blockchain\TatumBlockchainScannerTest::test_name_returns_tatum
+ - Tests\Unit\ChangeNowProviderTest::test_identifier_returns_changenow
+ - Tests\Unit\ChangeNowProviderTest::test_is_available_when_enabled
+ - Tests\Unit\ChangeNowProviderTest::test_is_not_available_when_disabled
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_returns_normalized_quote
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_sends_api_key_header
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_uses_correct_tickers_for_trc20
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_uses_correct_tickers_for_erc20
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_throws_fatal_for_unknown_ticker
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_throws_fatal_on_4xx_response
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_throws_recoverable_on_5xx_response
+ - Tests\Unit\ChangeNowProviderTest::test_get_quote_throws_recoverable_on_rate_limit
+ - Tests\Unit\ChangeNowProviderTest::test_lock_quote_returns_same_id_with_refreshed_ttl
+ - Tests\Unit\ChangeNowProviderTest::test_create_execution_posts_to_exchange_endpoint
+ - Tests\Unit\ChangeNowProviderTest::test_create_execution_sends_correct_body
+ - Tests\Unit\ChangeNowProviderTest::test_create_execution_throws_when_no_id_returned
+ - Tests\Unit\ChangeNowProviderTest::test_get_deposit_instructions_returns_payin_address
+ - Tests\Unit\ChangeNowProviderTest::test_get_deposit_instructions_throws_when_no_execution_id
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"new ΓåÆ pending"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"waiting ΓåÆ pending"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"confirming ΓåÆ pending"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"exchanging ΓåÆ pending"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"verifying ΓåÆ pending"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"sending ΓåÆ settlement_pending"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"finished ΓåÆ completed"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"failed ΓåÆ failed"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"refunded ΓåÆ failed"
+ - Tests\Unit\ChangeNowProviderTest::test_get_execution_status_maps_changenow_statuses"expired ΓåÆ failed"
+ - Tests\Unit\ChangeNowProviderTest::test_get_settlement_status_returns_txid_when_finished
+ - Tests\Unit\ChangeNowProviderTest::test_get_settlement_status_returns_null_txid_when_pending
+ - Tests\Unit\ChangeNowProviderTest::test_cancel_execution_returns_false_with_note
+ - Tests\Unit\ChangeNowProviderTest::test_throws_fatal_when_api_key_not_configured
+ - Tests\Unit\ChangeNowProviderTest::test_fixed_rate_flow_uses_fixed_rate_param
+ - Tests\Unit\ChangeNowProviderTest::test_connection_error_throws_recoverable_exception
+ - Tests\Unit\ChangellyProviderTest::test_identifier_returns_changelly
+ - Tests\Unit\ChangellyProviderTest::test_is_available_when_enabled
+ - Tests\Unit\ChangellyProviderTest::test_is_not_available_when_disabled
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_returns_normalised_quote
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_sends_x_api_key_and_x_api_signature_headers
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_sends_correct_rpc_method
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_uses_ticker_map_for_usdt_trc20
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_throws_provider_exception_when_amount_missing
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_throws_fatal_on_rpc_invalid_params_error
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_throws_recoverable_on_rpc_internal_error
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_throws_recoverable_on_5xx
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_throws_fatal_on_4xx
+ - Tests\Unit\ChangellyProviderTest::test_get_quote_throws_recoverable_on_connection_error
+ - Tests\Unit\ChangellyProviderTest::test_lock_quote_returns_same_id_with_future_ttl
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"new ΓåÆ pending"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"waiting ΓåÆ pending"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"confirming ΓåÆ pending"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"exchanging ΓåÆ pending"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"hold ΓåÆ provider_hold"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"sending ΓåÆ settlement"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"finished ΓåÆ completed"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"failed ΓåÆ failed"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"refunded ΓåÆ failed"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"overdue ΓåÆ failed"
+ - Tests\Unit\ChangellyProviderTest::test_get_execution_status_maps_statuses_correctly"expired ΓåÆ failed"
+ - Tests\Unit\ChangellyProviderTest::test_get_settlement_status_returns_txid_when_finished
+ - Tests\Unit\ChangellyProviderTest::test_get_settlement_status_returns_null_txid_when_pending
+ - Tests\Unit\ChangellyProviderTest::test_get_settlement_status_returns_pending_when_transaction_not_found
+ - Tests\Unit\ChangellyProviderTest::test_cancel_execution_always_returns_false_without_http_call
+ - Tests\Unit\ChangellyProviderTest::test_throws_fatal_when_private_key_not_configured
+ - Tests\Unit\ExampleTest::test_that_true_is_true
+ - Tests\Unit\Fintech\HoldServiceReserveTest::test_successful_reserve_creates_hold_in_reserved_state
+ - Tests\Unit\Fintech\HoldServiceReserveTest::test_insufficient_funds_throws_exception_and_no_hold_created
+ - Tests\Unit\Fintech\HoldServiceReserveTest::test_idempotent_reserve_returns_existing_hold
+ - Tests\Unit\Fintech\HoldServiceReserveTest::test_guest_exchange_reference_type_throws_exception
+ - Tests\Unit\Fintech\HoldServiceReserveTest::test_holds_disabled_throws_exception
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_reserved_to_settled_via_full_settle
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_reserved_to_released
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_reserved_to_expired_via_expire
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_pending_to_released
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_partially_settled_to_settled_via_full_settle
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_partially_settled_to_released
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_settled_to_released_throws_invalid_transition
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_expired_cannot_be_expired_again
+ - Tests\Unit\Fintech\HoldServiceTransitionsTest::test_released_cannot_be_full_settled
+ - Tests\Unit\Fintech\InvariantEnforcementTest::test_direct_db_insert_bypasses_holdservice_but_lacks_audit_trail
+ - Tests\Unit\Fintech\WalletBalanceReaderTest::test_available_equals_total_minus_reserved
+ - Tests\Unit\Fintech\WalletBalanceReaderTest::test_reserved_includes_active_states_excludes_terminal_states
+ - Tests\Unit\Fintech\WalletBalanceReaderTest::test_negative_available_sets_negative_flag_and_logs_warning
+ - Tests\Unit\Fintech\WalletBalanceReaderTest::test_zero_available_does_not_trigger_negative_flag
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_maker_cannot_approve_own_request
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_checker_can_approve_valid_request
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_rejection_transitions_to_rejected
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_maker_cannot_reject_own_request
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_maker_cannot_escalate_own_request
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_cannot_escalate_to_the_maker
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_checker_can_escalate_to_another_user
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_db_constraint_remains_backstop_for_maker_equals_checker
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_escalation_transitions_to_escalated
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_emergency_override_creates_critical_audit_entry
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_emergency_override_emits_alert_outbox_event
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_expire_stale_transitions_to_expired
+ - Tests\Unit\Governance\MakerCheckerServiceTest::test_expired_request_cannot_be_approved
+ - Tests\Unit\Governance\StepUpAuthTest::test_step_up_token_required_when_enabled
+ - Tests\Unit\Governance\StepUpAuthTest::test_step_up_token_valid_when_issued
+ - Tests\Unit\Governance\StepUpAuthTest::test_step_up_token_expires
+ - Tests\Unit\Governance\StepUpAuthTest::test_step_up_token_consumed_after_use
+ - Tests\Unit\Governance\StepUpAuthTest::test_middleware_passthrough_when_disabled
+ - Tests\Unit\JurisdictionServiceTest::test_allows_country_with_matching_rule
+ - Tests\Unit\JurisdictionServiceTest::test_blocks_restricted_country
+ - Tests\Unit\JurisdictionServiceTest::test_default_deny_when_no_rule
+ - Tests\Unit\JurisdictionServiceTest::test_wildcard_rule_matches_any_country
+ - Tests\Unit\JurisdictionServiceTest::test_specific_rule_wins_over_wildcard
+ - Tests\Unit\JurisdictionServiceTest::test_returns_limits_from_rule
+ - Tests\Unit\JurisdictionServiceTest::test_assert_kyc_level_passes_when_approved
+ - Tests\Unit\JurisdictionServiceTest::test_assert_kyc_level_throws_when_insufficient
+ - Tests\Unit\JurisdictionServiceTest::test_assert_transaction_limit_passes_within_limit
+ - Tests\Unit\JurisdictionServiceTest::test_assert_transaction_limit_throws_when_exceeded
+ - Tests\Unit\JurisdictionServiceTest::test_upsert_rule_flushes_cache
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_asserts_authoritative_allowed_throws_when_both_flags_are_false
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_asserts_authoritative_allowed_throws_when_only_enforce_is_false
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_asserts_authoritative_allowed_throws_when_only_signed_off_is_false
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_asserts_authoritative_allowed_passes_when_both_flags_are_true
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_governance_config_defaults_are_false
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_step_up_config_defaults_are_safe
+ - Tests\Unit\LedgerFlagsGovernanceTest::test_maker_checker_config_defaults_exist
+ - Tests\Unit\LedgerServiceTest::test_post_creates_balanced_journal_entry
+ - Tests\Unit\LedgerServiceTest::test_post_rejects_unbalanced_entry
+ - Tests\Unit\LedgerServiceTest::test_posting_is_immutable
+ - Tests\Unit\LedgerServiceTest::test_compute_balance_from_postings
+ - Tests\Unit\LedgerServiceTest::test_negative_balance_rejected_for_asset_account
+ - Tests\Unit\LedgerServiceTest::test_reverse_creates_compensating_entry
+ - Tests\Unit\LedgerServiceTest::test_cannot_reverse_already_reversed_entry
+ - Tests\Unit\LedgerServiceTest::test_place_and_release_hold
+ - Tests\Unit\LedgerServiceTest::test_hold_cannot_exceed_available_balance
+ - Tests\Unit\LedgerServiceTest::test_verify_global_balance_is_clean_after_deposits
+ - Tests\Unit\LedgerServiceTest::test_find_or_create_for_is_idempotent
+ - Tests\Unit\Money\FxTest::test_rate_derives_mid_and_spread
+ - Tests\Unit\Money\FxTest::test_rate_validation
+ - Tests\Unit\Money\FxTest::test_customer_quote_golden_buy_and_sell
+ - Tests\Unit\Money\FxTest::test_quote_expiry_and_timestamps
+ - Tests\Unit\Money\FxTest::test_quote_rejects_wrong_assets_and_bad_input
+ - Tests\Unit\Money\FxTest::test_convert_to_rejects_same_asset_and_bad_rate
+ - Tests\Unit\Money\FxTest::test_token_decimals_in_conversion
+ - Tests\Unit\Money\MoneyTest::test_canonical_string_round_trip_and_scale
+ - Tests\Unit\Money\MoneyTest::test_add_subtract_exact
+ - Tests\Unit\Money\MoneyTest::test_large_integers_and_token_decimals
+ - Tests\Unit\Money\MoneyTest::test_property_add_then_subtract_is_identity
+ - Tests\Unit\Money\MoneyTest::test_property_allocate_conserves_total
+ - Tests\Unit\Money\MoneyTest::test_allocate_golden_cases
+ - Tests\Unit\Money\MoneyTest::test_allocate_rejects_bad_weights
+ - Tests\Unit\Money\MoneyTest::test_no_float_input_accepted
+ - Tests\Unit\Money\MoneyTest::test_money_source_contains_no_float_casts
+ - Tests\Unit\Money\MoneyTest::test_compare_and_sign
+ - Tests\Unit\Money\MoneyTest::test_different_assets_are_rejected_everywhere
+ - Tests\Unit\Money\MoneyTest::test_same_key_different_decimals_is_a_mismatch
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"exponent"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"upper exponent"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"plus sign"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"leading zero"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"double zero"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"trailing dot"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"leading dot"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"comma"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"thousands"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"space"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"trailing space"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"newline"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"empty"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"word"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"hex"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"nan"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"inf"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"double minus"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"two dots"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"over precision"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"over precision zeros"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"unicode digit"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"float"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"int"
+ - Tests\Unit\Money\MoneyTest::test_strict_validator_rejects"null"
+ - Tests\Unit\Money\MoneyTest::test_negative_allowed_for_money_but_not_when_disabled
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 0.006"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 0.006"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 0.006"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 0.006"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 0.035"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 0.035"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 0.035"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 0.035"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 1.000"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 1.000"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 1.000"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 1.000"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP -0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN -0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR -0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING -0.004"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP -0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN -0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR -0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING -0.005"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP -0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN -0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR -0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING -0.015"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP -0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN -0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR -0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING -0.025"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 2.675"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 2.675"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 2.675"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 2.675"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_UP 999999999999999.995"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"HALF_EVEN 999999999999999.995"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"FLOOR 999999999999999.995"
+ - Tests\Unit\Money\MoneyTest::test_rounding_golden_boundaries"CEILING 999999999999999.995"
+ - Tests\Unit\Money\MoneyTest::test_adjustment_is_zero_when_nothing_is_lost_and_exact_otherwise
+ - Tests\Unit\Money\MoneyTest::test_intermediate_precision_is_kept_until_round
+ - Tests\Unit\Money\MoneyTest::test_intermediate_amount_cannot_be_serialized
+ - Tests\Unit\Money\MoneyTest::test_policy_default_is_floor_and_overrides_resolve_most_specific_first
+ - Tests\Unit\Money\MoneyTest::test_overrides_are_disabled_by_default_via_flag
+ - Tests\Unit\Money\MoneyTest::test_floor_matches_truncation_for_positive_values
+ - Tests\Unit\Money\MoneyTest::test_division_rejects_zero_and_low_scale
+ - Tests\Unit\Money\MoneyTest::test_array_and_json_serialization_round_trip
+ - Tests\Unit\Money\MoneyTest::test_from_array_rejects_float_amounts_and_missing_keys
+ - Tests\Unit\Money\MoneyTest::test_minor_units_validation
+ - Tests\Unit\Money\MoneyTest::test_asset_id_validation
+ - Tests\Unit\MultiProviderRouterTest::test_winner_is_provider_with_highest_buy_amount
+ - Tests\Unit\MultiProviderRouterTest::test_tiebreak_prefers_provider_with_fewer_consecutive_failures
+ - Tests\Unit\MultiProviderRouterTest::test_failing_provider_is_skipped_and_others_still_considered
+ - Tests\Unit\MultiProviderRouterTest::test_all_providers_failing_returns_quote_unchanged
+ - Tests\Unit\MultiProviderRouterTest::test_no_eligible_providers_returns_quote_unchanged
+ - Tests\Unit\MultiProviderRouterTest::test_circuit_open_provider_is_excluded_from_routing
+ - Tests\Unit\MultiProviderRouterTest::test_provider_quotes_snapshot_contains_all_successful_providers
+ - Tests\Unit\MultiProviderRouterTest::test_provider_quote_rows_persisted_for_each_successful_provider
+ - Tests\Unit\MultiProviderRouterTest::test_winner_buy_amount_is_written_to_quote_row
+ - Tests\Unit\MultiProviderRouterTest::test_single_provider_available_is_selected_without_comparison
+ - Tests\Unit\MultiProviderRouterTest::test_inactive_provider_excluded_even_if_production_status
+ - Tests\Unit\MultiProviderRouterTest::test_preferred_provider_wins_even_with_lower_output
+ - Tests\Unit\MultiProviderRouterTest::test_unquotable_preferred_provider_throws
+ - Tests\Unit\MultiProviderRouterTest::test_snapshot_entries_contain_extended_fields_and_exclude_failed
+ - Tests\Unit\OrderBlockchainDepositsRelationTest::test_order_exposes_blockchain_deposits_has_many_relation
+ - Tests\Unit\OrderBlockchainDepositsRelationTest::test_where_doesnt_have_blockchain_deposits_builds_a_query
+ - Tests\Unit\OrderServiceTest::test_create_order_from_accepted_quote
+ - Tests\Unit\OrderServiceTest::test_create_order_records_creation_event
+ - Tests\Unit\OrderServiceTest::test_create_order_rejects_non_accepted_quote
+ - Tests\Unit\OrderServiceTest::test_create_order_prevents_duplicate_for_same_quote
+ - Tests\Unit\OrderServiceTest::test_create_order_idempotency_key_returns_same_order
+ - Tests\Unit\OrderServiceTest::test_deposit_detected_transition
+ - Tests\Unit\OrderServiceTest::test_deposit_confirmed_transition
+ - Tests\Unit\OrderServiceTest::test_invalid_transition_throws_exception
+ - Tests\Unit\OrderServiceTest::test_cancel_allowed_from_awaiting_deposit
+ - Tests\Unit\OrderServiceTest::test_cancel_not_allowed_after_deposit_detected
+ - Tests\Unit\OrderServiceTest::test_full_happy_path_transitions
+ - Tests\Unit\OrderServiceTest::test_order_event_is_immutable
+ - Tests\Unit\OrderServiceTest::test_refund_flow
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_is_compatible_returns_false_for_unknown_version
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_is_compatible_returns_false_for_unknown_event_type
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_is_compatible_returns_true_for_known_version
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_current_version_returns_1_0_for_known_type
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_current_version_returns_1_0_for_unknown_type
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_all_schemas_returns_array_with_known_entries
+ - Tests\Unit\Outbox\EventSchemaRegistryTest::test_consumer_moves_incompatible_schema_event_to_dead
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_every_investigation_event_type_is_registered_with_v1
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_previously_unregistered_emitted_types_are_now_registered
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_personal_data_and_guest_related_types_are_excluded
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_order_events_require_guest_filter_on_user_id
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_every_entry_declares_emitted_envelope_and_entity_type
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_dedicated_queue_does_not_alter_existing_topology
+ - Tests\Unit\Outbox\InvestigationEventContractTest::test_delivery_semantics_and_flag_default
+ - Tests\Unit\ProviderAdapterFactoryTest::test_make_returns_sandbox_provider
+ - Tests\Unit\ProviderAdapterFactoryTest::test_make_returns_changenow_provider
+ - Tests\Unit\ProviderAdapterFactoryTest::test_make_throws_for_unknown_identifier
+ - Tests\Unit\ProviderAdapterFactoryTest::test_make_for_provider_requires_approved_status
+ - Tests\Unit\ProviderAdapterFactoryTest::test_make_for_provider_succeeds_for_production_status
+ - Tests\Unit\ProviderAdapterFactoryTest::test_registered_identifiers_includes_both_providers
+ - Tests\Unit\QuoteServiceTest::test_request_quote_creates_pending_quote
+ - Tests\Unit\QuoteServiceTest::test_quote_has_correct_ttl
+ - Tests\Unit\QuoteServiceTest::test_request_quote_validates_sell_network
+ - Tests\Unit\QuoteServiceTest::test_request_quote_validates_network_deposit_enabled
+ - Tests\Unit\QuoteServiceTest::test_request_quote_rejects_same_asset_pair
+ - Tests\Unit\QuoteServiceTest::test_request_quote_rejects_unsupported_asset
+ - Tests\Unit\QuoteServiceTest::test_bare_native_ticker_resolves_to_suffixed_code
+ - Tests\Unit\QuoteServiceTest::test_exact_code_wins_over_native_alias
+ - Tests\Unit\QuoteServiceTest::test_unknown_asset_without_alias_still_rejected
+ - Tests\Unit\QuoteServiceTest::test_request_quote_enforces_min_amount
+ - Tests\Unit\QuoteServiceTest::test_request_quote_enforces_max_amount
+ - Tests\Unit\QuoteServiceTest::test_accept_quote_transitions_to_accepted
+ - Tests\Unit\QuoteServiceTest::test_accept_quote_rejects_expired_quote
+ - Tests\Unit\QuoteServiceTest::test_accept_quote_rejects_wrong_user
+ - Tests\Unit\QuoteServiceTest::test_accept_quote_is_idempotent_via_row_lock
+ - Tests\Unit\QuoteServiceTest::test_expire_stale_quotes_bulk_marks_expired
+ - Tests\Unit\QuoteServiceTest::test_is_valid_returns_false_after_expiry
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_default_is_high_for_unspecified_case_types
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_wallet_and_ledger_run_types_are_hard_floored_at_high
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_unnormalized_fail_safe_cap_still_holds_with_high_default
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_asset_threshold_override_beats_default_and_usd_path
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_case_type_rules
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_amount_thresholds_use_bcmath_on_absolute_value_at_boundaries
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_per_asset_thresholds_override_default
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_run_type_floor_never_lowers_severity
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_delayed_settlement_depends_on_age
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_invalid_config_and_amounts_fall_back_safely
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_raw_units_of_unpegged_asset_do_not_escalate_as_usd
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_low_value_asset_with_trusted_rate_is_not_treated_as_usd
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_1000_usdt_escalates_and_records_normalization
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_asset_thresholds_take_precedence_over_usd_normalization
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_missing_rate_fails_safe_bumps_one_level_and_logs_warning
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_no_resolver_fails_safe_and_zero_or_malformed_amounts_are_not_bumped
+ - Tests\Unit\Reconciliation\SeverityClassifierTest::test_bcmath_precision_at_normalized_boundaries
+ - Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest::test_config_lists_exactly_these_six_as_medium
+ - Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest::test_each_pending_type_classifies_medium_through_the_real_classifier
+ - Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest::test_unnormalizable_amount_bumps_medium_to_high_but_not_critical
+ - Tests\Unit\ReviewPackLogNotSentToSlackTest::test_log_critical_does_not_reach_slack
+ - Tests\Unit\SimpleSwapProviderTest::test_identifier_returns_simpleswap
+ - Tests\Unit\SimpleSwapProviderTest::test_is_available_when_enabled
+ - Tests\Unit\SimpleSwapProviderTest::test_is_not_available_when_disabled
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_returns_normalised_quote
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_also_accepts_object_response
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_sends_x_api_key_header
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_sends_api_key_as_query_param
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_sends_correct_currency_and_network_params
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_throws_provider_exception_when_amount_is_zero
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_throws_fatal_on_4xx
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_throws_recoverable_on_5xx
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_throws_recoverable_on_429
+ - Tests\Unit\SimpleSwapProviderTest::test_get_quote_throws_recoverable_on_connection_error
+ - Tests\Unit\SimpleSwapProviderTest::test_lock_quote_returns_same_id_with_future_ttl
+ - Tests\Unit\SimpleSwapProviderTest::test_create_execution_returns_exchange_id
+ - Tests\Unit\SimpleSwapProviderTest::test_create_execution_sends_correct_body
+ - Tests\Unit\SimpleSwapProviderTest::test_create_execution_throws_when_no_id_returned
+ - Tests\Unit\SimpleSwapProviderTest::test_get_deposit_instructions_returns_address_from
+ - Tests\Unit\SimpleSwapProviderTest::test_get_deposit_instructions_throws_when_no_execution_id
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"waiting ΓåÆ pending"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"confirming ΓåÆ pending"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"exchanging ΓåÆ pending"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"sending ΓåÆ settlement"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"finished ΓåÆ completed"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"failed ΓåÆ failed"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"refunded ΓåÆ failed"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_execution_status_maps_statuses_correctly"expired ΓåÆ failed"
+ - Tests\Unit\SimpleSwapProviderTest::test_get_settlement_status_returns_tx_to_when_finished
+ - Tests\Unit\SimpleSwapProviderTest::test_get_settlement_status_returns_null_txid_when_pending
+ - Tests\Unit\SimpleSwapProviderTest::test_cancel_execution_always_returns_false_without_http_call
+ - Tests\Unit\SimpleSwapProviderTest::test_throws_fatal_when_api_key_not_configured
+ - Tests\Unit\SimpleSwapProviderTest::test_erc20_network_resolves_to_eth
+ - Tests\Unit\SimpleSwapProviderTest::test_bep20_network_resolves_to_bsc
+ - Tests\Unit\StepUpAuthServiceTest::test_issue_stores_token_in_cache
+ - Tests\Unit\StepUpAuthServiceTest::test_validate_returns_false_when_no_token_exists
+ - Tests\Unit\StepUpAuthServiceTest::test_revoke_removes_token
+ - Tests\Unit\StepUpAuthServiceTest::test_different_sessions_are_independent
+ - Tests\Unit\StepUpAuthServiceTest::test_different_actions_are_independent
+ - Tests\Unit\StepUpAuthServiceTest::test_token_expires_after_ttl
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_usdt_on_two_networks_with_tags_yields_two_rows_even_with_no_usable_purpose
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_tag_wins_over_a_conflicting_purpose
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_untagged_account_of_a_multi_network_asset_stays_null_and_is_never_combined
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_untagged_single_network_and_purpose_fallbacks_still_work
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_a_tag_pointing_at_another_assets_network_is_not_trusted
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_command_lists_untagged_and_invalid_accounts_only_and_changes_nothing
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_command_reports_when_nothing_needs_tagging
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_documented_runbook_sql_works_with_the_ledger_guards_and_is_audited
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_tagged_account_is_not_deletable_through_its_asset_network
+ - Tests\Feature\Admin\CustodyNetworkTagTest::test_migration_is_additive_idempotent_and_down_drops_only_the_column
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_unauthenticated_request_gets_401_from_the_route
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_middleware_alone_returns_403_json_when_no_user
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_ordinary_user_without_roles_is_forbidden
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_is_admin_flag_is_allowed
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_admin_role_is_allowed
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_legacy_hyphenated_super_admin_role_is_allowed
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_underscore_super_admin_role_is_allowed
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"auditor"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"support_operator"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"finance_admin"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"treasury_operator"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"compliance_officer"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"reconciliation_operator"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"withdrawal_approver"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_governance_role_alone_does_not_pass"service_account"
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_investigation_service_identity_does_not_pass
+ - Tests\Feature\Admin\EnsureUserIsAdminTest::test_removing_the_role_revokes_access
+ - Tests\Feature\Admin\FinanceCustodyNetworkTest::test_asset_on_a_single_network_reports_that_network
+ - Tests\Feature\Admin\FinanceCustodyNetworkTest::test_usdt_on_two_networks_is_reported_as_two_separate_rows
+ - Tests\Feature\Admin\FinanceCustodyNetworkTest::test_multi_network_asset_without_per_network_account_has_null_network
+ - Tests\Feature\Admin\FinanceCustodyNetworkTest::test_unrecognised_purpose_never_invents_a_network
+ - Tests\Feature\Admin\FinanceCustodyNetworkTest::test_asset_with_no_registered_network_has_null_network
+ - Tests\Feature\Admin\FinanceSummaryTest::test_finance_summary_requires_authentication
+ - Tests\Feature\Admin\FinanceSummaryTest::test_finance_summary_returns_all_required_keys
+ - Tests\Feature\Admin\FinanceSummaryTest::test_customer_liabilities_is_per_asset_array
+ - Tests\Feature\Admin\FinanceSummaryTest::test_all_amounts_are_strings_not_floats
+ - Tests\Feature\Admin\FinanceSummaryTest::test_finance_summary_keeps_precision_and_subtracts_active_hold_once
+ - Tests\Feature\Admin\FinanceSummaryTest::test_no_cross_asset_summation_in_customer_liabilities
+ - Tests\Feature\Admin\FinanceSummaryTest::test_reserved_funds_exclude_settled_portion_of_partially_settled_hold
+ - Tests\Feature\Admin\GovernanceSummaryTest::test_governance_summary_requires_authentication
+ - Tests\Feature\Admin\GovernanceSummaryTest::test_governance_summary_returns_all_required_keys
+ - Tests\Feature\Admin\GovernanceSummaryTest::test_governance_summary_counts_are_integers
+ - Tests\Feature\Admin\GovernanceSummaryTest::test_governance_summary_counts_pending_approvals
+ - Tests\Feature\Admin\GovernanceSummaryTest::test_governance_summary_counts_permission_changes_last_7_days
+ - Tests\Feature\Admin\GovernanceSummaryTest::test_governance_summary_counts_emergency_overrides
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_ledger_accounts_requires_authentication
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_ledger_accounts_returns_paginated_list
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_trial_balance_requires_authentication
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_trial_balance_returns_per_asset_totals
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_trial_balance_items_have_string_amounts
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_trial_balance_keeps_precision_for_large_high_decimal_values
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_trial_balance_accepts_as_of_date
+ - Tests\Feature\Admin\LedgerTrialBalanceTest::test_ledger_journals_returns_paginated_list
+ - Tests\Feature\Admin\WalletHoldsTest::test_wallet_holds_requires_authentication
+ - Tests\Feature\Admin\WalletHoldsTest::test_wallet_holds_returns_paginated_holds
+ - Tests\Feature\Admin\WalletHoldsTest::test_wallet_holds_returns_active_holds
+ - Tests\Feature\Admin\WalletHoldsTest::test_wallet_holds_can_filter_by_state
+ - Tests\Feature\Admin\WalletHoldsTest::test_wallet_transactions_requires_authentication
+ - Tests\Feature\Admin\WalletHoldsTest::test_wallet_transactions_returns_paginated_list
+ - Tests\Feature\Assets\AssetRegistryTest::test_network_contract_pair_is_unique
+ - Tests\Feature\Assets\AssetRegistryTest::test_same_contract_on_a_different_network_is_allowed
+ - Tests\Feature\Assets\AssetRegistryTest::test_asset_key_is_unique_but_null_keys_may_repeat
+ - Tests\Feature\Assets\AssetRegistryTest::test_one_native_asset_per_network_and_native_cannot_have_contract
+ - Tests\Feature\Assets\AssetRegistryTest::test_database_rejects_invalid_type_status_family_and_decimals
+ - Tests\Feature\Assets\AssetRegistryTest::test_wrapped_and_bridged_link_to_underlying_and_it_cannot_be_deleted
+ - Tests\Feature\Assets\AssetRegistryTest::test_usdt_on_two_networks_are_two_assets_with_own_decimals
+ - Tests\Feature\Assets\AssetRegistryTest::test_resolve_normalises_input_per_family
+ - Tests\Feature\Assets\AssetRegistryTest::test_resolve_rejects_bad_checksum_and_wrong_family_contract
+ - Tests\Feature\Assets\AssetRegistryTest::test_resolve_rejects_tron_lowercase_contract
+ - Tests\Feature\Assets\AssetRegistryTest::test_native_asset_resolves_with_null_contract
+ - Tests\Feature\Assets\AssetRegistryTest::test_decimals_come_from_asset_networks_not_the_display_hint
+ - Tests\Feature\Assets\AssetRegistryTest::test_over_precision_for_registry_decimals_is_rejected
+ - Tests\Feature\Assets\AssetRegistryTest::test_unbackfilled_rows_are_not_resolvable
+ - Tests\Feature\Assets\AssetRegistryTest::test_fallback_code_and_family_work_for_unbackfilled_networks
+ - Tests\Feature\Assets\AssetRegistryTest::test_legacy_pooled_currency_is_never_resolved_as_an_asset
+ - Tests\Feature\Assets\AssetRegistryTest::test_inconsistent_currency_key_is_reported
+ - Tests\Feature\Assets\AssetRegistryTest::test_inconsistent_type_is_reported
+ - Tests\Feature\Assets\AssetRegistryTest::test_confirmation_policy_override_and_status_flags
+ - Tests\Feature\Assets\AssetRegistryTest::test_fiat_asset_id_uses_configured_places
+ - Tests\Feature\Assets\AssetRegistryTest::test_existing_rows_have_safe_defaults_and_unchanged_serialisation
+ - Tests\Feature\Assets\AssetRegistryTest::test_migration_up_down_leaves_existing_rows_untouched
+ - Tests\Feature\Assets\AssetRegistryTest::test_legacy_pooled_usdt_balance_rows_are_not_modified
+ - Tests\Feature\Assets\AssetRegistryTest::test_backfill_command_reports_without_writing
+ - Tests\Feature\Assets\AssetRegistryTest::test_backfill_command_refuses_apply_and_reports_collisions
+ - Tests\Feature\Audit\AuditAppendOnlyTest::test_insert_financial_audit_entry_succeeds
+ - Tests\Feature\Audit\AuditAppendOnlyTest::test_update_financial_audit_entry_is_rejected_at_db_level
+ - Tests\Feature\Audit\AuditAppendOnlyTest::test_delete_financial_audit_entry_is_rejected_at_db_level
+ - Tests\Feature\Audit\AuditAppendOnlyTest::test_truncate_financial_audit_entries_is_rejected
+ - Tests\Feature\Audit\AuditObserverTest::test_withdrawal_approval_creates_audit_entry
+ - Tests\Feature\Audit\AuditObserverTest::test_withdrawal_rejection_creates_audit_entry
+ - Tests\Feature\Audit\AuditObserverTest::test_deposit_confirmation_creates_audit_entry
+ - Tests\Feature\Audit\AuditObserverTest::test_exchange_rate_change_creates_audit_entry
+ - Tests\Feature\Audit\AuditObserverTest::test_guest_order_does_not_create_audit_entry
+ - Tests\Feature\Audit\ConcurrentAuditTest::test_concurrent_writes_to_same_stream_maintain_sequence_uniqueness
+ - Tests\Feature\Audit\HashChainTest::test_sequential_records_chain_correctly
+ - Tests\Feature\Audit\HashChainTest::test_tampered_record_detected_by_verify_command
+ - Tests\Feature\Audit\HashChainTest::test_verify_command_exits_zero_on_clean_data
+ - Tests\Feature\Audit\PiiSeparationTest::test_financial_record_uses_opaque_id_not_name_or_email
+ - Tests\Feature\Audit\PiiSeparationTest::test_pii_detail_row_is_in_separate_table
+ - Tests\Feature\Audit\PiiSeparationTest::test_redaction_workflow_does_not_delete_financial_entry
+ - Tests\Feature\Audit\PiiSeparationTest::test_retention_policy_config_loaded
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_deposit_confirm_route_exists
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_withdraw_approve_route_exists
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_withdraw_reject_route_exists
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_deposit_confirm_action_produces_audit_entry
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_withdrawal_approve_action_produces_audit_entry
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_withdrawal_reject_action_produces_audit_entry
+ - Tests\Feature\Audit\RouteAuditCoverageTest::test_needs_verification_note_for_remaining_routes
+ - Tests\Feature\BackendArchitectureJobsTest::test_seeder_initialized_currencies_and_roles
+ - Tests\Feature\BackendArchitectureJobsTest::test_sync_exchange_rates_job_dispatches_correctly
+ - Tests\Feature\BackendArchitectureJobsTest::test_kyc_upload_dispatches_kyc_process_job
+ - Tests\Feature\BackendArchitectureJobsTest::test_broadcast_creation_dispatches_send_broadcast_job
+ - Tests\Feature\BackendArchitectureJobsTest::test_exchange_status_transitions_dispatch_notification_job
+ - Tests\Feature\BackendArchitectureJobsTest::test_expire_guest_account_process
+ - Tests\Feature\BackendArchitectureJobsTest::test_reconcile_wallet_balances_runs_without_error
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_valid_request_without_secret_returns_200
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_invalid_hmac_signature_returns_401
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_valid_hmac_signature_passes
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_unsupported_network_returns_200_no_job
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_non_relevant_transfer_returns_200_no_job
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_no_matching_order_returns_200_no_job
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_matching_awaiting_order_dispatches_record_job
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_deposit_detected_order_also_dispatches_job
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_failed_transaction_is_ignored
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_terminal_order_is_not_found_in_deposit_lookup
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#0
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#1
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#2
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#3
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#4
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#5
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#6
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#7
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#8
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#9
+ - Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#10
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_every_default_is_null_empty_or_disabled
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_null_drivers_make_no_outbound_call
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_unsupported_driver_values_still_bind_the_null_driver
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_registry_lists_every_integration_on_the_null_driver_with_pending_approval
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_command_exits_1_while_a_required_integration_is_on_the_null_driver
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_command_exits_0_when_no_integration_is_readiness_required
+ - Tests\Feature\Compliance\ComplianceIntegrationsStatusTest::test_command_is_read_only
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_defaults_change_nothing_and_the_driver_is_never_called
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_gate_on_with_empty_required_list_changes_nothing
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_required_and_clear_keeps_the_guest_happy_path
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_required_with_the_null_driver_pauses_and_the_guest_output_is_the_neutral_one
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_hit_pauses_with_the_internal_hit_reason_and_no_guest_leak
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_driver_exception_pauses_the_order
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_pause_is_held_even_when_manual_review_is_disabled_and_nothing_is_provisioned
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_pause_is_idempotent_no_duplicate_events_cases_or_driver_calls
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_audit_events_and_logs_carry_no_pii
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_a_human_resolve_releases_the_pause
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_registered_user_orders_are_never_touched_by_the_hook
+ - Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_message_key_and_outward_reason_for_existing_codes_are_unchanged
+ - Tests\Feature\Compliance\ScreeningGateTest::test_defaults_are_off_and_empty
+ - Tests\Feature\Compliance\ScreeningGateTest::test_gate_off_proceeds_without_calling_the_driver
+ - Tests\Feature\Compliance\ScreeningGateTest::test_gate_on_with_empty_required_list_proceeds_without_calling_the_driver
+ - Tests\Feature\Compliance\ScreeningGateTest::test_product_not_in_the_required_list_proceeds
+ - Tests\Feature\Compliance\ScreeningGateTest::test_required_with_the_null_driver_pauses_and_never_proceeds
+ - Tests\Feature\Compliance\ScreeningGateTest::test_a_null_named_driver_cannot_produce_proceed_even_if_it_says_clear
+ - Tests\Feature\Compliance\ScreeningGateTest::test_driver_exception_pauses
+ - Tests\Feature\Compliance\ScreeningGateTest::test_slow_driver_pauses_as_a_timeout_even_with_a_clear_answer
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"error"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"not_screened"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"unknown"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_error_not_screened_or_unknown_status_pauses"empty"
+ - Tests\Feature\Compliance\ScreeningGateTest::test_hit_pauses_with_the_hit_decision
+ - Tests\Feature\Compliance\ScreeningGateTest::test_only_a_definitive_clear_from_a_real_driver_proceeds
+ - Tests\Feature\Compliance\ScreeningGateTest::test_the_container_default_driver_is_the_null_driver
+ - Tests\Feature\ExampleTest::test_the_application_returns_a_successful_response
+ - Tests\Feature\ExchangeEstimateTest::test_exchange_estimate_requires_valid_parameters
+ - Tests\Feature\ExchangeEstimateTest::test_exchange_estimate_returns_live_provider_estimate
+ - Tests\Feature\ExchangeRequestIndexTest::test_requires_authentication
+ - Tests\Feature\ExchangeRequestIndexTest::test_returns_only_own_requests_with_lowercase_status
+ - Tests\Feature\ExchangeRequestIndexTest::test_guest_linked_row_converted_to_account_is_returned_to_its_owner
+ - Tests\Feature\ExchangeRequestIndexTest::test_null_user_guest_rows_are_never_returned
+ - Tests\Feature\ExchangeRequestIndexTest::test_status_query_is_currently_ignored_and_never_errors
+ - Tests\Feature\ExchangeRequestStatusFilterGuestLinkedTest::test_filter_is_case_insensitive_allow_list
+ - Tests\Feature\ExchangeRequestStatusFilterGuestLinkedTest::test_guest_linked_rows_are_filterable_by_status
+ - Tests\Feature\ExchangeRequestStatusFilterGuestLinkedTest::test_filter_never_returns_other_users_or_null_user_rows
+ - Tests\Feature\ExchangeRequestStatusFilterGuestLinkedTest::test_filtered_guest_linked_rows_do_not_leak_guest_fields
+ - Tests\Feature\Fintech\HoldAuditEventTest::test_reserve_writes_audit_entry_with_hold_reserved_action
+ - Tests\Feature\Fintech\HoldAuditEventTest::test_full_settle_writes_audit_entry_with_hold_settled_action
+ - Tests\Feature\Fintech\HoldAuditEventTest::test_release_writes_audit_entry_with_hold_released_action
+ - Tests\Feature\Fintech\HoldConcurrencyTest::test_two_concurrent_reserves_only_one_succeeds
+ - Tests\Feature\Fintech\HoldConcurrencyTest::test_wallet_lock_blocks_concurrent_reserve
+ - Tests\Feature\Fintech\HoldExpiryCommandTest::test_command_expires_overdue_reserved_hold
+ - Tests\Feature\Fintech\HoldExpiryCommandTest::test_command_writes_outbox_event_on_expiry
+ - Tests\Feature\Fintech\HoldExpiryCommandTest::test_command_is_idempotent_on_second_run
+ - Tests\Feature\Fintech\HoldOutboxAtomicityTest::test_failed_reserve_does_not_write_outbox_event
+ - Tests\Feature\Fintech\HoldOutboxAtomicityTest::test_successful_reserve_writes_outbox_event
+ - Tests\Feature\Fintech\IdempotencyServiceTest::test_duplicate_request_returns_stored_result
+ - Tests\Feature\Fintech\IdempotencyServiceTest::test_concurrent_duplicate_requests_only_one_processing_row
+ - Tests\Feature\Fintech\IdempotencyServiceTest::test_same_key_different_fingerprint_throws_conflict_exception
+ - Tests\Feature\Fintech\IdempotencyServiceTest::test_transient_error_replay_after_backoff
+ - Tests\Feature\Fintech\IdempotencyServiceTest::test_permanent_error_no_replay
+ - Tests\Feature\Fintech\IdempotencyServiceTest::test_expired_key_treated_as_new
+ - Tests\Feature\Fintech\OrphanDetectionCommandTest::test_command_warns_about_hold_with_nonexistent_reference
+ - Tests\Feature\Fintech\OrphanDetectionCommandTest::test_command_does_not_modify_orphan_hold_state
+ - Tests\Feature\Fintech\OverdraftFlaggingTest::test_negative_flag_set_when_reserved_exceeds_total
+ - Tests\Feature\Fintech\OverdraftFlaggingTest::test_warning_logged_on_negative_balance
+ - Tests\Feature\Fintech\OverdraftFlaggingTest::test_no_auto_correction_on_negative_balance
+ - Tests\Feature\Fintech\PropertyBasedHoldTest::test_hold_invariants_hold_after_random_operations
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_status_enum_and_severity_enum_match_the_code
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_runs_and_cases_responses_carry_the_documented_keys
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_severity_normalization_and_decimal_strings_match_the_documentation
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_dashboard_has_the_documented_keys
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_patch_idempotent_and_invalid_transition_bodies_match_the_documentation
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_disabled_flag_returns_the_documented_503_body
+ - Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest::test_view_only_admin_cannot_patch_status
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"legacy double-encoded list"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"legacy single-encoded list"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"new keyed: list plus top-level key, double-encoded"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"new keyed, single-encoded"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"transient nested shape"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"null"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"garbage string"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_normalizer_returns_the_legacy_evidence_shape_for_every_stored_form"empty list"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"legacy double-encoded list"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"legacy single-encoded list"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"new keyed: list plus top-level key, double-encoded"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"new keyed, single-encoded"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"transient nested shape"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"null"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"garbage string"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_admin_case_detail_api_is_tolerant_of_every_stored_form"empty list"
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_list_endpoint_shape_is_unchanged
+ - Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest::test_stored_evidence_is_not_modified_by_reading
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_timestamp_is_set_on_create_and_on_rate_change
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_unrelated_edit_moves_updated_at_but_not_rate_updated_at
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_saving_the_same_rate_value_does_not_move_the_timestamp
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_resolver_trusts_a_fresh_rate_timestamp
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_resolver_ignores_a_fresh_updated_at_when_the_rate_is_old
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_null_rate_timestamp_is_stale
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_max_age_is_respected
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_migration_up_is_idempotent_and_backfills_only_from_rate_history
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_migration_up_does_not_overwrite_an_existing_value
+ - Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest::test_migration_down_drops_only_the_new_column_and_is_repeatable
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_flag_defaults_to_false_and_run_refuses_when_off
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_flag_default_in_the_shipped_config_is_off
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_default_config_values_are_documented_defaults
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_deposit_received_but_order_not_progressed
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_recent_confirmed_deposit_is_not_flagged_yet
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_completed_without_payout_is_critical
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_completed_with_unverified_payout
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_payout_pending_too_long_is_unverified
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_payout_for_an_order_that_cannot_have_one_is_critical
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_deposit_underpaid_creates_deposit_mismatch_with_decimal_difference
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_large_deposit_difference_escalates_severity_through_the_classifier
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_deposit_asset_mismatch
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_deposit_network_mismatch_uses_known_aliases_only
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_payout_network_amount_and_asset_mismatch
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_pending_payout_is_not_reported_as_amount_or_network_mismatch
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_duplicate_deposit_unmatched_row_and_webhook_processed_twice
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_stalled_in_flight_order
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_manual_review_older_than_sla
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_sla_values_are_configurable
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_cancelled_order_with_received_funds_needs_refund_review
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_healthy_orders_produce_no_findings
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_dry_run_creates_nothing
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_run_twice_is_idempotent
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_existing_part_b_refund_case_is_reused_not_duplicated
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_resolved_case_allows_a_new_case_if_the_exception_persists
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_guest_orders_with_null_user_id_are_included_and_user_orders_are_not
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_orders_outside_the_lookback_window_are_not_examined
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_created_case_content_has_decimal_strings_references_and_no_pii
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_source_records_are_opaque_decimal_strings_without_pii
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_run_changes_no_wallet_ledger_balance_or_order_row
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_events_are_logged_without_pii
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_database_rejects_a_second_open_guest_case_but_allows_history
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_migration_down_refuses_while_guest_case_types_are_in_use
+ - Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest::test_migration_up_is_idempotent
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseModelConsolidationTest::test_fintech_model_extends_canonical_and_shares_table
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseModelConsolidationTest::test_severity_and_status_constants_are_lowercase_and_identical
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseModelConsolidationTest::test_case_written_via_fintech_model_is_visible_to_canonical_model
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> open"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> awaiting_provider"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"open -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"investigating -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"investigating -> awaiting_provider"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"investigating -> awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"investigating -> escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"investigating -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"investigating -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> action_required"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> awaiting_provider"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"action_required -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_provider -> awaiting_provider"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_provider -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_provider -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_provider -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_provider -> escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_approval -> awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_approval -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_approval -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_approval -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"awaiting_approval -> escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"escalated -> escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"escalated -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"escalated -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"escalated -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"resolved -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"auto_resolved -> auto_resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_allowed_edge_succeeds"rejected -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_transition_map_matches_the_specification
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_every_target_status_is_storable_in_the_database
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"escalated -> awaiting_provider"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"escalated -> awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"awaiting_provider -> awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"open -> action_required"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"investigating -> auto_resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"resolved -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"resolved -> rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"rejected -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"rejected -> resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_invalid_edges_return_422_with_allowed_set_and_do_not_change_status"auto_resolved -> investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_terminal_cases_cannot_be_reopened
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_uppercase_and_mixed_case_input_is_normalized_to_lowercase
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_unknown_status_is_422_not_500
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_four_new_statuses_no_longer_cause_a_server_error
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_timestamps_set_on_resolve_and_escalate
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_unauthenticated_is_rejected
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_legacy_flow_semantics_unchanged
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"open"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"investigating"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"action_required"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"awaiting_provider"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"awaiting_approval"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"escalated"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"auto_resolved"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_is_idempotent_noop"rejected"
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_same_status_patch_fires_no_model_events
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest::test_real_transition_is_not_reported_as_unchanged
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_reconciliation_run_creates_snapshot_before_matching
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_case_created_for_missing_internal_record
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_case_created_for_missing_external_record
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_case_created_for_amount_mismatch
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_heuristic_match_marked_with_confidence_not_auto_approved
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_duplicate_detection_creates_case
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_wallet_balance_cross_check_detects_discrepancy
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_patch_case_status_requires_permission
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_dashboard_returns_correct_counts
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_dry_run_creates_no_db_rows
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_outbox_event_emitted_on_critical_case
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_outbox_event_emitted_on_run_completed
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest::test_guest_exchange_regression_code_not_touched
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_small_discrepancies_keep_default_medium_and_emit_no_critical_event
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_large_discrepancy_is_high_and_huge_is_critical
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_critical_case_from_matcher_run_emits_critical_outbox_event
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_run_type_floor_applies_to_ledger_integrity_runs
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_matcher_run_never_modifies_wallet_balances
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_usdt_case_stores_usd_normalization_in_evidence
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_raw_1000_units_of_unpegged_asset_does_not_escalate_as_1000_usd
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_stale_rate_fails_safe
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest::test_asset_threshold_config_applies_end_to_end
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest::test_up_allows_new_statuses_and_keeps_legacy_ones
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest::test_values_outside_the_list_are_still_rejected
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest::test_down_succeeds_when_no_row_uses_new_statuses_and_restores_old_check
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest::test_down_refuses_when_rows_use_new_statuses_and_changes_nothing
+ - Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest::test_up_and_down_are_idempotent
+ - Tests\Feature\Fintech\Reconciliation\SeverityConfigDefaultsTest::test_shipped_default_is_high_at_the_existing_key_path
+ - Tests\Feature\Fintech\Reconciliation\SeverityConfigDefaultsTest::test_shipped_thresholds_and_asset_threshold_hook
+ - Tests\Feature\Fintech\Reconciliation\SeverityConfigDefaultsTest::test_classifier_from_shipped_config_defaults_unknown_case_types_to_high
+ - Tests\Feature\Fintech\Reconciliation\SeverityConfigDefaultsTest::test_config_cannot_lower_wallet_or_ledger_floor
+ - Tests\Feature\Fintech\WalletIntegrityCheckCommandTest::test_clean_wallet_passes_integrity_check
+ - Tests\Feature\Fintech\WalletIntegrityCheckCommandTest::test_wallet_with_reserved_greater_than_total_fails_inv_hold_1
+ - Tests\Feature\Fintech\WalletIntegrityCheckCommandTest::test_wallet_with_reserved_mismatch_fails_inv_hold_2
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_workflow_start_idempotency_same_key_returns_same_workflow_id
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_crash_after_step_recovery
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_retry_with_exponential_backoff
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_compensation_runs_in_reverse_order
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_dead_letter_on_max_retries_exhaustion
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_recover_workflows_command_finds_stale_running_workflows
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_workflow_status_command_reports_correct_counts
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_all_10_workflow_types_instantiable
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_guest_exchange_type_rejected
+ - Tests\Feature\Fintech\WorkflowEngineTest::test_middleware_not_wired_to_live_routes
+ - Tests\Feature\Governance\ApprovalRequestApiTest::test_unauthorized_role_cannot_approve_withdrawal
+ - Tests\Feature\Governance\ApprovalRequestApiTest::test_large_withdrawal_blocked_without_approval_when_governance_enforced
+ - Tests\Feature\Governance\ApprovalRequestApiTest::test_large_withdrawal_passes_with_approved_request
+ - Tests\Feature\Governance\ApprovalRequestApiTest::test_permission_grant_revoke_logged_to_permission_changes
+ - Tests\Feature\Governance\ApprovalRequestApiTest::test_maker_self_decisions_return_422_and_change_nothing
+ - Tests\Feature\Governance\ApprovalRequestApiTest::test_guest_exchange_routes_unaffected
+ - Tests\Feature\Governance\ApprovalRequestIndexMigrationTest::test_index_exists_on_status_and_expires_at
+ - Tests\Feature\Governance\ApprovalRequestIndexMigrationTest::test_migration_down_drops_only_that_index_and_up_is_idempotent
+ - Tests\Feature\Governance\ApprovalRequestIndexMigrationTest::test_expire_stale_still_works
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_mixed_batch_is_processed_independently_with_exact_results
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_every_item_failing_returns_422_with_results
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_governance_enforce_off_does_not_require_approval_request
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_governance_enforce_on_passes_with_bound_approval_and_blocks_amount_mismatch
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_non_numeric_amount_item_fails_without_write
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_self_approval_is_blocked_under_enforce_in_bulk_and_single
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_repeat_of_same_bulk_request_is_idempotent
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_duplicate_ids_are_deduped_and_debit_once
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_audit_entry_per_approved_item_and_none_for_failed
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_items_are_processed_in_ascending_id_order_regardless_of_request_order
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_response_contract_keeps_legacy_fields_and_adds_structured_ones
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_bulk_reject_is_independent_idempotent_and_refunds_when_debited
+ - Tests\Feature\Governance\BulkWithdrawalApprovalTest::test_controller_has_no_hold_or_reservation_references
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_valid_bound_payload_returns_201
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_valid_payload_without_reference_and_with_equivalent_amount_returns_201
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_each_missing_field_returns_422_with_code
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_wrong_owner_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_amount_mismatch_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_non_numeric_amount_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_float_amount_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_unknown_withdrawal_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_non_pending_withdrawal_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_mismatched_reference_returns_422
+ - Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest::test_other_operation_types_are_not_subject_to_binding
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_events_are_enabled_by_default_config
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_listener_is_auto_discovered_exactly_once_per_spatie_event
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_flag_off_writes_no_history_and_raises_no_error
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_role_and_permission_changes_are_recorded_with_actor
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_changes_without_authenticated_user_record_null_actor
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_role_level_permission_changes_do_not_write_user_history
+ - Tests\Feature\Governance\PermissionChangeListenerTest::test_governance_seeder_is_idempotent_and_writes_no_user_history
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_command_passes_when_wired
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_command_fails_when_flag_is_off
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_command_fails_when_the_listener_is_missing
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_command_fails_when_the_listener_is_registered_twice
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_self_test_passes_and_rolls_back
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_self_test_fails_when_flag_is_off
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_boot_warning_is_critical_and_logged_once_when_enforced_and_broken
+ - Tests\Feature\Governance\PermissionHistoryHealthTest::test_no_warning_when_enforce_is_off_or_healthy
+ - Tests\Feature\Governance\PermissionHistoryTest::test_permission_history_requires_authentication
+ - Tests\Feature\Governance\PermissionHistoryTest::test_permission_history_requires_view_permission_history_permission
+ - Tests\Feature\Governance\PermissionHistoryTest::test_permission_history_returns_paginated_list
+ - Tests\Feature\Governance\PermissionHistoryTest::test_permission_history_filters_by_user_id
+ - Tests\Feature\Governance\PermissionSeederTest::test_all_required_roles_are_created
+ - Tests\Feature\Governance\PermissionSeederTest::test_all_required_permissions_are_created
+ - Tests\Feature\Governance\PermissionSeederTest::test_auditor_has_only_view_permissions
+ - Tests\Feature\Governance\PermissionSeederTest::test_auditor_has_no_write_permissions
+ - Tests\Feature\Governance\PermissionSeederTest::test_super_admin_has_all_permissions
+ - Tests\Feature\Governance\PermissionSeederTest::test_service_account_has_only_read_permissions
+ - Tests\Feature\Governance\PermissionSeederTest::test_seeder_is_idempotent
+ - Tests\Feature\Governance\PermissionSeederTest::test_finance_admin_cannot_manage_provider_config
+ - Tests\Feature\Governance\PermissionSeederTest::test_support_operator_cannot_approve_withdrawals
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_matching_wallet_is_allowed
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_wallet_of_a_different_user_is_denied
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_currency_mismatch_is_denied
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_null_and_unsaved_inputs_are_denied
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_approval_payload_user_mismatch_is_denied
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_ledger_history_pointing_at_another_wallet_is_denied
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_controller_returns_403_with_no_debit_or_status_change_on_forced_mismatch
+ - Tests\Feature\Governance\WithdrawalApprovalPolicyTest::test_controller_approves_valid_withdrawal_as_before
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_repeat_approve_is_idempotent_with_no_second_effect
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_approving_rejected_or_completed_withdrawal_is_an_error_without_side_effects
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_status_is_rechecked_after_lock_when_row_changed_after_binding
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_row_approved_after_binding_returns_idempotent_success_without_second_debit
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_enforced_gate_uses_locked_amount_not_the_stale_bound_amount
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_enforced_gate_uses_locked_owner_not_the_stale_bound_owner
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_enforced_gate_requires_approval_of_amount_raised_into_threshold_after_binding
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_bound_approval_cannot_be_reused_for_a_second_withdrawal
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_repeat_approve_with_enforce_on_is_idempotent
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_non_positive_amount_is_refused_under_lock
+ - Tests\Feature\Governance\WithdrawalApprovalRecheckTest::test_enforce_off_debits_the_locked_amount_and_stays_otherwise_unchanged
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_a_no_approval_request_is_blocked
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_b_approval_for_a_different_withdrawal_does_not_satisfy_gate
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_b_same_reference_but_wrong_id_user_or_amount_is_blocked
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_c_pending_rejected_expired_requests_do_not_satisfy_gate
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_d_correct_approved_request_proceeds
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_d_reference_only_payload_no_longer_passes_when_enforced
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_d_approval_missing_any_binding_field_is_blocked
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_d_fully_bound_approval_without_reference_proceeds
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_e_enforce_false_with_reference_only_approval_is_unchanged
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_e_enforce_false_is_unchanged
+ - Tests\Feature\Governance\WithdrawalGovernanceGateTest::test_below_threshold_needs_no_approval_when_enforced
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_dry_run_default_mutates_no_files_and_no_guest_rows
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_execute_without_confirm_token_is_refused
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_execute_without_the_switch_is_refused
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_purge_refuses_when_retention_is_null
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_purge_deletes_only_expired_files_not_rows_and_records_events
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_legal_hold_blocks_deletion_by_path_and_by_row_id
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_encrypt_execute_replaces_files_only_after_verification_and_decrypts_back
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_encrypt_failure_leaves_the_original_intact
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_encrypt_execute_refuses_without_a_configured_key
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_inventory_output_and_report_contain_no_pii_and_no_file_names
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_events_table_is_append_only
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_access_restriction_flag_defaults_to_false_and_keeps_current_access
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_access_restriction_flag_true_limits_to_the_new_permission_and_roles
+ - Tests\Feature\GuestDocumentsGovernance\IdentityDocumentToolsTest::test_served_files_are_decrypted_transparently_when_encrypted
+ - Tests\Feature\GuestExchange\ExchangeRequestBoundaryTest::test_status_filter_contract_test_remains_skipped_by_design
+ - Tests\Feature\GuestExchange\ExchangeRequestBoundaryTest::test_current_behavior_index_test_is_still_present
+ - Tests\Feature\GuestExchange\ExchangeRequestBoundaryTest::test_no_guest_regression_test_depends_on_the_reverted_status_filter
+ - Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_limit_controls_are_unchanged
+ - Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_limit_fails_closed_when_amount_cannot_be_valued
+ - Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_rate_limit_controls_are_unchanged
+ - Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_route_middleware_controls_are_unchanged
+ - Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_jurisdiction_controls_are_unchanged
+ - Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_files_reference_no_sanctions_fraud_or_aml_services_characterization
+ - Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_guest_flow_needs_no_approval_request_step_up_token_or_permission_when_governance_is_strict
+ - Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_guest_amount_far_above_the_large_withdrawal_threshold_still_needs_no_approval
+ - Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_guest_routes_are_not_behind_governance_or_step_up_middleware
+ - Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_admin_withdrawal_approval_gate_and_idempotency_leave_guest_orders_untouched
+ - Tests\Feature\GuestExchange\GuestLedgerBoundaryWithFlagsTest::test_posting_service_still_rejects_guest_reference_types
+ - Tests\Feature\GuestExchange\GuestLedgerBoundaryWithFlagsTest::test_posting_service_rejects_a_real_guest_order_reference
+ - Tests\Feature\GuestExchange\GuestLedgerBoundaryWithFlagsTest::test_guest_order_lifecycle_posts_nothing_to_the_ledger_with_ledger_enabled
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_defaults_keep_the_legacy_endpoint_enabled_with_the_proposed_sunset_date
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_default_still_returns_422_without_id_document
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_default_valid_legacy_request_still_creates_the_exchange
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_deprecation_and_link_headers_are_present_on_legacy_create_without_sunset
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_headers_are_also_present_on_validation_failures
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_sunset_header_is_an_http_date_only_when_configured
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_unparsable_sunset_value_never_breaks_the_endpoint
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_successor_link_points_at_a_real_registered_route
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_deprecation_headers_are_absent_on_guest_orders
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_only_the_legacy_create_route_carries_the_deprecation_middleware
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_usage_is_logged_without_pii_and_counted
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_switch_off_returns_410_before_validation_and_stores_nothing
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_switch_off_is_logged_and_the_410_is_stable_for_a_missing_body
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_read_routes_keep_working_for_existing_references_with_switch_off
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_guest_orders_work_in_every_switch_configuration
+ - Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_no_authentication_or_kyc_is_introduced_on_any_guest_route
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_defaults_to_false
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_no_address_order_is_exactly_as_before
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_cancel_and_second_cancel_behave_as_before
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_normal_order_unchanged
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_no_address_order_is_flagged_without_deposit_instructions
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_never_exposes_an_address_even_if_one_is_set_while_in_review
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_cancel_works_and_is_idempotent_without_new_events_or_payouts
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_cancel_with_provider_execution_opens_one_operator_case_and_no_payout
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_late_deposit_after_cancel_opens_refund_review_case_and_no_payout
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_late_deposit_after_cancel_creates_no_case
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_happy_path_is_unchanged
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_requires_no_auth_kyc_or_documents
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_admin_resource_shows_manual_review_fields_only_when_flag_on
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_service_reason_codes_first_reason_wins_and_unknown_is_rejected
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_service_never_flags_orders_with_an_address_or_registered_users
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_service_does_nothing_when_flag_off
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_report_command_lists_review_orders_read_only
+ - Tests\Feature\GuestExchange\GuestManualReviewTest::test_migration_down_refuses_while_orders_are_flagged
+ - Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_live_guest_flow_succeeds_unauthenticated_without_kyc_or_account_fields
+ - Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_live_guest_order_does_not_require_or_store_identity_fields
+ - Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_guest_user_row_is_created_only_when_guest_explicitly_asks_for_an_account
+ - Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_current_legacy_guest_exchange_requires_id_document_characterization
+ - Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_legacy_guest_exchange_works_without_identity_document
+ - Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest::test_over_limit_transaction_is_rejected_explicitly_and_the_next_guest_transaction_still_succeeds
+ - Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest::test_a_per_transaction_rejection_does_not_change_the_global_guest_policy
+ - Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest::test_current_provider_unavailable_for_one_order_characterization
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_flag_off_report_and_reconcile_commands_do_nothing
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_guest_order_source_is_registered_only_through_the_flag_gated_provider
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_no_authentication_or_kyc_is_needed_and_no_user_or_kyc_row_is_created
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_guest_cases_never_appear_in_the_investigation_api
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_guest_records_stay_out_of_audit_observers
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_guest_order_transitions_and_manual_review_flag_leave_an_event_trail_without_pii
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_duplicate_tatum_webhook_for_a_guest_order_does_not_double_record_or_progress
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_report_command_output_counts_ages_and_uncovered_orders_without_writing_or_pii
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_reconcile_command_dry_run_and_exit_codes
+ - Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_admin_dashboard_and_summary_count_guest_cases_with_the_same_shape
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_stablecoins_and_cryptocurrencies_are_still_listed"fintech flags off (default)"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_stablecoins_and_cryptocurrencies_are_still_listed"fintech flags on"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_usdt_networks_and_other_asset_networks_are_still_returned"fintech flags off (default)"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_usdt_networks_and_other_asset_networks_are_still_returned"fintech flags on"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_pair_network_endpoint_still_answers_for_representative_pairs"fintech flags off (default)"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_pair_network_endpoint_still_answers_for_representative_pairs"fintech flags on"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_pairs_are_still_quotable_by_an_unauthenticated_guest"fintech flags off (default)"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_pairs_are_still_quotable_by_an_unauthenticated_guest"fintech flags on"
+ - Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_guest_order_for_a_crypto_pair_is_still_created_with_flags_on
+ - Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_flow_creates_no_wallet_rows_and_never_calls_hold_service_with_holds_enabled
+ - Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_flow_behaves_identically_with_holds_on_and_off
+ - Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_flow_succeeds_with_each_fintech_flag_on_individually
+ - Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_records_never_appear_in_the_investigation_api
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_flag_false_leaves_the_endpoint_unchanged_even_after_the_sunset_date
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_flag_true_before_the_sunset_date_leaves_the_endpoint_unchanged
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_flag_true_after_the_sunset_date_answers_410_exactly_like_the_switch_off_path
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_flag_true_without_a_usable_sunset_date_never_retires
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_read_and_proof_routes_keep_working_after_automatic_retirement
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_guest_orders_are_unaffected_in_every_configuration
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_default_sunset_adds_only_the_header
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_retired_responses_are_logged_without_pii
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_readiness_reports_needs_owner_and_exits_1_by_default
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_readiness_statuses_for_owner_inputs
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_usage_evidence_counts_log_hits_in_the_window_and_fails_on_production_hits
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_internal_consumer_check_ignores_comments_tests_and_admin_read_side
+ - Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_readiness_is_read_only
+ - Tests\Feature\GuestLegacySunset\WantsAccountOptionalTest::test_legacy_endpoint_accepts_requests_with_wants_account_omitted_or_false
+ - Tests\Feature\GuestLegacySunset\WantsAccountOptionalTest::test_wants_account_is_not_a_validation_requirement
+ - Tests\Feature\GuestLegacySunset\WantsAccountOptionalTest::test_guest_orders_has_no_registration_or_account_requirement_and_ignores_wants_account
+ - Tests\Feature\GuestLiveOrderTest::test_guest_creates_order_with_chosen_provider_without_token_or_kyc
+ - Tests\Feature\GuestLiveOrderTest::test_guest_reads_own_order_and_bad_tokens_are_indistinguishable_404
+ - Tests\Feature\GuestLiveOrderTest::test_logged_in_users_quote_is_rejected_by_guest_endpoint
+ - Tests\Feature\GuestLiveOrderTest::test_reused_quote_returns_409_and_expired_quote_422
+ - Tests\Feature\GuestLiveOrderTest::test_amount_above_provider_no_kyc_limit_is_rejected_and_at_limit_passes
+ - Tests\Feature\GuestLiveOrderTest::test_lower_platform_cap_wins_over_higher_provider_limit
+ - Tests\Feature\GuestLiveOrderTest::test_unvaluable_amount_fails_closed
+ - Tests\Feature\GuestLiveOrderTest::test_blocked_country_header_is_rejected_on_quotes_and_guest_orders_when_trusted
+ - Tests\Feature\GuestLiveOrderTest::test_country_header_is_ignored_when_not_trusted
+ - Tests\Feature\GuestLiveOrderTest::test_unknown_country_follows_policy
+ - Tests\Feature\GuestLiveOrderTest::test_logged_in_endpoints_still_require_auth_and_isolate_users
+ - Tests\Feature\GuestLiveOrderTest::test_classic_pair_is_not_available_to_guests
+ - Tests\Feature\GuestLiveOrderTest::test_kill_switch_disables_guest_orders
+ - Tests\Feature\GuestLiveOrderTest::test_guest_cancel_requires_token
+ - Tests\Feature\GuestLiveOrderTest::test_eleventh_create_from_one_ip_is_throttled
+ - Tests\Feature\GuestLiveOrderTest::test_deposit_confirmation_on_guest_order_writes_no_ledger_rows
+ - Tests\Feature\GuestLiveOrderTest::test_admin_order_list_includes_guest_order_without_user
+ - Tests\Feature\GuestLiveOrderTest::test_email_and_refund_address_are_persisted_and_reach_the_adapter
+ - Tests\Feature\GuestLiveOrderTest::test_invalid_email_is_rejected
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_guest_routes_are_exactly_the_existing_ones
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_flag_off_no_case_is_created_and_the_guest_responses_are_as_before
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_flag_on_normal_order_creates_no_case_and_the_happy_path_is_unchanged
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_flag_on_no_address_order_opens_exactly_one_case_with_sla_targets_and_no_new_guest_field
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_guest_cancel_with_flag_on_still_works_and_closes_the_operator_case
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_compliance_hold_keeps_the_neutral_message_and_the_guest_response_does_not_change
+ - Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_order_resource_and_guest_controller_do_not_reference_the_operator_workflow
+ - Tests\Feature\GuestReview\GuestReviewOpsPermissionsTest::test_flag_off_every_admin_endpoint_answers_503_and_flag_defaults_false
+ - Tests\Feature\GuestReview\GuestReviewOpsPermissionsTest::test_unauthenticated_and_ordinary_users_are_refused
+ - Tests\Feature\GuestReview\GuestReviewOpsPermissionsTest::test_role_permission_matrix
+ - Tests\Feature\GuestReview\GuestReviewOpsPermissionsTest::test_the_specific_duty_boundaries_from_the_signoff
+ - Tests\Feature\GuestReview\GuestReviewOpsPermissionsTest::test_auditor_can_read_cases_but_not_act_and_reads_expose_no_destination
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_flag_off_by_default_readiness_exits_1_and_reports_the_flag_as_false
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_owner_items_are_needs_owner_and_not_invented
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_staffing_minimums_and_each_failing_item_is_reported
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_all_pass_exits_0_but_the_command_still_does_not_enable_the_flag
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_flag_on_with_open_items_is_a_fail_for_the_flag_item
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_boot_guard_logs_critical_once_per_gap_set_and_never_blocks
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_boot_guard_is_silent_when_the_flag_is_off_or_everything_is_ready
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_boot_guard_is_wired_into_the_app_provider_for_web_processes_only
+ - Tests\Feature\GuestReview\GuestReviewReadinessTest::test_flag_default_stays_false_in_config
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_recommendation_stores_hash_and_last4_never_the_destination_and_validates_amounts
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_refund_full_path_records_evidence_closes_the_reconciliation_case_and_moves_no_money
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_executed_amount_must_equal_the_approved_amount_under_bccomp_scale_8
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_after_a_mismatch_a_new_approval_is_required
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_one_external_transaction_reference_cannot_close_two_cases
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_guest_review_code_has_no_hold_ledger_wallet_payout_or_provider_references
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_operator_cancel_reuses_order_service_cancel_and_is_idempotent
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_cancel_with_provider_execution_ensures_and_links_the_refund_review_case_once
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_cancel_without_possible_funds_opens_no_reconciliation_case
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_cancel_of_an_order_that_cannot_be_cancelled_is_422_and_rolls_everything_back
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_resolve_is_refused_without_a_deposit_address_and_keeps_the_pending_state
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_resolve_with_an_address_clears_the_guest_visible_state_and_never_touches_the_address
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_resolve_is_not_possible_while_the_case_is_on_compliance_hold_or_escalated
+ - Tests\Feature\GuestReview\GuestReviewRefundCancelResolveTest::test_flag_off_the_resolved_marker_is_irrelevant_to_the_order_state_check
+ - Tests\Feature\GuestReview\GuestReviewRolesSeederTest::test_new_roles_and_permissions_exist_and_matrix_matches
+ - Tests\Feature\GuestReview\GuestReviewRolesSeederTest::test_separation_of_duties_in_the_matrix
+ - Tests\Feature\GuestReview\GuestReviewRolesSeederTest::test_other_existing_roles_do_not_receive_guest_review_permissions
+ - Tests\Feature\GuestReview\GuestReviewRolesSeederTest::test_super_admin_receives_all_guest_review_permissions
+ - Tests\Feature\GuestReview\GuestReviewRolesSeederTest::test_seeder_is_idempotent_for_new_roles_and_permissions
+ - Tests\Feature\GuestReview\GuestReviewRolesSeederTest::test_config_defaults_and_flag_stays_off
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_tables_and_resolved_marker_exist_and_orders_has_no_pii_columns_added
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_state_check_rejects_unknown_state_and_accepts_all_known_states
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_one_case_per_order
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_separation_of_duties_checks
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_refund_states_require_their_fields
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_transitions_and_sla_markers
+ - Tests\Feature\GuestReview\GuestReviewSchemaTest::test_audit_table_is_append_only_and_hash_chained
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_recommender_cannot_approve_or_reject_the_refund_they_recommended
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_approver_cannot_record_the_execution
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_escalator_cannot_decide_the_compliance_case_they_escalated
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_compliance_decider_cannot_approve_the_refund_and_the_reverse
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_strict_mode_blocks_one_person_holding_operations_and_finance_authority_on_one_case
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_non_strict_mode_allows_the_per_case_role_overlap_that_strict_mode_blocks
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_database_constraints_still_hold_if_the_service_were_bypassed
+ - Tests\Feature\GuestReview\GuestReviewSeparationOfDutiesTest::test_break_glass_is_not_implemented_and_super_admin_is_subject_to_the_same_rules
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_due_dates_come_from_config_defaults_60_and_1440
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_at_risk_and_breached_classification_and_dashboard
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_sla_command_is_read_only_and_lists_flagged_cases
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_breach_event_is_emitted_once_per_case_and_sla_type_and_nothing_acts_automatically
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_no_breach_events_while_the_flag_is_off_and_terminal_cases_are_not_flagged
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_audit_and_transition_rows_are_append_only
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_hash_chain_verifies_after_real_activity_and_tampering_is_detected
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_a_removed_entry_is_detected_as_a_sequence_gap
+ - Tests\Feature\GuestReview\GuestReviewSlaAndAuditTest::test_audit_trail_covers_the_actions_and_holds_no_personal_data
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_map_is_complete_every_state_has_a_self_edge_and_terminals_only_that
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_every_allowed_edge_works_through_the_api
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_invalid_edges_are_422_with_the_allowed_set_and_change_nothing
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_terminal_states_refuse_every_other_action
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_idempotent_self_edges_return_unchanged_without_new_rows_events_or_audit
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_recording_different_evidence_after_the_refund_was_recorded_is_refused
+ - Tests\Feature\GuestReview\GuestReviewTransitionMapTest::test_note_is_validated_stripped_and_stored_only_on_the_transition
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"integer 100"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"integer 1000"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"integer 10"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"integer 250"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"zero"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"fraction 100.50"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"padded 100.0..0"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_debit_removes_exact_amount"fraction 250.50"
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h1_sell_exchange_debits_full_amount_and_reject_refunds_exactly
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h2_currency_without_source_rate_keeps_previous_rate
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h4_referenced_currency_is_not_deleted
+ - Tests\Feature\Hotfix\HotfixGroupATest::test_h4_unreferenced_currency_is_deleted
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h3_valid_signatures_accepted_including_leading_prefix_charset
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h3_altered_or_wrong_signatures_rejected
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_tatum_unsigned_accepted_only_in_local_or_testing"local"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_tatum_unsigned_accepted_only_in_local_or_testing"testing"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_tatum_unsigned_accepted_only_in_local_or_testing"staging"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_tatum_unsigned_accepted_only_in_local_or_testing"production"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_tatum_unsigned_accepted_only_in_local_or_testing"qa"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_tatum_unsigned_accepted_only_in_local_or_testing"Local-case"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_sandbox_provider_unsigned_accepted_only_in_local_or_testing"local"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_sandbox_provider_unsigned_accepted_only_in_local_or_testing"testing"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_sandbox_provider_unsigned_accepted_only_in_local_or_testing"staging"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_sandbox_provider_unsigned_accepted_only_in_local_or_testing"production"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_sandbox_provider_unsigned_accepted_only_in_local_or_testing"qa"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_sandbox_provider_unsigned_accepted_only_in_local_or_testing"Local-case"
+ - Tests\Feature\Hotfix\HotfixGroupBTest::test_h5_non_sandbox_provider_without_secret_is_rejected_everywhere
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_double_approve_of_stale_instances_debits_once
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_double_deposit_confirm_credits_once
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_deposit_confirm_then_stale_reject_is_refused
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_approve_then_stale_rejects_refund_exactly_once
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_complete_and_mark_processing_recheck_status_on_locked_row
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_bulk_withdraw_failing_item_does_not_abort_others
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h7_request_row_is_locked_before_status_check
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h8_user_activity_log_has_no_credentials_or_contact_data
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h8_withdraw_and_deposit_logs_have_no_address_details_or_notes
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h8_read_endpoint_masks_credentials_and_addresses_in_existing_rows
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_success_marks_published_without_consuming_an_attempt
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_failure_increments_attempts_and_records_error
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_mixed_ack_nack_marks_only_acked_rows
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_second_run_does_not_republish_published_rows
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_broker_down_consumes_no_attempt
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_selection_uses_skip_locked
+ - Tests\Feature\Hotfix\HotfixGroupCTest::test_h9_rows_at_cap_alert_once_and_stay_queryable
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_flag_defaults_to_false
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_returns_503_when_flag_is_off_even_with_a_valid_token
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_unauthenticated_request_is_401
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_valid_service_token_is_200
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_normal_user_token_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_admin_token_without_the_ability_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_admin_token_with_the_ability_is_still_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_service_account_token_with_extra_abilities_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_wildcard_token_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_legacy_internal_ability_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_token_without_expiry_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_expired_token_is_401
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_stateful_session_cannot_reach_the_api
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_service_user_with_an_extra_role_is_rejected
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_revoked_token_is_401
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_write_methods_are_not_routable
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_unknown_query_parameter_is_422
+ - Tests\Feature\Investigation\InvestigationApiAccessTest::test_limit_above_maximum_is_422
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_no_route_in_the_investigation_group_accepts_a_non_get_method
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_investigation_prefix_is_only_declared_in_routes_api
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_new_routes_carry_the_full_middleware_stack_in_order
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_every_route_under_the_prefix_requires_authentication
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_investigation_controllers_never_write
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_the_only_write_of_the_api_is_the_request_audit_row
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_investigation_controllers_do_not_reference_guest_or_financial_write_services
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_a_read_run_changes_no_financial_table
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_investigation_token_is_refused_on_every_route_outside_its_api
+ - Tests\Feature\Investigation\InvestigationArchitectureTest::test_ordinary_user_tokens_are_not_affected_by_the_scope_guard
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_successful_request_is_audited_with_identity_and_hashed_params
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_params_hash_ignores_key_order_and_differs_by_value
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_failures_are_audited_too
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_forbidden_request_is_audited_with_outcome_forbidden
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_audit_row_never_contains_token_or_raw_query
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_requests_outside_the_investigation_prefix_are_not_audited
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_audit_log_is_append_only
+ - Tests\Feature\Investigation\InvestigationAuditTest::test_response_is_withheld_when_the_audit_row_cannot_be_written
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_seeder_creates_least_privilege_user_and_is_idempotent
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_issue_token_mints_one_read_only_expiring_token
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_issued_token_works_against_the_api
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_default_expiry_comes_from_configuration
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_expiry_outside_bounds_is_refused
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_rotate_revokes_earlier_tokens
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_revoke_command_removes_all_or_one_token
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_command_refuses_a_service_user_that_gained_privileges
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_command_requires_the_service_account_role
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_token_is_never_written_to_the_log
+ - Tests\Feature\Investigation\InvestigationCommandsTest::test_service_account_holds_no_write_permission
+ - Tests\Feature\Investigation\InvestigationContractTest::test_every_endpoint_has_a_schema_and_list_and_detail_conform
+ - Tests\Feature\Investigation\InvestigationContractTest::test_journal_entries_conform_to_the_entry_schema
+ - Tests\Feature\Investigation\InvestigationContractTest::test_investigation_reference_schema_is_read_only_and_matches_the_field
+ - Tests\Feature\Investigation\InvestigationContractTest::test_every_schema_is_closed_and_carries_id_correlation_and_reference
+ - Tests\Feature\Investigation\InvestigationContractTest::test_schemas_reject_unexpected_and_wrongly_typed_fields
+ - Tests\Feature\Investigation\InvestigationContractTest::test_amounts_are_decimal_strings_and_no_float_is_emitted
+ - Tests\Feature\Investigation\InvestigationContractTest::test_no_forbidden_field_name_appears_in_any_response
+ - Tests\Feature\Investigation\InvestigationContractTest::test_every_resource_carries_a_stable_identifier_and_correlation_field
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_every_list_returns_exactly_the_non_guest_rows
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_every_detail_endpoint_returns_the_record_and_404_for_unknown_ids
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_guest_records_are_not_retrievable_by_id
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_guest_filters_cannot_surface_guest_rows
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_journal_detail_has_entries_with_decimal_string_amounts
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_workflow_detail_has_steps_and_events_but_no_payloads
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_correlation_filters
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_entity_filters_use_opaque_ids
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_date_range_filter
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_cursor_pagination_walks_every_row_once
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_reconciliation_case_exposes_the_read_only_investigation_reference
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_provider_record_exposes_host_and_path_only
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_webhook_evidence_is_metadata_with_payload_hash
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_audit_event_exposes_keys_and_hashes_not_state
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_no_response_contains_planted_pii_or_secrets
+ - Tests\Feature\Investigation\InvestigationEndpointsTest::test_ids_are_opaque_not_internal_integers
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_every_authorized_endpoint_is_retrievable_with_the_service_token
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_write_methods_are_rejected_on_every_list_and_detail_endpoint
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_token_without_the_ability_is_rejected_on_every_endpoint
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_admin_and_user_tokens_are_rejected_on_every_endpoint
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_flag_off_returns_503_on_every_endpoint_and_with_every_token_kind
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_every_request_produces_exactly_one_audit_record
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_guest_exchange_records_never_appear_in_any_response
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_financial_tables_are_unchanged_after_a_full_sweep
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_rate_limiting_returns_429_and_is_audited
+ - Tests\Feature\Investigation\InvestigationPythonClientTest::test_rate_limit_is_per_token
+ - Tests\Feature\Ledger\GuestRegressionTest::test_guest_order_reference_is_rejected_by_type_and_by_null_user
+ - Tests\Feature\Ledger\GuestRegressionTest::test_guest_exchange_types_are_not_in_the_reference_allow_list
+ - Tests\Feature\Ledger\GuestRegressionTest::test_no_new_v2_ledger_rows_appear_after_a_guest_deposit_scenario
+ - Tests\Feature\Ledger\GuestRegressionTest::test_guest_exchange_files_are_not_modified_by_fe_m02
+ - Tests\Feature\Ledger\LedgerGatesTest::test_the_flags_default_to_off
+ - Tests\Feature\Ledger\LedgerGatesTest::test_every_operation_refuses_to_run_while_disabled
+ - Tests\Feature\Ledger\LedgerGatesTest::test_authoritative_mode_is_refused_until_governance_exists
+ - Tests\Feature\Ledger\LedgerGatesTest::test_the_service_has_no_hold_or_reservation_api_and_never_touches_holds
+ - Tests\Feature\Ledger\LedgerGatesTest::test_posting_does_not_change_balance_holds
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_ledger_flags_default_off
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_seeded_chart_is_proposed_and_disabled
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_database_refuses_enabled_without_approval
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_sync_is_idempotent_and_never_overwrites_approved_rows
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_proposed_type_cannot_create_account
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_unknown_type_cannot_create_account
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_enabled_type_creates_v2_account_idempotently
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_owner_type_and_owner_id_rules
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_currency_rules_and_negative_escalation
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_currency_without_asset_key_is_rejected
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_parent_must_match_currency_and_class
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_mapping_resolves_only_when_mapping_and_type_are_approved
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_type_class_and_side_must_be_consistent
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_dimensions_default_from_account_and_reject_contradictions
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_dimension_ids_must_be_positive
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_periods_reject_overlap_and_bad_range
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_period_closes_once_and_is_final
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_balanced_v2_journal_posts_and_is_then_immutable
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_cannot_add_postings_to_posted_journal
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_unbalanced_or_short_journal_cannot_be_posted
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_v2_posting_rules_are_enforced_by_the_database
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_period_must_be_open_and_contain_booking_time_to_post
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_booking_time_outside_period_cannot_post
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_v2_journal_must_be_inserted_pending_and_complete_when_posted
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_audit_events_are_append_only
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_account_identity_is_frozen_once_it_has_postings
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_account_type_class_frozen_once_used
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_v2_models_reject_writes_outside_the_scope
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_v2_posting_attributes_need_the_scope
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_new_columns_are_hidden_from_serialised_legacy_shape
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_new_foreign_keys_use_restrict
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_legacy_ledger_service_still_posts_and_reverses
+ - Tests\Feature\Ledger\LedgerSchemaTest::test_wide_scale_amounts_are_stored_exactly
+ - Tests\Feature\Ledger\PeriodTest::test_close_records_hash_actor_audit_and_outbox_event
+ - Tests\Feature\Ledger\PeriodTest::test_close_rules
+ - Tests\Feature\Ledger\PeriodTest::test_close_is_refused_while_a_journal_is_pending
+ - Tests\Feature\Ledger\PeriodTest::test_a_closed_period_is_never_reopened_or_changed
+ - Tests\Feature\Ledger\PeriodTest::test_the_database_rejects_a_posted_transition_into_a_closed_period
+ - Tests\Feature\Ledger\PeriodTest::test_a_correction_for_a_closed_period_posts_in_the_open_period_and_links_back
+ - Tests\Feature\Ledger\PeriodTest::test_periods_cannot_overlap
+ - Tests\Feature\Ledger\PostingAtomicityTest::test_a_posting_writes_audit_evidence_and_one_outbox_event_in_the_same_transaction
+ - Tests\Feature\Ledger\PostingAtomicityTest::test_an_outbox_failure_rolls_back_journal_lines_and_audit_row
+ - Tests\Feature\Ledger\PostingAtomicityTest::test_an_outer_business_transaction_rolls_back_the_posting_too
+ - Tests\Feature\Ledger\PostingBalanceTest::test_balanced_journal_is_posted_and_returns_a_reference
+ - Tests\Feature\Ledger\PostingBalanceTest::test_unbalanced_journal_is_rejected_and_nothing_is_written
+ - Tests\Feature\Ledger\PostingBalanceTest::test_one_sided_journal_and_single_line_are_rejected
+ - Tests\Feature\Ledger\PostingBalanceTest::test_zero_amount_and_over_precision_are_rejected
+ - Tests\Feature\Ledger\PostingBalanceTest::test_every_asset_group_must_balance_on_its_own
+ - Tests\Feature\Ledger\PostingBalanceTest::test_fx_conversion_balances_per_asset_through_fx_clearing_accounts
+ - Tests\Feature\Ledger\PostingBalanceTest::test_multi_asset_standard_journal_and_missing_clearing_are_rejected
+ - Tests\Feature\Ledger\PostingBalanceTest::test_line_asset_must_match_the_account_asset
+ - Tests\Feature\Ledger\PostingBalanceTest::test_account_validation
+ - Tests\Feature\Ledger\PostingBalanceTest::test_non_negative_account_cannot_be_overdrawn
+ - Tests\Feature\Ledger\PostingBalanceTest::test_source_reference_is_validated_and_guest_orders_are_refused
+ - Tests\Feature\Ledger\PostingBalanceTest::test_no_open_period_fails_closed
+ - Tests\Feature\Ledger\PostingBalanceTest::test_value_date_window
+ - Tests\Feature\Ledger\PostingIdempotencyTest::test_replay_returns_the_original_reference_and_creates_nothing
+ - Tests\Feature\Ledger\PostingIdempotencyTest::test_replay_ignores_trace_ids_and_line_order
+ - Tests\Feature\Ledger\PostingIdempotencyTest::test_same_key_with_different_content_is_a_conflict
+ - Tests\Feature\Ledger\PostingIdempotencyTest::test_the_database_unique_key_rejects_a_second_row_with_the_same_key
+ - Tests\Feature\Ledger\PostingIdempotencyTest::test_key_format_is_validated
+ - Tests\Feature\Ledger\PostingIdempotencyTest::test_replay_does_not_hit_the_overdraft_check
+ - Tests\Feature\Ledger\ReversalTest::test_full_reversal_restores_balances_and_links_both_journals
+ - Tests\Feature\Ledger\ReversalTest::test_reversal_replay_returns_the_same_reference
+ - Tests\Feature\Ledger\ReversalTest::test_reason_actor_and_approver_rules
+ - Tests\Feature\Ledger\ReversalTest::test_agio_can_never_act_or_approve
+ - Tests\Feature\Ledger\ReversalTest::test_a_journal_cannot_be_reversed_twice_and_a_reversal_cannot_be_reversed
+ - Tests\Feature\Ledger\ReversalTest::test_the_database_allows_only_one_reversal_per_original
+ - Tests\Feature\Ledger\ReversalTest::test_reversal_is_refused_when_it_would_overdraw
+ - Tests\Feature\Ledger\ReversalTest::test_partial_correction_posts_compensating_lines_and_keeps_the_original
+ - Tests\Feature\Ledger\ReversalTest::test_reversal_is_blocked_by_an_unreversed_correction_until_it_is_reversed
+ - Tests\Feature\Ledger\ReversalTest::test_difference_adjustment_posts_only_the_delta
+ - Tests\Feature\Ledger\ReversalTest::test_difference_adjustment_rejects_zero_delta_and_missing_accounts
+ - Tests\Feature\Ledger\ReversalTest::test_reversal_kinds_cannot_be_posted_directly_and_manual_kinds_are_disabled
+ - Tests\Feature\Ledger\ShadowCompareCommandTest::test_reports_a_difference_and_a_proposed_opening_balance_without_writing
+ - Tests\Feature\Ledger\ShadowCompareCommandTest::test_a_matching_wallet_is_not_reported
+ - Tests\Feature\Ledger\ShadowCompareCommandTest::test_pooled_legacy_wallets_are_listed_separately
+ - Tests\Feature\Ledger\ShadowCompareCommandTest::test_apply_is_refused
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_reports_totals_per_asset_and_never_mixes_assets
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_filters_by_asset_and_period
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_the_command_writes_nothing_and_has_no_fix_option
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_detects_an_unbalanced_journal_and_missing_evidence
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_detects_pending_journal_negative_balance_and_tampered_closed_period
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_detects_a_reversal_pair_that_does_not_cancel
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_detects_a_non_negative_account_below_zero
+ - Tests\Feature\Ledger\TrialBalanceCommandTest::test_text_output_mentions_that_nothing_was_changed
+ - Tests\Feature\Ledger\TrialBalancePropertyTest::test_random_operations_keep_the_trial_balance_at_zero_per_asset
+ - Tests\Feature\Money\RateSnapshotTest::test_table_exists_without_touching_existing_tables
+ - Tests\Feature\Money\RateSnapshotTest::test_record_and_rehydrate_returns_stored_values_not_a_recalculation
+ - Tests\Feature\Money\RateSnapshotTest::test_idempotency_key_returns_first_row
+ - Tests\Feature\Money\RateSnapshotTest::test_precision_survives_postgres_numeric
+ - Tests\Feature\Money\RateSnapshotTest::test_model_refuses_update_and_delete
+ - Tests\Feature\Money\RateSnapshotTest::test_database_trigger_blocks_update_and_delete
+ - Tests\Feature\Money\RateSnapshotTest::test_check_constraints_reject_inconsistent_rows
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_every_status_has_a_self_edge_and_terminals_only_have_it
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_valid_edges_are_applied_and_audited
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_invalid_edge_returns_422_with_allowed_list_and_changes_nothing
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_same_status_patch_is_idempotent_200_unchanged_with_no_audit_outbox_or_row_change
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_resolving_or_dismissing_requires_a_reason_and_records_the_decision_only
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_unauthenticated_requests_are_401
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_ordinary_admin_without_the_permission_gets_403_everywhere
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_non_admin_user_with_the_permission_is_still_rejected_by_the_admin_middleware
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_view_only_permission_reads_but_cannot_patch
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_seeded_roles_auditor_is_view_only_and_compliance_and_super_admin_can_resolve
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_seeder_adds_the_permissions_idempotently_without_widening_other_roles
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_dashboard_and_lists_return_counts_and_pii_free_rows
+ - Tests\Feature\Monitoring\MonitoringAdminApiTest::test_escalation_emits_a_registered_outbox_event_for_non_guest_subjects_only
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_triggered_high_rule_records_evaluation_audit_and_one_open_case
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_medium_result_does_not_open_a_case_below_the_placeholder_threshold
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_reevaluating_the_same_subject_and_window_creates_no_duplicates
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_a_later_triggered_result_joins_the_existing_open_case
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_a_throwing_rule_is_isolated_logged_and_counted_and_other_rules_still_run
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_flag_off_evaluates_and_writes_nothing
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_non_shadow_mode_is_treated_as_shadow_and_warns
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_evaluation_never_changes_orders_wallets_ledger_holds_or_calls_providers
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_static_scan_monitoring_classes_reference_no_money_moving_or_provider_code
+ - Tests\Feature\Monitoring\MonitoringEvaluatorTest::test_orders_and_models_are_only_read_by_monitoring_code
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_shipped_defaults_are_off_shadow_null_driver_empty_policy_and_null_thresholds
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_unsupported_sanctions_driver_falls_back_to_null_and_warns
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_self_check_reports_flag_registry_null_driver_empty_policy_and_queue
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_self_check_fails_when_the_registry_is_empty
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_report_is_read_only_and_works_with_the_flag_off
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_tables_have_no_pii_style_columns
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_audit_table_rejects_update_delete_and_truncate_and_chains_hashes
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_evaluation_unique_key_and_one_open_case_per_subject
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_migration_down_refuses_while_rows_exist_and_changes_nothing
+ - Tests\Feature\Monitoring\MonitoringFoundationTest::test_audit_writer_leaves_financial_audit_entries_alone
+ - Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest::test_guest_responses_are_identical_with_monitoring_off_on_and_on_with_a_throwing_rule
+ - Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest::test_even_a_failing_monitoring_pipeline_cannot_fail_a_guest_order
+ - Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest::test_guest_orders_still_reach_the_provider_flow_untouched_by_a_flagged_order
+ - Tests\Feature\Monitoring\MonitoringIngestionTest::test_flag_off_order_events_dispatch_no_job_and_write_no_monitoring_row
+ - Tests\Feature\Monitoring\MonitoringIngestionTest::test_flag_on_order_created_and_status_change_dispatch_one_job_each_on_the_monitoring_queue
+ - Tests\Feature\Monitoring\MonitoringIngestionTest::test_job_payload_carries_only_an_order_uuid_and_a_source_label
+ - Tests\Feature\Monitoring\MonitoringIngestionTest::test_observer_failure_never_reaches_the_caller_and_is_counted
+ - Tests\Feature\Monitoring\MonitoringIngestionTest::test_flag_on_sync_queue_end_to_end_records_a_case_without_touching_the_order
+ - Tests\Feature\Monitoring\MonitoringIngestionTest::test_deposit_and_provider_response_rows_resolve_to_their_order
+ - Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest::test_investigation_controllers_and_routes_do_not_touch_monitoring
+ - Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest::test_guest_subject_monitoring_records_never_appear_in_investigation_responses
+ - Tests\Feature\Monitoring\MonitoringInvestigationExclusionTest::test_guest_flag_is_stored_so_a_future_exposure_can_exclude_guests_at_the_query_level
+ - Tests\Feature\Monitoring\MonitoringPrivacyTest::test_no_pii_reaches_any_monitoring_table_api_response_outbox_row_or_log
+ - Tests\Feature\Monitoring\MonitoringPrivacyTest::test_hashes_are_keyed_one_way_normalized_and_bucketed
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_all_rules_are_inert_with_shipped_defaults
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_plim_fires_at_percentage_of_provider_limit_and_not_below
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_plim_unnormalized_amount_is_not_compared_and_severity_is_bumped_capped_at_high
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_velocity_fires_at_n_orders_in_window_and_not_below
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_address_reuse_fires_above_n_guest_orders_only
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_cancellations_fire_per_ipv4_bucket_and_ipv6_is_unavailable
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_manual_review_stall_fires_after_sla_only_for_open_orders
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_jurisdiction_empty_policy_never_triggers_and_populated_test_policy_flags_only
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_null_sanctions_driver_never_triggers_and_makes_no_http_call
+ - Tests\Feature\Monitoring\MonitoringRulesTest::test_screening_hit_and_error_are_flagged_clear_is_not
+ - Tests\Feature\Outbox\ConsumerIdempotencyGuardTest::test_is_duplicate_returns_true_for_existing_row
+ - Tests\Feature\Outbox\ConsumerIdempotencyGuardTest::test_is_duplicate_returns_false_for_new_event
+ - Tests\Feature\Outbox\ConsumerIdempotencyGuardTest::test_mark_processed_inserts_row_and_subsequent_check_returns_true
+ - Tests\Feature\Outbox\ConsumerIdempotencyGuardTest::test_consumer_returns_early_on_duplicate_without_business_logic
+ - Tests\Feature\Outbox\ConsumerIdempotencyGuardTest::test_different_consumers_process_same_event_independently
+ - Tests\Feature\Outbox\DetectStuckOutboxCommandTest::test_stuck_publishing_event_is_reset_to_pending
+ - Tests\Feature\Outbox\DetectStuckOutboxCommandTest::test_dry_run_does_not_reset_stuck_event
+ - Tests\Feature\Outbox\DetectStuckOutboxCommandTest::test_idempotency_running_twice_is_safe
+ - Tests\Feature\Outbox\OutboxRelayDeadLetterTest::test_exhausted_event_is_moved_to_dead_and_notification_inserted
+ - Tests\Feature\Outbox\OutboxRelayLoggingTest::test_batch_complete_log_contains_required_fields
+ - Tests\Feature\Outbox\OutboxRelayScheduledAtTest::test_event_with_future_scheduled_at_is_not_published
+ - Tests\Feature\Outbox\OutboxRelayScheduledAtTest::test_event_with_null_scheduled_at_is_processed
+ - Tests\Feature\Outbox\OutboxStatusCommandTest::test_json_output_contains_correct_counts
+ - Tests\Feature\Outbox\OutboxStatusCommandTest::test_exit_code_0_when_dead_count_within_threshold
+ - Tests\Feature\Outbox\OutboxStatusCommandTest::test_exit_code_1_when_dead_count_exceeds_threshold
+ - Tests\Feature\Outbox\OutboxStatusCommandTest::test_healthy_key_is_true_when_within_thresholds
+ - Tests\Feature\Outbox\OutboxStatusCommandTest::test_healthy_key_is_false_when_threshold_exceeded
+ - Tests\Feature\Outbox\PoisonMessageAlertTest::test_dead_lettered_event_triggers_critical_log_with_required_fields
+ - Tests\Feature\Outbox\ReplayOutboxEventsCommandTest::test_replay_inserts_new_pending_row_and_does_not_mutate_original
+ - Tests\Feature\Outbox\ReplayOutboxEventsCommandTest::test_without_confirm_nothing_is_inserted
+ - Tests\Feature\Outbox\ReplayOutboxEventsCommandTest::test_replay_works_for_dead_events_too
+ - Tests\Feature\OutboxEventTest::test_order_creation_creates_outbox_event
+ - Tests\Feature\OutboxEventTest::test_order_transition_creates_outbox_event
+ - Tests\Feature\OutboxEventTest::test_risk_case_opened_creates_outbox_event
+ - Tests\Feature\OutboxEventTest::test_successful_login_creates_outbox_event
+ - Tests\Feature\OutboxEventTest::test_withdrawal_submission_creates_outbox_event
+ - Tests\Feature\OutboxEventTest::test_outbox_event_not_created_on_transaction_rollback
+ - Tests\Feature\Phase2b1\HoldDataMigrationTest::test_dry_run_is_the_default_and_writes_nothing
+ - Tests\Feature\Phase2b1\HoldDataMigrationTest::test_execute_copies_rows_verbatim_and_sums_per_state_match
+ - Tests\Feature\Phase2b1\HoldDataMigrationTest::test_second_execute_is_a_no_op
+ - Tests\Feature\Phase2b1\HoldDataMigrationTest::test_execute_is_refused_while_holds_are_enabled
+ - Tests\Feature\Phase2b1\HoldDataMigrationTest::test_reports_a_mismatch_with_exit_1_when_a_destination_row_was_altered
+ - Tests\Feature\Phase2b1\HoldStorageMappingTest::test_hold_service_writes_only_wallet_kind_rows_in_balance_holds
+ - Tests\Feature\Phase2b1\HoldStorageMappingTest::test_wallet_hold_model_never_returns_legacy_rows_and_vice_versa
+ - Tests\Feature\Phase2b1\HoldStorageMappingTest::test_legacy_amounts_keep_eight_decimal_semantics_after_widening
+ - Tests\Feature\Phase2b1\HoldStorageMappingTest::test_db_check_constraints_reject_malformed_wallet_rows
+ - Tests\Feature\Phase2b1\HoldStorageMappingTest::test_legacy_row_still_requires_a_ledger_account
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_db_refuses_any_update_of_a_terminal_row"expired"
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_db_refuses_any_update_of_a_terminal_row"released"
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_db_refuses_any_update_of_a_terminal_row"settled"
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_db_refuses_delete_truncate_and_identity_change_of_wallet_rows
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_application_refuses_to_transition_terminal_holds
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_retry_after_expiry_creates_a_new_attempt_and_never_touches_the_old_row
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_retry_after_expiry_revalidates_funds_under_the_wallet_lock
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_settled_reference_cannot_get_a_new_attempt
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_every_attempt_writes_audit_and_outbox_with_attempt_numbers
+ - Tests\Feature\Phase2b1\HoldTerminalAndRetryTest::test_database_allows_only_one_active_attempt_per_reference_and_unique_attempt_numbers
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_every_phase_two_migration_is_registered_exists_and_calls_the_guard_in_down
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_a_clean_database_has_no_violations
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_each_condition_is_detected_for_every_registered_migration
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2026_12_01_000001_create_wallet_holds_table"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2026_12_01_000002_fix_wallet_holds_unique_constraint"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2027_06_02_000001_extend_balance_holds_for_wallet_holds"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2027_06_02_000002_extend_approval_requests_operation_type_hold_repair"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_down_refuses_with_an_active_hold_before_changing_anything"2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair"
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_the_manual_hold_release_down_also_refuses_for_dependent_operation_records_in_any_status
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_preflight_reports_unsafe_then_safe_and_never_writes
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_preflight_warns_when_newer_safe_migrations_would_roll_back_before_a_migration_specific_refusal
+ - Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest::test_preflight_usage_and_non_phase_two_migrations_are_reported_honestly
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_a_debits_and_settles_exactly_once
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_a_rerun_is_a_no_op_with_no_second_debit_event_or_audit
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_a_wallet_balance_below_the_amount_is_ambiguous_not_a_debit
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_b_reconciles_the_hold_without_a_second_debit_and_the_wallet_balance_is_unchanged
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_b_rerun_is_idempotent
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_b_aborts_and_rolls_back_if_the_balance_would_move
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_c_opens_one_case_and_changes_nothing_financial"hold amount != withdrawal amount (hold 100.00 vs withdrawal 90.00)"
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_c_opens_one_case_and_changes_nothing_financial"two debits of 100.00"
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_c_opens_one_case_and_changes_nothing_financial"rejected withdrawal but a debit exists"
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_c_opens_one_case_and_changes_nothing_financial"one debit of 90.00 vs hold 100.00"
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_c_opens_one_case_and_changes_nothing_financial"partially settled hold"
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_branch_c_opens_one_case_and_changes_nothing_financial"wallet balance 50.00 below 100.00 and no debit"
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_the_database_allows_only_one_open_case_per_withdrawal
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_nothing_to_repair_for_pending_missing_rejected_without_debit_and_non_withdrawal_holds
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_only_withdrawal_holds_are_considered_never_other_reference_types_or_purposes
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_guest_exchange_holds_cannot_exist_so_nothing_for_repair_to_touch
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_switch_defaults_to_off_and_blocks_submit_execute_and_the_command
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_maker_cannot_check_own_request_at_service_and_database_level
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_users_without_the_permission_are_refused_and_the_seeder_grants_only_finance_roles
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_reason_and_withdrawal_reference_are_required_and_must_match_and_pending_requests_are_unique
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_execute_requires_an_approved_request_bound_to_the_withdrawal_and_the_evidence
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_failure_after_the_debit_rolls_everything_back
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_failure_while_opening_the_case_rolls_back_case_and_audit
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_command_is_dry_run_by_default_prints_a_token_and_writes_nothing
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_command_execute_needs_token_approval_and_actor_and_uses_distinct_exit_codes
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_command_exit_codes_for_the_ambiguous_branch
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_http_flow_maker_files_checker_approves_and_repair_runs_once
+ - Tests\Feature\Phase2b1\RepairWithdrawalHoldTest::test_generic_approval_endpoints_refuse_hold_repair
+ - Tests\Feature\Phase2b1\StagingRollbackDrillTest::test_drill_step_1_refused_with_active_hold_and_operation_records_and_nothing_changes
+ - Tests\Feature\Phase2b1\StagingRollbackDrillTest::test_drill_step_1b_a_condition_only_the_oldest_migration_used_to_check_no_longer_causes_a_partial_rollback
+ - Tests\Feature\Phase2b1\StagingRollbackDrillTest::test_drill_step_2_after_draining_the_rollback_succeeds_and_reapply_restores_the_schema_and_data
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d1_negative_adjust_that_spends_reserved_funds_is_refused_with_a_stable_code
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d1_negative_adjust_within_available_succeeds_and_leaves_available_at_zero
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d1_existing_errors_keep_their_precedence_and_messages_with_holds_on
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d1_holds_off_characterization_is_unchanged_and_reads_no_holds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d1_holds_off_ignores_leftover_active_holds_exactly_as_today
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d2_sell_that_spends_reserved_funds_is_refused_in_the_existing_shape_and_leaves_no_request
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d2_refusal_ends_in_the_same_state_as_todays_insufficient_funds_path
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d2_sell_within_available_succeeds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d2_holds_off_characterization_is_unchanged_and_reads_no_holds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d3_buy_completion_that_spends_reserved_funds_is_refused_and_the_request_stays_approved
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d3_refusal_matches_todays_insufficient_funds_end_state
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d3_buy_completion_within_available_succeeds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d3_holds_off_characterization_is_unchanged_and_reads_no_holds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d4_legacy_approval_that_spends_reserved_funds_is_refused_with_code_and_writes_nothing
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d4_bulk_legacy_approval_reports_the_code_per_item_and_isolates_the_failure
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d4_legacy_approval_within_available_succeeds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d4_holds_off_characterization_is_unchanged_and_reads_no_holds
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d5_hold_backed_approval_consumes_its_own_hold_even_when_available_is_zero
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_d6_repair_branch_a_is_exempt_and_settles_while_another_hold_reserves_the_rest
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_debit_consuming_hold_refuses_a_missing_foreign_terminal_or_mismatched_hold
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_guard_exception_is_an_invalid_argument_with_decimal_figures_and_no_user_data
+ - Tests\Feature\Phase2b2\AvailableBalanceGuardTest::test_guard_shortfall_is_null_while_holds_are_off
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_required_check_is_skipped_with_exit_3_when_holds_are_off_and_never_exit_0"wallet-integrity-check"
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_required_check_is_skipped_with_exit_3_when_holds_are_off_and_never_exit_0"detect-orphan-holds"
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_required_check_passes_with_exit_0_when_it_ran_clean"wallet-integrity-check"
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_required_check_passes_with_exit_0_when_it_ran_clean"detect-orphan-holds"
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_wallet_integrity_check_fails_with_exit_1_on_a_violation
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_detect_orphan_holds_fails_with_exit_1_when_suspects_are_found
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_rollback_check_passes_fails_and_points_approved_withdrawals_at_the_repair_procedure
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_rollback_check_is_skipped_when_the_wallet_hold_storage_columns_do_not_exist
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_manual_release_refusal_for_an_approved_withdrawal_points_at_the_repair_procedure
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_preflight_is_skipped_when_nothing_would_be_evaluated
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_preflight_passes_with_an_outcome_line_when_phase_two_migrations_are_safe
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_expire_holds_skips_with_exit_3_and_the_schedule_passes_allow_skip
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_reconcile_disabled_is_skipped_with_exit_3_distinct_from_a_failed_run
+ - Tests\Feature\Phase2b2\CommandOutcomeTest::test_every_required_check_declares_allow_skip
+ - Tests\Feature\Phase2b2\GuestHoldIsolationTest::test_guest_orders_create_read_cancel_and_deposit_create_no_wallet_hold_rows_with_all_hold_flags_on
+ - Tests\Feature\Phase2b2\GuestHoldIsolationTest::test_legacy_guest_exchange_create_show_proof_and_admin_completion_create_no_wallet_hold_rows
+ - Tests\Feature\Phase2b2\GuestHoldIsolationTest::test_guest_reconciliation_with_all_hold_flags_on_creates_no_wallet_hold_rows
+ - Tests\Feature\Phase2b2\GuestHoldIsolationTest::test_hold_service_refuses_the_guest_exchange_reference_type_and_writes_nothing
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_every_wallet_endpoint_returns_the_three_keys_identical_to_balance_while_holds_are_off
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_every_wallet_endpoint_reports_available_as_total_minus_reserved_while_holds_are_on
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_admin_write_responses_carry_the_standard_fields
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_total_is_the_operational_balance_even_when_the_ledger_is_enabled
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_a_newly_created_wallet_reports_zero_strings
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_withdrawal_currencies_available_balance_is_byte_identical_to_the_old_value_while_holds_are_off
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_withdrawal_currencies_available_balance_means_total_minus_reserved_while_holds_are_on
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_withdrawal_currencies_without_a_wallet_report_zero_everywhere
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_withdrawal_currencies_issues_no_hold_query_while_holds_are_off_and_one_while_on
+ - Tests\Feature\Phase2b2\WalletBalanceFieldsTest::test_reader_view_and_batch_view_agree
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_match_when_the_mirrored_legacy_account_equals_the_wallet
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_drift_opens_one_case_with_evidence_and_an_outbox_event_and_corrects_nothing
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_a_rerun_reports_the_same_case_and_writes_nothing
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_ledger_disabled_makes_every_wallet_not_comparable_and_skips_with_exit_3
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_wallet_without_ledger_account_is_not_comparable_and_never_passes
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_ambiguous_mapping_is_not_comparable_and_opens_no_case
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_v2_user_liability_account_is_mapped
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_mixed_run_exit_codes_and_the_wallet_filter
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_text_and_json_output_carry_no_pii
+ - Tests\Feature\Phase2b2\WalletLedgerCompareTest::test_comparator_never_writes_outside_drift_cases_and_is_not_scheduled
+ - Tests\Feature\Providers\HttpFaultTest::test_timeout_sets_intent_state_unknown
+ - Tests\Feature\Providers\HttpFaultTest::test_429_response_does_not_increment_consecutive_failures
+ - Tests\Feature\Providers\HttpFaultTest::test_429_response_retried_with_retry_after
+ - Tests\Feature\Providers\HttpFaultTest::test_5xx_response_records_evidence_and_increments_failure
+ - Tests\Feature\Providers\HttpFaultTest::test_malformed_json_response_treated_as_unknown
+ - Tests\Feature\Providers\HttpFaultTest::test_circuit_breaker_half_open_probe
+ - Tests\Feature\Providers\HttpFaultTest::test_circuit_breaker_counters_are_atomic
+ - Tests\Feature\Providers\HttpFaultTest::test_circuit_breaker_success_resets_counter
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_all_adapters_implement_the_interface
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_all_adapters_supports_client_reference_lookup_is_callable
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_sandbox_supports_client_reference_lookup
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_production_adapters_default_to_no_lookup_support
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_unsupported_adapters_throw_on_find_by_reference
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_sandbox_find_by_reference_returns_provider_response
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_sandbox_returns_not_found_for_sentinel_reference
+ - Tests\Feature\Providers\ProviderAdapterInterfaceTest::test_provider_response_not_supported_factory
+ - Tests\Feature\Providers\ProviderExecutionGuardTest::test_guard_passes_when_state_is_not_ambiguous
+ - Tests\Feature\Providers\ProviderExecutionGuardTest::test_guard_throws_on_unknown_state_when_provider_missing
+ - Tests\Feature\Providers\ProviderExecutionGuardTest::test_guard_creates_reconciliation_case_when_lookup_unsupported
+ - Tests\Feature\Providers\ProviderExecutionGuardTest::test_exception_carries_provider_and_reference
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_fresh_provider_is_healthy
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_consecutive_failures_mark_degraded
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_circuit_opens_at_failure_threshold
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_success_resets_to_healthy
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_success_on_healthy_provider_is_noop
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_unknown_provider_is_not_healthy
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_expired_circuit_transitions_to_half_open
+ - Tests\Feature\Providers\ProviderHealthServiceTest::test_cache_invalidated_after_failure
+ - Tests\Feature\Providers\ReconcileAdoptTest::test_reconcile_adopts_execution_found_at_original_provider
+ - Tests\Feature\Providers\ReconcileAdoptTest::test_router_refuses_retry_while_unknown
+ - Tests\Feature\Providers\ReconcileAdoptTest::test_router_refuses_failover_while_unknown
+ - Tests\Feature\Providers\ReconcileAdoptTest::test_router_refuses_retry_while_case_open
+ - Tests\Feature\Providers\ReconcileAdoptTest::test_router_does_not_redispatch_reconcile_while_case_open
+ - Tests\Feature\Providers\RetryBackoffTest::test_non_idempotent_operations_have_max_one_attempt
+ - Tests\Feature\Providers\RetryBackoffTest::test_idempotent_operations_allow_multiple_attempts
+ - Tests\Feature\Providers\RetryBackoffTest::test_429_handling_respects_idempotency
+ - Tests\Feature\Providers\RetryBackoffTest::test_429_is_not_a_health_failure
+ - Tests\Feature\Providers\RetryBackoffTest::test_5xx_counts_as_health_failure
+ - Tests\Feature\Providers\RetryBackoffTest::test_backoff_attempt_zero_within_base_range
+ - Tests\Feature\Providers\RetryBackoffTest::test_backoff_stays_within_cap
+ - Tests\Feature\Providers\RetryBackoffTest::test_rate_limit_backoff_uses_retry_after_header
+ - Tests\Feature\Providers\RetryBackoffTest::test_rate_limit_backoff_uses_default_when_no_header
+ - Tests\Feature\Providers\RetryBackoffTest::test_rate_limit_backoff_capped_at_cap_seconds
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_api_key_in_url_is_redacted
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_auth_header_is_redacted
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_sensitive_body_keys_are_redacted
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_non_json_body_is_replaced_with_placeholder
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_error_message_hex_runs_are_redacted
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_logger_does_not_store_api_key_in_log_row
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_logger_response_does_not_store_secrets
+ - Tests\Feature\Providers\SensitiveRedactionTest::test_changenow_header_is_redacted
+ - Tests\Feature\Providers\UnknownStatusMappingTest::test_unknown_status_maps_to_reconciliation_required_in_every_adapter
+ - Tests\Feature\Providers\UnknownStatusMappingTest::test_sandbox_adapter_refuses_in_production
+ - Tests\Feature\Providers\UnknownStatusMappingTest::test_sandbox_adapter_accessible_in_non_production
+ - Tests\Feature\Providers\UnknownStatusMappingTest::test_known_changenow_status_maps_correctly
+ - Tests\Feature\Providers\UnknownStatusMappingTest::test_known_simpleswap_status_maps_correctly
+ - Tests\Feature\Providers\UnknownStatusMappingTest::test_known_changelly_status_maps_correctly
+ - Tests\Feature\QuoteOrderFlowTest::test_post_quotes_creates_quote
+ - Tests\Feature\QuoteOrderFlowTest::test_post_quotes_validates_required_fields
+ - Tests\Feature\QuoteOrderFlowTest::test_get_quote_by_uuid
+ - Tests\Feature\QuoteOrderFlowTest::test_cannot_view_another_users_quote
+ - Tests\Feature\QuoteOrderFlowTest::test_accept_quote_transitions_to_accepted
+ - Tests\Feature\QuoteOrderFlowTest::test_cannot_accept_expired_quote_via_api
+ - Tests\Feature\QuoteOrderFlowTest::test_post_orders_creates_order_from_accepted_quote
+ - Tests\Feature\QuoteOrderFlowTest::test_post_orders_requires_accepted_quote
+ - Tests\Feature\QuoteOrderFlowTest::test_post_orders_requires_destination_address
+ - Tests\Feature\QuoteOrderFlowTest::test_get_order_shows_details
+ - Tests\Feature\QuoteOrderFlowTest::test_customer_can_cancel_awaiting_deposit_order
+ - Tests\Feature\QuoteOrderFlowTest::test_order_list_only_returns_own_orders
+ - Tests\Feature\QuoteOrderFlowTest::test_quote_blocked_for_restricted_jurisdiction
+ - Tests\Feature\QuoteOrderFlowTest::test_admin_can_view_all_quotes
+ - Tests\Feature\QuoteOrderFlowTest::test_admin_can_view_all_orders
+ - Tests\Feature\QuoteOrderFlowTest::test_guest_quote_has_public_provider_quotes_but_no_snapshot
+ - Tests\Feature\QuoteOrderFlowTest::test_bearer_token_quote_stores_user_and_can_be_accepted
+ - Tests\Feature\QuoteOrderFlowTest::test_provider_quotes_are_sanitized_sorted_and_flag_selected_and_best
+ - Tests\Feature\QuoteOrderFlowTest::test_invalid_provider_param_is_rejected
+ - Tests\Feature\QuoteOrderFlowTest::test_guest_sees_populated_sanitized_provider_quotes_without_snapshot
+ - Tests\Feature\QuoteOrderFlowTest::test_unroutable_provider_is_rejected_without_creating_a_quote
+ - Tests\Feature\QuoteOrderFlowTest::test_chosen_provider_is_selected_and_quote_can_be_accepted
+ - Tests\Feature\QuoteOrderFlowTest::test_bearer_token_user_from_blocked_country_gets_403_on_quotes
+ - Tests\Feature\QuoteOrderFlowTest::test_currencies_expose_native_display_code_and_network_label
+ - Tests\Feature\ReferralSystemTest::test_user_registration_with_referral_code_sets_referrer
+ - Tests\Feature\ReferralSystemTest::test_user_registration_with_username_sets_referrer
+ - Tests\Feature\ReferralSystemTest::test_completed_exchange_awards_two_percent_commission_to_referrer
+ - Tests\Feature\ReferralSystemTest::test_customer_can_fetch_referral_stats
+ - Tests\Feature\ReferralSystemTest::test_admin_can_view_stats_and_update_settings
+ - Tests\Feature\ReferralSystemTest::test_admin_can_manually_credit_referral_reward
+ - Tests\Feature\SwapFailureTest::test_quote_engine_falls_back_when_provider_fails
+ - Tests\Feature\SwapFailureTest::test_provider_unavailable_after_deposit_does_not_switch_provider
+ - Tests\Feature\SwapFailureTest::test_provider_api_down_does_not_mark_order_failed
+ - Tests\Feature\SwapFailureTest::test_duplicate_webhook_is_idempotent
+ - Tests\Feature\SwapFailureTest::test_deposit_amount_mismatch_flags_order_correctly
+ - Tests\Feature\SwapFailureTest::test_payout_amount_mismatch_triggers_reconciliation
+ - Tests\Feature\SwapFailureTest::test_refund_flow_from_failed_to_refunded
+ - Tests\Feature\SwapLifecycleTest::test_full_swap_lifecycle_from_quote_to_completed
+ - Tests\Feature\SwapLifecycleTest::test_duplicate_order_request_returns_same_order_via_idempotency_key
+ - Tests\Feature\SwapLifecycleTest::test_order_can_be_cancelled_before_deposit
+ - Tests\Feature\SwapLifecycleTest::test_state_machine_rejects_invalid_transition
+ - Tests\Feature\SwapLifecycleTest::test_verify_payout_completes_order_when_all_checks_pass
+ - Tests\Feature\SwapMinimalTest::test_a_quote_creation_works
+ - Tests\Feature\SwapMinimalTest::test_b_order_service_direct
+ - Tests\Feature\SwapMinimalTest::test_c_http_order_creation
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_setup_generates_qr_and_pending_secret
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_enable_promotes_pending_to_active_and_returns_recovery_codes
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_enable_rejects_expired_pending_secret
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_enable_rejects_wrong_code
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_status_returns_correct_shape
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_status_when_disabled
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_disable_requires_correct_password_and_code
+ - Tests\Feature\TwoFactor\TwoFactorEnrollmentTest::test_recovery_codes_are_hidden_from_api
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_login_with_2fa_enabled_returns_challenge_not_token
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_login_without_2fa_returns_token_directly
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_verify_with_valid_totp_issues_sanctum_token
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_verify_with_wrong_code_returns_422
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_verify_challenge_is_single_use
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_recovery_code_flow
+ - Tests\Feature\TwoFactor\TwoFactorLoginTest::test_recovery_code_is_single_use
+ - Tests\Feature\TwoFactor\TwoFactorSecurityTest::test_replay_protection_rejects_same_step_twice
+ - Tests\Feature\TwoFactor\TwoFactorSecurityTest::test_rate_limiting_on_verify_endpoint
+ - Tests\Feature\TwoFactor\TwoFactorSecurityTest::test_expired_challenge_token_rejected
+ - Tests\Feature\TwoFactor\TwoFactorSecurityTest::test_regenerate_recovery_codes_invalidates_old_codes
+ - Tests\Feature\TwoFactor\TwoFactorSecurityTest::test_disable_with_recovery_code
+ - Tests\Feature\TwoFactor\TwoFactorSecurityTest::test_qr_code_not_exposed_after_enrollment
+ - Tests\Feature\WebhookTest::test_webhook_rejected_without_valid_signature
+ - Tests\Feature\WebhookTest::test_webhook_accepted_with_valid_signature
+ - Tests\Feature\WebhookTest::test_webhook_rejected_for_unknown_provider
+ - Tests\Feature\WebhookTest::test_duplicate_webhook_returns_200_without_creating_second_record
+ - Tests\Feature\WebhookTest::test_webhook_persists_raw_body_before_processing
+ - Tests\Feature\WebhookTest::test_admin_can_retry_failed_webhook
+ - Tests\Feature\WebhookTest::test_admin_cannot_retry_already_processed_webhook
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_unauthenticated_request_is_rejected
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_non_admin_user_is_rejected
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_returns_paginated_results
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_filter_by_provider
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_filter_by_processing_status
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_filter_by_event_type
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_filter_by_date_from
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_filter_by_date_to
+ - Tests\Feature\Webhooks\AdminWebhookExplorerTest::test_no_replay_endpoint_exists
+ - Tests\Feature\Webhooks\IpAllowlistTest::test_blocked_ip_returns_403_when_allowlist_configured
+ - Tests\Feature\Webhooks\IpAllowlistTest::test_allowed_ip_passes_through
+ - Tests\Feature\Webhooks\IpAllowlistTest::test_all_ips_allowed_when_no_allowlist_configured
+ - Tests\Feature\Webhooks\IpAllowlistTest::test_cidr_range_allows_matching_ip
+ - Tests\Feature\Webhooks\RawPayloadCaptureTest::test_webhook_events_row_persisted_with_raw_body_before_dispatch
+ - Tests\Feature\Webhooks\RawPayloadCaptureTest::test_processing_status_is_received_before_dispatch
+ - Tests\Feature\Webhooks\RawPayloadCaptureTest::test_ip_address_is_recorded
+ - Tests\Feature\Webhooks\TimestampReplayProtectionTest::test_missing_timestamp_returns_422_when_protection_enabled
+ - Tests\Feature\Webhooks\TimestampReplayProtectionTest::test_old_timestamp_returns_422_when_protection_enabled
+ - Tests\Feature\Webhooks\TimestampReplayProtectionTest::test_missing_timestamp_passes_when_protection_disabled
+ - Tests\Feature\Webhooks\TimestampReplayProtectionTest::test_valid_current_timestamp_passes_when_protection_enabled
+ - Tests\Feature\Webhooks\TimestampReplayProtectionTest::test_x_timestamp_header_also_accepted
+ - Tests\Feature\Webhooks\WebhookDedupTest::test_same_event_id_twice_returns_200_both_times
+ - Tests\Feature\Webhooks\WebhookDedupTest::test_only_one_webhook_events_record_created
+ - Tests\Feature\Webhooks\WebhookDedupTest::test_second_delivery_marks_processing_status_duplicate
+ - Tests\Feature\Webhooks\WebhookRegressionTest::test_webhook_rejected_without_valid_signature
+ - Tests\Feature\Webhooks\WebhookRegressionTest::test_webhook_accepted_with_valid_signature
+ - Tests\Feature\Webhooks\WebhookRegressionTest::test_webhook_rejected_for_unknown_provider
+ - Tests\Feature\Webhooks\WebhookRegressionTest::test_admin_can_retry_failed_webhook
+ - Tests\Feature\Webhooks\WebhookRegressionTest::test_admin_cannot_retry_already_processed_webhook
+ - Tests\Feature\Webhooks\WebhookRegressionTest::test_webhook_persists_raw_body_before_processing
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_config_defaults_are_off
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_submit_flag_off_response_rows_and_no_hold_queries
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_holds_master_flag_on_but_withdrawal_flag_off_is_legacy
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_approve_reject_and_bulk_flag_off_behave_as_before_with_no_hold_queries
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_flag_off_reject_of_approved_withdrawal_still_refunds
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_wallet_resource_json_is_identical_when_holds_are_off
+ - Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest::test_marker_column_exists_and_is_null_for_every_legacy_row
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_full_happy_path_releases_the_hold_with_audit_and_restores_available
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_missing_withdrawal_is_eligible
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_maker_cannot_approve_their_own_request_at_service_and_database_level
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_missing_or_short_reason_is_refused
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_wrong_withdrawal_reference_or_id_is_refused
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_a_hold_on_a_pending_withdrawal_must_be_released_by_rejecting_it
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_a_hold_on_an_approved_withdrawal_is_refused
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_an_inactive_hold_is_refused
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_double_execution_is_a_no_op_with_no_second_event
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_state_changed_since_filing_is_rechecked_at_execution
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_release_failure_rolls_back_the_approval
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_unauthorized_and_unauthenticated_callers_are_refused
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_checker_can_reject_without_any_hold_change
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_generic_approval_endpoints_refuse_the_manual_release_operation
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_only_finance_admin_and_super_admin_are_seeded_with_the_permission
+ - Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest::test_no_release_path_exists_that_bypasses_hold_service
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_clean_state_passes_the_integrity_check
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_a_active_hold_on_an_approved_withdrawal_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_a_double_debit_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_b_settled_hold_without_a_debit_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_c_debit_without_hold_consumption_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_d_active_hold_on_a_rejected_withdrawal_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_e_hold_without_a_withdrawal_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_f_duplicate_holds_for_one_withdrawal_are_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_defect_g_negative_available_is_detected
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_orphan_command_detects_each_defect_and_never_corrects
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_status_command_reports_two_populations_without_pii
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_rollback_check_exits_1_while_active_holds_exist_and_lists_resolutions
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_expiry_monitor_alerts_once_per_hold_and_takes_no_financial_action
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_expired_pending_holds_are_reported_by_the_status_command
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest::test_commands_exist_and_the_expiry_monitor_is_not_scheduled
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_no_float_money_math_in_changed_files
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_withdrawal_submit_controller_has_no_float_math
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_only_hold_service_creates_wallet_hold_rows
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_new_code_never_references_balance_holds_or_wallet_hold_writes
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_guest_code_never_references_holds_or_the_withdrawal_coordinator
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_hold_service_still_refuses_guest_exchange_holds
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest::test_no_shipped_default_enables_any_flag
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_worked_example_numbers_asserted_after_every_step
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_reject_releases_without_debit_or_refund_and_is_idempotent
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_hold_reserves_gross_amount_and_settle_consumes_exactly_it_with_a_fee
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_repeat_approve_produces_no_new_rows_anywhere
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_hold_amount_mismatch_blocks_approve_with_no_write
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_master_flag_off_with_an_active_hold_returns_409_for_approve_and_reject_and_writes_nothing
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_only_the_withdrawal_flag_off_still_settles_and_releases_existing_holds
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_expired_hold_with_ttl_blocks_approve_and_pending_withdrawal_is_never_silently_approvable
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_reject_of_expired_pending_hold_releases_it_before_the_job_runs
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_ttl_null_means_nothing_expires
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_missing_invalid_and_released_hold_states_fail_safe
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_pending_legacy_withdrawals_stay_legacy_after_activation_and_are_never_backfilled
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_multi_currency_wallets_are_isolated
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_wallet_resource_reports_reserved_funds_only_while_holds_are_on
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_reserve_failure_leaves_no_withdrawal_row_hold_or_outbox_event
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_withdrawal_insert_failure_leaves_no_hold
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_debit_failure_rolls_back_and_leaves_the_request_pending_with_an_active_hold
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_settle_failure_after_the_debit_rolls_the_debit_back
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_release_failure_rolls_back_the_reject
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_governance_enforce_off_and_on_both_work_with_hold_backed_withdrawals
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_large_withdrawal_gate_still_blocks_a_hold_backed_withdrawal_without_an_approved_request
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_self_approval_is_still_denied_and_keeps_the_hold
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_ownership_policy_denial_keeps_the_hold_and_the_wallet
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_bulk_approve_mixes_hold_backed_and_legacy_items_with_per_item_results
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_bulk_reject_releases_each_hold_exactly_once_and_isolates_failures
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_one_hold_per_withdrawal_is_enforced_by_idempotent_reserve
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest::test_every_hold_transition_has_an_audit_entry_when_audit_is_enabled
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest::test_marker_migration_pretend_sql_is_additive_and_idempotent
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest::test_marker_migration_applies_twice_rolls_back_when_clean_and_reapplies
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest::test_marker_rollback_refuses_while_a_hold_backed_pending_withdrawal_exists
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest::test_marker_rollback_refuses_while_an_active_withdrawal_hold_exists_even_if_terminal
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest::test_operation_type_migration_pretend_sql_and_constraint_behaviour
+ - Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest::test_no_new_reservation_table_and_balance_holds_untouched

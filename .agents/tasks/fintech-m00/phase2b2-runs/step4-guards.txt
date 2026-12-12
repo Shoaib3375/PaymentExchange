@@ -1,0 +1,15 @@
+### HEAD 393ce65 | started 2026-12-12T05:38:24.6355104+06:00 | vendor/bin/phpunit tests/Unit/Architecture tests/Feature/GuestExchange/GuestNoRegistrationNoKycTest.php tests/Feature/GuestExchange/GuestWalletHardeningIsolationTest.php tests/Feature/GuestExchange/GuestGovernanceIsolationTest.php tests/Feature/GuestExchange/GuestReconciliationGuardsTest.php tests/Feature/Ledger/GuestRegressionTest.php tests/Feature/Ledger/LedgerGatesTest.php tests/Feature/WithdrawalHolds/WithdrawalHoldGuardsTest.php tests/Feature/Admin/EnsureUserIsAdminTest.php tests/Feature/Phase2b2/GuestHoldIsolationTest.php
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+..................................[33;1mN[0m[33;1mN[0m..[36;1mS[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m......[33;1mN[0m........... 65 / 94 ( 69%)
+.............................                                     94 / 94 (100%)
+
+Time: 04:59.589, Memory: 109.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 94[0m[30;43m, Assertions: 572[0m[30;43m, PHPUnit Notices: 10[0m[30;43m, Skipped: 1[0m[30;43m.[0m
+
+### exit code: 0 | finished 2026-12-12T05:43:38.8599274+06:00

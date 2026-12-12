@@ -1,0 +1,17 @@
+### HEAD 393ce65 | started 2026-12-12T05:56:39.4299441+06:00 | vendor/bin/phpunit --filter Reconcil
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+...............................................................  63 / 218 ( 28%)
+............................................................... 126 / 218 ( 57%)
+............................................................... 189 / 218 ( 86%)
+..........[33;1mN[0m..........[36;1mS[0m.......                                   218 / 218 (100%)
+
+Time: 02:50.044, Memory: 119.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 218[0m[30;43m, Assertions: 942[0m[30;43m, PHPUnit Notices: 1[0m[30;43m, Skipped: 1[0m[30;43m.[0m
+
+### exit code: 0 | finished 2026-12-12T05:59:41.0347005+06:00

@@ -1,0 +1,10 @@
+### HEAD 393ce65 | started 2026-12-12T06:04:08.3902792+06:00 | php artisan tinker --execute=foreach (['fintech.wallet.holds_enabled','fintech.wallet.withdrawal_holds.enabled','fintech.wallet.withdrawal_holds.repair_enabled','fintech.ledger.enabled','fintech.ledger.authoritative','fintech.governance.enforce','fintech.audit.enabled'] as $k) echo $k.'='.var_export(config($k), true).PHP_EOL;
+fintech.wallet.holds_enabled=false
+fintech.wallet.withdrawal_holds.enabled=false
+fintech.wallet.withdrawal_holds.repair_enabled=false
+fintech.ledger.enabled=false
+fintech.ledger.authoritative=false
+fintech.governance.enforce=false
+fintech.audit.enabled=false
+
+### exit code: 0 | finished 2026-12-12T06:04:18.1920916+06:00
