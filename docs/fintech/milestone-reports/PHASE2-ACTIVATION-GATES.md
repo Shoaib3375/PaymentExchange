@@ -21,6 +21,8 @@ Status values: **PASSED** (done and evidenced), **PREPARED** (engineering work d
 | 11 | OD-12 decision (partial multi-step rollback) | NOT PASSED | runbook section 4 items 5-6 (single-step rule); drill shows the single-step procedure works on the five `2027_06_*` migrations | Owner decides whether newer migrations must also check older migrations' specific conditions |
 | 12 | Dockerfile / image decision | NOT PASSED | working-tree `Dockerfile` modified (sockets extension, `npx next build --no-lint`), uncommitted, owner-held; every Phase 2B-3 run records image `sha256:e55e6f7e...a6ebf` | Owner commits or discards the Dockerfile change; regenerate release-candidate evidence from one committed image on staging/CI |
 
+Consolidated Phase 2 evidence (diff, full suite, audit-on runs, concurrency, reconciliation outcomes, risks and open decisions): `PHASE2-FINAL-REPORT.md` (Phase 2B-3 step 4). It changes no gate status above.
+
 ## Plain statement
 
 - Reservation flags OFF (`fintech.wallet.holds_enabled`, `fintech.wallet.withdrawal_holds.enabled`, repair switch); canary list empty.

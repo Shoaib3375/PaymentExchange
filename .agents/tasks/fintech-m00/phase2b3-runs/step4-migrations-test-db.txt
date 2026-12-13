@@ -1,0 +1,35 @@
+# Phase 2B-3 step 4 recorded run: migration status and pretend on the TEST DB (read-only, replicas disabled)
+# started_at_utc: 2026-12-13T15:43:46Z
+# git_head: 03e905c86efcbbf3e040f3b919b2554e3d065fec
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec -e DB_DATABASE=paymentexchange_test -e DB_READ_HOST_1= -e DB_READ_HOST_2= payment-exchange-app sh /app/.agents/tasks/fintech-m00/phase2b3-runs/step4-scripts/migrations.sh
+# ------------------------------------------------------------------
+DB_DATABASE=paymentexchange_test
+$ php artisan migrate:status (Phase 2 rows and pending only)
+  2026_12_01_000001_create_wallet_holds_table ........................ [1] Ran  
+  2026_12_01_000002_fix_wallet_holds_unique_constraint ............... [1] Ran  
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests ....... [1] Ran  
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  [1] Ran  
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ............ [1] Ran  
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair  [1] Ran  
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  [1] Ran  
+EXIT=0
+$ php artisan migrate:status --pending
+
+   INFO  No pending migrations.  
+
+EXIT=0
+$ php artisan migrate --pretend --force
+
+   INFO  Nothing to migrate.  
+
+EXIT=0
+# ------------------------------------------------------------------
+# exit_code: 0
+# finished_at_utc: 2026-12-13T15:44:43Z

@@ -1,0 +1,150 @@
+# violation scan  started_at_utc: 2026-12-13T16:39:25Z
+# HEAD 03e905c86efcbbf3e040f3b919b2554e3d065fec ; phase2b3 base 8ada5532a9ce43baf7f4d448b9d043bb0d8c13ec ; phase2 base d70e4e77e48be4b79dfb36530249f8d8ef922c9f
+# protected-path regex (case-insensitive): (?i)(guest|GuestExchange|GuestOrder|ExchangeRequest|provider|quote|pricing|deposit|app/Models/Order\.php|OrderState|orders?/|(^|/)\.env|docker-compose|phpunit\.xml|Dockerfile|agio-investigation)
+
+## phase2b3 range 8ada5532a9ce43baf7f4d448b9d043bb0d8c13ec..HEAD : commits
+03e905c Shoaib3375 2026-12-13T19:36:49+06:00 chore(docker): make frontend dev container use IPv4 for outbound requests
+fe081a7 Shoaib3375 2026-12-13T19:36:48+06:00 fix(frontend): stop guest /me refetch loop that reloaded the quote widget
+4685698 Shoaib3375 2026-12-13T15:59:43+06:00 docs: phase2b3 activation-gate package (canary, recovery matrix, ledger review and finance sign-off requests, gates table), runbook emergency stop and drills, step 3 evidence
+0c7079e Shoaib3375 2026-12-13T15:59:14+06:00 feat: canary allow-list, batch wallet index balance views, guard pre-check log line, monitoring log lines, Grafana dashboard and alert rules (phase2b3 step 3)
+6d2bfce Shoaib3375 2026-12-13T03:34:38+06:00 docs: phase2b3 audit framework coverage matrix, owner audit env action, independent review request and step 2 run evidence
+61d1bbf Shoaib3375 2026-12-13T03:33:00+06:00 feat: fail-closed financial audit, AUDIT_REQUIRED gate and enforce-only governance gap fixes (phase2b3 step 2)
+9937fd1 Shoaib3375 2026-12-12T21:08:05+06:00 docs: phase 2B-3 step 1 audit coverage matrix, route and monitoring inventories, design note
+
+## phase2b3 range: 107 files changed (git diff --name-only 8ada5532a9ce43baf7f4d448b9d043bb0d8c13ec HEAD)
+## phase2b3 range: protected-pattern matches (4)
+  .agents/tasks/fintech-m00/phase2b3-runs/step2-guest-groups.txt   <- commits: 6d2bfce
+  .agents/tasks/fintech-m00/phase2b3-runs/step3-guest-groups.txt   <- commits: 4685698
+  app/Providers/AuditServiceProvider.php   <- commits: 61d1bbf
+  docker-compose.yml   <- commits: 03e905c
+
+## phase2 range d70e4e77e48be4b79dfb36530249f8d8ef922c9f..HEAD : commits
+03e905c Shoaib3375 2026-12-13T19:36:49+06:00 chore(docker): make frontend dev container use IPv4 for outbound requests
+fe081a7 Shoaib3375 2026-12-13T19:36:48+06:00 fix(frontend): stop guest /me refetch loop that reloaded the quote widget
+4685698 Shoaib3375 2026-12-13T15:59:43+06:00 docs: phase2b3 activation-gate package (canary, recovery matrix, ledger review and finance sign-off requests, gates table), runbook emergency stop and drills, step 3 evidence
+0c7079e Shoaib3375 2026-12-13T15:59:14+06:00 feat: canary allow-list, batch wallet index balance views, guard pre-check log line, monitoring log lines, Grafana dashboard and alert rules (phase2b3 step 3)
+6d2bfce Shoaib3375 2026-12-13T03:34:38+06:00 docs: phase2b3 audit framework coverage matrix, owner audit env action, independent review request and step 2 run evidence
+61d1bbf Shoaib3375 2026-12-13T03:33:00+06:00 feat: fail-closed financial audit, AUDIT_REQUIRED gate and enforce-only governance gap fixes (phase2b3 step 2)
+9937fd1 Shoaib3375 2026-12-12T21:08:05+06:00 docs: phase 2B-3 step 1 audit coverage matrix, route and monitoring inventories, design note
+8ada553 Shoaib3375 2026-12-12T19:35:40+06:00 chore: phase2b2 review iteration 1 integration check notes and evidence
+0483191 Shoaib3375 2026-12-12T18:36:51+06:00 docs: phase2b2 verification report, runbook and roadmap updates, step 4 evidence
+393ce65 Shoaib3375 2026-12-12T04:13:05+06:00 feat: wallet-ledger compare, SKIPPED/PASSED/FAILED command outcomes and phase2b1 review follow-ups (phase2b2 step 3)
+68b1cca Shoaib3375 2026-12-12T01:54:47+06:00 feat: available-balance guard on wallet debits and standardized balance fields (phase2b2 step 2)
+e806157 Shoaib3375 2026-12-12T00:33:01+06:00 docs: phase2b2 brief, base sha and available-balance design
+25889aa Shoaib3375 2026-12-11T23:52:00+06:00 docs: phase2b1 verification report, hold storage docs and honest partial-rollback preflight warning
+e94b1d6 Shoaib3375 2026-12-11T14:46:14+06:00 feat: withdrawal hold repair, shared phase 2 rollback guard and preflight (phase2b1 step 3)
+2770926 Shoaib3375 2026-12-11T08:36:02+06:00 feat: move wallet hold storage to balance_holds with terminal guard and attempt retries (phase2b1 step 2)
+e90adfa Shoaib3375 2026-12-11T04:19:07+06:00 docs: phase2b1 brief, base sha and hold storage design
+9fa7843 Shoaib3375 2026-12-11T01:33:00+06:00 docs: phase 2 acceptance package
+62da3ec Shoaib3375 2026-12-10T23:01:00+06:00 docs: phase 2 withdrawal holds report, runbook, invariants and verification runs
+ac4396f Shoaib3375 2026-12-10T21:13:46+06:00 docs: phase 2 implementation notes and test run outputs
+93a4aa4 Shoaib3375 2026-12-10T21:13:46+06:00 test: withdrawal holds group, flag-off characterization, parallel-process concurrency and crash tests
+fae6f75 Shoaib3375 2026-12-10T21:13:35+06:00 feat(wallet): maker-checker manual release of stranded withdrawal holds
+de6889b Shoaib3375 2026-12-10T21:13:34+06:00 feat(ops): read-only withdrawal hold reconciliation, status, rollback-check and expiry monitor commands
+22bd890 Shoaib3375 2026-12-10T21:13:34+06:00 feat(wallet): reserve at withdrawal submit, settle at approve, release at reject (flag-gated, off)
+398dfbe Shoaib3375 2026-12-10T21:13:33+06:00 feat(wallet): withdrawal hold flags (default off) and additive marker/operation-type migrations
+936d5cf Shoaib3375 2026-12-10T18:10:36+06:00 docs: add Phase 2 withdrawal holds design, brief and base sha
+
+## phase2 range: 504 files changed (git diff --name-only d70e4e77e48be4b79dfb36530249f8d8ef922c9f HEAD)
+## phase2 range: protected-pattern matches (33)
+  .agents/tasks/fintech-m00/phase2-acceptance/guest-untouched-filter.txt   <- commits: 9fa7843
+  .agents/tasks/fintech-m00/phase2-acceptance/test-05-guest-regression.txt   <- commits: 9fa7843
+  .agents/tasks/fintech-m00/phase2-acceptance/test-06-guest-recon.txt   <- commits: 9fa7843
+  .agents/tasks/fintech-m00/phase2-acceptance/test-07-guest-manual-ops.txt   <- commits: 9fa7843
+  .agents/tasks/fintech-m00/phase2-runs/10-group-guest-exchange-regression.txt   <- commits: ac4396f
+  .agents/tasks/fintech-m00/phase2-runs/10-group-guest-manual-review-ops.txt   <- commits: ac4396f
+  .agents/tasks/fintech-m00/phase2-runs/10-group-guest-reconciliation.txt   <- commits: ac4396f
+  .agents/tasks/fintech-m00/phase2-runs/11-guest-guards.txt   <- commits: ac4396f
+  .agents/tasks/fintech-m00/phase2-runs/final/09-guest-regression.txt   <- commits: 62da3ec
+  .agents/tasks/fintech-m00/phase2-runs/final/10-guest-recon.txt   <- commits: 62da3ec
+  .agents/tasks/fintech-m00/phase2-runs/final/11-guest-manual.txt   <- commits: 62da3ec
+  .agents/tasks/fintech-m00/phase2b1-runs/step3-conc-GuestManualReviewConcurrencyTest.txt   <- commits: e94b1d6
+  .agents/tasks/fintech-m00/phase2b1-runs/step3-guest-manual-review-ops.txt   <- commits: e94b1d6
+  .agents/tasks/fintech-m00/phase2b1-runs/step3-guest-reconciliation.txt   <- commits: e94b1d6
+  .agents/tasks/fintech-m00/phase2b1-runs/step3-guest-regression.txt   <- commits: e94b1d6
+  .agents/tasks/fintech-m00/phase2b1-runs/step4-conc-GuestManualReviewConcurrencyTest.txt   <- commits: 25889aa
+  .agents/tasks/fintech-m00/phase2b1-runs/step4-guest-exchange-regression.txt   <- commits: 25889aa
+  .agents/tasks/fintech-m00/phase2b1-runs/step4-guest-manual-review-ops.txt   <- commits: 25889aa
+  .agents/tasks/fintech-m00/phase2b1-runs/step4-guest-reconciliation.txt   <- commits: 25889aa
+  .agents/tasks/fintech-m00/phase2b2-runs/step2-group-guest-exchange-regression.txt   <- commits: 68b1cca
+  .agents/tasks/fintech-m00/phase2b2-runs/step2-group-guest-manual-review-ops.txt   <- commits: 68b1cca
+  .agents/tasks/fintech-m00/phase2b2-runs/step2-group-guest-reconciliation.txt   <- commits: 68b1cca
+  .agents/tasks/fintech-m00/phase2b2-runs/step3-group-guest-exchange-regression.txt   <- commits: 393ce65
+  .agents/tasks/fintech-m00/phase2b2-runs/step3-group-guest-manual-review-ops.txt   <- commits: 393ce65
+  .agents/tasks/fintech-m00/phase2b2-runs/step3-group-guest-reconciliation.txt   <- commits: 393ce65
+  .agents/tasks/fintech-m00/phase2b2-runs/step4-group-guest-exchange-regression.txt   <- commits: 0483191
+  .agents/tasks/fintech-m00/phase2b2-runs/step4-group-guest-manual-review-ops.txt   <- commits: 0483191
+  .agents/tasks/fintech-m00/phase2b2-runs/step4-group-guest-reconciliation.txt   <- commits: 0483191
+  .agents/tasks/fintech-m00/phase2b3-runs/step2-guest-groups.txt   <- commits: 6d2bfce
+  .agents/tasks/fintech-m00/phase2b3-runs/step3-guest-groups.txt   <- commits: 4685698
+  app/Providers/AuditServiceProvider.php   <- commits: 61d1bbf
+  docker-compose.yml   <- commits: 03e905c
+  tests/Feature/Phase2b2/GuestHoldIsolationTest.php   <- commits: 393ce65
+
+## commits that touch the owner-held / protected infra files in the phase2 range
+03e905c Shoaib3375 chore(docker): make frontend dev container use IPv4 for outbound requests
+fe081a7 Shoaib3375 fix(frontend): stop guest /me refetch loop that reloaded the quote widget
+
+## enabled-flag scan: added lines in non-test, non-evidence files of the phase2 range that set a fintech env default to true or write FINTECH_*=true
+matches: 2
+  +            return $this->skipped('Reconciliation is disabled. Set FINTECH_RECONCILIATION_ENABLED=true to enable. No reconciliation was run.');
+  +        'required_for_activation' => (bool) env('FINTECH_AUDIT_REQUIRED_FOR_ACTIVATION', true),
+
+## current config defaults (config/fintech.php env() defaults for the activation flags)
+  config/fintech.php:32: 'enforce'    => (bool) env('FINTECH_GOVERNANCE_ENFORCE', false),
+  config/fintech.php:67: 'enabled'          => (bool) env('FINTECH_AUDIT_ENABLED', false),
+  config/fintech.php:128: 'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
+  config/fintech.php:135: 'enabled' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED', false),
+  config/fintech.php:146: 'repair_enabled' => (bool) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED', false),
+  config/fintech.php:152: 'canary_wallet_ids' => array_values(array_filter(array_map(
+  config/fintech.php:154: explode(',', (string) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_CANARY_WALLET_IDS', ''))
+  config/fintech.php:162: 'enabled' => env('FINTECH_RECONCILIATION_ENABLED', false),
+  config/fintech.php:380: 'enabled' => (bool) env('FINTECH_LEDGER_ENABLED', false),
+  config/fintech.php:383: 'authoritative' => (bool) env('FINTECH_LEDGER_AUTHORITATIVE', false),
+
+## .env* files tracked or changed in the phase2 range
+  tracked .env* files: .env.docker, .env.example, .env.testing
+  .env* in phase2 diff: 0
+
+## working tree (git status --short), not part of any commit
+ M Dockerfile
+ M docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md
+?? .agents/tasks/fintech-m00/phase2b1-runs/migration-demo-state.json
+?? .agents/tasks/fintech-m00/phase2b3-runs/phase2-final-complete.diff
+?? .agents/tasks/fintech-m00/phase2b3-runs/phase2-final-diffstat.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/run.ps1
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-audit-on-dirs.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-audit-on-env-proof.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-audit-on-groups.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-concurrency-dir.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-flag-sources.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-full-suite-attempt1.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-governance-audit-hotfix-fintech-admin-unit-dirs.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-governance-characterization-and-enforce-on.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-grafana-check.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-guards.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-guest-groups.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-migrations-dev-db.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-migrations-test-db.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-new-groups.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-phase2-groups.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-pint-new-files.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-recon-commands-dev-db.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-recon-commands-test-db.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-run-index.md
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-scripts/
+?? .agents/tasks/fintech-m00/phase2b3-runs/step4-violation-scan.txt
+?? .agents/tasks/fintech-m00/review-phase2.json
+?? .agents/tasks/fintech-m00/review-phase2.md
+?? .agents/tasks/fintech-m00/review-phase2b1.json
+?? .agents/tasks/fintech-m00/review-phase2b1.md
+?? .agents/tasks/fintech-m00/review-phase2b2.json
+?? .agents/tasks/fintech-m00/review-phase2b2.md
+?? .agents/tasks/frontend-check/
+?? .agents/tasks/guest-me-refetch/
+?? .agents/tasks/private-send-phase0-discovery.md
+?? docs/fintech/milestone-reports/PHASE2-FINAL-REPORT.md
+
+## staged files of the step 4 commit (29), checked before commit at 2026-12-13T16:40:20Z
+protected-pattern matches: 1 .agents/tasks/fintech-m00/phase2b3-runs/step4-guest-groups.txt
+files outside .agents/ and docs/: 0

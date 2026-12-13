@@ -1,0 +1,99 @@
+# Phase 2B-3 step 4 recorded run: governance: GovernanceGapsTest (enforce-off characterization + enforce-on tests), testdox names
+# started_at_utc: 2026-12-13T10:36:32Z
+# git_head: 4685698ea0b1fe571e87857cfd0b947fcfcc1523
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test tests/Feature/Phase2b3/GovernanceGapsTest.php --testdox
+# ------------------------------------------------------------------
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /app/phpunit.xml
+
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\GovernanceGapsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª[39m [90m20.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off an admin without any permission keeps access with data[39m[90mΓÇª [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off bulk has no size cap and no permission check[39m[90m            [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off self actions keep todays behavior[39m[90m                       [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off emergency override has no pending precondition[39m[90m          [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "approve"[39m[90m [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "reject"[39m[90m  [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "mark-pro[39m[90mΓÇª[39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "complete[39m[90mΓÇª[39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "adjust"[39m[90m  [39m [90m1.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "freeze"[39m[90m  [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on requires the specific permission with data set "unfreeze[39m[90mΓÇª[39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk permission depends on the action[39m[90m                    [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk cap refuses before any item runs[39m[90m                    [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk cap is configurable and mixed failures stay per ite[39m[90mΓÇª[39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self approval is denied single and bulk[39m[90m                  [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self reject that refunds is denied single and bulk[39m[90m       [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self reject that releases a hold is denied but a legacy[39m[90mΓÇª [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self adjust is denied[39m[90m                                    [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on self manual release is denied for maker and checker[39m[90m      [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a applies bind wallet only under enforce[39m[90m              [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair large withdrawal needs the bound approval under enforce[39m[90m      [39m [90m1.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair by the withdrawal owner is denied under enforce[39m[90m              [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on bulk large withdrawal requires the bound approval[39m[90m        [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale instances are rechecked under the lock and move no money[39m[90m      [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale bulk items are rechecked under the lock[39m[90m                       [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale manual release and repair are rechecked under the lock[39m[90m        [39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery governed permission is seeded and granted to a role[39m[90m           [39m [90m4.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce on emergency override requires a pending request[39m[90m            [39m [90m1.28s[39m  
+
+  [90mTests:[39m    [32;1m34 passed[39;22m[90m (135 assertions)[39m
+  [90mDuration:[39m [39m82.94s[39m
+
+Time: 01:05.979, Memory: 85.00 MB
+
+[4mGovernance Gaps (Tests\Feature\Phase2b3\GovernanceGaps)[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36mapprove[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36mreject[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36mmark-processing[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36mcomplete[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36madjust[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36mfreeze[0m
+[32m Γ£ö [0mEnforce off an admin without any permission keeps access[2m with [22m[36munfreeze[0m
+[32m Γ£ö [0mEnforce off bulk has no size cap and no permission check
+[32m Γ£ö [0mEnforce off self actions keep todays behavior
+[32m Γ£ö [0mEnforce off emergency override has no pending precondition
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36mapprove[0m
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36mreject[0m
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36mmark-processing[0m
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36mcomplete[0m
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36madjust[0m
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36mfreeze[0m
+[32m Γ£ö [0mEnforce on requires the specific permission[2m with [22m[36munfreeze[0m
+[32m Γ£ö [0mEnforce on bulk permission depends on the action
+[32m Γ£ö [0mEnforce on bulk cap refuses before any item runs
+[32m Γ£ö [0mEnforce on bulk cap is configurable and mixed failures stay per item
+[32m Γ£ö [0mEnforce on self approval is denied single and bulk
+[32m Γ£ö [0mEnforce on self reject that refunds is denied single and bulk
+[32m Γ£ö [0mEnforce on self reject that releases a hold is denied but a legacy pending self reject is allowed
+[32m Γ£ö [0mEnforce on self adjust is denied
+[32m Γ£ö [0mEnforce on self manual release is denied for maker and checker
+[32m Γ£ö [0mRepair branch a applies bind wallet only under enforce
+[32m Γ£ö [0mRepair large withdrawal needs the bound approval under enforce
+[32m Γ£ö [0mRepair by the withdrawal owner is denied under enforce
+[32m Γ£ö [0mEnforce on bulk large withdrawal requires the bound approval
+[32m Γ£ö [0mStale instances are rechecked under the lock and move no money
+[32m Γ£ö [0mStale bulk items are rechecked under the lock
+[32m Γ£ö [0mStale manual release and repair are rechecked under the lock
+[32m Γ£ö [0mEvery governed permission is seeded and granted to a role
+[32m Γ£ö [0mEnforce on emergency override requires a pending request
+
+[30;42mOK (34 tests, 135 assertions)[0m
+# ------------------------------------------------------------------
+# exit_code: 0
+# finished_at_utc: 2026-12-13T10:38:27Z
