@@ -13,13 +13,17 @@ Where they disagree with this report, this report is the later statement.
 
 ## 0. Evidence and images
 
-Every step 4 run file is under `.agents/tasks/fintech-m00/phase2b3-runs/step4-*.txt`. Each starts with the UTC start time, git HEAD, container image id and `php -v`, and ends with the exit code and finish time. The index is `phase2b3-runs/step4-run-index.md`. The helper that produced the files is `phase2b3-runs/run.ps1`; the shell scripts it ran are in `phase2b3-runs/step4-scripts/`. Runs were strictly sequential: one `docker exec` at a time, and no run overlapped another (start and finish times are in each file).
+Every step 4 run file is under `.agents/tasks/fintech-m00/phase2b3-runs/step4-*.txt`. Each test, artisan and pint run file starts with the UTC start time, git HEAD, container image id and `php -v`, and ends with the exit code and finish time. The three host-side check files (`step4-grafana-check.txt`, `step4-flag-sources.txt`, `step4-violation-scan.txt`) carry a timestamp but no image, because they ran no PHP (table below). The index is `phase2b3-runs/step4-run-index.md`. The helper that produced the files is `phase2b3-runs/run.ps1`; the shell scripts it ran are in `phase2b3-runs/step4-scripts/`. Runs were strictly sequential: one `docker exec` at a time, and no run overlapped another (start and finish times are in each file).
 
 | Evidence | Image | PHP |
 |---|---|---|
-| Phase 2B-3 steps 1 to 4 (every `phase2b3-runs/*` file, including both drills) | `sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf` | 8.4.28 |
-| Phase 2B-2 full suite (attempt 3) | the same image (built 2026-12-12T06:59Z) | 8.4.28 |
-| Phase 2B-2 targeted runs, Phase 2B-1 and Phase 2 runs | earlier image (id not recorded at the time) | 8.4.26 |
+| Phase 2B-3 PHP runs: every test, artisan and pint run in `step1-*`, `step2-*`, `step3-*` and `step4-*`, both drill transcripts (`drill-emergency-stop.txt`, `drill-rollback-staging-equivalent.txt`) and the review-iteration check `iter1-integration-check.txt` | `sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf` (recorded in each file header; `step1-route-list-admin.json` is raw JSON without a header, and its image is in `step1-env.txt`) | 8.4.28 |
+| Phase 2B-3 database-only files run with `psql`/`pg_dump` in `payment-exchange-db-primary`: `drill-rollback-schema-compare.txt`, `drill-test-db-restores.txt`, `canary-candidates-dev.txt` | `postgres:16-alpine` `sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6` (recorded in each file header; the app image is not used) | none |
+| Phase 2B-3 host-side checks: `step3-monitoring-validation.txt` (host Python), `step4-violation-scan.txt` (git only), `step4-grafana-check.txt` (HTTP probe and `docker ps`), `step4-flag-sources.txt` (file grep plus one `docker exec ... env` count, image id not recorded) | not applicable | none |
+| Phase 2B-2 full suite (attempt 3) and the 2B-2 review-iteration runs (`phase2b2-runs/step5-iter1-*`) | image id not recorded. They report PHP 8.4.28 and started after the current image was built (2026-12-12T06:59Z), so they most likely ran on it | 8.4.28 |
+| Other Phase 2B-2 runs, Phase 2B-1 and Phase 2 runs | earlier image (id not recorded at the time) | 8.4.26 |
+
+`drill-emergency-stop-INVALID-partial.txt` is not evidence (`drill-summary.md`).
 
 The 8.4.28 image was built from the working-tree `Dockerfile`, which carries an uncommitted owner change (sockets extension, `npx next build --no-lint`). It is not in any commit. **Release-candidate evidence must be regenerated from one committed image on staging or CI.**
 
@@ -29,7 +33,7 @@ During step 4, two commits by the repository owner landed on this branch at 2026
 
 ### 1.1 Complete diff
 
-- File: `.agents/tasks/fintech-m00/phase2b3-runs/phase2-final-complete.diff` (8,168,201 bytes), written by `git diff --binary --output=... d70e4e7 03e905c -- . ':(exclude)frontend/' ':(exclude)docker-compose.yml'`. `git apply --check --reverse` against the working tree passed.
+- File: `.agents/tasks/fintech-m00/phase2b3-runs/phase2-final-complete.diff` (8,168,201 bytes), written by `git diff --binary --output=... d70e4e7 03e905c -- . ':(exclude)frontend/' ':(exclude)docker-compose.yml'`. Review iteration 1 regenerated it with the same command: the result is byte-identical (8,168,201 bytes, SHA-256 `EA44077FD96B5488F49648E4BDA4A3EE1A68CAD9A401479C249B1D8A9D0A10D5`; `iter1-integration-check.txt`). `git apply --check --reverse` against today's working tree fails on one file, `PHASE2-ACTIVATION-GATES.md`, because the step 4 commit `4af36c0` added its evidence-pointer line after the diff was cut at `03e905c`. That is expected and does not affect the diff.
 - The exclusion removes exactly the two owner commits above. No Phase 2 commit touches `frontend/` or `docker-compose.yml` (`git log d70e4e7..HEAD -- docker-compose.yml frontend` lists only `fe081a7` and `03e905c`; see `step4-violation-scan.txt`).
 - Not in the diff: this report and the step 4 evidence added by the final commit (`step4-*.txt`, `step4-scripts/`, `run.ps1`, the diff and stat files themselves). The commit's own file list is in section 1.4.
 

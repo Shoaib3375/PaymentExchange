@@ -1,0 +1,77 @@
+# Phase 2B-3 review iteration 1: integration-check run (read-only)
+# started_at_utc: 2026-12-13T16:53:44Z
+# git_head: 4af36c064a7ff0c0571925329feb95aae72ba4e8
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# ---- effective config and row counts, DEV DB (no env override)
+fintech.wallet.holds_enabled=false
+fintech.wallet.withdrawal_holds.enabled=false
+fintech.wallet.withdrawal_holds.repair_enabled=false
+fintech.wallet.withdrawal_holds.canary_wallet_ids=[]
+fintech.governance.enforce=false
+fintech.audit.enabled=false
+fintech.audit.required_for_activation=true
+fintech.ledger.enabled=false
+fintech.ledger.authoritative=false
+fintech.reconciliation.enabled=false
+db=paymentexchange
+wallets=0
+balance_holds=0
+withdraw_requests=0
+reconciliation_cases=0
+approval_requests=0
+EXIT=0
+# ---- effective config and row counts, TEST DB (DB_DATABASE=paymentexchange_test, replicas disabled for the process)
+fintech.wallet.holds_enabled=false
+fintech.wallet.withdrawal_holds.enabled=false
+fintech.wallet.withdrawal_holds.repair_enabled=false
+fintech.wallet.withdrawal_holds.canary_wallet_ids=[]
+fintech.governance.enforce=false
+fintech.audit.enabled=false
+fintech.audit.required_for_activation=true
+fintech.ledger.enabled=false
+fintech.ledger.authoritative=false
+fintech.reconciliation.enabled=false
+db=paymentexchange_test
+wallets=0
+balance_holds=0
+withdraw_requests=0
+reconciliation_cases=0
+approval_requests=0
+EXIT=0
+# ---- app process FINTECH_* env count
+count=0
+# finished_at_utc: 2026-12-13T16:54:18Z
+
+# ==== host-side git checks (no container), started_at_utc: 2026-12-13T16:58:37Z, git_head: 4af36c064a7ff0c0571925329feb95aae72ba4e8
+# regenerate: git diff --binary --output=<tmp> d70e4e7 03e905c -- . ':(exclude)frontend/' ':(exclude)docker-compose.yml'
+regenerated sha256: EA44077FD96B5488F49648E4BDA4A3EE1A68CAD9A401479C249B1D8A9D0A10D5  bytes: 8168201
+committed  sha256: EA44077FD96B5488F49648E4BDA4A3EE1A68CAD9A401479C249B1D8A9D0A10D5  bytes: 8168201
+# git apply --check --reverse phase2-final-complete.diff (against today's working tree):
+error: patch failed: docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md:1
+error: docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md: patch does not apply
+EXIT=1
+# git log --oneline -1 -- docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md: 4af36c0 docs: phase 2 final report, complete diff and phase2b3 step 4 verification evidence
+# phase2 production file count (app config database routes bootstrap, d70e4e7..03e905c): 69; all listed in PHASE2-FINAL-REPORT.md section 1.3: yes
+# files in 4af36c0 (step 4 commit): 29; outside .agents/ and docs/: 0; protected-pattern matches: .agents/tasks/fintech-m00/phase2b3-runs/step4-guest-groups.txt
+# enabled-flag scan 8ada553..HEAD (non-evidence, non-docs, non-test added lines): 1 match(es)
+  +        'required_for_activation' => (bool) env('FINTECH_AUDIT_REQUIRED_FOR_ACTIVATION', true),
+# git status --short (working tree, untouched by this check):
+   M Dockerfile
+  ?? .agents/tasks/fintech-m00/phase2b1-runs/migration-demo-state.json
+  ?? .agents/tasks/fintech-m00/phase2b3-runs/iter1-integration-check.txt
+  ?? .agents/tasks/fintech-m00/review-phase2.json
+  ?? .agents/tasks/fintech-m00/review-phase2.md
+  ?? .agents/tasks/fintech-m00/review-phase2b1.json
+  ?? .agents/tasks/fintech-m00/review-phase2b1.md
+  ?? .agents/tasks/fintech-m00/review-phase2b2.json
+  ?? .agents/tasks/fintech-m00/review-phase2b2.md
+  ?? .agents/tasks/frontend-check/
+  ?? .agents/tasks/guest-me-refetch/
+  ?? .agents/tasks/private-send-phase0-discovery.md
+# finished_at_utc: 2026-12-13T16:58:39Z
