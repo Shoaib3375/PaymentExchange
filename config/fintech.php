@@ -144,6 +144,15 @@ return [
             // Phase 2B-1 (O4): controlled repair of an approved withdrawal that still has an active hold
             // (fintech:withdrawal-holds-repair and the HOLD_REPAIR approval path). Default OFF; nothing sets it.
             'repair_enabled' => (bool) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED', false),
+            // Phase 2B-3 (canary allow-list): comma-separated wallet ids. Read only while both hold flags
+            // are on. EMPTY (default) = no restriction (every wallet reserves, the pre-2B-3 flag-on
+            // behavior); NON-EMPTY = only the listed wallets reserve at submit, every other wallet takes
+            // the legacy (non-hold) path. Settle/release follow funds_reserved_at and ignore this list.
+            // See docs/fintech/PHASE2-CANARY-PROPOSAL.md (empty-means-all is an open owner decision).
+            'canary_wallet_ids' => array_values(array_filter(array_map(
+                'intval',
+                explode(',', (string) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_CANARY_WALLET_IDS', ''))
+            ), fn (int $id) => $id > 0)),
         ],
     ],
 

@@ -481,6 +481,29 @@ final class HoldService
         AuditActivationGate::assertSatisfied('hold_service');
     }
 
+    /**
+     * Phase 2B-3 (D2 monitoring): one structured line per hold transition, emitted only after the
+     * outermost transaction commits (a rolled-back transition logs nothing). The event name is in the
+     * message body because promtail forwards only the message to Loki. No PII: ids, state, amount.
+     */
+    private function logLifecycle(string $action, WalletHold $hold, string $afterState): void
+    {
+        $event = str_starts_with($action, 'hold.') ? substr($action, 5) : $action;
+        $context = [
+            'hold_id' => (int) $hold->id,
+            'wallet_id' => (int) $hold->wallet_id,
+            'asset_id' => (int) $hold->asset_id,
+            'amount' => (string) $hold->amount,
+            'state' => $afterState,
+            'reference_type' => (string) $hold->reference_type,
+            'reference_id' => (string) $hold->reference_id,
+        ];
+
+        DB::afterCommit(static function () use ($event, $context): void {
+            Log::info('fintech.hold.lifecycle event='.$event, $context);
+        });
+    }
+
     private function assertNotGuestExchange(string $referenceType): void
     {
         if ($referenceType === 'guest_exchange') {
@@ -585,6 +608,8 @@ final class HoldService
         string    $correlationId,
         ?int      $previousHoldId = null,
     ): void {
+        $this->logLifecycle($action, $hold, $afterState);
+
         if ($this->audit === null) {
             if (app()->environment('testing') || ! config('fintech.audit.enabled', false)) {
                 Log::debug('HoldService: audit writer not injected; skipping audit entry (test environment).', [

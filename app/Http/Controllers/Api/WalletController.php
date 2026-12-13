@@ -17,7 +17,7 @@ class WalletController extends Controller
     {
         $wallets = $request->user()->wallets()->with('currency')->get();
 
-        return response()->json(['data' => WalletResource::collection($wallets)]);
+        return response()->json(['data' => WalletResource::collectionWithViews($wallets)]);
     }
 
     public function show(Request $request, string $currency): JsonResponse

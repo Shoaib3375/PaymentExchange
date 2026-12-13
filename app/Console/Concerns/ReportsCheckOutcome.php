@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Concerns;
 
+use Illuminate\Support\Facades\Log;
+
 /**
  * Phase 2B-2 (fix 4): one outcome convention for fintech check commands.
  *
@@ -15,6 +17,10 @@ namespace App\Console\Concerns;
  * outcome = "skipped" and skip_reason instead, so the output stays valid JSON. A command that uses this trait
  * declares {--allow-skip} in its signature: with it a skip exits 0 (for callers that run the command on
  * purpose with the feature off, for example a scheduler). Without --allow-skip a skip is never exit 0.
+ *
+ * Phase 2B-3 (D2 monitoring): every outcome also writes one structured log line
+ * "fintech.check.outcome command=<name> outcome=<PASSED|FAILED|SKIPPED>" (the Loki alert rules match it).
+ * Console output and exit codes are unchanged.
  *
  * Command-specific extra codes (for example 2 = USAGE) stay with the command. See docs/fintech/COMMAND_OUTCOMES.md.
  */
@@ -47,6 +53,8 @@ trait ReportsCheckOutcome
                 : 'OUTCOME: SKIPPED (exit '.self::EXIT_SKIPPED.'). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.');
         }
 
+        $this->logCheckOutcome('SKIPPED', $reason);
+
         return $allowed ? self::EXIT_PASSED : self::EXIT_SKIPPED;
     }
 
@@ -57,6 +65,8 @@ trait ReportsCheckOutcome
             $this->info('OUTCOME: PASSED - '.$summary);
         }
 
+        $this->logCheckOutcome('PASSED', $summary);
+
         return self::EXIT_PASSED;
     }
 
@@ -66,6 +76,8 @@ trait ReportsCheckOutcome
         if (! $this->wantsJsonOutcome()) {
             $this->error('OUTCOME: FAILED - '.$summary);
         }
+
+        $this->logCheckOutcome('FAILED', $summary);
 
         return self::EXIT_FAILED;
     }
@@ -78,5 +90,13 @@ trait ReportsCheckOutcome
     protected function wantsJsonOutcome(): bool
     {
         return $this->hasOption('json') && (bool) $this->option('json');
+    }
+
+    private function logCheckOutcome(string $outcome, string $summary): void
+    {
+        $message = 'fintech.check.outcome command='.($this->getName() ?? static::class).' outcome='.$outcome;
+        $context = ['summary' => $summary];
+
+        $outcome === 'FAILED' ? Log::warning($message, $context) : Log::info($message, $context);
     }
 }

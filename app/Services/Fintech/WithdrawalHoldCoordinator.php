@@ -9,6 +9,7 @@ use App\Models\WalletHold;
 use App\Models\WithdrawRequest;
 use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -72,6 +73,22 @@ final class WithdrawalHoldCoordinator
         }
 
         return $enabled;
+    }
+
+    /**
+     * Phase 2B-3 canary allow-list. Only meaningful after isEnabledForSubmit() returned true; the
+     * caller evaluates it on the locked wallet row inside the submit transaction.
+     * Empty fintech.wallet.withdrawal_holds.canary_wallet_ids = no restriction (every wallet).
+     */
+    public function appliesToWallet(Wallet $lockedWallet): bool
+    {
+        $ids = config('fintech.wallet.withdrawal_holds.canary_wallet_ids', []);
+        if (is_string($ids)) {
+            $ids = explode(',', $ids);
+        }
+        $ids = array_values(array_filter(array_map('intval', (array) $ids), fn (int $id) => $id > 0));
+
+        return $ids === [] || in_array((int) $lockedWallet->id, $ids, true);
     }
 
     /**
@@ -207,6 +224,8 @@ final class WithdrawalHoldCoordinator
             default => ['HOLD_STATE_INVALID', 'The funds reservation for this withdrawal is in an invalid state.'],
         };
         if ($failure !== null) {
+            $this->logServiceDisabled($ctx, $withdrawal, 'approve');
+
             return $failure;
         }
 
@@ -230,6 +249,8 @@ final class WithdrawalHoldCoordinator
      */
     public function rejectFailure(array $ctx): ?array
     {
+        $this->logServiceDisabled($ctx, null, 'reject');
+
         return match ($ctx['class']) {
             self::LEGACY, self::ACTIVE, self::EXPIRED_PENDING, self::EXPIRED, self::RELEASED => null,
             self::DISABLED => ['HOLD_SERVICE_DISABLED', 'Wallet holds are disabled while this withdrawal has an active hold. Re-enable holds and finish the drain.'],
@@ -277,6 +298,25 @@ final class WithdrawalHoldCoordinator
             $actorId,
             (string) Str::uuid(),
         );
+    }
+
+    /**
+     * Phase 2B-3 (D2 monitoring): structured line when a withdrawal action is refused with
+     * HOLD_SERVICE_DISABLED (active hold while the master switch is off). Logging only.
+     *
+     * @param  array{class:string, hold:?WalletHold}  $ctx
+     */
+    private function logServiceDisabled(array $ctx, ?WithdrawRequest $withdrawal, string $action): void
+    {
+        if ($ctx['class'] !== self::DISABLED) {
+            return;
+        }
+
+        Log::warning('fintech.hold.service_disabled action='.$action, [
+            'hold_id' => $ctx['hold'] !== null ? (int) $ctx['hold']->id : null,
+            'withdrawal_id' => $withdrawal?->id ?? $ctx['hold']?->reference_id,
+            'code' => 'HOLD_SERVICE_DISABLED',
+        ]);
     }
 
     private function assertInTransaction(): void

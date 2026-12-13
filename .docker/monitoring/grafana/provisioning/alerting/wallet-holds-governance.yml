@@ -1,0 +1,207 @@
+# Phase 2B-3 (Part D.2) Grafana-managed alert rules for wallet holds, fail-closed audit and governance.
+#
+# Format: Grafana 10.4 file provisioning (apiVersion 1). This directory sits inside
+# .docker/monitoring/grafana/provisioning/, which docker-compose.monitoring.yml already mounts read-only at
+# /etc/grafana/provisioning, so no compose change is needed. NOT verified in a running Grafana (the monitoring
+# stack was not running in this workflow).
+#
+# Every rule is a Loki query over a structured log message the app emits (promtail forwards only the Monolog
+# message as the line body). No Prometheus metric exists for these signals. Rules evaluate every minute.
+# noDataState OK: no matching log line means nothing happened.
+#
+# Limits (owner actions, see docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md):
+#   - No contact point / notification policy is provisioned: alerts are visible in Grafana only until the
+#     owner adds one.
+#   - Only the app container's main process (web, scheduler, queue) reaches Loki. Check commands run by hand
+#     with `docker exec` never fire these rules. wallet-integrity-check, withdrawal-holds-rollback-check,
+#     wallet-ledger-compare and withdrawal-holds-expiry-monitor are NOT scheduled today.
+#   - Thresholds (guard refusal spike: more than 10 in 15 minutes) are proposals for the owner.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: wallet-holds-governance
+    folder: PaymentExchange
+    interval: 1m
+    rules:
+      - uid: pe-wh-integrity-failed
+        title: Wallet integrity check FAILED
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: wallet-holds }
+        annotations:
+          summary: fintech:wallet-integrity-check reported FAILED (hold or balance invariant violated).
+          description: Abort criterion for the canary (PHASE2-CANARY-PROPOSAL.md). Run the check by hand, follow ACTIVE_HOLD_RECOVERY.md. Nothing is corrected automatically.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech.check.outcome command=fintech:wallet-integrity-check outcome=FAILED" [1h]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+
+      - uid: pe-wh-ledger-drift
+        title: Wallet-ledger DRIFT
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: ledger }
+        annotations:
+          summary: fintech:wallet-ledger-compare found wallets whose operational balance differs from the ledger.
+          description: One open wallet_ledger_drift reconciliation case per wallet is created by the command. The operational balance stays the source of truth (LEDGER_AUTHORITY.md).
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech.wallet_ledger_drift" [1h]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+
+      - uid: pe-wh-audit-unavailable
+        title: AUDIT_UNAVAILABLE (financial operation refused)
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: audit }
+        annotations:
+          summary: A money operation was rolled back because its financial audit row could not be written.
+          description: Fail-closed audit (FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md section 11). Check the financial_audit_entries table and DB health. Operations keep failing until audit writes succeed.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech.audit.unavailable" [5m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+
+      - uid: pe-wh-guard-refusal-spike
+        title: Available-balance guard refusals spike
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, area: wallet-holds }
+        annotations:
+          summary: More than 10 debits refused in 15 minutes because they would spend reserved funds.
+          description: Proposed threshold (owner decision). Expected occasionally for legacy pending withdrawals (OD-B2-1); a spike suggests a client or operator issue.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech.available_balance_guard.refused" [15m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [10] } } ] }
+
+      - uid: pe-wh-expired-on-pending
+        title: Expired hold on a pending withdrawal
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: wallet-holds }
+        annotations:
+          summary: A withdrawal is still pending but its funds reservation expired (approve now returns HOLD_EXPIRED).
+          description: Reject the withdrawal (ACTIVE_HOLD_RECOVERY.md). Expired holds are terminal and never reactivated (O3). Needs fintech:withdrawal-holds-expiry-monitor to be scheduled.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech:withdrawal-holds-expiry-monitor: expired_on_pending_withdrawal" [1h]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+
+      - uid: pe-wh-active-while-disabled
+        title: Active holds while master switch off
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: wallet-holds }
+        annotations:
+          summary: Active withdrawal holds exist while fintech.wallet.holds_enabled is false.
+          description: The spending guard ignores these holds, so reserved funds can be spent by admin adjust or exchange debits. Turn the master switch back on and finish the drain (runbook section 4).
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech.holds.active_while_disabled" [1h]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+
+      - uid: pe-wh-rollback-check-failed
+        title: Withdrawal holds rollback-check FAILED
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, area: wallet-holds }
+        annotations:
+          summary: fintech:withdrawal-holds-rollback-check reported FAILED (active holds exist or the AUDIT_REQUIRED gate failed).
+          description: Expected while holds are in use; critical only during a drain, where exit 0 is the hard precondition for turning the master switch off.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              editorMode: code
+              expr: 'sum(count_over_time({service="exchange-api"} |= "fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=FAILED" [1h]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }

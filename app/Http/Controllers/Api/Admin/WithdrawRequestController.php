@@ -263,7 +263,10 @@ class WithdrawRequestController extends Controller
 
         // Phase 2B-2 (O2, holds on only): a LEGACY (non-hold) approval may not spend funds reserved by
         // other holds. Checked on the locked wallet before any write, so a refusal is a clean 'failed'.
-        if ($holdCtx['hold'] === null && $this->balanceGuard->shortfall($wallet, (string) $withdrawRequest->amount) !== null) {
+        $refusal = $holdCtx['hold'] === null ? $this->balanceGuard->shortfall($wallet, (string) $withdrawRequest->amount) : null;
+        if ($refusal !== null) {
+            $this->balanceGuard->logRefusal($wallet, $refusal, 'withdrawal_approve_precheck');
+
             return $this->itemResult('failed', InsufficientAvailableBalanceException::CODE, InsufficientAvailableBalanceException::MESSAGE);
         }
 

@@ -9,6 +9,7 @@ use App\Services\Fintech\HoldStore;
 use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * fintech:withdrawal-holds-status (Phase 2). READ-ONLY, PII-free: counts and ids only.
@@ -53,6 +54,11 @@ class WithdrawalHoldsStatusCommand extends Command
             ->whereIn('state', WalletHold::ACTIVE_STATES)
             ->count();
         $this->line("active_withdrawal_holds={$active}");
+        // Phase 2B-3 (D2 monitoring): active holds while the master switch is off are stranded funds
+        // (the spending guard ignores them). Log line only; output and exit unchanged.
+        if ($active > 0 && ! config('fintech.wallet.holds_enabled', false)) {
+            Log::critical('fintech.holds.active_while_disabled count='.$active, ['source' => 'fintech:withdrawal-holds-status']);
+        }
 
         $expiredPending = HoldStore::wallet('h')
             ->join('withdraw_requests as w', DB::raw('w.id::text'), '=', 'h.reference_key')

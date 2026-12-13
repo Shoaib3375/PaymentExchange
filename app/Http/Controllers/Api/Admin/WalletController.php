@@ -37,7 +37,7 @@ class WalletController extends Controller
 
         $wallets = $query->orderByDesc('updated_at')->paginate($request->integer('per_page', 20));
 
-        return response()->json(WalletResource::collection($wallets)->response()->getData(true));
+        return response()->json(WalletResource::collectionWithViews($wallets)->response()->getData(true));
     }
 
     public function show(Wallet $wallet): JsonResponse
@@ -140,6 +140,6 @@ class WalletController extends Controller
     {
         $wallets = $user->wallets()->with('currency')->get();
 
-        return response()->json(['data' => WalletResource::collection($wallets)]);
+        return response()->json(['data' => WalletResource::collectionWithViews($wallets)]);
     }
 }

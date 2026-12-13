@@ -197,12 +197,16 @@ class WalletWithdrawalController extends Controller
         $holds = app(WithdrawalHoldCoordinator::class);
         $useHolds = $holds->isEnabledForSubmit();
 
-        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount, $holds, $useHolds) {
+        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount, $holds, &$useHolds) {
             $wallet = Wallet::where('user_id', $user->id)
                 ->where('currency_id', $currency->id)
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            // Phase 2B-3 canary: with both flags on, a non-empty canary_wallet_ids list limits
+            // reservation to the listed wallets (checked on the locked row); others stay legacy.
+            $useHolds = $useHolds && $holds->appliesToWallet($wallet);
 
             // With holds the comparison is against AVAILABLE (balance minus active reservations).
             $spendable = $useHolds ? $holds->availableForWithdrawal($wallet) : $wallet->balance;

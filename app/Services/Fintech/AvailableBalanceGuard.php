@@ -92,6 +92,24 @@ final class AvailableBalanceGuard
             return;
         }
 
+        $this->logRefusal($locked, $refusal, $context);
+
+        throw new InsufficientAvailableBalanceException(
+            $refusal['total'],
+            $refusal['reserved'],
+            $refusal['available'],
+            $refusal['requested'],
+        );
+    }
+
+    /**
+     * Phase 2B-3 (C2): the one structured refusal log line, shared by assertCanDebit() and the D4
+     * legacy-approval pre-check. Logging only: callers keep their own return/throw behavior.
+     *
+     * @param  array{total:string, reserved:string, available:string, requested:string}  $refusal  result of shortfall()
+     */
+    public function logRefusal(Wallet $locked, array $refusal, string $context): void
+    {
         Log::warning('fintech.available_balance_guard.refused', [
             'wallet_id' => (int) $locked->id,
             'currency_id' => (int) $locked->currency_id,
@@ -101,13 +119,6 @@ final class AvailableBalanceGuard
             'available' => $refusal['available'],
             'requested' => $refusal['requested'],
         ]);
-
-        throw new InsufficientAvailableBalanceException(
-            $refusal['total'],
-            $refusal['reserved'],
-            $refusal['available'],
-            $refusal['requested'],
-        );
     }
 
     private function assertConsumesOwnHold(Wallet $locked, string $debit, int $holdId): void

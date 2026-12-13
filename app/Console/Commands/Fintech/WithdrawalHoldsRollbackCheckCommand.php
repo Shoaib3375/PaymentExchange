@@ -10,6 +10,7 @@ use App\Services\Fintech\HoldStore;
 use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -68,6 +69,11 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
             }
 
             return $this->passed('no active withdrawal hold.');
+        }
+
+        // Phase 2B-3 (D2 monitoring): log line only; output and exit unchanged.
+        if (! config('fintech.wallet.holds_enabled', false)) {
+            Log::critical('fintech.holds.active_while_disabled count='.$holds->count(), ['source' => 'fintech:withdrawal-holds-rollback-check']);
         }
 
         $this->error("{$holds->count()} active withdrawal hold(s) must be resolved before disabling holds:");
