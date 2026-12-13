@@ -20,7 +20,15 @@ import { useOrderSSE } from './useOrderSSE'
 export { useDebouncedValue }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-export function useProfile() {
+// A 401 from /me is the settled "guest" answer. Never refetch it on focus, reconnect
+// or a new observer mount: a refetch with no data flips the query back to pending,
+// which made the landing hero swap to its skeleton and remount the quote widget.
+// Login clears ['me'] (auth page), so the next /me runs fresh.
+const isGuestResult = (query: { state: { error: unknown } }) =>
+  (query.state.error as any)?.response?.status === 401
+const unlessGuest = (query: { state: { error: unknown } }) => !isGuestResult(query)
+
+export function useProfile({ enabled = true }: { enabled?: boolean } = {}) {
   const setUser = useAuthStore((s) => s.setUser)
 
   return useQuery({
@@ -30,11 +38,13 @@ export function useProfile() {
       setUser(user)
       return user
     }),
-    // Always enabled — the HttpOnly cookie is sent automatically via withCredentials.
-    // For guests the request returns 401 immediately (fast). Don't gate on getToken()
-    // since that only reads localStorage, not the HttpOnly cookie.
-    enabled: true,
+    // The HttpOnly cookie is sent automatically via withCredentials. Don't gate on
+    // getToken() since that only reads localStorage, not the HttpOnly cookie.
+    enabled,
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: unlessGuest,
+    refetchOnReconnect: unlessGuest,
+    retryOnMount: unlessGuest,
     retry: (failureCount, error: any) => {
       if (error?.response?.status === 401 || error?.response?.status === 403) return false
       return failureCount < 2

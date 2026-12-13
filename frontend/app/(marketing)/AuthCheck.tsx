@@ -1,9 +1,10 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/lib/stores/authStore'
-import { CurrencyApi, ProfileApi } from '@/lib/api'
+import { CurrencyApi } from '@/lib/api'
+import { useProfile } from '@/lib/hooks'
 import type { Currency } from '@/lib/types'
 import QuoteExchangeWizard from '@/components/shared/QuoteExchangeWizard'
 import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchangeWizard'
@@ -227,7 +228,7 @@ function HeroSkeleton() {
 
 // ── Root export ───────────────────────────────────────────────────────────────
 export default function AuthCheck({ guestContent, currencies }: Props) {
-  const { user, setUser } = useAuthStore()
+  const { user } = useAuthStore()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => { setMounted(true) }, [])
@@ -239,19 +240,13 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
   // getToken() still works as a secondary check for non-browser clients that
   // use localStorage (mobile apps).
 
-  const profileQuery = useQuery({
-    queryKey: ['me'],
-    queryFn: () =>
-      ProfileApi.show().then((r) => {
-        const u = r.data?.user ?? r.data?.data ?? r.data
-        setUser(u)
-        return u
-      }),
-    retry: false,
-    // Always enabled after mount — HttpOnly cookie users won't have a local token
-    // but their browser sends the cookie automatically via withCredentials.
-    enabled: mounted,
-  })
+  // Shared ['me'] query (same options as LandingNav); a guest 401 is never refetched.
+  const profileQuery = useProfile({ enabled: mounted })
+
+  // Once the first check has settled, never swap the hero back to the skeleton:
+  // that would unmount (and reset) the quote widget.
+  const settledRef = useRef(false)
+  if (!profileQuery.isPending) settledRef.current = true
 
   // Fresh currencies for the logged-in wizard (avoids Next.js server-cache staleness)
   const { data: freshCurrencies } = useQuery<Currency[]>({
@@ -265,7 +260,7 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
     enabled: mounted && !!user,
   })
 
-  if (!mounted || profileQuery.isPending) {
+  if (!mounted || (profileQuery.isPending && !settledRef.current)) {
     return <HeroSkeleton />
   }
 

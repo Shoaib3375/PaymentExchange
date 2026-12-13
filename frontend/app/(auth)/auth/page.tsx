@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { AuthApi } from '@/lib/api'
@@ -23,6 +23,7 @@ const STRENGTH_LABELS = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong']
 
 export default function AuthPage() {
   const router = useRouter()
+  const qc = useQueryClient()
   const [view, setView] = useState<View>('login')
   const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email')
   const [loginId, setLoginId] = useState('')
@@ -58,6 +59,7 @@ export default function AuthPage() {
       }
       const token = res.data?.token
       if (token) setToken(token)
+      qc.removeQueries({ queryKey: ['me'] }) // drop the cached guest 401 so /me runs fresh
       const u = res.data?.user
       const isAdmin = u?.is_admin || u?.roles?.some?.((r: any) => ['super-admin', 'admin'].includes(r.name))
       router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
@@ -73,6 +75,7 @@ export default function AuthPage() {
     onSuccess: (res: any) => {
       const token = res.data?.token
       if (token) setToken(token)
+      qc.removeQueries({ queryKey: ['me'] }) // drop the cached guest 401 so /me runs fresh
       const u = res.data?.user
       const isAdmin = u?.is_admin || u?.roles?.some((r: any) => ['super-admin', 'admin'].includes(r.name))
       router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
