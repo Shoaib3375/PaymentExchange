@@ -6,6 +6,7 @@ namespace Tests\Feature\PrivateSend;
 
 use App\Domain\PrivateSend\PrivateSendJurisdictionPolicy;
 use App\Models\JurisdictionRule;
+use App\Models\User;
 use App\Services\JurisdictionService;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\Group;
@@ -115,7 +116,7 @@ class JurisdictionPolicyTest extends TestCase
         $this->rule();
 
         foreach ([null, '', 'USA', '1'] as $country) {
-            $d = $this->policy()->forUser(new \App\Models\User(['country' => $country]), 'USDT');
+            $d = $this->policy()->forUser(new User(['country' => $country]), 'USDT');
             $this->assertFalse($d->allowed, (string) $country);
         }
     }
