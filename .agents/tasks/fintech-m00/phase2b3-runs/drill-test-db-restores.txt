@@ -1,0 +1,28 @@
+# Phase 2B-3 drills: restores of the TEST database paymentexchange_test from the pre-drill dump.
+# Dump taken before any drill: pg_dump -Fc paymentexchange_test -> /tmp/phase2b3-test-predrill.dump in payment-exchange-db-primary
+# (sha256 0f192ad403b605603445ad3de3b92bf73e7e943003b7d22f661ec453bab1665c; 116 migrations, 0 users, 0 holds).
+# Script: .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/restore-test-db.sh. No other database is touched.
+# db container image: postgres:16-alpine sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+# Note: the first two restores piped the script through PowerShell, which appended a CR to the last line; the
+# restore itself completed (see the counts) and only the trailing empty line failed (exit 127). Later restores use docker cp.
+# Earlier restore (not captured by this log): after the INVALID partial emergency-stop attempt, restore-test-db.sh was run by hand at about 2026-12-12T22:13Z; output: migrations=116 users=0 balance_holds=0.
+
+## restore at 2026-12-12T22:36:33Z: after drill-emergency-stop.txt, before the rollback drill
+dump sha256: 0f192ad403b605603445ad3de3b92bf73e7e943003b7d22f661ec453bab1665c
+sessions on paymentexchange_test before: 0
+restored paymentexchange_test from /tmp/phase2b3-test-predrill.dump
+migrations=116
+users=0
+balance_holds=0
+sh: line 19: 
+: not found
+# exit_code: 127
+
+## restore at 2026-12-12T23:02:57Z: after drill-rollback-staging-equivalent.txt (schema of the post-drill DB saved first to /tmp/p2b3-schema-after-drill.sql for the comparison)
+dump sha256: 0f192ad403b605603445ad3de3b92bf73e7e943003b7d22f661ec453bab1665c
+sessions on paymentexchange_test before: 0
+restored paymentexchange_test from /tmp/phase2b3-test-predrill.dump
+migrations=116
+users=0
+balance_holds=0
+# exit_code: 0

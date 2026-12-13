@@ -1,0 +1,74 @@
+# Phase 2B-3 D.4 staging-equivalent rollback drill: full-database schema comparison (READ-ONLY, pg_dump -s)
+# taken_at_utc: 2026-12-12T23:03:51Z
+# db container image: postgres:16-alpine sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+# after-drill = paymentexchange_test right after step 07 of drill-rollback-staging-equivalent.txt (5 migrations rolled back one by one and re-applied)
+# restored    = paymentexchange_test restored from the pre-drill dump immediately afterwards (same server, same pg_dump)
+# The drill's own md5 fingerprint (step 00a vs 07a) differed; this diff shows why: only the TEXT rendering of
+# equivalent IN-list expressions differs (dump/restore re-renders them as ANY (ARRAY[(x)::text, ...]); a fresh migration
+# renders ANY ((ARRAY[x, ...])::text[])). Same columns, constraint names, indexes, triggers and value sets.
+# command: diff -u /tmp/p2b3-schema-restored.sql /tmp/p2b3-schema-after-drill.sql
+# ------------------------------------------------------------------
+--- /tmp/p2b3-schema-restored.sql
++++ /tmp/p2b3-schema-after-drill.sql
+@@ -2,7 +2,7 @@
+ -- PostgreSQL database dump
+ --
+ 
+-\restrict KDhQV1mnU7eX6Aqk06Zh2pEPU9deNiufMJf6gALYIE12LPR79xmWJH65sjpLyX2
++\restrict uBuR5kL0iZbBcOLmYC9nLcVokEe28mRDIwLm9Xvke92P3uZcZ81vo7JJGMzxwIv
+ 
+ -- Dumped from database version 16.16
+ -- Dumped by pg_dump version 16.16
+@@ -788,15 +788,15 @@
+     attempt smallint DEFAULT 1 NOT NULL,
+     source_wallet_hold_id bigint,
+     CONSTRAINT balance_holds_status_check CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('released'::character varying)::text, ('consumed'::character varying)::text]))),
+-    CONSTRAINT bh_kind_values CHECK (((hold_kind)::text = ANY (ARRAY[('ledger_account'::character varying)::text, ('wallet'::character varying)::text]))),
++    CONSTRAINT bh_kind_values CHECK (((hold_kind)::text = ANY ((ARRAY['ledger_account'::character varying, 'wallet'::character varying])::text[]))),
+     CONSTRAINT bh_legacy_requires_account CHECK ((((hold_kind)::text <> 'ledger_account'::text) OR (ledger_account_id IS NOT NULL))),
+     CONSTRAINT bh_wallet_amount_positive CHECK ((((hold_kind)::text <> 'wallet'::text) OR (amount > (0)::numeric))),
+     CONSTRAINT bh_wallet_attempt_positive CHECK ((attempt >= 1)),
+-    CONSTRAINT bh_wallet_purpose_values CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((purpose)::text = ANY (ARRAY[('WITHDRAWAL'::character varying)::text, ('EXCHANGE'::character varying)::text, ('FEE'::character varying)::text, ('TRANSFER'::character varying)::text, ('MANUAL'::character varying)::text])))),
++    CONSTRAINT bh_wallet_purpose_values CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((purpose)::text = ANY ((ARRAY['WITHDRAWAL'::character varying, 'EXCHANGE'::character varying, 'FEE'::character varying, 'TRANSFER'::character varying, 'MANUAL'::character varying])::text[])))),
+     CONSTRAINT bh_wallet_required CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((wallet_id IS NOT NULL) AND (user_id IS NOT NULL) AND (asset_id IS NOT NULL) AND (purpose IS NOT NULL) AND (reference_type IS NOT NULL) AND (reference_key IS NOT NULL) AND (state IS NOT NULL) AND (ledger_account_id IS NULL)))),
+     CONSTRAINT bh_wallet_settled_bounds CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((settled_amount >= (0)::numeric) AND (settled_amount <= amount)))),
+     CONSTRAINT bh_wallet_settled_coherent CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((state)::text <> 'SETTLED'::text) OR (settled_amount = amount))),
+-    CONSTRAINT bh_wallet_state_values CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((state)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('RESERVED'::character varying)::text, ('PARTIALLY_SETTLED'::character varying)::text, ('SETTLED'::character varying)::text, ('RELEASED'::character varying)::text, ('EXPIRED'::character varying)::text, ('DISPUTED'::character varying)::text]))))
++    CONSTRAINT bh_wallet_state_values CHECK ((((hold_kind)::text <> 'wallet'::text) OR ((state)::text = ANY ((ARRAY['PENDING'::character varying, 'RESERVED'::character varying, 'PARTIALLY_SETTLED'::character varying, 'SETTLED'::character varying, 'RELEASED'::character varying, 'EXPIRED'::character varying, 'DISPUTED'::character varying])::text[]))))
+ );
+ 
+ 
+@@ -6699,14 +6699,14 @@
+ -- Name: bh_wallet_expiry; Type: INDEX; Schema: public; Owner: dbuser
+ --
+ 
+-CREATE INDEX bh_wallet_expiry ON public.balance_holds USING btree (expires_at, state) WHERE (((hold_kind)::text = 'wallet'::text) AND ((state)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('RESERVED'::character varying)::text, ('PARTIALLY_SETTLED'::character varying)::text])));
++CREATE INDEX bh_wallet_expiry ON public.balance_holds USING btree (expires_at, state) WHERE (((hold_kind)::text = 'wallet'::text) AND ((state)::text = ANY ((ARRAY['PENDING'::character varying, 'RESERVED'::character varying, 'PARTIALLY_SETTLED'::character varying])::text[])));
+ 
+ 
+ --
+ -- Name: bh_wallet_one_active_per_ref; Type: INDEX; Schema: public; Owner: dbuser
+ --
+ 
+-CREATE UNIQUE INDEX bh_wallet_one_active_per_ref ON public.balance_holds USING btree (wallet_id, asset_id, reference_type, reference_key, purpose) WHERE (((hold_kind)::text = 'wallet'::text) AND ((state)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('RESERVED'::character varying)::text, ('PARTIALLY_SETTLED'::character varying)::text, ('DISPUTED'::character varying)::text])));
++CREATE UNIQUE INDEX bh_wallet_one_active_per_ref ON public.balance_holds USING btree (wallet_id, asset_id, reference_type, reference_key, purpose) WHERE (((hold_kind)::text = 'wallet'::text) AND ((state)::text = ANY ((ARRAY['PENDING'::character varying, 'RESERVED'::character varying, 'PARTIALLY_SETTLED'::character varying, 'DISPUTED'::character varying])::text[])));
+ 
+ 
+ --
+@@ -7483,7 +7483,7 @@
+ -- Name: rec_cases_hold_repair_open_unique; Type: INDEX; Schema: public; Owner: dbuser
+ --
+ 
+-CREATE UNIQUE INDEX rec_cases_hold_repair_open_unique ON public.reconciliation_cases USING btree (case_type, internal_ref) WHERE (((case_type)::text = 'hold_repair_ambiguous'::text) AND (internal_ref IS NOT NULL) AND ((status)::text = ANY (ARRAY[('open'::character varying)::text, ('investigating'::character varying)::text, ('action_required'::character varying)::text, ('awaiting_provider'::character varying)::text, ('awaiting_approval'::character varying)::text, ('escalated'::character varying)::text])));
++CREATE UNIQUE INDEX rec_cases_hold_repair_open_unique ON public.reconciliation_cases USING btree (case_type, internal_ref) WHERE (((case_type)::text = 'hold_repair_ambiguous'::text) AND (internal_ref IS NOT NULL) AND ((status)::text = ANY ((ARRAY['open'::character varying, 'investigating'::character varying, 'action_required'::character varying, 'awaiting_provider'::character varying, 'awaiting_approval'::character varying, 'escalated'::character varying])::text[])));
+ 
+ 
+ --
+@@ -9200,5 +9200,5 @@
+ -- PostgreSQL database dump complete
+ --
+ 
+-\unrestrict KDhQV1mnU7eX6Aqk06Zh2pEPU9deNiufMJf6gALYIE12LPR79xmWJH65sjpLyX2
++\unrestrict uBuR5kL0iZbBcOLmYC9nLcVokEe28mRDIwLm9Xvke92P3uZcZ81vo7JJGMzxwIv
+ 
+diff_exit=True

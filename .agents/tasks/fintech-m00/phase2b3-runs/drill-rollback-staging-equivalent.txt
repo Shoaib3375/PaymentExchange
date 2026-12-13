@@ -1,0 +1,782 @@
+# Phase 2B-3 STAGING-EQUIVALENT drill transcript: D.4 rollback drill: UNSAFE with active holds, drain (reject, manual release, repair), SAFE, single-step rollback of each 2027_06 Phase 2 migration, re-apply, data-migration verification
+# This is NOT a real staging environment. It runs on the test database paymentexchange_test inside the
+# payment-exchange-app container; flags reach each process only via docker exec -e (no .env/config edit).
+# A real staging drill is still required before activation.
+# started_at_utc: 2026-12-12T22:38:28Z
+# git_head: 6d2bfcef6341cf7951f9e472c4635158edc117dc (working tree carries the uncommitted step-3 changes until commit)
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# base process env for every step: -e APP_ENV=staging -e DB_DATABASE=paymentexchange_test -e DB_READ_HOST_1= -e DB_READ_HOST_2= -e QUEUE_CONNECTION=database -e MAIL_MAILER=array -e BROADCAST_CONNECTION=null -e CACHE_STORE=array -e SESSION_DRIVER=array -e LOG_CHANNEL=stderr -e PULSE_ENABLED=false -e TELESCOPE_ENABLED=false -e NIGHTWATCH_ENABLED=false -e FINTECH_AUDIT_ENABLED=true
+# ------------------------------------------------------------------
+
+## 00a baseline schema snapshot (fully migrated test DB, restored from the pre-drill dump)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=116 last=2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair
+schema_fingerprint=e77247dde83f5686a696c9f0b3cc3da3
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=present
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text, ('HOLD_REPAIR'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: yes
+# exit_code: 0
+
+## 00b baseline row counts
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php counts'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+users=0
+wallets=0
+currencies=0
+withdraw_requests=0
+wallet_transactions=0
+balance_holds=0
+wallet_holds=0
+approval_requests=0
+reconciliation_cases=0
+financial_audit_entries=0
+outbox_events=0
+personal_access_tokens=0
+jobs=0
+activity_log=0
+migrations=116
+# exit_code: 0
+
+## 01a setup: drill users, wallet 1000, three hold-backed withdrawals w1=100 w2=200 w3=300; fabricated defects w2 stranded, w3 approved with active hold
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=true payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php setup-rollback'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=true fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+setup: currency_id=245 wallet_id=123 balance=1000.00000000 user_id=376 admin_id=377 maker_id=378 checker_id=379 (maker and checker hold release-wallet-hold and repair-wallet-hold)
+{"message":"fintech.hold.lifecycle event=reserved","context":{"request_id":"req_01M9P6JB5B7S7PEHPE174Z7AT6","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","hold_id":41,"wallet_id":123,"asset_id":245,"amount":"100.00000000","state":"RESERVED","reference_type":"withdraw_request","reference_id":"123"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:39:23.025405+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6JB5B7S7PEHPE174Z7AT6","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","db_reads":20,"db_writes":8,"db_primary_queries":0,"db_replica_queries":28,"db_replica_hosts":["replica"],"db_total_time_ms":83.06,"http_method":"POST","http_path":"api/v1/withdrawal/withdraw","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:39:23.755394+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6JB5B7S7PEHPE174Z7AT6","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:39:23.763378+00:00","extra":{}}
+HTTP POST /api/v1/withdrawal/withdraw -> 201
+  body: {"success":true,"message":"Withdrawal request submitted successfully","withdraw_request":{"reference":"WTH-6B1DCD1AC567C","currency":"DRLC9D","amount":"100.00000000","fee_amount":"0.00000000","net_amount":"100.00000000","status":"pending","created_at":"2026-12-12T22:39:22.000000Z"},"hold_reserved":true}
+  -> withdrawal_id=123 hold_reserved=true
+{"message":"fintech.hold.lifecycle event=reserved","context":{"request_id":"req_01M9P6JDBBVKKGQKYQE0510QE6","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","hold_id":42,"wallet_id":123,"asset_id":245,"amount":"200.00000000","state":"RESERVED","reference_type":"withdraw_request","reference_id":"124"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:39:24.111945+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6JDBBVKKGQKYQE0510QE6","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","db_reads":19,"db_writes":8,"db_primary_queries":0,"db_replica_queries":27,"db_replica_hosts":["replica"],"db_total_time_ms":52.26,"http_method":"POST","http_path":"api/v1/withdrawal/withdraw","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:39:24.116714+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6JDBBVKKGQKYQE0510QE6","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:39:24.117369+00:00","extra":{}}
+HTTP POST /api/v1/withdrawal/withdraw -> 201
+  body: {"success":true,"message":"Withdrawal request submitted successfully","withdraw_request":{"reference":"WTH-6B1DCD1C09662","currency":"DRLC9D","amount":"200.00000000","fee_amount":"0.00000000","net_amount":"200.00000000","status":"pending","created_at":"2026-12-12T22:39:24.000000Z"},"hold_reserved":true}
+  -> withdrawal_id=124 hold_reserved=true
+{"message":"fintech.hold.lifecycle event=reserved","context":{"request_id":"req_01M9P6JDEX9RFVNFEYA29JMZ2G","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","hold_id":43,"wallet_id":123,"asset_id":245,"amount":"300.00000000","state":"RESERVED","reference_type":"withdraw_request","reference_id":"125"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:39:24.240466+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6JDEX9RFVNFEYA29JMZ2G","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","db_reads":19,"db_writes":8,"db_primary_queries":0,"db_replica_queries":27,"db_replica_hosts":["replica"],"db_total_time_ms":60.84,"http_method":"POST","http_path":"api/v1/withdrawal/withdraw","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:39:24.244189+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6JDEX9RFVNFEYA29JMZ2G","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:39:24.244393+00:00","extra":{}}
+HTTP POST /api/v1/withdrawal/withdraw -> 201
+  body: {"success":true,"message":"Withdrawal request submitted successfully","withdraw_request":{"reference":"WTH-6B1DCD1C24A55","currency":"DRLC9D","amount":"300.00000000","fee_amount":"0.00000000","net_amount":"300.00000000","status":"pending","created_at":"2026-12-12T22:39:24.000000Z"},"hold_reserved":true}
+  -> withdrawal_id=125 hold_reserved=true
+fabricated defects: withdrawal_id=124 status->rejected (stranded hold); withdrawal_id=125 status->approved (active hold, no debit)
+after setup: wallet_id=123 balance=1000.00000000 reserved=600.00000000 available=400.00000000 debits=0
+  withdrawal_id=123 status=pending amount=100.00000000 hold_backed=yes holds=[#41:RESERVED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=approved amount=300.00000000 hold_backed=yes holds=[#43:RESERVED]
+# exit_code: 0
+
+## 01b deprecated wallet_holds history (terminal rows) for the data-migration verification
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php seed-legacy-history'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+inserted 3 terminal wallet_holds history rows (RELEASED 12, SETTLED 30, EXPIRED 7.123456789012345678)
+# exit_code: 0
+
+## 01c storage migration: dry-run, then --execute (holds off)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:holds-migrate-storage; php artisan fintech:holds-migrate-storage --execute'
+mode=DRY-RUN source_rows=3 to_copy=3 already_migrated=0
++----------+-------+-----------------------+-----------------------+-------+------------+-------------+--------+
+| state    | src_n | src_amount            | src_settled           | dst_n | dst_amount | dst_settled | result |
++----------+-------+-----------------------+-----------------------+-------+------------+-------------+--------+
+| EXPIRED  | 1     | 7.123456789012345678  | 0.000000000000000000  | 0     | 0          | 0           | DIFF   |
+| RELEASED | 1     | 12.000000000000000000 | 0.000000000000000000  | 0     | 0          | 0           | DIFF   |
+| SETTLED  | 1     | 30.000000000000000000 | 30.000000000000000000 | 0     | 0          | 0           | DIFF   |
++----------+-------+-----------------------+-----------------------+-------+------------+-------------+--------+
+Dry-run: nothing written. Re-run with --execute to copy.
+mode=EXECUTE source_rows=3 to_copy=3 already_migrated=0
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+| state    | src_n | src_amount            | src_settled           | dst_n | dst_amount            | dst_settled           | result |
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+| EXPIRED  | 1     | 7.123456789012345678  | 0.000000000000000000  | 1     | 7.123456789012345678  | 0.000000000000000000  | EQUAL  |
+| RELEASED | 1     | 12.000000000000000000 | 0.000000000000000000  | 1     | 12.000000000000000000 | 0.000000000000000000  | EQUAL  |
+| SETTLED  | 1     | 30.000000000000000000 | 30.000000000000000000 | 1     | 30.000000000000000000 | 30.000000000000000000 | EQUAL  |
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+Verified: per-state counts and sums are equal.
+# exit_code: 0
+
+## 01d storage sums before the rollback
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php storage-sums'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+wallet_holds (source) per state: [{"state":"EXPIRED","n":1,"a":"7.123456789012345678","s":"0.000000000000000000"},{"state":"RELEASED","n":1,"a":"12.000000000000000000","s":"0.000000000000000000"},{"state":"SETTLED","n":1,"a":"30.000000000000000000","s":"30.000000000000000000"}]
+balance_holds copies per state:  [{"state":"EXPIRED","n":1,"a":"7.123456789012345678","s":"0.000000000000000000"},{"state":"RELEASED","n":1,"a":"12.000000000000000000","s":"0.000000000000000000"},{"state":"SETTLED","n":1,"a":"30.000000000000000000","s":"30.000000000000000000"}]
+copies match source: YES
+# exit_code: 0
+
+## 02a status with active holds
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-status'
+Withdrawal holds status (read-only)
+holds_enabled=true withdrawal_holds.enabled=false
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 1       | 1        | 0          | 0         | 1        |
+| legacy      | 0       | 0        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=3
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=2 hold_ids=42,43
+hold_backed_without_hold=0
+# exit_code: 0
+
+## 02b rollback-check must FAIL (exit 1)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-rollback-check'
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+3 active withdrawal hold(s) must be resolved before disabling holds:
+withdrawal_id=123 hold_id=41 withdrawal_status=pending resolution=approve OR reject (reject releases the hold)
+withdrawal_id=124 hold_id=42 withdrawal_status=rejected resolution=maker-checker manual release (stranded hold)
+withdrawal_id=125 hold_id=43 withdrawal_status=approved resolution=hold repair procedure (withdrawal already approved; hold should be SETTLED): fintech:withdrawal-holds-repair <withdrawal_id> dry-run, then a HOLD_REPAIR maker-checker approval (runbook section 8)
+OUTCOME: FAILED - 3 active withdrawal hold(s); do not disable holds yet.
+{"message":"fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=FAILED","context":{"summary":"3 active withdrawal hold(s); do not disable holds yet."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:42:21.806967+00:00","extra":{}}
+# exit_code: 1
+
+## 02c preflight --steps=1 must be UNSAFE (exit 1)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1'
+Rollback order (migrate:rollback --step=1):
++---+---------------------------------------------------------------------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| # | migration                                                           | status | reasons (counts only)                                                                                                                                                                               |
++---+---------------------------------------------------------------------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair | UNSAFE | 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. |
++---+---------------------------------------------------------------------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+OVERALL: UNSAFE (1 migration(s) would refuse). Do not run the rollback. Nothing was changed.
+OUTCOME: FAILED - 1 Phase 2 migration(s) UNSAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=FAILED","context":{"summary":"1 Phase 2 migration(s) UNSAFE."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:42:46.005101+00:00","extra":{}}
+# exit_code: 1
+
+## 02d preflight --steps=5 must be UNSAFE (exit 1)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=5'
+Rollback order (migrate:rollback --step=5):
++---+-------------------------------------------------------------------------------+--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| # | migration                                                                     | status | reasons (counts only)                                                                                                                                                                                                                                                                                                                |
++---+-------------------------------------------------------------------------------+--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair           | UNSAFE | 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.                                                                                                                                  |
+| 2 | 2027_06_02_000002_extend_approval_requests_operation_type_hold_repair         | UNSAFE | 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.                                                                                                                                  |
+| 3 | 2027_06_02_000001_extend_balance_holds_for_wallet_holds                       | UNSAFE | 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. 3 wallet-kind balance_holds row(s) are not exact copies of wallet_holds rows; dropping the extension would destroy that history. |
+| 4 | 2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release | UNSAFE | 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.                                                                                                                                  |
+| 5 | 2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests                  | UNSAFE | 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.                                                                                                                                  |
++---+-------------------------------------------------------------------------------+--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+OVERALL: UNSAFE (5 migration(s) would refuse). Do not run the rollback. Nothing was changed.
+OUTCOME: FAILED - 5 Phase 2 migration(s) UNSAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=FAILED","context":{"summary":"5 Phase 2 migration(s) UNSAFE."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:43:07.283867+00:00","extra":{}}
+# exit_code: 1
+
+## 02e guard evaluation per Phase 2 migration
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php guard-eval'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+2026_12_01_000001_create_wallet_holds_table: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. wallet_holds still has 3 row(s) (deprecated history); archive them before dropping the table.
+2026_12_01_000002_fix_wallet_holds_unique_constraint: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.
+2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.
+2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.
+2027_06_02_000001_extend_balance_holds_for_wallet_holds: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. 3 wallet-kind balance_holds row(s) are not exact copies of wallet_holds rows; dropping the extension would destroy that history.
+2027_06_02_000002_extend_approval_requests_operation_type_hold_repair: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.
+2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: UNSAFE - 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first.
+# exit_code: 0
+
+## 02f REFUSAL: migrate:rollback --step=1 while UNSAFE must refuse and change nothing (snapshot before and after)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot; php artisan migrate:rollback --step=1 --force; echo rollback_exit=$?; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=116 last=2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair
+schema_fingerprint=e77247dde83f5686a696c9f0b3cc3da3
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=present
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text, ('HOLD_REPAIR'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: yes
+
+   INFO  Rolling back migrations.  
+
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  752.45ms FAIL
+{"message":"Refusing to roll back 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. Nothing was changed. Run fintech:migration-rollback-preflight and drain the listed items first.","context":{"exception":{"class":"RuntimeException","message":"Refusing to roll back 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. Nothing was changed. Run fintech:migration-rollback-preflight and drain the listed items first.","code":0,"file":"/app/app/Support/Fintech/PhaseTwoRollbackGuard.php:76"}},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:44:21.865227+00:00","extra":{}}
+
+   RuntimeException 
+
+  Refusing to roll back 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: 3 active wallet hold(s) exist (PENDING/RESERVED/PARTIALLY_SETTLED/DISPUTED); release or settle them. 1 pending withdrawal(s) are hold-backed (funds_reserved_at set); approve or reject them first. Nothing was changed. Run fintech:migration-rollback-preflight and drain the listed items first.
+
+  at app/Support/Fintech/PhaseTwoRollbackGuard.php:76
+     72Γûò     public static function assertSafe(string $migration): void
+     73Γûò     {
+     74Γûò         $violations = self::evaluate($migration);
+     75Γûò         if ($violations !== []) {
+  Γ₧£  76Γûò             throw new RuntimeException(
+     77Γûò                 "Refusing to roll back {$migration}: ".implode(' ', $violations)
+     78Γûò                 .' Nothing was changed. Run fintech:migration-rollback-preflight and drain the listed items first.'
+     79Γûò             );
+     80Γûò         }
+
+  1   database/migrations/2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair.php:67
+      App\Support\Fintech\PhaseTwoRollbackGuard::assertSafe("2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair")
+      [2m+26 vendor frames [22m
+
+  28  artisan:16
+      Illuminate\Foundation\Application::handleCommand(Object(Symfony\Component\Console\Input\ArgvInput))
+
+rollback_exit=1
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=116 last=2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair
+schema_fingerprint=e77247dde83f5686a696c9f0b3cc3da3
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=present
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text, ('HOLD_REPAIR'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: yes
+# exit_code: 0
+
+## 03a DRAIN: reject w1 (pending) releases its hold
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php reject w1'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"fintech.hold.lifecycle event=released","context":{"request_id":"req_01M9P6WN615J8P2DKXKCZA5TWQ","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","hold_id":41,"wallet_id":123,"asset_id":245,"amount":"100.000000000000000000","state":"RELEASED","reference_type":"withdraw_request","reference_id":"123"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:45:06.516996+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6WN615J8P2DKXKCZA5TWQ","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":17,"db_writes":7,"db_primary_queries":0,"db_replica_queries":24,"db_replica_hosts":["replica"],"db_total_time_ms":78.03,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/123/reject","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:45:07.833825+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6WN615J8P2DKXKCZA5TWQ","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:45:07.845084+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/123/reject -> 200
+  body: {"success":true,"message":"Withdrawal rejected successfully","withdrawal":{"id":123,"reference":"WTH-6B1DCD1AC567C","user_id":376,"currency_id":245,"amount":"100.00000000","fee_amount":"0.00000000","net_amount":"100.00000000","withdrawal_address":"[redacted]","withdrawal_details":"[redacted]","note":null,"status":"rejected","admin_notes":"phase2b3 drill","transaction_hash":null,"approved_by":null,"approved_at":null,"processed_by":null,"processed_at":null,"created_at":"2026-12-12T22:39:22.000000Z","updated_at":"2026-12-12T22:45:05.000000Z","rejected_by":377,"rejected_at":"2026-12-12T22:45:05.000000Z","reviewed_by":null,"funds_reserved_at":"2026-12-12T22:39:22.000000Z","currency":{"id":245,"code":"DRLC9D","name":"[redacted]"},"user":{"id":376,"name":"[redacted]","email":"[redacted]"}}}
+after reject: wallet_id=123 balance=1000.00000000 reserved=500.00000000 available=500.00000000 debits=0
+  withdrawal_id=123 status=rejected amount=100.00000000 hold_backed=yes holds=[#41:RELEASED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=approved amount=300.00000000 hold_backed=yes holds=[#43:RESERVED]
+# exit_code: 0
+
+## 03b DRAIN: maker files a manual release for the stranded hold of w2
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php release-file w2'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6Y44Z256G2V7CGT6AB2CD","service":"exchange-api","environment":"staging","release":"","user_id":378,"db_host":"replica","db_role":"replica","db_reads":10,"db_writes":3,"db_primary_queries":0,"db_replica_queries":13,"db_replica_hosts":["replica"],"db_total_time_ms":70.97,"http_method":"POST","http_path":"api/v1/admin/wallet-holds/release-requests","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:45:54.523465+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6Y44Z256G2V7CGT6AB2CD","service":"exchange-api","environment":"staging","release":"","user_id":378,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:45:54.616609+00:00","extra":{}}
+HTTP POST /api/v1/admin/wallet-holds/release-requests -> 201
+  body: {"data":{"id":"c5048e23-ca45-428e-9b3c-75e0bd28d319","operation_type":"MANUAL_HOLD_RELEASE","status":"PENDING","maker_id":378,"payload":{"hold_id":42,"withdrawal_id":124,"withdrawal_reference":"WTH-6B1DCD1C09662","reason":"Drill: stranded hold after an out-of-band reject, verified with finance"},"requires_step_up":true,"expires_at":"2026-12-13T22:45:51.000000Z","updated_at":"2026-12-12T22:45:52.000000Z","created_at":"2026-12-12T22:45:52.000000Z"}}
+after release-file: wallet_id=123 balance=1000.00000000 reserved=500.00000000 available=500.00000000 debits=0
+  withdrawal_id=123 status=rejected amount=100.00000000 hold_backed=yes holds=[#41:RELEASED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=approved amount=300.00000000 hold_backed=yes holds=[#43:RESERVED]
+# exit_code: 0
+
+## 03c DRAIN: maker cannot approve own request; checker approves and the hold is released once
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php release-approve'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6Z1F8RJSZ7GD0YP51T0XC","service":"exchange-api","environment":"staging","release":"","user_id":378,"db_host":"replica","db_role":"replica","db_reads":6,"db_writes":0,"db_primary_queries":0,"db_replica_queries":6,"db_replica_hosts":["replica"],"db_total_time_ms":19.73,"http_method":"POST","http_path":"api/v1/admin/wallet-holds/release-requests/c5048e23-ca45-428e-9b3c-75e0bd28d319/approve","http_status":422},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:46:21.085518+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6Z1F8RJSZ7GD0YP51T0XC","service":"exchange-api","environment":"staging","release":"","user_id":378,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:46:21.119583+00:00","extra":{}}
+HTTP POST /api/v1/admin/wallet-holds/release-requests/c5048e23-ca45-428e-9b3c-75e0bd28d319/approve -> 422
+  body: {"message":"Checker cannot be the same as the maker."}
+{"message":"fintech.hold.lifecycle event=released","context":{"request_id":"req_01M9P6Z4VAGT8SD3AF7NETF0V4","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica","hold_id":42,"wallet_id":123,"asset_id":245,"amount":"200.000000000000000000","state":"RELEASED","reference_type":"withdraw_request","reference_id":"124"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:46:22.002332+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P6Z4VAGT8SD3AF7NETF0V4","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica","db_reads":20,"db_writes":7,"db_primary_queries":0,"db_replica_queries":27,"db_replica_hosts":["replica"],"db_total_time_ms":53.28,"http_method":"POST","http_path":"api/v1/admin/wallet-holds/release-requests/c5048e23-ca45-428e-9b3c-75e0bd28d319/approve","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:46:22.003616+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P6Z4VAGT8SD3AF7NETF0V4","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:46:22.003836+00:00","extra":{}}
+HTTP POST /api/v1/admin/wallet-holds/release-requests/c5048e23-ca45-428e-9b3c-75e0bd28d319/approve -> 200
+  body: {"data":{"id":"c5048e23-ca45-428e-9b3c-75e0bd28d319","operation_type":"MANUAL_HOLD_RELEASE","status":"APPROVED","maker_id":378,"checker_id":379,"payload":{"hold_id":42,"withdrawal_id":124,"withdrawal_reference":"WTH-6B1DCD1C09662","reason":"Drill: stranded hold after an out-of-band reject, verified with finance"},"metadata":null,"requires_step_up":true,"expires_at":"2026-12-13T22:45:51.000000Z","decided_at":"2026-12-12T22:46:21.000000Z","decision_reason":"Drill: checker verified the evidence","escalated_to_id":null,"emergency_override":false,"override_reason":null,"created_at":"2026-12-12T22:45:52.000000Z","updated_at":"2026-12-12T22:46:21.000000Z"}}
+after release-approve: wallet_id=123 balance=1000.00000000 reserved=300.00000000 available=700.00000000 debits=0
+  withdrawal_id=123 status=rejected amount=100.00000000 hold_backed=yes holds=[#41:RELEASED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=approved amount=300.00000000 hold_backed=yes holds=[#43:RESERVED]
+# exit_code: 0
+
+## 03d DRAIN: repair dry-run for w3 (approved with active hold) must plan branch A
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED=true payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php repair-dry-run w3'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=true fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+mode=DRY-RUN (nothing is written)
+decision=A withdrawal_id=125 hold_id=43 withdrawal_status=approved withdrawal_amount=300.00000000 hold_amount=300.00000000 debit_ids=[] journal_ids=[] ledger_checked=no reasons=[]
+action on execute: post ONE debit and settle the hold in one transaction
+confirm_token=[masked]
+To execute: file a HOLD_REPAIR approval (maker), have a different checker approve it, then run with --execute --confirm=<token> --approval=[masked] --actor=<id> while repair_enabled is true.
+
+repair dry-run exit=0
+# exit_code: 0
+
+## 03e DRAIN: maker files a HOLD_REPAIR request for w3
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED=true payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php repair-file w3'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=true fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"db.request_summary","context":{"request_id":"req_01M9P702PCGXW0YS16A9G2CKFK","service":"exchange-api","environment":"staging","release":"","user_id":378,"db_host":"replica","db_role":"replica","db_reads":16,"db_writes":3,"db_primary_queries":0,"db_replica_queries":19,"db_replica_hosts":["replica"],"db_total_time_ms":85.0,"http_method":"POST","http_path":"api/v1/admin/wallet-holds/repair-requests","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:46:55.737092+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P702PCGXW0YS16A9G2CKFK","service":"exchange-api","environment":"staging","release":"","user_id":378,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:46:55.788443+00:00","extra":{}}
+HTTP POST /api/v1/admin/wallet-holds/repair-requests -> 201
+  body: {"data":{"id":"b6e89a66-e115-4655-aa2a-936d03ddc795","operation_type":"HOLD_REPAIR","status":"PENDING","maker_id":378,"payload":{"withdrawal_id":125,"withdrawal_reference":"WTH-6B1DCD1C24A55","reason":"Drill: approved withdrawal still holds funds, no debit found","hold_id":43,"decision":"A","confirm_token":"205a1da6c464fa7865f05e78026a83c8","idempotency_key":"e2e37d81a45ddf31375166696613398fd12e131c687f76b3ad3da33a1785fc24"},"requires_step_up":true,"expires_at":"2026-12-13T22:46:54.000000Z","updated_at":"2026-12-12T22:46:54.000000Z","created_at":"2026-12-12T22:46:54.000000Z"}}
+after repair-file: wallet_id=123 balance=1000.00000000 reserved=300.00000000 available=700.00000000 debits=0
+  withdrawal_id=123 status=rejected amount=100.00000000 hold_backed=yes holds=[#41:RELEASED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=approved amount=300.00000000 hold_backed=yes holds=[#43:RESERVED]
+# exit_code: 0
+
+## 03f DRAIN: checker approves; branch A debits once and settles; a second approve must not repair twice
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED=true payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php repair-approve'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=true fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"WalletLedgerService: failed to emit journal entry for wallet 123: Posting would make account [USER-376-CCY245-CUSTOMER-ASSET] negative. Current balance: 0.00000000, change: -300.00000000","context":{"request_id":"req_01M9P70KPJD5500HYY92A907TG","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica"},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:47:11.582201+00:00","extra":{}}
+{"message":"fintech.hold.lifecycle event=settled","context":{"request_id":"req_01M9P70KPJD5500HYY92A907TG","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica","hold_id":43,"wallet_id":123,"asset_id":245,"amount":"300.000000000000000000","state":"SETTLED","reference_type":"withdraw_request","reference_id":"125"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:47:11.643897+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P70KPJD5500HYY92A907TG","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica","db_reads":41,"db_writes":14,"db_primary_queries":0,"db_replica_queries":55,"db_replica_hosts":["replica"],"db_total_time_ms":126.95,"http_method":"POST","http_path":"api/v1/admin/wallet-holds/repair-requests/b6e89a66-e115-4655-aa2a-936d03ddc795/approve","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:47:12.148795+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P70KPJD5500HYY92A907TG","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:47:12.155249+00:00","extra":{}}
+HTTP POST /api/v1/admin/wallet-holds/repair-requests/b6e89a66-e115-4655-aa2a-936d03ddc795/approve -> 200
+  body: {"data":{"id":"b6e89a66-e115-4655-aa2a-936d03ddc795","operation_type":"HOLD_REPAIR","status":"APPROVED","maker_id":378,"checker_id":379,"payload":{"withdrawal_id":125,"withdrawal_reference":"WTH-6B1DCD1C24A55","reason":"Drill: approved withdrawal still holds funds, no debit found","hold_id":43,"decision":"A","confirm_token":"205a1da6c464fa7865f05e78026a83c8","idempotency_key":"e2e37d81a45ddf31375166696613398fd12e131c687f76b3ad3da33a1785fc24"},"metadata":null,"requires_step_up":true,"expires_at":"2026-12-13T22:46:54.000000Z","decided_at":"2026-12-12T22:47:10.000000Z","decision_reason":"Drill: checker verified the evidence","escalated_to_id":null,"emergency_override":false,"override_reason":null,"created_at":"2026-12-12T22:46:54.000000Z","updated_at":"2026-12-12T22:47:10.000000Z"},"result":{"outcome":"SETTLED_WITH_DEBIT","branch":"A","hold_id":43,"case_id":null}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P70PN5YR26935K436VXCHT","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica","db_reads":5,"db_writes":0,"db_primary_queries":0,"db_replica_queries":5,"db_replica_hosts":["replica"],"db_total_time_ms":6.5,"http_method":"POST","http_path":"api/v1/admin/wallet-holds/repair-requests/b6e89a66-e115-4655-aa2a-936d03ddc795/approve","http_status":422},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:47:12.315485+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P70PN5YR26935K436VXCHT","service":"exchange-api","environment":"staging","release":"","user_id":379,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:47:12.315723+00:00","extra":{}}
+HTTP POST /api/v1/admin/wallet-holds/repair-requests/b6e89a66-e115-4655-aa2a-936d03ddc795/approve -> 422
+  body: {"message":"ApprovalRequest b6e89a66-e115-4655-aa2a-936d03ddc795 is not PENDING (current status: APPROVED)."}
+after repair-approve: wallet_id=123 balance=700.00000000 reserved=0.00000000 available=700.00000000 debits=1
+  withdrawal_id=123 status=rejected amount=100.00000000 hold_backed=yes holds=[#41:RELEASED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=approved amount=300.00000000 hold_backed=yes holds=[#43:SETTLED]
+# exit_code: 0
+
+## 03g VERIFY after drain: rollback-check exit 0, integrity, orphans, status
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-rollback-check; php artisan fintech:wallet-integrity-check; php artisan fintech:detect-orphan-holds; php artisan fintech:withdrawal-holds-status'
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.
+OUTCOME: PASSED - no active withdrawal hold.
+{"message":"fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=PASSED","context":{"summary":"no active withdrawal hold."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:47:23.877366+00:00","extra":{}}
+{"message":"WITHDRAWAL-HOLD (b) settled hold without a debit VIOLATED: withdrawal_id=legacy-r2 hold_id=45","context":{},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:47:39.639798+00:00","extra":{}}
+WITHDRAWAL-HOLD (b) settled hold without a debit VIOLATED: withdrawal_id=legacy-r2 hold_id=45
+{"message":"WITHDRAWAL-HOLD (e) hold without a withdrawal VIOLATED: withdrawal_id=legacy-r2 hold_id=45","context":{},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:47:39.683450+00:00","extra":{}}
+WITHDRAWAL-HOLD (e) hold without a withdrawal VIOLATED: withdrawal_id=legacy-r2 hold_id=45
+{"message":"WITHDRAWAL-HOLD (e) hold without a withdrawal VIOLATED: withdrawal_id=legacy-r1 hold_id=44","context":{},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:47:39.683681+00:00","extra":{}}
+{"message":"WITHDRAWAL-HOLD (e) hold without a withdrawal VIOLATED: withdrawal_id=legacy-r3 hold_id=46","context":{},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:47:39.683788+00:00","extra":{}}
+WITHDRAWAL-HOLD (e) hold without a withdrawal VIOLATED: withdrawal_id=legacy-r1 hold_id=44
+WITHDRAWAL-HOLD (e) hold without a withdrawal VIOLATED: withdrawal_id=legacy-r3 hold_id=46
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+fintech:wallet-integrity-check complete. Pairs checked: 1. Violations: 4.
+OUTCOME: FAILED - 4 violation(s) in 1 wallet/asset pair(s).
+{"message":"fintech.check.outcome command=fintech:wallet-integrity-check outcome=FAILED","context":{"summary":"4 violation(s) in 1 wallet/asset pair(s)."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:47:39.710094+00:00","extra":{}}
+Orphan detection complete. Found 0 suspect holds.
+OUTCOME: PASSED - no suspect holds.
+{"message":"fintech.check.outcome command=fintech:detect-orphan-holds outcome=PASSED","context":{"summary":"no suspect holds."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:47:56.070697+00:00","extra":{}}
+Withdrawal holds status (read-only)
+holds_enabled=true withdrawal_holds.enabled=false
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 0       | 1        | 0          | 0         | 2        |
+| legacy      | 0       | 0        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=0
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+# exit_code: 0
+
+## 04a master switch off; preflight --steps=1 is still UNSAFE: operation records and released-hold history are audit trail
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php guard-eval'
+Rollback order (migrate:rollback --step=1):
++---+---------------------------------------------------------------------+--------+-----------------------------------------------------------------------------------------------------------------------------+
+| # | migration                                                           | status | reasons (counts only)                                                                                                       |
++---+---------------------------------------------------------------------+--------+-----------------------------------------------------------------------------------------------------------------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair | UNSAFE | 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted. |
++---+---------------------------------------------------------------------+--------+-----------------------------------------------------------------------------------------------------------------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: UNSAFE (1 migration(s) would refuse). Do not run the rollback. Nothing was changed.
+OUTCOME: FAILED - 1 Phase 2 migration(s) UNSAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=FAILED","context":{"summary":"1 Phase 2 migration(s) UNSAFE."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:48:26.653943+00:00","extra":{}}
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+2026_12_01_000001_create_wallet_holds_table: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted. wallet_holds still has 3 row(s) (deprecated history); archive them before dropping the table.
+2026_12_01_000002_fix_wallet_holds_unique_constraint: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted.
+2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted.
+2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted.
+2027_06_02_000001_extend_balance_holds_for_wallet_holds: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted. 3 wallet-kind balance_holds row(s) are not exact copies of wallet_holds rows; dropping the extension would destroy that history.
+2027_06_02_000002_extend_approval_requests_operation_type_hold_repair: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted.
+2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: UNSAFE - 2 approval_requests row(s) use MANUAL_HOLD_RELEASE or HOLD_REPAIR (any status); they are audit trail and are never deleted.
+# exit_code: 0
+
+## 05a DRILL-ONLY ARCHIVE stand-in (no approved archive procedure exists; OD-9/OD-12): export and remove the drill's own operation records and non-copy wallet-kind hold rows
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php archive'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+ARCHIVE (drill-only export, printed here as the archive record):
+{
+    "archived_at": "2026-12-12T22:48:45+00:00",
+    "balance_holds_wallet_kind": [
+        {
+            "id": 41,
+            "wallet_id": 123,
+            "state": "RELEASED",
+            "amount": "100.000000000000000000",
+            "settled_amount": "0.000000000000000000",
+            "reference_type": "withdraw_request",
+            "reference_key": "123"
+        },
+        {
+            "id": 42,
+            "wallet_id": 123,
+            "state": "RELEASED",
+            "amount": "200.000000000000000000",
+            "settled_amount": "0.000000000000000000",
+            "reference_type": "withdraw_request",
+            "reference_key": "124"
+        },
+        {
+            "id": 43,
+            "wallet_id": 123,
+            "state": "SETTLED",
+            "amount": "300.000000000000000000",
+            "settled_amount": "300.000000000000000000",
+            "reference_type": "withdraw_request",
+            "reference_key": "125"
+        }
+    ],
+    "approval_requests": [
+        {
+            "id": "c5048e23-ca45-428e-9b3c-75e0bd28d319",
+            "operation_type": "MANUAL_HOLD_RELEASE",
+            "status": "APPROVED",
+            "maker_id": 378,
+            "checker_id": 379
+        },
+        {
+            "id": "b6e89a66-e115-4655-aa2a-936d03ddc795",
+            "operation_type": "HOLD_REPAIR",
+            "status": "APPROVED",
+            "maker_id": 378,
+            "checker_id": 379
+        }
+    ],
+    "hold_repair_ambiguous_cases": []
+}
+removed: balance_holds(wallet kind)=3 approval_requests=2 hold_repair_ambiguous cases=0
+# exit_code: 0
+
+## 05b preflight --steps=5 must now be SAFE (exit 0)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=5; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php guard-eval'
+Rollback order (migrate:rollback --step=5):
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                                     | status | reasons (counts only) |
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair           | SAFE   | -                     |
+| 2 | 2027_06_02_000002_extend_approval_requests_operation_type_hold_repair         | SAFE   | -                     |
+| 3 | 2027_06_02_000001_extend_balance_holds_for_wallet_holds                       | SAFE   | -                     |
+| 4 | 2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release | SAFE   | -                     |
+| 5 | 2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests                  | SAFE   | -                     |
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 5 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"5 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:48:58.557704+00:00","extra":{}}
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+2026_12_01_000001_create_wallet_holds_table: UNSAFE - wallet_holds still has 3 row(s) (deprecated history); archive them before dropping the table.
+2026_12_01_000002_fix_wallet_holds_unique_constraint: SAFE
+2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests: SAFE
+2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release: SAFE
+2027_06_02_000001_extend_balance_holds_for_wallet_holds: SAFE
+2027_06_02_000002_extend_approval_requests_operation_type_hold_repair: SAFE
+2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: SAFE
+# exit_code: 0
+
+## 06.1 single step: preflight --steps=1, then (only if exit 0) migrate:rollback --step=1, then verify schema
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1 && php artisan migrate:rollback --step=1 --force; echo step_exit=$?; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+Rollback order (migrate:rollback --step=1):
++---+---------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                           | status | reasons (counts only) |
++---+---------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair | SAFE   | -                     |
++---+---------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 1 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"1 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:49:23.715453+00:00","extra":{}}
+
+   INFO  Rolling back migrations.  
+
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  205.12ms DONE
+
+step_exit=0
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=115 last=2027_06_02_000002_extend_approval_requests_operation_type_hold_repair
+schema_fingerprint=2b0b98666267c8531dc031d25a55e309
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=present
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text, ('HOLD_REPAIR'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: no
+# exit_code: 0
+
+## 06.2 single step
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1 && php artisan migrate:rollback --step=1 --force; echo step_exit=$?; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+Rollback order (migrate:rollback --step=1):
++---+-----------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                             | status | reasons (counts only) |
++---+-----------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000002_extend_approval_requests_operation_type_hold_repair | SAFE   | -                     |
++---+-----------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 1 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"1 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:50:19.555011+00:00","extra":{}}
+
+   INFO  Rolling back migrations.  
+
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair  729.19ms DONE
+
+step_exit=0
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=114 last=2027_06_02_000001_extend_balance_holds_for_wallet_holds
+schema_fingerprint=25b1de939b1b2b6216acdb5e20872c64
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=present
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: no
+# exit_code: 0
+
+## 06.3 single step
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1 && php artisan migrate:rollback --step=1 --force; echo step_exit=$?; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+Rollback order (migrate:rollback --step=1):
++---+---------------------------------------------------------+--------+-----------------------+
+| # | migration                                               | status | reasons (counts only) |
++---+---------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000001_extend_balance_holds_for_wallet_holds | SAFE   | -                     |
++---+---------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 1 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"1 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:52:59.659032+00:00","extra":{}}
+
+   INFO  Rolling back migrations.  
+
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ...... 395.22ms DONE
+
+step_exit=0
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=113 last=2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release
+schema_fingerprint=ad6f4010c7e55ffa8786a2afe0cc06e3
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=absent
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: no
+# exit_code: 0
+
+## 06.4 single step
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1 && php artisan migrate:rollback --step=1 --force; echo step_exit=$?; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+Rollback order (migrate:rollback --step=1):
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                                     | status | reasons (counts only) |
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release | SAFE   | -                     |
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 1 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"1 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:53:47.329477+00:00","extra":{}}
+
+   INFO  Rolling back migrations.  
+
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  183.95ms DONE
+
+step_exit=0
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=112 last=2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests
+schema_fingerprint=207d2748bfa4f3f1148b1c01a6952336
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=absent
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: no
+# exit_code: 0
+
+## 06.5 single step
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1 && php artisan migrate:rollback --step=1 --force; echo step_exit=$?; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+Rollback order (migrate:rollback --step=1):
++---+--------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                    | status | reasons (counts only) |
++---+--------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests | SAFE   | -                     |
++---+--------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 1 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"1 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:54:28.715592+00:00","extra":{}}
+
+   INFO  Rolling back migrations.  
+
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests . 186.27ms DONE
+
+step_exit=0
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=111 last=2027_05_01_000001_create_guest_document_events_table
+schema_fingerprint=8beb82f662936b10c3d5914cac478d0b
+withdraw_requests.funds_reserved_at=absent
+balance_holds.hold_kind=absent
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: no
+# exit_code: 0
+
+## 06.6 next migration is not Phase 2: preflight --steps=1 reports NOT_EVALUATED/SKIPPED; the drill stops rolling back here
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=1'
+SKIPPED: fintech:migration-rollback-preflight: none of the 1 planned migration(s) is a registered Phase 2 migration; their refusal conditions are unknown to this command, nothing was evaluated.
+OUTCOME: SKIPPED (exit 3). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=SKIPPED","context":{"summary":"fintech:migration-rollback-preflight: none of the 1 planned migration(s) is a registered Phase 2 migration; their refusal conditions are unknown to this command, nothing was evaluated."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:55:05.355369+00:00","extra":{}}
+1. 2027_05_01_000001_create_guest_document_events_table NOT_EVALUATED
+# exit_code: 3
+
+## 06.7 read-only: what reaching the two 2026_12_01 wallet_holds migrations would roll back (35 unrelated migrations first, incl. guest ones), and the guard verdict for them
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=37; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php guard-eval'
+Rollback order (migrate:rollback --step=37):
++----+----------------------------------------------------------------------+---------------+-----------------------------------------------------------------------------------------------+
+| #  | migration                                                            | status        | reasons (counts only)                                                                         |
++----+----------------------------------------------------------------------+---------------+-----------------------------------------------------------------------------------------------+
+| 1  | 2027_05_01_000001_create_guest_document_events_table                 | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 2  | 2027_04_02_000001_extend_guest_review_for_operator_workflow          | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 3  | 2027_04_01_000003_add_manual_review_resolved_at_to_orders_table      | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 4  | 2027_04_01_000002_create_guest_review_audit_entries_table            | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 5  | 2027_04_01_000001_create_guest_review_case_tables                    | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 6  | 2027_03_01_000002_create_monitoring_audit_entries_table              | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 7  | 2027_03_01_000001_create_monitoring_evaluations_and_cases_tables     | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 8  | 2027_02_02_000001_add_guest_reconciliation_case_types                | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 9  | 2027_02_01_000001_add_manual_review_columns_to_orders_table          | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 10 | 2027_01_23_000002_add_asset_network_id_to_ledger_accounts            | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 11 | 2027_01_23_000001_add_rate_updated_at_to_currencies                  | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 12 | 2027_01_22_000001_extend_reconciliation_cases_status_check           | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 13 | 2027_01_21_000001_add_status_expires_at_index_to_approval_requests   | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 14 | 2027_01_20_000001_create_investigation_api_requests_table            | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 15 | 2027_01_12_000001_create_approval_requests_table                     | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 16 | 2027_01_11_000002_add_ip_address_to_permission_changes_table         | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 17 | 2027_01_11_000001_create_permission_changes_table                    | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 18 | 2027_01_10_000004_make_reconciliation_cases_order_id_nullable        | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 19 | 2027_01_10_000003_extend_reconciliation_cases_for_m08                | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 20 | 2027_01_10_000002_create_reconciliation_snapshots_table              | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 21 | 2027_01_10_000001_extend_reconciliation_runs_for_m08                 | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 22 | 2026_12_11_000002_create_processed_outbox_events_table               | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 23 | 2026_12_11_000001_add_m07_columns_to_outbox_events_table             | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 24 | 2026_12_10_000008_add_response_direction_to_provider_responses_table | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 25 | 2026_12_10_000007_add_m06_columns_to_provider_executions_table       | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 26 | 2026_12_10_000006_add_m06_columns_to_liquidity_providers_table       | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 27 | 2026_12_10_000005_add_m06_columns_to_blockchain_payouts_table        | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 28 | 2026_12_10_000004_add_m06_columns_to_blockchain_deposits_table       | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 29 | 2026_12_10_000003_create_unmatched_deposits_table                    | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 30 | 2026_12_10_000002_add_m06_columns_to_webhook_events_table            | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 31 | 2026_12_10_000001_create_provider_responses_table                    | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 32 | 2026_12_03_000003_create_workflow_events_table                       | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 33 | 2026_12_03_000002_create_workflow_steps_table                        | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 34 | 2026_12_03_000001_create_financial_workflows_table                   | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 35 | 2026_12_02_000001_create_idempotency_requests_table                  | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions                    |
+| 36 | 2026_12_01_000002_fix_wallet_holds_unique_constraint                 | SAFE          | -                                                                                             |
+| 37 | 2026_12_01_000001_create_wallet_holds_table                          | UNSAFE        | wallet_holds still has 3 row(s) (deprecated history); archive them before dropping the table. |
++----+----------------------------------------------------------------------+---------------+-----------------------------------------------------------------------------------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+PARTIAL ROLLBACK RISK: the first 1 Phase 2 migration(s) in this list are SAFE and would be rolled back and committed before the first UNSAFE migration refuses. Use a smaller --steps or drain first.
+A non-Phase-2 migration runs BEFORE the first Phase 2 migration in this list. Its own down() is not covered by the guard and may change the schema before a Phase 2 refusal.
+35 migration(s) are NOT_EVALUATED by this command.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: UNSAFE (1 migration(s) would refuse). Do not run the rollback. Nothing was changed.
+OUTCOME: FAILED - 1 Phase 2 migration(s) UNSAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=FAILED","context":{"summary":"1 Phase 2 migration(s) UNSAFE."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:55:27.965937+00:00","extra":{}}
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+2026_12_01_000001_create_wallet_holds_table: UNSAFE - wallet_holds still has 3 row(s) (deprecated history); archive them before dropping the table.
+2026_12_01_000002_fix_wallet_holds_unique_constraint: SAFE
+2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests: SAFE
+2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release: SAFE
+2027_06_02_000001_extend_balance_holds_for_wallet_holds: SAFE
+2027_06_02_000002_extend_approval_requests_operation_type_hold_repair: SAFE
+2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair: SAFE
+# exit_code: 0
+
+## 07a RE-APPLY: migrate --force; schema snapshot must equal 00a
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan migrate --force; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php snapshot'
+
+   INFO  Running migrations.  
+
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests . 161.16ms DONE
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  9.45ms DONE
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ...... 296.49ms DONE
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair  16.52ms DONE
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  30.19ms DONE
+
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+migrations_applied=116 last=2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair
+schema_fingerprint=fc343abcd9f5000daabf6cf7ce7b9f2b
+withdraw_requests.funds_reserved_at=present
+balance_holds.hold_kind=present
+wallet_holds table=present
+approval_requests_operation_type_check: CHECK (((operation_type)::text = ANY (ARRAY[('LARGE_WITHDRAWAL'::character varying)::text, ('MANUAL_WALLET_ADJUSTMENT'::character varying)::text, ('LEDGER_CORRECTION'::character varying)::text, ('TREASURY_TRANSFER'::character varying)::text, ('COLD_WALLET_MOVEMENT'::character varying)::text, ('FEE_CHANGE'::character varying)::text, ('RATE_OVERRIDE'::character varying)::text, ('WITHDRAWAL_LIMIT_CHANGE'::character varying)::text, ('PROVIDER_CONFIG_CHANGE'::character varying)::text, ('MANUAL_HOLD_RELEASE'::character varying)::text, ('HOLD_REPAIR'::character varying)::text])))
+reconciliation_cases_case_type_check contains hold_repair_ambiguous: yes
+# exit_code: 0
+
+## 07b data migration verification: copies after re-apply, --execute restores them, a second run copies nothing
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php storage-sums; php artisan fintech:holds-migrate-storage --execute; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php storage-sums; php artisan fintech:holds-migrate-storage --execute'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+wallet_holds (source) per state: [{"state":"EXPIRED","n":1,"a":"7.123456789012345678","s":"0.000000000000000000"},{"state":"RELEASED","n":1,"a":"12.000000000000000000","s":"0.000000000000000000"},{"state":"SETTLED","n":1,"a":"30.000000000000000000","s":"30.000000000000000000"}]
+balance_holds copies per state:  []
+copies match source: NO
+mode=EXECUTE source_rows=3 to_copy=3 already_migrated=0
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+| state    | src_n | src_amount            | src_settled           | dst_n | dst_amount            | dst_settled           | result |
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+| EXPIRED  | 1     | 7.123456789012345678  | 0.000000000000000000  | 1     | 7.123456789012345678  | 0.000000000000000000  | EQUAL  |
+| RELEASED | 1     | 12.000000000000000000 | 0.000000000000000000  | 1     | 12.000000000000000000 | 0.000000000000000000  | EQUAL  |
+| SETTLED  | 1     | 30.000000000000000000 | 30.000000000000000000 | 1     | 30.000000000000000000 | 30.000000000000000000 | EQUAL  |
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+Verified: per-state counts and sums are equal.
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+wallet_holds (source) per state: [{"state":"EXPIRED","n":1,"a":"7.123456789012345678","s":"0.000000000000000000"},{"state":"RELEASED","n":1,"a":"12.000000000000000000","s":"0.000000000000000000"},{"state":"SETTLED","n":1,"a":"30.000000000000000000","s":"30.000000000000000000"}]
+balance_holds copies per state:  [{"state":"EXPIRED","n":1,"a":"7.123456789012345678","s":"0.000000000000000000"},{"state":"RELEASED","n":1,"a":"12.000000000000000000","s":"0.000000000000000000"},{"state":"SETTLED","n":1,"a":"30.000000000000000000","s":"30.000000000000000000"}]
+copies match source: YES
+mode=EXECUTE source_rows=3 to_copy=0 already_migrated=3
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+| state    | src_n | src_amount            | src_settled           | dst_n | dst_amount            | dst_settled           | result |
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+| EXPIRED  | 1     | 7.123456789012345678  | 0.000000000000000000  | 1     | 7.123456789012345678  | 0.000000000000000000  | EQUAL  |
+| RELEASED | 1     | 12.000000000000000000 | 0.000000000000000000  | 1     | 12.000000000000000000 | 0.000000000000000000  | EQUAL  |
+| SETTLED  | 1     | 30.000000000000000000 | 30.000000000000000000 | 1     | 30.000000000000000000 | 30.000000000000000000 | EQUAL  |
++----------+-------+-----------------------+-----------------------+-------+-----------------------+-----------------------+--------+
+Verified: per-state counts and sums are equal.
+# exit_code: 0
+
+## 07c final: preflight --steps=5, status, counts
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:migration-rollback-preflight --steps=5; php artisan fintech:withdrawal-holds-status; php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php counts'
+Rollback order (migrate:rollback --step=5):
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                                     | status | reasons (counts only) |
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair           | SAFE   | -                     |
+| 2 | 2027_06_02_000002_extend_approval_requests_operation_type_hold_repair         | SAFE   | -                     |
+| 3 | 2027_06_02_000001_extend_balance_holds_for_wallet_holds                       | SAFE   | -                     |
+| 4 | 2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release | SAFE   | -                     |
+| 5 | 2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests                  | SAFE   | -                     |
++---+-------------------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 5 Phase 2 migration(s) SAFE.
+{"message":"fintech.check.outcome command=fintech:migration-rollback-preflight outcome=PASSED","context":{"summary":"5 Phase 2 migration(s) SAFE."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:58:14.839823+00:00","extra":{}}
+Withdrawal holds status (read-only)
+holds_enabled=false withdrawal_holds.enabled=false
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 0       | 0        | 0          | 0         | 0        |
+| legacy      | 0       | 1        | 0          | 0         | 2        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=0
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+users=4
+wallets=1
+currencies=1
+withdraw_requests=3
+wallet_transactions=1
+balance_holds=3
+wallet_holds=3
+approval_requests=0
+reconciliation_cases=0
+financial_audit_entries=21
+outbox_events=14
+personal_access_tokens=4
+jobs=0
+activity_log=8
+migrations=116
+# exit_code: 0
+
+# segment finished_at_utc: 2026-12-12T22:59:02Z

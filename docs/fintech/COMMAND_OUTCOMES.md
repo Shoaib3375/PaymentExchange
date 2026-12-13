@@ -47,3 +47,7 @@ These never exit `0` when skipped (only with `--allow-skip`):
 - `routes/console.php`: `fintech:expire-holds` is scheduled as `fintech:expire-holds --allow-skip`.
 - Runbooks: `WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md` (sections 1, 2, 4, 5, 8), `WALLET_RESERVATION.md` 8.1-8.3, `RECONCILIATION.md` section 7.
 - Tests: `WithdrawalHoldCommandsTest::test_orphan_command_detects_each_defect_and_never_corrects` now expects exit 1 (suspects found). No existing test asserted exit 0 for a skipped required check.
+
+## Outcome log line (Phase 2B-3)
+
+Every `passed()`, `failed()` and `skipped()` call of `App\Console\Concerns\ReportsCheckOutcome` also writes one structured log line: `fintech.check.outcome command=<command name> outcome=<PASSED|FAILED|SKIPPED>` (info for PASSED and SKIPPED, warning for FAILED; context `summary`). Console output and exit codes are unchanged. The Grafana alert rules in `.docker/monitoring/grafana/provisioning/alerting/wallet-holds-governance.yml` match this line. Only runs of the in-container scheduler reach Loki; a command started with `docker exec` writes the line to that session only.
