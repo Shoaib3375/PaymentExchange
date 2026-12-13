@@ -8,6 +8,14 @@ use App\Domain\PrivateSend\Console\PrivateSendReadinessCommand;
 use App\Domain\PrivateSend\PrivateSendBootGuard;
 use App\Domain\PrivateSend\PrivateSendFlags;
 use App\Domain\PrivateSend\PrivateSendReadiness;
+use App\Http\Middleware\PrivateSend\EnsurePrivateSendCreateEnabled;
+use App\Http\Middleware\PrivateSend\EnsurePrivateSendOperational;
+use App\Http\Middleware\PrivateSend\PrivateSendJurisdiction;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -46,5 +54,77 @@ class PrivateSendServiceProvider extends ServiceProvider
         if (! $this->app->environment('production')) {
             PrivateSendBootGuard::run($this->app->make(PrivateSendReadiness::class));
         }
+
+        $this->registerMiddlewareAliases();
+        $this->registerRateLimiters();
+        $this->registerRoutes();
+    }
+
+    private function registerMiddlewareAliases(): void
+    {
+        /** @var Router $router */
+        $router = $this->app->make(Router::class);
+        $router->aliasMiddleware('private-send.operational', EnsurePrivateSendOperational::class);
+        $router->aliasMiddleware('private-send.create', EnsurePrivateSendCreateEnabled::class);
+        $router->aliasMiddleware('private-send.jurisdiction', PrivateSendJurisdiction::class);
+    }
+
+    private function registerRoutes(): void
+    {
+        Route::middleware(['api', 'throttle:api', 'api.maintenance', 'private-send.operational'])
+            ->prefix('api/v1/private-send')
+            ->group(base_path('routes/private_send.php'));
+    }
+
+    /**
+     * Limiters resolve the user with $request->user('sanctum') because these routes have no auth middleware for
+     * the public paths, so $request->user() would treat every bearer token as an anonymous IP.
+     * Every Limit in a returned array has its own key, otherwise the buckets would be shared.
+     */
+    private function registerRateLimiters(): void
+    {
+        RateLimiter::for('private-send-assets', function (Request $request): array {
+            $user = $request->user('sanctum');
+
+            return $user !== null
+                ? [Limit::perMinute(120)->by('u:'.$user->id)]
+                : [Limit::perMinute(60)->by('ip:'.$request->ip())];
+        });
+
+        RateLimiter::for('private-send-quote', function (Request $request): array {
+            $user = $request->user('sanctum');
+
+            return $user !== null
+                ? [Limit::perMinute(20)->by('u:'.$user->id.':m'), Limit::perDay(200)->by('u:'.$user->id.':d')]
+                : [Limit::perMinute(6)->by('ip:'.$request->ip().':m'), Limit::perHour(30)->by('ip:'.$request->ip().':h')];
+        });
+
+        RateLimiter::for('private-send-create', function (Request $request): array {
+            $user = $request->user('sanctum');
+            if ($user !== null) {
+                return [Limit::perHour(10)->by('u:'.$user->id)];
+            }
+            $limits = [Limit::perHour(3)->by('ip:'.$request->ip())];
+            $token = (string) $request->header('X-Guest-Token', '');
+            if ($token !== '') {
+                $limits[] = Limit::perHour(3)->by('tok:'.sha1($token));
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('private-send-read', function (Request $request): array {
+            $user = $request->user('sanctum');
+            if ($user !== null) {
+                return [Limit::perMinute(120)->by('u:'.$user->id)];
+            }
+            $limits = [Limit::perMinute(60)->by('ip:'.$request->ip())];
+            $token = (string) $request->header('X-Guest-Token', '');
+            if ($token !== '') {
+                $limits[] = Limit::perMinute(60)->by('tok:'.sha1($token));
+            }
+
+            return $limits;
+        });
     }
 }
