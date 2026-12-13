@@ -17,6 +17,14 @@ final class PrivateSendMoney
         return (string) DecimalString::parse($value)->toScale(self::DISPLAY_SCALE, RoundingMode::Up);
     }
 
+    /** Canonical plain decimal without trailing zeros, for the provider request (100.000 becomes 100). */
+    public static function plain(string $value): string
+    {
+        $canonical = (string) DecimalString::parse($value);
+
+        return str_contains($canonical, '.') ? rtrim(rtrim($canonical, '0'), '.') : $canonical;
+    }
+
     public static function difference(string $larger, string $smaller): string
     {
         return (string) DecimalString::parse($larger)->minus(DecimalString::parse($smaller))->toScale(self::DISPLAY_SCALE, RoundingMode::Up);
