@@ -108,6 +108,11 @@ final class PrivateSendStateMachine
                 ]);
             }
 
+            if ($changed) {
+                // Disabled by default. Inside this transaction so the event and the state change commit together.
+                PrivateSendEventFactory::publishStateChanged($locked, $from->value, $to->value);
+            }
+
             return $locked;
         });
     }

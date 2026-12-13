@@ -14,6 +14,7 @@ use App\Domain\PrivateSend\Jobs\PollPrivateSendTransfers;
 use App\Domain\PrivateSend\Jobs\PrunePrivateSendSensitiveData;
 use App\Domain\PrivateSend\Jobs\ResolveStaleCreateIntents;
 use App\Domain\PrivateSend\PrivateSendBootGuard;
+use App\Domain\PrivateSend\PrivateSendEventFactory;
 use App\Domain\PrivateSend\PrivateSendFlags;
 use App\Domain\PrivateSend\PrivateSendReadiness;
 use App\Http\Middleware\PrivateSend\EnsurePrivateSendCreateEnabled;
@@ -68,6 +69,7 @@ class PrivateSendServiceProvider extends ServiceProvider
         $this->registerRateLimiters();
         $this->registerRoutes();
         $this->registerSchedule();
+        $this->registerOutboxSchemas();
     }
 
     private function registerMiddlewareAliases(): void
@@ -93,6 +95,18 @@ class PrivateSendServiceProvider extends ServiceProvider
             $schedule->job(new DetectStuckPrivateSendTransfers)->name('private-send:detect-stuck')->everyFiveMinutes()->withoutOverlapping(10);
             $schedule->job(new PrunePrivateSendSensitiveData)->name('private-send:prune')->dailyAt('03:30')->withoutOverlapping(60);
         });
+    }
+
+    /**
+     * Event schemas are added at runtime (config()->set style) and only when the outbox flag is on, so the shared
+     * config/outbox_schemas.php is not edited and nothing changes while the flag is off.
+     */
+    private function registerOutboxSchemas(): void
+    {
+        if (! PrivateSendFlags::outboxEnabled()) {
+            return;
+        }
+        config(['outbox_schemas' => array_merge((array) config('outbox_schemas', []), PrivateSendEventFactory::schemas())]);
     }
 
     private function registerRoutes(): void
