@@ -32,6 +32,16 @@ final class PrivateSendProviderResolver
     }
 
     /**
+     * Adapter for reading the status of an existing transfer, chosen by the mode the transfer was created in
+     * (not the current mode): a mock transfer id must never be sent to the real provider, and a live transfer
+     * keeps being polled after the mode changes. Read-only: it never returns something that can create.
+     */
+    public function forStatus(string $transferMode): PrivateSendProviderInterface
+    {
+        return $transferMode === PrivateSendFlags::MODE_LIVE ? $this->live : $this->mock;
+    }
+
+    /**
      * Adapter for a create. In live mode this throws LiveCreateLockedException unless every lock condition holds.
      *
      * @throws LiveCreateLockedException

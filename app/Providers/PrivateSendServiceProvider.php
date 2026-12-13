@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\PrivateSend\Console\PrivateSendReadinessCommand;
+use App\Domain\PrivateSend\Jobs\DetectStuckPrivateSendTransfers;
+use App\Domain\PrivateSend\Jobs\ExpirePrivateSendQuotes;
+use App\Domain\PrivateSend\Jobs\ExpirePrivateSendTransfers;
+use App\Domain\PrivateSend\Jobs\PollPrivateSendTransfers;
+use App\Domain\PrivateSend\Jobs\PrunePrivateSendSensitiveData;
+use App\Domain\PrivateSend\Jobs\ResolveStaleCreateIntents;
 use App\Domain\PrivateSend\PrivateSendBootGuard;
 use App\Domain\PrivateSend\PrivateSendFlags;
 use App\Domain\PrivateSend\PrivateSendReadiness;
@@ -12,10 +18,11 @@ use App\Http\Middleware\PrivateSend\EnsurePrivateSendCreateEnabled;
 use App\Http\Middleware\PrivateSend\EnsurePrivateSendOperational;
 use App\Http\Middleware\PrivateSend\PrivateSendJurisdiction;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -58,6 +65,7 @@ class PrivateSendServiceProvider extends ServiceProvider
         $this->registerMiddlewareAliases();
         $this->registerRateLimiters();
         $this->registerRoutes();
+        $this->registerSchedule();
     }
 
     private function registerMiddlewareAliases(): void
@@ -67,6 +75,22 @@ class PrivateSendServiceProvider extends ServiceProvider
         $router->aliasMiddleware('private-send.operational', EnsurePrivateSendOperational::class);
         $router->aliasMiddleware('private-send.create', EnsurePrivateSendCreateEnabled::class);
         $router->aliasMiddleware('private-send.jurisdiction', PrivateSendJurisdiction::class);
+    }
+
+    /**
+     * Scheduled work exists only while the flag is on: with it off this provider is never registered, so the schedule
+     * list is identical to the base. No new queue name and no horizon.php change: jobs use default and low.
+     */
+    private function registerSchedule(): void
+    {
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(new PollPrivateSendTransfers)->name('private-send:poll')->everyMinute()->withoutOverlapping(5);
+            $schedule->job(new ResolveStaleCreateIntents)->name('private-send:stale-intents')->everyMinute()->withoutOverlapping(5);
+            $schedule->job(new ExpirePrivateSendQuotes)->name('private-send:expire-quotes')->everyMinute()->withoutOverlapping(5);
+            $schedule->job(new ExpirePrivateSendTransfers)->name('private-send:expire-transfers')->everyFiveMinutes()->withoutOverlapping(10);
+            $schedule->job(new DetectStuckPrivateSendTransfers)->name('private-send:detect-stuck')->everyFiveMinutes()->withoutOverlapping(10);
+            $schedule->job(new PrunePrivateSendSensitiveData)->name('private-send:prune')->dailyAt('03:30')->withoutOverlapping(60);
+        });
     }
 
     private function registerRoutes(): void
