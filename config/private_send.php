@@ -106,6 +106,11 @@ return [
         ['code' => 'XMR', 'network' => 'XMR', 'ticker' => 'xmr', 'provider_network' => 'xmr', 'display_name' => 'Monero', 'enabled' => false, 'min_receive' => '0.1', 'max_receive' => '100', 'memo' => 'none', 'address_regex' => '/^[48][0-9AB][1-9A-HJ-NP-Za-km-z]{93}$/'],
     ],
 
+    'compliance' => [
+        // A screening call slower than this counts as unavailable and pauses (fail closed).
+        'timeout_ms' => 10000,
+    ],
+
     // null: no purge until counsel decides retention.
     'retention' => ['sensitive_days' => null],
 ];
