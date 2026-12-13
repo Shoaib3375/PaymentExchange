@@ -224,6 +224,13 @@ class WithdrawalHoldCommandsTest extends TestCase
 
         $this->reject($pending)->assertOk();
         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($stranded)->id)->update(['state' => 'RELEASED']));
+        // Phase 2B-3 review R2 (decision A): holds on + audit off is gate DISABLED here (test default
+        // required_for_activation=false) and fails the check; the drain passes only with audit on.
+        // Audit is set explicitly so an audit-on env run sees the same.
+        config(['fintech.audit.enabled' => false]);
+        $this->assertSame(1, Artisan::call('fintech:withdrawal-holds-rollback-check'));
+        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', Artisan::output());
+        config(['fintech.audit.enabled' => true]);
         $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-rollback-check'));
     }
 

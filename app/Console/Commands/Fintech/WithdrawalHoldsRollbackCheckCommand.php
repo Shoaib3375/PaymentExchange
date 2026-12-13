@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\Schema;
  * (active holds listed), 3 SKIPPED (the wallet-hold storage columns of balance_holds do not exist, so
  * nothing could be checked; never 0 unless --allow-skip).
  * Phase 2B-3: also prints the AUDIT_REQUIRED gate line; gate FAILED (activation flag on while audit is off)
- * makes the outcome FAILED (exit 1). Gate NOT_APPLICABLE / DISABLED does not change the exit.
+ * makes the outcome FAILED (exit 1). Review R2 (decision A): gate DISABLED (activation flag on, audit off,
+ * required_for_activation=false) also makes it FAILED. Gate NOT_APPLICABLE does not change the exit.
  */
 class WithdrawalHoldsRollbackCheckCommand extends Command
 {
@@ -36,17 +37,17 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
 
     public function handle(): int
     {
-        // Phase 2B-3 (O6): AUDIT_REQUIRED gate check line. FAILED makes the overall outcome FAILED (exit 1);
-        // NOT_APPLICABLE (no activation flag on) and DISABLED do not change the exit.
+        // Phase 2B-3 (O6): AUDIT_REQUIRED gate check line. FAILED and (review R2, decision A) DISABLED make the
+        // overall outcome FAILED (exit 1); NOT_APPLICABLE (no activation flag on) does not change the exit.
         // Printed after the skip decision so a skip keeps "SKIPPED: <reason>" as its first line.
         $gate = AuditActivationGate::checkLine();
-        $gateFailed = $gate['outcome'] === 'FAILED';
+        $gateFailed = AuditActivationGate::failsReadiness($gate);
 
         if (! Schema::hasColumn('balance_holds', 'hold_kind') || ! Schema::hasColumn('balance_holds', 'reference_key')) {
             if ($gateFailed) {
                 $this->error($gate['line']);
 
-                return $this->failed('AUDIT_REQUIRED gate FAILED; the hold storage columns do not exist either.');
+                return $this->failed('AUDIT_REQUIRED gate '.$gate['outcome'].'; the hold storage columns do not exist either.');
             }
 
             return $this->skipped('fintech:withdrawal-holds-rollback-check: the wallet-hold storage columns of balance_holds (hold_kind, reference_key) do not exist; no hold could be checked.');
@@ -65,7 +66,7 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
             $this->info('No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.');
 
             if ($gateFailed) {
-                return $this->failed('no active withdrawal hold, but the AUDIT_REQUIRED gate FAILED (activation flag on while audit is off).');
+                return $this->failed('no active withdrawal hold, but the AUDIT_REQUIRED gate '.$gate['outcome'].' (activation flag on while audit is off).');
             }
 
             return $this->passed('no active withdrawal hold.');

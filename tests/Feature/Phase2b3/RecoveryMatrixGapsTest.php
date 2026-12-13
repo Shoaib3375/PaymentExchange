@@ -141,6 +141,8 @@ class RecoveryMatrixGapsTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('code', 'hold_not_active');
 
         $this->assertBalances($wallet, '100', '0', '100', 'DISPUTED is not counted as reserved');
+        // Review R2 (decision A): the rollback check passes only with audit on while holds are on.
+        config(['fintech.audit.enabled' => true]);
         $this->artisan('fintech:withdrawal-holds-rollback-check')->assertExitCode(0);
         $this->assertNotSame([], PhaseTwoRollbackGuard::evaluate('2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair'), 'the schema rollback guard counts DISPUTED as active');
     }

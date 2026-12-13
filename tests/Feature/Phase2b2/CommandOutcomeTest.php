@@ -112,9 +112,18 @@ class CommandOutcomeTest extends TestCase
     public function test_rollback_check_passes_fails_and_points_approved_withdrawals_at_the_repair_procedure(): void
     {
         $this->holdsOn();
+        // Phase 2B-3 review R2 (decision A): holds on + audit off fails the check (gate DISABLED under the
+        // test default); with audit on it passes. Audit is set explicitly so an audit-on env run sees the same.
+        $auditBefore = (bool) config('fintech.audit.enabled');
+        config(['fintech.audit.enabled' => false]);
+        [$exit, $out] = $this->cmd('fintech:withdrawal-holds-rollback-check');
+        $this->assertSame(1, $exit, $out);
+        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
+        config(['fintech.audit.enabled' => true]);
         [$exit, $out] = $this->cmd('fintech:withdrawal-holds-rollback-check');
         $this->assertSame(0, $exit, $out);
         $this->assertStringContainsString('OUTCOME: PASSED', $out);
+        config(['fintech.audit.enabled' => $auditBefore]);
 
         $currency = $this->makeSellCurrency();
         [$user] = $this->userWithWallet($currency, '100.00000000');

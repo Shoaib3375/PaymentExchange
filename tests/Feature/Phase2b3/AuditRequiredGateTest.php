@@ -11,7 +11,9 @@ use App\Services\Fintech\HoldService;
 use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Migrations\MigrationRepositoryInterface;
 use Illuminate\Support\Facades\Log;
+use Mockery;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -148,6 +150,85 @@ class AuditRequiredGateTest extends TestCase
         $this->assertStringContainsString('OUTCOME: PASSED', $out);
 
         $this->assertSame(3, Artisan::call('fintech:wallet-integrity-check'), 'still SKIPPED (holds off) exactly as before');
+    }
+
+    /** @param list<string> $migrations newest first, as migrate:rollback would reverse them */
+    private function plannedMigrations(array $migrations): void
+    {
+        $repo = Mockery::mock(MigrationRepositoryInterface::class);
+        $repo->shouldReceive('getMigrations')->andReturn(array_map(fn ($m) => (object) ['migration' => $m, 'batch' => 9], $migrations));
+        $this->app->instance('migration.repository', $repo);
+    }
+
+    /** Review R2 (owner-delegated decision A): DISABLED fails the two activation/drain gates. */
+    public function test_gate_disabled_fails_the_rollback_check_and_the_migration_preflight_with_exit_1(): void
+    {
+        config(['fintech.audit.required_for_activation' => false]);
+        $this->holdsOn();
+        $this->assertFalse(AuditActivationGate::violated(), 'the runtime refusal stays off when the owner disables the gate');
+        $this->assertSame('DISABLED', AuditActivationGate::checkLine()['outcome']);
+
+        $exit = Artisan::call('fintech:withdrawal-holds-rollback-check');
+        $out = Artisan::output();
+        $this->assertSame(1, $exit, $out);
+        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
+        $this->assertStringContainsString('OUTCOME: FAILED - no active withdrawal hold, but the AUDIT_REQUIRED gate DISABLED', $out);
+
+        $this->plannedMigrations(['2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair']);
+        $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]);
+        $out = Artisan::output();
+        $this->assertSame(1, $exit, $out);
+        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
+        $this->assertStringContainsString('OVERALL: FAILED (the migrations are SAFE but the AUDIT_REQUIRED gate is DISABLED)', $out);
+        $this->assertStringNotContainsString('OVERALL: SAFE', $out);
+
+        // Nothing evaluated (no Phase 2 migration planned): still FAILED, never SKIPPED, even with --allow-skip.
+        $this->plannedMigrations(['0001_01_01_000000_create_users_table']);
+        $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1, '--allow-skip' => true]);
+        $out = Artisan::output();
+        $this->assertSame(1, $exit, $out);
+        $this->assertStringContainsString('AUDIT_REQUIRED gate DISABLED', $out);
+        $this->assertStringNotContainsString('SKIPPED', $out);
+
+        // wallet-integrity-check is not an activation gate: DISABLED stays visible, the exit is unchanged.
+        $exit = Artisan::call('fintech:wallet-integrity-check');
+        $out = Artisan::output();
+        $this->assertSame(0, $exit, $out);
+        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
+
+        // With audit on the same configuration passes.
+        config(['fintech.audit.enabled' => true]);
+        $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-rollback-check'), Artisan::output());
+        $this->plannedMigrations(['2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair']);
+        $this->assertSame(0, Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]), Artisan::output());
+    }
+
+    /** Review R2: with every activation flag off the gate is NOT_APPLICABLE and no exit code changes. */
+    public function test_gate_not_applicable_keeps_the_exit_of_both_commands_for_either_gate_setting(): void
+    {
+        $this->holdsOff();
+        config(['fintech.governance.enforce' => false]);
+
+        foreach ([true, false] as $required) {
+            config(['fintech.audit.required_for_activation' => $required]);
+            $this->assertSame('NOT_APPLICABLE', AuditActivationGate::checkLine()['outcome']);
+
+            $exit = Artisan::call('fintech:withdrawal-holds-rollback-check');
+            $out = Artisan::output();
+            $this->assertSame(0, $exit, $out);
+            $this->assertStringContainsString('AUDIT_REQUIRED gate: NOT_APPLICABLE', $out);
+            $this->assertStringContainsString('OUTCOME: PASSED', $out);
+
+            $this->plannedMigrations(['2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair']);
+            $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]);
+            $out = Artisan::output();
+            $this->assertSame(0, $exit, $out);
+            $this->assertStringContainsString('AUDIT_REQUIRED gate: NOT_APPLICABLE', $out);
+            $this->assertStringContainsString('OVERALL: SAFE', $out);
+
+            $this->plannedMigrations(['0001_01_01_000000_create_users_table']);
+            $this->assertSame(3, Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]), 'still SKIPPED exactly as before');
+        }
     }
 
     public function test_enforce_does_not_read_or_set_the_reservation_flags(): void

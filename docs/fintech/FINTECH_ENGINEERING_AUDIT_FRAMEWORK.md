@@ -96,7 +96,7 @@ The hash chain is partitioned into streams to avoid a global serialisation bottl
 | `withdraw:YYYY-MM` | WithdrawRequest transitions |
 | `deposit:YYYY-MM` | DepositRequest transitions |
 | `ledger:YYYY-MM` | LedgerAuditWriter events |
-| `wallet:YYYY-MM` | Wallet freeze/unfreeze/adjust |
+| `wallet:{wallet_id}:YYYY-MM` | Wallet balance movements, freeze/unfreeze, adjust: one stream per wallet (Phase 2B-3 review R1; `WalletLedgerService::auditStreamId()`) |
 | `config:YYYY-MM` | Currency, network, asset-network, permission config |
 | `permission:YYYY-MM` | Role and permission changes, admin lifecycle |
 | `exchange:YYYY-MM` | Non-guest ExchangeRequest transitions |
@@ -113,7 +113,13 @@ SELECT COALESCE(MAX(sequence), 0) + 1 AS next_seq
 FROM financial_audit_entries WHERE stream_id = :stream_id;
 ```
 
-The lock is released at transaction commit or rollback. Two concurrent writers for the same stream queue on the lock. Deadlock risk is eliminated because the advisory lock is always acquired before any row-level lock, and multiple streams are always locked in consistent name order.
+The lock is released at transaction commit or rollback. Two concurrent writers for the same stream queue on the lock.
+
+Deadlock risk is NOT eliminated (corrected in Phase 2B-3 review R1; an earlier version of this paragraph said it was). The writer is called inside the caller's transaction, usually after the caller has already locked rows, and the advisory lock is held until the outermost transaction commits. A transaction that takes a stream lock and then waits for a row lock, while another transaction holds that row and waits for the same stream, deadlocks. PostgreSQL aborts one side (SQLSTATE 40P01). With fail-closed audit, a deadlock raised inside the writer is reported as `AUDIT_UNAVAILABLE` (503) and nothing changes. Rules that keep this from happening:
+
+- Key a stream by the entity whose row lock the writer already holds. Wallet audit rows use `wallet:{wallet_id}:YYYY-MM`, so the advisory lock follows the wallet row lock and adds no new ordering. The earlier month-wide `wallet:YYYY-MM` stream deadlocked a multi-wallet transaction with an adjust of its second wallet; `tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php` reproduces the 40P01 on the old key and passes on the new one.
+- Two streams in one transaction must be taken in the order listed in section 11.6.
+- Month-wide streams written inside multi-row transactions remain a risk (section 11.6).
 
 ---
 
@@ -205,9 +211,9 @@ Actual writers, verified against the code in Phase 2B-3 (the earlier version of 
 | `ExchangeRateAuditObserver` | `Currency::updated` (rate changed) | `exchange_rate.updated`, `exchange_rate.created` | `config:YYYY-MM` |
 | `AssetConfigAuditObserver` | `Currency`, `Network`, `AssetNetwork` CRUD | `currency.*`, `network.*`, `asset_network.*` | `config:YYYY-MM` |
 | `RoleChangeAuditListener` | Spatie `RoleAttached/Detached`, `PermissionAttached/Detached` (the permission handlers are Phase 2B-3) | `permission.role_assigned`, `permission.role_revoked`, `permission.granted`, `permission.revoked` | `permission:YYYY-MM` |
-| `WalletLedgerService::record()` (Phase 2B-3) | every `wallets.balance` movement | `wallet.credited`, `wallet.debited` | `wallet:YYYY-MM` |
-| `WalletLedgerService::freeze/unfreeze` (Phase 2B-3) | admin freeze / unfreeze | `wallet.frozen`, `wallet.unfrozen` | `wallet:YYYY-MM` |
-| `Api\Admin\WalletController::adjust` (Phase 2B-3) | admin manual adjustment | `wallet.adjusted` (plus the `wallet.credited/debited` row of the movement) | `wallet:YYYY-MM` |
+| `WalletLedgerService::record()` (Phase 2B-3) | every `wallets.balance` movement | `wallet.credited`, `wallet.debited` | `wallet:{wallet_id}:YYYY-MM` |
+| `WalletLedgerService::freeze/unfreeze` (Phase 2B-3) | admin freeze / unfreeze | `wallet.frozen`, `wallet.unfrozen` | `wallet:{wallet_id}:YYYY-MM` |
+| `Api\Admin\WalletController::adjust` (Phase 2B-3) | admin manual adjustment | `wallet.adjusted` (plus the `wallet.credited/debited` row of the movement) | `wallet:{wallet_id}:YYYY-MM` |
 | `HoldService` | hold lifecycle | `hold.reserved`, `hold.settled`, `hold.partially_settled`, `hold.settled_reconciled`, `hold.released`, `hold.expired` | `default:YYYY-MM` |
 | `ManualHoldReleaseService` | checker executes a manual release | `wallet_hold.manual_release` | `wallet-hold-release:YYYY-MM` |
 | `RepairWithdrawalHold` | checker executes a repair | `hold.repair.settled_with_debit`, `hold.repair.reconciled`, `hold.repair.case_created` | `wallet-hold-repair:YYYY-MM` |
@@ -329,7 +335,7 @@ Config `fintech.audit.required_for_activation` (`FINTECH_AUDIT_REQUIRED_FOR_ACTI
 
 Consequence for operations: while a holds flag is on and audit is off, approve, reject and release of hold-backed withdrawals refuse too, so the drain itself needs audit on (or the flag off again). Legacy (non-hold) approvals do not touch HoldService and are not refused by the holds flags.
 
-Commands: `fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED`. FAILED makes the command's overall outcome FAILED (exit 1). NOT_APPLICABLE (no activation flag on; the "skipped" case of the COMMAND_OUTCOMES convention for this sub-check, not spelled SKIPPED because that word is reserved for a command's overall outcome) and DISABLED (`required_for_activation=false`) do not change the exit. `fintech:withdrawal-holds-status` prints the same line and keeps exit 0.
+Commands: `fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED`. FAILED makes the command's overall outcome FAILED (exit 1). NOT_APPLICABLE (no activation flag on; the "skipped" case of the COMMAND_OUTCOMES convention for this sub-check, not spelled SKIPPED because that word is reserved for a command's overall outcome) does not change the exit. DISABLED (`required_for_activation=false` while an activation flag is on and audit is off) makes `withdrawal-holds-rollback-check` and `migration-rollback-preflight` FAILED (exit 1) since review R2 (owner-delegated decision A); `wallet-integrity-check` prints it and keeps its exit. The runtime refusal stays switchable. `fintech:withdrawal-holds-status` prints the same line and keeps exit 0. Details: `COMMAND_OUTCOMES.md`, section "AUDIT_REQUIRED gate sub-check".
 
 Test default: `tests/TestCase.php` and the three hold/ledger test workers set `required_for_activation=false` so the older suites, which turn hold flags on without audit, keep their characterization. Every Phase 2B-3 gate test sets it to true. The production default stays true.
 
@@ -360,14 +366,19 @@ Not done by engineering. When the owner decides (before any activation, after th
    php artisan fintech:audit-verify --stream=withdraw:YYYY-MM                              # one call per stream id; exit 0 = chain intact
    ```
 
-   Streams in use: `withdraw:`, `withdraw-submit:`, `deposit:`, `wallet:`, `governance:`, `permission:`, `reconciliation:`, `wallet-hold-release:`, `wallet-hold-repair:`, `ledger:`, `config:`, `default:` (hold lifecycle), each suffixed `YYYY-MM`.
+   Streams in use: `withdraw:`, `withdraw-submit:`, `deposit:`, `wallet:{wallet_id}:` (one stream per wallet), `governance:`, `permission:`, `reconciliation:`, `wallet-hold-release:`, `wallet-hold-repair:`, `ledger:`, `config:`, `default:` (hold lifecycle), each suffixed `YYYY-MM`.
 
 3. Expect: every money action now writes rows; an audit store outage now returns 503 `AUDIT_UNAVAILABLE` instead of completing the money action. Monitor `fintech.audit.unavailable` log lines.
 
 ### 11.6 Known limits and findings
 
 - `withdrawal.processing/completed` rows store `transaction_hash` in `related_transaction_id varchar(64)`. A longer hash makes the insert fail, so with audit on mark-processing/complete return 503 for such hashes and change nothing. Pre-existing; not changed (truncation would lose data). Owner/engineering decision: widen the column or store a hash.
-- With audit on, every `WalletLedgerService::record()` call (deposits, registered-user exchange, referral credits included) writes one more row and takes the per-stream advisory lock `wallet:YYYY-MM` until its transaction commits. All wallet movements of a month therefore serialize on that lock. The same holds for every other stream (pre-existing design). Not load-tested; the real-process concurrency directory was run with audit at its default (off).
-- Stream lock order. The writer's advisory lock is held until commit, so two transactions that take two streams in opposite order can deadlock (PostgreSQL aborts one; with fail-closed that caller gets 503 and nothing changes). Orders in use: approve `wallet -> default -> withdraw`; reject `default -> withdraw` or `wallet -> withdraw`; manual release `governance -> default -> wallet-hold-release`; repair `governance -> wallet -> default -> wallet-hold-repair`; submit `withdraw-submit -> default`. `withdrawal.submitted` has its own stream for exactly this reason. Any new audit writer must respect this order or use its own stream.
+- With audit on, every `WalletLedgerService::record()` call (deposits, registered-user exchange, referral credits included) writes one more row and takes the advisory lock of that wallet's stream `wallet:{wallet_id}:YYYY-MM` until its transaction commits. Movements of the same wallet already serialize on its row lock, so this adds no wait across wallets. (Review R1: the first 2B-3 version used one month-wide `wallet:YYYY-MM` stream, taken after the wallet row lock. It serialized every wallet movement of the month and deadlocked with multi-wallet transactions such as `DepositRequestController::bulkAction` and the exchange buy completion, which locks `toWallet` then `fromWallet`. Evidence: `.agents/tasks/fintech-m00/phase2b3-runs/iter2-r1-lock-order-BEFORE-fix.txt` shows the 40P01 and `...-AFTER-fix.txt` the pass.) Other streams stay month-wide (pre-existing design) and serialize their writers.
+- Audit-on real-process run: `tests/Feature/Ledger/Concurrency` with `FINTECH_AUDIT_ENABLED=true` (review iteration 2, `iter2-concurrency-dir-audit-on*.txt`). Throughput under production load is still not measured.
+- Stream lock order. The writer's advisory lock is held until commit, so two transactions that take two streams in opposite order can deadlock (PostgreSQL aborts one; with fail-closed that caller gets 503 and nothing changes). Orders in use: approve `wallet:{id} -> default -> withdraw`; reject `default -> withdraw` or `wallet:{id} -> withdraw`; manual release `governance -> default -> wallet-hold-release`; repair `governance -> wallet:{id} -> default -> wallet-hold-repair`; submit `withdraw-submit -> default`. `withdrawal.submitted` has its own stream for exactly this reason. Any new audit writer must respect this order or use its own stream.
+- Remaining advisory-after-row-lock paths (documented, not changed):
+  - `deposit:YYYY-MM` is month-wide. `DepositRequestController::bulkAction` writes it after each item's wallet credit inside one transaction over several wallets. A single deposit confirm that already holds the next wallet's row lock then waits for `deposit:`: the same cycle shape as R1. The stream predates Phase 2B-3 (m03) and the deposit area is protected, so it is left as it is. PostgreSQL aborts one side; nothing is written by the aborted side.
+  - `hashtext()` maps stream ids to 32-bit keys, so two different streams can share an advisory key and serialize (and in rare cases form a cycle).
+- Deadlock classification (open owner decision): a 40P01 or 55P03 raised inside `FinancialAuditWriter::write()` is reported as `AUDIT_UNAVAILABLE` (503, critical `fintech.audit.unavailable`, bulk audit-stop), although the audit store is healthy. Mapping these SQLSTATEs to a retryable conflict (for example 409) would change the HTTP contract, so it is not implemented. With per-wallet streams it can only come from the remaining paths above.
 - `fintech:audit-verify` has no all-streams option (section 3.3).
 - Release-candidate evidence must be regenerated from one committed image on staging/CI; this run used the local image built from the working-tree `Dockerfile` (uncommitted owner change).

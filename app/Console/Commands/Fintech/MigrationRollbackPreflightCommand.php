@@ -31,6 +31,8 @@ use Throwable;
  *
  * Phase 2B-3 (O6): prints the AUDIT_REQUIRED gate line; gate FAILED (an activation flag on while audit is
  * off) makes the outcome FAILED (exit 1) even when every migration is SAFE or nothing was evaluated.
+ * Review R2 (decision A): gate DISABLED (the same state with required_for_activation=false) does too.
+ * Gate NOT_APPLICABLE (no activation flag on) does not change the exit.
  *
  * Why every down() shares one guard: a multi-step rollback commits migration by migration. A refusal
  * in the second migration used to leave the first already rolled back. Every Phase 2 down() now calls
@@ -72,12 +74,12 @@ class MigrationRollbackPreflightCommand extends Command
 
         $registered = array_filter($planned, static fn ($row) => PhaseTwoRollbackGuard::isRegistered((string) $row->migration));
 
-        // Phase 2B-3: a failing AUDIT_REQUIRED gate is never reported as a skip.
+        // Phase 2B-3: a failing (FAILED or, review R2, DISABLED) AUDIT_REQUIRED gate is never reported as a skip.
         $earlyGate = AuditActivationGate::checkLine();
-        if (($planned === [] || $registered === []) && $earlyGate['outcome'] === 'FAILED') {
+        if (($planned === [] || $registered === []) && AuditActivationGate::failsReadiness($earlyGate)) {
             $this->error($earlyGate['line']);
 
-            return $this->failed('AUDIT_REQUIRED gate FAILED (activation flag on while fintech.audit.enabled is false); no Phase 2 migration was evaluated.');
+            return $this->failed(AuditActivationGate::readinessReason($earlyGate).'; no Phase 2 migration was evaluated.');
         }
 
         if ($planned === []) {
@@ -138,9 +140,10 @@ class MigrationRollbackPreflightCommand extends Command
             $this->warn("{$notEvaluated} migration(s) are NOT_EVALUATED by this command.");
         }
 
-        // Phase 2B-3 (O6): AUDIT_REQUIRED gate line. FAILED makes the overall outcome FAILED.
+        // Phase 2B-3 (O6): AUDIT_REQUIRED gate line. FAILED and (review R2) DISABLED make the overall outcome FAILED.
         $gate = AuditActivationGate::checkLine();
-        $gate['outcome'] === 'FAILED' ? $this->error($gate['line']) : $this->line($gate['line']);
+        $gateFails = AuditActivationGate::failsReadiness($gate);
+        $gateFails ? $this->error($gate['line']) : $this->line($gate['line']);
 
         if ($unsafe > 0) {
             $this->error("OVERALL: UNSAFE ({$unsafe} migration(s) would refuse). Do not run the rollback. Nothing was changed.");
@@ -148,10 +151,10 @@ class MigrationRollbackPreflightCommand extends Command
             return $this->failed("{$unsafe} Phase 2 migration(s) UNSAFE.");
         }
 
-        if ($gate['outcome'] === 'FAILED') {
-            $this->error('OVERALL: FAILED (the migrations are SAFE but the AUDIT_REQUIRED gate failed). Nothing was changed.');
+        if ($gateFails) {
+            $this->error('OVERALL: FAILED (the migrations are SAFE but the AUDIT_REQUIRED gate is '.$gate['outcome'].'). Nothing was changed.');
 
-            return $this->failed('AUDIT_REQUIRED gate FAILED (activation flag on while fintech.audit.enabled is false).');
+            return $this->failed(AuditActivationGate::readinessReason($gate).'.');
         }
 
         $this->info('OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.');

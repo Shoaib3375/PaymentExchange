@@ -187,8 +187,17 @@ class ActivationGatesTest extends TestCase
         $this->reject($pending)->assertOk();
         $this->assertSame(WalletHold::STATE_RELEASED, $this->holdOf($pending)->state);
         $this->assertSame(1, WalletHold::reference('withdraw_request', (string) $pending->id)->count(), 'one hold attempt, released once');
-        // 4. VERIFY again: exit 0 is the hard precondition for the master switch.
+        // 4. VERIFY again: exit 0 is the hard precondition for the master switch. Review R2 (decision A):
+        // with the master switch on and audit off the gate is DISABLED (test default) and the check fails;
+        // the drain verification needs audit on (runbook section 4).
+        $auditBefore = (bool) config('fintech.audit.enabled');
+        config(['fintech.audit.enabled' => false]);
+        $this->artisan('fintech:withdrawal-holds-rollback-check')
+            ->expectsOutputToContain('AUDIT_REQUIRED gate: DISABLED')
+            ->assertExitCode(1);
+        config(['fintech.audit.enabled' => true]);
         $this->artisan('fintech:withdrawal-holds-rollback-check')->assertExitCode(0);
+        config(['fintech.audit.enabled' => $auditBefore]);
         // 5. Master switch off: safe now, nothing reserved, no stranded funds.
         $this->holdsOff();
         $this->artisan('fintech:withdrawal-holds-status')->expectsOutputToContain('active_withdrawal_holds=0')->assertExitCode(0);

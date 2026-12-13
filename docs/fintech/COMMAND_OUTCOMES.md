@@ -42,6 +42,24 @@ These never exit `0` when skipped (only with `--allow-skip`):
 | `fintech:guest-reconcile`, `fintech:guest-reconciliation-report`, `fintech:guest-manual-review-sla --emit-breaches` | reconciliation / guest manual review flags | 2 / 0 / 0 | unchanged | Guest Exchange is protected and `GuestReconciliationGuardsTest` asserts these codes (OD-B2-7) |
 | `fintech:withdrawal-holds-status`, `withdrawal-holds-expiry-monitor`, `reconciliation-status`, `monitoring-report`, `monitoring-self-check`, `compliance-integrations-status`, `permission-history-check`, `access-review`, ledger, outbox, audit, workflow and investigation-token commands, `holds-migrate-storage`, guest readiness commands | no flag skip (they report flags, run regardless, or fail on missing schema) | unchanged | unchanged | not flag-skippable |
 
+## AUDIT_REQUIRED gate sub-check (Phase 2B-3, review R2)
+
+`fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED` (`App\Support\Fintech\AuditActivationGate::checkLine()`). DISABLED means an activation flag (`fintech.wallet.holds_enabled`, `fintech.wallet.withdrawal_holds.enabled` or `fintech.governance.enforce`) is on, `fintech.audit.enabled` is false, and `fintech.audit.required_for_activation` is false, so the runtime refusal is off.
+
+**Decision (review R2, option A; owner-delegated, recorded 2026-12-13):** a readiness check must not pass while reservations could run unaudited (O6). The decision was delegated to the workflow lead, who chose A. Option B (also failing `wallet-integrity-check` on DISABLED) is a follow-up the owner may request.
+
+| Command | PASSED | FAILED | NOT_APPLICABLE | DISABLED |
+|---|---|---|---|---|
+| `fintech:withdrawal-holds-rollback-check` | exit unchanged | FAILED, exit 1 | exit unchanged | **FAILED, exit 1** (was: exit unchanged) |
+| `fintech:migration-rollback-preflight` | exit unchanged | FAILED, exit 1 (never SKIPPED) | exit unchanged | **FAILED, exit 1, never SKIPPED, also with `--allow-skip`** (was: exit unchanged) |
+| `fintech:wallet-integrity-check` | exit unchanged | violation, exit 1 | exit unchanged | line printed, exit unchanged (so its monitoring alert does not fire continuously) |
+| `fintech:withdrawal-holds-status` | exit 0 | exit 0 | exit 0 | exit 0 (report only) |
+
+- With every activation flag off (the default everywhere today) the gate is NOT_APPLICABLE and no exit code changes.
+- The runtime refusal stays switchable: `required_for_activation=false` still lets hold and governance paths run with audit off. Only the two readiness outcomes changed.
+- Consequence for operations: while the master switch is on, the drain verification (`withdrawal-holds-rollback-check` exit 0) needs `FINTECH_AUDIT_ENABLED=true` (runbook sections 4 and 9).
+- Tests: `tests/Feature/Phase2b3/AuditRequiredGateTest.php` (`test_gate_disabled_fails_the_rollback_check_and_the_migration_preflight_with_exit_1`, `test_gate_not_applicable_keeps_the_exit_of_both_commands_for_either_gate_setting`). Four existing tests that expected exit 0 from the rollback check with holds on and audit off now assert exit 1 with `DISABLED` and then exit 0 with audit on: `CommandOutcomeTest`, `ActivationGatesTest` (stop/verify/drain/resume), `RecoveryMatrixGapsTest` (DISPUTED hold), `WithdrawalHoldCommandsTest`.
+
 ## Callers changed
 
 - `routes/console.php`: `fintech:expire-holds` is scheduled as `fintech:expire-holds --allow-skip`.
