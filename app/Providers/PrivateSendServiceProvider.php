@@ -13,6 +13,7 @@ use App\Domain\PrivateSend\Jobs\ExpirePrivateSendTransfers;
 use App\Domain\PrivateSend\Jobs\PollPrivateSendTransfers;
 use App\Domain\PrivateSend\Jobs\PrunePrivateSendSensitiveData;
 use App\Domain\PrivateSend\Jobs\ResolveStaleCreateIntents;
+use App\Domain\PrivateSend\Metrics\PrivateSendMetricsCollector;
 use App\Domain\PrivateSend\PrivateSendBootGuard;
 use App\Domain\PrivateSend\PrivateSendEventFactory;
 use App\Domain\PrivateSend\PrivateSendFlags;
@@ -27,6 +28,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Prometheus\Facades\Prometheus;
 
 /**
  * Registered by bootstrap/providers.php only when AGIO_PRIVATE_SEND_ENABLED is true.
@@ -70,6 +72,7 @@ class PrivateSendServiceProvider extends ServiceProvider
         $this->registerRoutes();
         $this->registerSchedule();
         $this->registerOutboxSchemas();
+        $this->registerMetrics();
     }
 
     private function registerMiddlewareAliases(): void
@@ -107,6 +110,14 @@ class PrivateSendServiceProvider extends ServiceProvider
             return;
         }
         config(['outbox_schemas' => array_merge((array) config('outbox_schemas', []), PrivateSendEventFactory::schemas())]);
+    }
+
+    /** Same registration style as AppServiceProvider. Only while the flag is on. */
+    private function registerMetrics(): void
+    {
+        if (class_exists(Prometheus::class)) {
+            Prometheus::registerCollectorClasses([PrivateSendMetricsCollector::class]);
+        }
     }
 
     private function registerRoutes(): void
