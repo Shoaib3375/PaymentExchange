@@ -113,7 +113,8 @@ class WalletController extends Controller
                         requestId:            AuditContext::requestId(),
                         correlationId:        AuditContext::correlationId(),
                         relatedTransactionId: (string) $tx->id,
-                        streamId:             'wallet:'.now()->format('Y-m'),
+                        // Same per-wallet stream as record(); the row lock taken there is still held here.
+                        streamId:             WalletLedgerService::auditStreamId((int) $wallet->id),
                     ));
                 }
 

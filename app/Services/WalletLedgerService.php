@@ -163,6 +163,17 @@ class WalletLedgerService
         ]);
     }
 
+    /**
+     * Phase 2B-3 review R1: one audit stream per wallet and month (wallet:{id}:YYYY-MM). Every writer of this
+     * stream already holds the wallet's row lock, so the writer's advisory lock adds no new lock ordering:
+     * a month-wide stream taken after the row lock deadlocked with multi-wallet transactions (deposit bulk
+     * confirm, exchange buy completion) and serialized unrelated wallets.
+     */
+    public static function auditStreamId(int $walletId): string
+    {
+        return 'wallet:'.$walletId.':'.now()->format('Y-m');
+    }
+
     public function freeze(Wallet $wallet, ?int $actorId = null): Wallet
     {
         return $this->setStatus($wallet, 'frozen', 'wallet.frozen', $actorId);
@@ -196,7 +207,7 @@ class WalletLedgerService
                     afterState:    ['status' => $status, 'wallet_id' => (int) $locked->id, 'currency_id' => (int) $locked->currency_id],
                     requestId:     AuditContext::requestId(),
                     correlationId: AuditContext::correlationId(),
-                    streamId:      'wallet:'.now()->format('Y-m'),
+                    streamId:      self::auditStreamId((int) $locked->id),
                 ));
             }
         });
@@ -238,7 +249,7 @@ class WalletLedgerService
             requestId:            AuditContext::requestId(),
             correlationId:        AuditContext::correlationId(),
             relatedTransactionId: (string) $tx->id,
-            streamId:             'wallet:'.now()->format('Y-m'),
+            streamId:             self::auditStreamId((int) $locked->id),
         ));
     }
 

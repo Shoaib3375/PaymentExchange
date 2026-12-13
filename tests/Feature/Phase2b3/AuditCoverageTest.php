@@ -91,6 +91,9 @@ class AuditCoverageTest extends TestCase
         $credited = $this->assertOneAuditRow('wallet.credited', (string) $this->wallet->id, $this->defaultAdmin()->id, $this->pii());
         $this->assertSame('corr-p2b3-adjust', $adjusted->correlation_id);
         $this->assertSame('corr-p2b3-adjust', $credited->correlation_id);
+        // Review R1: both rows go to the wallet's own stream (no month-wide wallet stream).
+        $this->assertSame('wallet:'.$this->wallet->id.':'.now()->format('Y-m'), $adjusted->stream_id);
+        $this->assertSame($adjusted->stream_id, $credited->stream_id);
         $after = json_decode($credited->after_state, true);
         $this->assertSame('105.00000000', $after['balance']);
         $this->assertSame('5.00000000', $after['amount']);
@@ -105,7 +108,10 @@ class AuditCoverageTest extends TestCase
 
         $frozen = $this->assertOneAuditRow('wallet.frozen', (string) $this->wallet->id, $this->defaultAdmin()->id);
         $this->assertSame(['status' => 'active'], json_decode($frozen->before_state, true));
-        $this->assertOneAuditRow('wallet.unfrozen', (string) $this->wallet->id, $this->defaultAdmin()->id);
+        $unfrozen = $this->assertOneAuditRow('wallet.unfrozen', (string) $this->wallet->id, $this->defaultAdmin()->id);
+        $this->assertSame('wallet:'.$this->wallet->id.':'.now()->format('Y-m'), $frozen->stream_id);
+        $this->assertSame($frozen->stream_id, $unfrozen->stream_id);
+        $this->assertSame(0, Artisan::call('fintech:audit-verify', ['--stream' => $frozen->stream_id]), Artisan::output());
     }
 
     public function test_withdrawal_submit_approve_processing_complete_write_one_row_each(): void
