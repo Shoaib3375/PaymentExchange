@@ -6,9 +6,9 @@
  * Prints {"status": <code>, "elapsed_ms": <int>, "started_at": <float>, "finished_at": <float>, ...} (absolute
  * microtime after the barrier and delay). The parent test owns the data and cleans it up.
  *
- * Jobs (all wait for the shared start_at barrier, then for delay_ms):
- *   {"action":"two_wallet_credit","first_wallet_id":1,"second_wallet_id":2,"amount":"10","pause_ms":2000}
- *        ONE transaction: WalletLedgerService::credit(first), sleep pause_ms, credit(second). Same lock sequence
+ * Jobs (all wait for the shared start_at barrier, then, if "wait_for" is set, for that file to exist, then for delay_ms):
+ *   {"action":"two_wallet_credit","first_wallet_id":1,"second_wallet_id":2,"amount":"10","pause_ms":8000,"signal_file":"/tmp/x"}
+ *        ONE transaction: WalletLedgerService::credit(first), write signal_file, sleep pause_ms, credit(second). Same lock sequence
  *        as DepositRequestController::bulkAction (several wallets in one transaction) and ExchangeService::complete
  *        for a buy (credit toWallet, then debit fromWallet).
  *   {"action":"adjust","wallet_id":2,"amount":"-5","admin_id":3}       HTTP POST admin/wallets/{id}/adjust
@@ -77,6 +77,16 @@ try {
     while (microtime(true) < (float) $job['start_at']) {
         usleep(200);
     }
+    // Ordering by signal, not by a fixed delay: wait until the multi-wallet transaction holds its first wallet.
+    if (isset($job['wait_for'])) {
+        $deadline = microtime(true) + 60.0;
+        while (! file_exists((string) $job['wait_for'])) {
+            if (microtime(true) > $deadline) {
+                throw new RuntimeException('timed out waiting for '.$job['wait_for']);
+            }
+            usleep(10_000);
+        }
+    }
     usleep((int) ($job['delay_ms'] ?? 0) * 1000);
     $t0 = microtime(true);
     // Absolute times (same host clock for every worker) so the test can order events across processes.
@@ -88,6 +98,9 @@ try {
             DB::transaction(function () use ($ledger, $job, &$firstDone) {
                 $ledger->credit(Wallet::findOrFail((int) $job['first_wallet_id']), (string) $job['amount'], 'deposit', null, null, 'r1 lock order');
                 $firstDone = microtime(true);
+                if (isset($job['signal_file'])) {
+                    file_put_contents((string) $job['signal_file'], (string) $firstDone);
+                }
                 usleep((int) $job['pause_ms'] * 1000);
                 $ledger->credit(Wallet::findOrFail((int) $job['second_wallet_id']), (string) $job['amount'], 'deposit', null, null, 'r1 lock order');
             });

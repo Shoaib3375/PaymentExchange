@@ -42,6 +42,9 @@ class AuditStreamLockOrderTest extends TestCase
 
     private string $tag;
 
+    /** T1 writes it once it holds its first wallet; T2 waits for it (ordering by signal, not by timing). */
+    private string $signalFile;
+
     private User $admin;
 
     private User $user;
@@ -57,6 +60,7 @@ class AuditStreamLockOrderTest extends TestCase
         parent::setUp();
         config(['fintech.audit.enabled' => false]);
         $this->tag = bin2hex(random_bytes(4));
+        $this->signalFile = sys_get_temp_dir().'/r1-lock-order-'.$this->tag.'-'.bin2hex(random_bytes(4));
         $this->admin = $this->makeAdmin(['email' => "r1-admin-{$this->tag}@example.test"]);
         $this->user = User::factory()->create(['email' => "r1-user-{$this->tag}@example.test", 'status' => 'active']);
         foreach (['A', 'B', 'C'] as $i => $suffix) {
@@ -68,6 +72,7 @@ class AuditStreamLockOrderTest extends TestCase
 
     protected function tearDown(): void
     {
+        @unlink($this->signalFile);
         DB::statement('SET session_replication_role = replica');
         $walletIds = array_map(fn (Wallet $w) => (int) $w->id, $this->wallets);
         $currencyIds = array_map(fn (Currency $c) => (int) $c->id, $this->currencies);
@@ -147,10 +152,10 @@ class AuditStreamLockOrderTest extends TestCase
     {
         [$a, $b] = [$this->wallets[0], $this->wallets[1]];
 
-        // T1 locks A and audits it, sleeps 8 s, then locks B. T2 starts 3.5 s in: locks B, audits it, commits.
+        // T1 locks A and audits it, signals, sleeps 8 s, then locks B. T2 starts 0.5 s after the signal: locks B, audits it, commits.
         $results = $this->race([
-            ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 8000],
-            ['action' => 'adjust', 'wallet_id' => $b->id, 'amount' => '-5', 'delay_ms' => 3500],
+            ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 8000, 'signal_file' => $this->signalFile],
+            ['action' => 'adjust', 'wallet_id' => $b->id, 'amount' => '-5', 'wait_for' => $this->signalFile, 'delay_ms' => 500],
         ]);
         $this->assertLessThan($results[1]['started_at'], $results[0]['first_done_at'] ?? PHP_FLOAT_MAX, 'precondition, T1 holds A before T2 starts: '.json_encode($results));
 
@@ -173,10 +178,10 @@ class AuditStreamLockOrderTest extends TestCase
     {
         [$a, $b, $c] = $this->wallets;
 
-        // T1 holds A (and its audit stream) for 8 s. A credit of unrelated wallet C 3.5 s in must not wait for T1's commit.
+        // T1 holds A (and its audit stream) for 8 s after its signal. A credit of unrelated wallet C 0.5 s after the signal must not wait for T1's commit.
         $results = $this->race([
-            ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 8000],
-            ['action' => 'credit', 'wallet_id' => $c->id, 'amount' => '1', 'delay_ms' => 3500],
+            ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 8000, 'signal_file' => $this->signalFile],
+            ['action' => 'credit', 'wallet_id' => $c->id, 'amount' => '1', 'wait_for' => $this->signalFile, 'delay_ms' => 500],
         ]);
 
         $this->assertSame(200, $results[0]['status'], json_encode($results));
