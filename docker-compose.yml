@@ -246,6 +246,9 @@ services:
     working_dir: /app
     environment:
       NODE_ENV: ${NODE_ENV:-development}
+      # Docker Desktop has no IPv6 egress; make Node use IPv4 so next/font can
+      # download Google Fonts instead of timing out and using fallback fonts.
+      NODE_OPTIONS: --dns-result-order=ipv4first --no-network-family-autoselection
       NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
       API_BASE_URL_INTERNAL: http://app:8000/api/v1
     volumes:
