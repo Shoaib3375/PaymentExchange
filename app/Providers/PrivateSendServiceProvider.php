@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\PrivateSend\Console\PrivateSendReadinessCommand;
+use App\Domain\PrivateSend\Console\PrivateSendStatusCommand;
+use App\Domain\PrivateSend\Console\ResolveCreateUnknownCommand;
 use App\Domain\PrivateSend\Jobs\DetectStuckPrivateSendTransfers;
 use App\Domain\PrivateSend\Jobs\ExpirePrivateSendQuotes;
 use App\Domain\PrivateSend\Jobs\ExpirePrivateSendTransfers;
@@ -55,7 +57,7 @@ class PrivateSendServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([PrivateSendReadinessCommand::class]);
+            $this->commands([PrivateSendReadinessCommand::class, PrivateSendStatusCommand::class, ResolveCreateUnknownCommand::class]);
         }
 
         if (! $this->app->environment('production')) {
@@ -98,6 +100,11 @@ class PrivateSendServiceProvider extends ServiceProvider
         Route::middleware(['api', 'throttle:api', 'api.maintenance', 'private-send.operational'])
             ->prefix('api/v1/private-send')
             ->group(base_path('routes/private_send.php'));
+
+        // Read-only operator API. Same auth stack as the other admin routes plus the dedicated permission.
+        Route::middleware(['api', 'api.maintenance', 'private-send.operational', 'auth:sanctum', 'admin', 'can:view-private-send', 'throttle:admin'])
+            ->prefix('api/v1/admin/private-send')
+            ->group(base_path('routes/private_send_admin.php'));
     }
 
     /**

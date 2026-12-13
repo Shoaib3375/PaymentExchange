@@ -53,6 +53,23 @@ final class PrivateSendReconciliationService
         return $record;
     }
 
+    /** Close every open case of a kind for a transfer with an operator resolution. Returns how many were closed. */
+    public function resolveOpen(PrivateSendTransfer $transfer, ReconciliationKind $kind, string $by, string $code, ?string $note = null, ?string $providerTransferIdFound = null): int
+    {
+        return PrivateSendReconciliationRecord::query()
+            ->where('transfer_id', $transfer->id)->where('kind', $kind->value)
+            ->whereIn('status', ['open', 'investigating'])
+            ->update([
+                'status' => 'resolved',
+                'resolved_at' => now(),
+                'resolved_by' => mb_substr($by, 0, 64),
+                'resolution_code' => mb_substr($code, 0, 48),
+                'resolution_note' => $note === null ? null : mb_substr($note, 0, 500),
+                'provider_transfer_id_found' => $providerTransferIdFound === null ? null : mb_substr($providerTransferIdFound, 0, 64),
+                'updated_at' => now(),
+            ]);
+    }
+
     public function alert(PrivateSendTransfer $transfer, ReconciliationKind $kind, string $severity): void
     {
         $context = [

@@ -47,7 +47,7 @@ class RoutesFlagTest extends TestCase
         $added = array_values(array_diff($after, $before));
         $this->assertNotEmpty($added);
         foreach ($added as $uri) {
-            $this->assertStringStartsWith('api/v1/private-send', $uri);
+            $this->assertMatchesRegularExpression('#^api/v1/(admin/)?private-send#', $uri);
         }
     }
 
