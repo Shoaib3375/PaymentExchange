@@ -62,6 +62,8 @@ export const SAME_ASSET_NOTE = 'The recipient receives the same asset on the sam
 export const LABEL_RECIPIENT_GETS = 'Recipient gets'
 export const LABEL_YOU_SEND = 'You need to send'
 export const LABEL_PAYIN = 'Deposit address (pay-in)'
+export const LABEL_QR = 'Scan to get the deposit address'
+export const MEMO_NOT_IN_QR = 'Include this memo or tag when you send. The QR code holds only the address.'
 export const LABEL_RECIPIENT = 'Recipient'
 export const HOW_IT_WORKS: ReadonlyArray<readonly [string, string]> = [
   ['Choose asset and amount', 'Pick the asset and enter what the recipient should get.'],
