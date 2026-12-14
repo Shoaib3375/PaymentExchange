@@ -31,8 +31,8 @@ describe('TransferStatusView', () => {
     render(<TransferStatusView transfer={transfer('awaiting_deposit', { payin })} />)
     expect(screen.getByTestId('ps-payin-address')).toHaveTextContent(PAYIN)
     expect(screen.getByTestId('ps-payin-amount')).toHaveTextContent('101.01000000 USDT')
-    expect(screen.getByTestId('ps-payin-network')).toHaveTextContent('TRX')
-    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+    expect(screen.getByTestId('ps-payin-network')).toHaveTextContent('Tron (TRX)')
+    expect(screen.getByRole('button', { name: 'Copy address' })).toBeInTheDocument()
     expect(screen.getByText(/Send exactly this amount/i)).toBeInTheDocument()
   })
 
@@ -47,7 +47,7 @@ describe('TransferStatusView', () => {
     expect(screen.getByText(/Reference:/)).toHaveTextContent('7d6a2f0e-1b0c-4d57-9a43-5f4a1c2b3e10')
     expect(screen.queryByLabelText('Deposit instructions')).toBeNull()
     expect(container.textContent).not.toContain(PAYIN)
-    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull()
   })
 
   it('even if a pay-in sneaks into a create_unknown payload the view is driven by the server contract (no pay-in key)', () => {
@@ -117,5 +117,19 @@ describe('TransferStatusView', () => {
     const { container } = render(<TransferStatusView transfer={transfer('awaiting_deposit', { payin })} />)
     expect(container.textContent).toContain('…LSaa')
     expect(container.textContent).not.toContain('TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSa')
+  })
+  it('keeps the recipient and the deposit address in two separate labelled regions', () => {
+    render(<TransferStatusView transfer={transfer('awaiting_deposit', { payin })} />)
+    const dep = screen.getByLabelText('Deposit instructions')
+    const rec = screen.getByLabelText('Recipient')
+    expect(dep).not.toBe(rec)
+    expect(dep.contains(rec)).toBe(false)
+    expect(rec.textContent).not.toContain(PAYIN)
+    expect(dep).toHaveTextContent(PAYIN)
+    expect(rec).toHaveTextContent('…LSaa')
+  })
+  it('announces the status in a live region', () => {
+    render(<TransferStatusView transfer={transfer('processing')} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Processing')
   })
 })
