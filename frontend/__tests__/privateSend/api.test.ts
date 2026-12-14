@@ -3,7 +3,7 @@ import path from 'path'
 
 const get = jest.fn()
 const post = jest.fn()
-jest.mock('@/lib/api/http', () => ({ http: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) } }))
+jest.mock('@/lib/privateSend/client', () => ({ psHttp: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) } }))
 
 import { PrivateSendApi, apiError, apiStatus } from '@/lib/privateSend/api'
 import { GENERIC_ERROR, isUnavailable, messageFor } from '@/lib/privateSend/errors'
@@ -23,6 +23,12 @@ describe('PrivateSendApi', () => {
     expect(get).toHaveBeenCalledWith('/private-send/transfers')
   })
 
+  it('sends the cursor only when one is given', async () => {
+    await PrivateSendApi.listTransfers('abc')
+    expect(get).toHaveBeenLastCalledWith('/private-send/transfers', { params: { cursor: 'abc' } })
+    await PrivateSendApi.listTransfers(null)
+    expect(get).toHaveBeenLastCalledWith('/private-send/transfers')
+  })
   it('sends the guest token header only when a token is given', async () => {
     const body = { quote_id: 'q', recipient_address: 'addr', acknowledge_terms: true } as const
     await PrivateSendApi.createTransfer(body, 'guest-token')

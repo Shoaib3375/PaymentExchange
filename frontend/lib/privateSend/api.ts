@@ -1,4 +1,4 @@
-import { http } from '@/lib/api/http'
+import { psHttp as http } from './client'
 import type {
   PsApiError,
   PsAssetsResponse,
@@ -26,7 +26,10 @@ export const PrivateSendApi = {
   getTransfer: (id: string, guestToken?: string | null) =>
     http.get<PsTransfer>(`${BASE}/transfers/${encodeURIComponent(id)}`, guestHeaders(guestToken)).then((r) => r.data),
 
-  listTransfers: () => http.get<{ data: PsTransfer[]; next_cursor: string | null }>(`${BASE}/transfers`).then((r) => r.data),
+  listTransfers: (cursor?: string | null) =>
+    http
+      .get<{ data: PsTransfer[]; next_cursor: string | null }>(`${BASE}/transfers`, ...(cursor ? [{ params: { cursor } }] : []))
+      .then((r) => r.data),
 }
 
 /** Pull the stable error body out of an axios error, or null. */
