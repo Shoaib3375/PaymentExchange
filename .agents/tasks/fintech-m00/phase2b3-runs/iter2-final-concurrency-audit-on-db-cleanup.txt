@@ -1,0 +1,11 @@
+# Phase 2B-3 review iteration 2: test DB cleanup after iter2-final-concurrency-dir-audit-on.txt (2026-12-13T23:06:14Z)
+# ran in payment-exchange-db-primary (postgres:16-alpine sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6) with psql -U dbuser on paymentexchange_test only; no PHP, so no php -v
+before: fae=536 streams=32
+before: users=0 wallets=0 activity_log=2 activity_log_without_user=2
+BEGIN
+SET
+DELETE 536
+DELETE 2
+COMMIT
+after: fae=0
+after: activity_log=0

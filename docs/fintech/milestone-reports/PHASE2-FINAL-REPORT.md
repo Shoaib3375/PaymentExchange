@@ -11,14 +11,20 @@ This report covers all of Phase 2: Phase 2 (withdrawal holds), 2B-1 (hold storag
 
 Where they disagree with this report, this report is the later statement.
 
+**Review iteration 2 update.** The Phase 2B-3 review (`.agents/tasks/fintech-m00/review-phase2b3.md`) found two issues after this report was first written. Both are fixed on this branch:
+- R1 (blocking): the month-wide `wallet:YYYY-MM` audit stream could deadlock multi-wallet transactions. Fixed in `4a36389` with one audit stream per wallet. Test ordering was hardened in `5899fd5`.
+- R2: the readiness commands passed while the AUDIT_REQUIRED gate was DISABLED. Fixed in `ac0550d` (owner-delegated decision A).
+
+The test results in section 2 and the concurrency results in section 5 come from runs made after these fixes (`iter2-final-*` files). The step 4 runs are kept and labelled pre-fix. Notes: `.agents/tasks/fintech-m00/phase2b3-fix-notes.md`.
+
 ## 0. Evidence and images
 
 Every step 4 run file is under `.agents/tasks/fintech-m00/phase2b3-runs/step4-*.txt`. Each test, artisan and pint run file starts with the UTC start time, git HEAD, container image id and `php -v`, and ends with the exit code and finish time. The three host-side check files (`step4-grafana-check.txt`, `step4-flag-sources.txt`, `step4-violation-scan.txt`) carry a timestamp but no image, because they ran no PHP (table below). The index is `phase2b3-runs/step4-run-index.md`. The helper that produced the files is `phase2b3-runs/run.ps1`; the shell scripts it ran are in `phase2b3-runs/step4-scripts/`. Runs were strictly sequential: one `docker exec` at a time, and no run overlapped another (start and finish times are in each file).
 
 | Evidence | Image | PHP |
 |---|---|---|
-| Phase 2B-3 PHP runs: every test, artisan and pint run in `step1-*`, `step2-*`, `step3-*` and `step4-*`, both drill transcripts (`drill-emergency-stop.txt`, `drill-rollback-staging-equivalent.txt`) and the review-iteration check `iter1-integration-check.txt` | `sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf` (recorded in each file header; `step1-route-list-admin.json` is raw JSON without a header, and its image is in `step1-env.txt`) | 8.4.28 |
-| Phase 2B-3 database-only files run with `psql`/`pg_dump` in `payment-exchange-db-primary`: `drill-rollback-schema-compare.txt`, `drill-test-db-restores.txt`, `canary-candidates-dev.txt` | `postgres:16-alpine` `sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6` (recorded in each file header; the app image is not used) | none |
+| Phase 2B-3 PHP runs: every test, artisan and pint run in `step1-*`, `step2-*`, `step3-*` and `step4-*`, both drill transcripts (`drill-emergency-stop.txt`, `drill-rollback-staging-equivalent.txt`), the review-iteration check `iter1-integration-check.txt` and every review-iteration-2 test and pint run `iter2-*.txt` (helper `iter2-run.ps1`; the two `iter2-*-db-*.txt` files are database-only, see the next row) | `sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf` (recorded in each file header; `step1-route-list-admin.json` is raw JSON without a header, and its image is in `step1-env.txt`) | 8.4.28 |
+| Phase 2B-3 database-only files run with `psql`/`pg_dump` in `payment-exchange-db-primary`: `drill-rollback-schema-compare.txt`, `drill-test-db-restores.txt`, `canary-candidates-dev.txt`, `iter2-concurrency-audit-on-db-state.txt`, `iter2-final-concurrency-audit-on-db-cleanup.txt` | `postgres:16-alpine` `sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6` (recorded in each file header; the app image is not used) | none |
 | Phase 2B-3 host-side checks: `step3-monitoring-validation.txt` (host Python), `step4-violation-scan.txt` (git only), `step4-grafana-check.txt` (HTTP probe and `docker ps`), `step4-flag-sources.txt` (file grep plus one `docker exec ... env` count, image id not recorded) | not applicable | none |
 | Phase 2B-2 full suite (attempt 3) and the 2B-2 review-iteration runs (`phase2b2-runs/step5-iter1-*`) | image id not recorded. They report PHP 8.4.28 and started after the current image was built (2026-12-12T06:59Z), so they most likely ran on it | 8.4.28 |
 | Other Phase 2B-2 runs, Phase 2B-1 and Phase 2 runs | earlier image (id not recorded at the time) | 8.4.26 |
@@ -80,11 +86,11 @@ A = added, M = modified. Phase = where the change was made (P2 = Phase 2, B1/B2/
 | `app/Services/Fintech/AvailableBalanceGuard.php` | A | B2, B3 | O2 spending check on every debit while holds are on; shared `logRefusal()` |
 | `app/Services/Fintech/WalletBalanceReader.php` | M | B1, B2 | `reserved()`, `operationalView()`, batch `operationalViews()` |
 | `app/Services/Fintech/WalletLedgerComparator.php` | A | B2 | O5 operational vs ledger comparison |
-| `app/Services/WalletLedgerService.php` | M | B2, B3 | guard call in `record()`; `debitConsumingHold()`; `wallet.credited`/`wallet.debited` audit rows in the same transaction |
+| `app/Services/WalletLedgerService.php` | M | B2, B3 | guard call in `record()`; `debitConsumingHold()`; `wallet.credited`/`wallet.debited` audit rows in the same transaction; review R1: `auditStreamId()` gives one audit stream per wallet (`wallet:{id}:YYYY-MM`) |
 | `app/Services/ApprovalRequestService.php` | M | B3 | every decision in one transaction with a row lock; pending check for emergency override under enforce |
 | `app/Services/Reconciliation/Sources/WalletBalanceSource.php` | M | B1 | repointed; real hold states and `amount - settled_amount` (OD-5) |
 | `app/Support/Fintech/PhaseTwoRollbackGuard.php` | A | B1 | shared refusal conditions for every Phase 2 `down()` |
-| `app/Support/Fintech/AuditActivationGate.php` | A | B3 | AUDIT_REQUIRED gate (activation flag on while audit off: refuse, once-per-process critical log) |
+| `app/Support/Fintech/AuditActivationGate.php` | A | B3 | AUDIT_REQUIRED gate (activation flag on while audit off: refuse, once-per-process critical log); review R2: `failsReadiness()` (FAILED or DISABLED) for the two readiness gates |
 | `app/Support/Fintech/LargeWithdrawalApproval.php` | A | B3 | shared large-withdrawal binding rules (approve and repair A) |
 | `app/Domain/Audit/AuditContext.php` | A | B3 | correlation id (header or one UUID per request/command) |
 | `app/Domain/Audit/FinancialAuditWriter.php` | M | B3 | fail closed: any write failure, or a non-pgsql driver, throws `AuditUnavailableException` while audit is on |
@@ -99,7 +105,7 @@ A = added, M = modified. Phase = where the change was made (P2 = Phase 2, B1/B2/
 | `app/Http/Middleware/RequirePermissionWhenGoverned.php` | A | B3 | `governed.can:<permission>`: no-op with enforce false; 403 `PERMISSION_REQUIRED` under enforce |
 | `app/Http/Controllers/Api/WalletWithdrawalController.php` | M | P2, B2, B3 | reserve at submit (flag-gated); `withdrawal/currencies` `available_balance` = total - reserved plus `legacy_total_balance` (fix 5) |
 | `app/Http/Controllers/Api/Admin/WithdrawRequestController.php` | M | P2, B2, B3 | settle at approve, release at reject, D4 legacy pre-check, bulk per-item results, audit stop on failure, bulk cap and self-action under enforce |
-| `app/Http/Controllers/Api/Admin/WalletController.php` | M | B2, B3 | 422 for adjust beyond available; adjust/freeze/unfreeze audited in one transaction; batch index views; self-adjust denied under enforce |
+| `app/Http/Controllers/Api/Admin/WalletController.php` | M | B2, B3 | 422 for adjust beyond available; adjust/freeze/unfreeze audited in one transaction; batch index views; self-adjust denied under enforce; review R1: `wallet.adjusted` on the wallet's own stream |
 | `app/Http/Controllers/Api/WalletController.php` | M | B3 | user wallet index uses the batch balance views |
 | `app/Http/Controllers/Api/Admin/RoleController.php` | M | B3 | role change and its audit row in one transaction |
 | `app/Http/Controllers/Admin/UserGovernanceController.php` | M | B3 | revoke role/permission in one transaction with its audit row |
@@ -114,11 +120,11 @@ A = added, M = modified. Phase = where the change was made (P2 = Phase 2, B1/B2/
 | `app/Http/Resources/Concerns/PresentsWalletBalances.php` | A | B2 | the one balance presenter |
 | `app/Console/Concerns/ReportsCheckOutcome.php` | A | B2, B3 | PASSED/FAILED/SKIPPED convention (fix 4); `fintech.check.outcome` log line |
 | `app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php` | A | P2, B1, B3 | hold-backed vs legacy populations; AUDIT_REQUIRED line; `active_while_disabled` log |
-| `app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php` | A | P2, B1, B2, B3 | exit 1 while active holds exist, resolution per withdrawal; AUDIT_REQUIRED line |
+| `app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php` | A | P2, B1, B2, B3 | exit 1 while active holds exist, resolution per withdrawal; AUDIT_REQUIRED line; review R2: gate DISABLED also exits 1 |
 | `app/Console/Commands/Fintech/WithdrawalHoldsExpiryMonitorCommand.php` | A | P2, B1 | expiry alerts, no financial action |
 | `app/Console/Commands/Fintech/WithdrawalHoldsRepairCommand.php` | A | B1 | O4 repair CLI (dry-run default) |
 | `app/Console/Commands/Fintech/HoldsMigrateStorageCommand.php` | A | B1 | `wallet_holds` to `balance_holds` copy (dry-run default, idempotent, verified) |
-| `app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php` | A | B1, B2, B3 | read-only SAFE/UNSAFE per migration, PARTIAL ROLLBACK RISK warning, AUDIT_REQUIRED line |
+| `app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php` | A | B1, B2, B3 | read-only SAFE/UNSAFE per migration, PARTIAL ROLLBACK RISK warning, AUDIT_REQUIRED line; review R2: gate DISABLED also exits 1 (never SKIPPED) |
 | `app/Console/Commands/Fintech/WalletLedgerCompareCommand.php` | A | B2 | MATCH/DRIFT/NOT_COMPARABLE; opens one case per drifting wallet, never corrects |
 | `app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php` | M | P2, B1, B2, B3 | withdrawal defects (a) to (g); outcomes; AUDIT_REQUIRED line |
 | `app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php` | M | P2, B1, B2 | withdrawal orphan checks; exit 1 on suspects (OD-B2-6) |
@@ -137,6 +143,15 @@ Phase 2 commits (`d70e4e7..03e905c`, 25 commits; full list with dates in `step4-
 
 The two owner commits `fe081a7` and `03e905c` are on the same branch and are not part of Phase 2.
 
+Review commits after this report was first written:
+- `b2c2dd6`: iteration 1 documentation corrections.
+- `4a36389`: R1 code fix and its test.
+- `ac0550d`: R2 code fix, its tests and the doc updates.
+- `5899fd5`: R1 test ordering.
+- The iteration 2 evidence commit, which also updates this report.
+
+The production and test changes of the review fixes are in `phase2b3-runs/iter2-review-fixes.diff`, which covers `b2c2dd6..5899fd5` for `app/`, `tests/` and `docs/`. The complete Phase 2 diff is `phase2-final-complete.diff` plus that file. The 3 production files changed by R1 and R2 are already rows in section 1.3.
+
 This step's commit adds only:
 - this report;
 - `phase2b3-runs/step4-*.txt`, `step4-scripts/*`, `run.ps1`;
@@ -147,7 +162,26 @@ It contains no production or test change.
 
 ## 2. Tests
 
-### 2.1 Step 4 runs (all on the final code, image `sha256:e55e6f7e…a6ebf`, PHP 8.4.28, PHPUnit 12.5.34, test DB `paymentexchange_test`)
+### 2.0 Post-fix runs (review iteration 2): the current results
+
+These runs used committed HEAD `5899fd5`, which includes the R1 and R2 fixes, with image `sha256:e55e6f7e…a6ebf`, PHP 8.4.28 and test DB `paymentexchange_test`. They ran strictly one after another through `phase2b3-runs/iter2-sequence.ps1`; the progress log is `iter2-sequence.log`, 2026-12-13T22:23Z to 2026-12-14T00:23Z. Every file records git HEAD, image id and `php -v`.
+
+| Run | Result | File |
+|---|---|---|
+| R1 multi-wallet lock-order test (`AuditStreamLockOrderTest`, real processes, audit on) with the per-wallet stream | 2 passed (24 assertions) | `iter2-r1-lock-order-AFTER-fix.txt` (run on the `5899fd5` test code before it was committed; app code identical to `ac0550d`) |
+| Same test with `auditStreamId()` temporarily set back to `wallet:YYYY-MM` (never committed) | 2 failed: SQLSTATE 40P01 deadlock between the multi-wallet transaction and the adjust; the unrelated-wallet credit finished after the long transaction | `iter2-r1-lock-order-BEFORE-fix.txt` |
+| R2: the 7 test files that call `withdrawal-holds-rollback-check` or `migration-rollback-preflight`, including the new DISABLED (exit 1) and NOT_APPLICABLE (exit unchanged) tests and the `wallet-integrity-check` exit-unchanged assertion | 73 passed (584 assertions) | `iter2-final-r2-command-callers.txt` |
+| Same 7 files, audit on | 73 passed (584 assertions) | `iter2-final-r2-command-callers-audit-on.txt` |
+| Audit on: the four `phase2b3-*` groups + `withdrawal-holds`, `phase2b1`, `phase2b2`, `bulk-approval` | 327 passed (3006 assertions): the step 4 set plus the 2 new R2 tests | `iter2-final-audit-on-groups.txt` |
+| Audit on: `tests/Feature/{Governance,Audit,Fintech,Hotfix}` (after R1; R2 touches no test or command used there) | 364 passed (2818 assertions) | `iter2-audit-on-dirs.txt` (HEAD `b2c2dd6` plus the uncommitted R1 change, committed unchanged as `4a36389`) |
+| Audit on: `tests/Feature/Ledger/Concurrency` by path (real parallel processes, crash tests); the workers inherit the env override | 53 passed (1074 assertions): the 51 step 4 tests + the 2 R1 tests | `iter2-final-concurrency-dir-audit-on.txt`; test DB cleanup afterwards in `iter2-final-concurrency-audit-on-db-cleanup.txt` |
+| `tests/Feature/Ledger/Concurrency` by path, audit off | 53 passed (1075 assertions) | `iter2-final-concurrency-dir.txt` |
+| Full backend suite, attempt 1 of max 2 | see 2.2 | `iter2-final-full-suite-attempt1.txt` |
+| `pint --test` on the 2 PHP files added in iteration 2 | PASS | `iter2-pint-new-files.txt` |
+
+Superseded, failed-setup and invalid attempts are kept under `iter2-*` with `SUPERSEDED`, `INVALID` or `attempt` in the name. Each one is explained in `phase2b3-fix-notes.md`. None of them counts as evidence.
+
+### 2.1 Step 4 runs (PRE-FIX: before the review fixes R1 and R2; kept as the record, superseded by 2.0; image `sha256:e55e6f7e…a6ebf`, PHP 8.4.28, PHPUnit 12.5.34, test DB `paymentexchange_test`)
 
 | Run | Result | File |
 |---|---|---|
@@ -171,18 +205,25 @@ The concurrency assertion count (1051) differs from step 3 (1053) because the pa
 
 ### 2.2 Full backend suite
 
-Attempt 1 of the allowed two completed, so no second attempt was needed. Command: `docker exec payment-exchange-app vendor/bin/phpunit --display-phpunit-notices`. It started 2026-12-13T15:45:35Z, ran 48:10, and nothing else used the test DB.
+**Current (post-fix, review iteration 2).** Attempt 1 of the allowed two completed, so no second attempt was needed. Command: `docker exec payment-exchange-app vendor/bin/phpunit --display-phpunit-notices` on HEAD `5899fd5`. It started 2026-12-13T23:29:41Z and ran 53:34. Nothing else used the test DB: the runs before it in the sequence had finished, and the test DB had 0 other sessions afterwards.
 
-**Result: OK, but there were issues. 1921 tests: 1915 passed, 6 skipped, 0 failed, 0 errors. 16,787 assertions. 129 PHPUnit notices (129 tests triggered 132 notices). Exit 0.** File: `step4-full-suite-attempt1.txt`.
+**Result: OK, but there were issues. 1923 tests: 1917 passed, 6 skipped, 0 failed, 0 errors. 16,830 assertions. 129 PHPUnit notices (129 tests triggered 132 notices). Exit 0.** File: `iter2-final-full-suite-attempt1.txt`.
 
-| | 2B-2 full run (baseline) | This run | Change |
+| | Step 4 run (pre-fix) | Post-fix run | Change |
 |---|---|---|---|
-| Tests | 1830 | 1921 | +91: the 91 `phase2b3-*` tests |
-| Passed | 1824 | 1915 | +91 |
+| Tests | 1921 | 1923 | +2: the 2 new R2 tests in `AuditRequiredGateTest`. The 2 R1 tests are in the concurrency directory, which the default suite excludes |
+| Passed | 1915 | 1917 | +2 |
 | Skipped | 6 | 6 | 0 |
 | Failed / errors | 0 / 0 | 0 / 0 | 0 |
-| Assertions | 16,132 | 16,787 | +655: equal to the assertions of the `phase2b3-*` groups (`step4-new-groups.txt`) |
-| PHPUnit notices | 129 tests / 132 notices | 129 tests / 132 notices | 0 |
+| Assertions | 16,787 | 16,830 | +43 |
+| PHPUnit notices | 129 tests / 132 notices | 129 tests / 132 notices | 0 (same split: `ProviderAdapterFactory` 101, `BlockchainScannerManager` 30, `OutboxPublisherService` 1) |
+
+The +43 assertions are:
+- the 2 new tests;
+- the stream-id and chain assertions added to `AuditCoverageTest`;
+- the DISABLED-then-audit-on assertions added to `CommandOutcomeTest`, `ActivationGatesTest`, `RecoveryMatrixGapsTest` and `WithdrawalHoldCommandsTest`.
+
+**Pre-fix record (step 4, superseded).** Same command, started 2026-12-13T15:45:35Z and ran 48:10. OK: 1921 tests, 1915 passed, 6 skipped, 0 failed, 16,787 assertions, 129 tests / 132 notices, exit 0 (`step4-full-suite-attempt1.txt`). Against the 2B-2 baseline (1830 tests, 16,132 assertions), that was +91 tests and +655 assertions, which are exactly the `phase2b3-*` groups.
 
 - **Notices:** all are "No expectations were configured for the mock object for ...": `App\Exchange\ProviderAdapterFactory` 101, `App\Services\Blockchain\BlockchainScannerManager` 30, `App\Services\OutboxPublisherService` 1. This is the same split as in 2B-2. The 22 reporting test classes are pre-existing guest, webhook, quote, router, monitoring and outbox tests. None is a Phase 2 test file.
 - **Default suite scope:** the concurrency directory is excluded by `phpunit.xml`, so its 51 tests are counted separately (section 5).
@@ -242,7 +283,13 @@ Rollback of the feature itself: turn `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED` o
 
 ## 5. Concurrency results
 
-`tests/Feature/Ledger/Concurrency` (excluded from the default suite by `phpunit.xml`, run by path) uses real parallel PHP worker processes (`proc_open`). Crash tests kill or throw inside a worker at injected points, using a fault hook that exists only in the test worker. Step 4 result: 51 passed, 1051 assertions, 1321 s (`step4-concurrency-dir.txt`).
+`tests/Feature/Ledger/Concurrency` (excluded from the default suite by `phpunit.xml`, run by path) uses real parallel PHP worker processes (`proc_open`). Crash tests kill or throw inside a worker at injected points, using a fault hook that exists only in the test worker.
+
+Post-fix results (HEAD `5899fd5`):
+- 53 passed, 1075 assertions, with audit off (`iter2-final-concurrency-dir.txt`).
+- 53 passed, 1074 assertions, with `FINTECH_AUDIT_ENABLED=true`, which the worker processes inherit (`iter2-final-concurrency-dir-audit-on.txt`).
+
+Pre-fix step 4 result: 51 passed, 1051 assertions, 1321 s, audit off only (`step4-concurrency-dir.txt`).
 
 | Class | Tests | Covers |
 |---|---|---|
@@ -255,8 +302,9 @@ Rollback of the feature itself: turn `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED` o
 | `WithdrawalApprovalConcurrencyTest` | 3 | concurrent approvals debit once; approve vs reject serialize; overlapping approvals never go negative (existing) |
 | `ConcurrencyTest` | 3 | ledger: concurrent debits never overdraw, lock order prevents deadlock, duplicate idempotency key posts once (existing) |
 | `GuestManualReviewConcurrencyTest` | 4 | existing guest test (unchanged) |
+| `AuditStreamLockOrderTest` (review R1) | 2 | audit on: a multi-wallet transaction and an adjust of its second wallet both commit with no deadlock; a credit of an unrelated wallet does not wait for the other transaction; every wallet's rows are on its own stream and `fintech:audit-verify` passes. On the old month-wide stream the first test deadlocks (40P01, `iter2-r1-lock-order-BEFORE-fix.txt`) |
 
-These ran with audit off. With audit on, every wallet movement in a month queues behind one audit-chain lock for that month's stream. Concurrency and throughput with audit on were not measured (risk 2).
+With audit on, each wallet's movements serialize on that wallet's own audit stream. Movements of the same wallet already serialize on its row lock. Throughput under production load with audit on was not measured (risk 2).
 
 ## 6. Reconciliation results
 
@@ -284,6 +332,8 @@ Step 4 command outcomes, all flags OFF (`step4-recon-commands-dev-db.txt`, `step
 | `fintech:ledger-trial-balance` | exit 0, `Status: OK`, no assets, 13 integrity counters 0 | same | trivially balanced on an empty ledger |
 | `fintech:reconciliation-status` | exit 0; engine DISABLED (shadow); 0 open cases; last completed run 2026-12-13 13:46 UTC (a scheduled run on dev), dead-man OK | exit 0; 0 cases; no completed run, dead-man OVERDUE | informational; the test DB has never had a reconciliation run |
 
+These outcomes were recorded before the review fixes and were not re-recorded. Neither fix changes them with all flags off. R1 only renames the stream of audit rows, and audit is off. R2 only changes the DISABLED case, and with every activation flag off the gate is NOT_APPLICABLE. `AuditRequiredGateTest::test_gate_not_applicable_keeps_the_exit_of_both_commands_for_either_gate_setting` asserts the unchanged exits.
+
 ## 7. Outstanding risks and open owner decisions
 
 ### 7.1 Risks (consolidated from every Phase 2 report and review, de-duplicated, ranked)
@@ -291,7 +341,14 @@ Step 4 command outcomes, all flags OFF (`step4-recon-commands-dev-db.txt`, `step
 **High: must be resolved or explicitly accepted before any activation**
 
 1. **External gates not passed.** The independent security review, independent ledger review, finance sign-off and a real staging drill are all NOT PASSED (`PHASE2-ACTIVATION-GATES.md`). The security review is internal only.
-2. **Audit is implemented but not enabled or verified on any environment (O6).** The owner must add `FINTECH_AUDIT_ENABLED=true` and verify it with `fintech:audit-verify` per stream. With audit on, all wallet movements in a month serialize on one audit-chain lock. Load and concurrency with audit on were not measured.
+2. **Audit is implemented but not enabled or verified on any environment (O6).** The owner must add `FINTECH_AUDIT_ENABLED=true` and verify it with `fintech:audit-verify` per stream. Wallet streams are now one per wallet (`wallet:{id}:YYYY-MM`), so verification needs one call per wallet stream (there is no all-streams option).
+   - Review R1 found that the first 2B-3 version took one month-wide `wallet:YYYY-MM` advisory lock after the wallet row lock. That serialized all wallet movements and deadlocked multi-wallet transactions with an adjust or approve on their second wallet. The multi-wallet transactions are deposit bulk confirm and exchange buy completion. PostgreSQL aborted one side (40P01) and the writer reported it as `AUDIT_UNAVAILABLE`.
+   - The fix is one stream per wallet. `AuditStreamLockOrderTest` reproduces the 40P01 on the old key and passes on the new one.
+   - Remaining paths with the same shape, documented and not changed:
+     - the month-wide `deposit:YYYY-MM` stream inside deposit bulk confirm (deposit area, protected);
+     - `hashtext()` key collisions between stream ids.
+   - A deadlock inside the writer is still reported as `AUDIT_UNAVAILABLE`, not as a retryable conflict. This is an open owner decision (7.2).
+   - The concurrency directory was run with audit on (section 5). Production load with audit on was not measured.
 3. **Leftover active holds become spendable when the master switch is off.** The guard returns before any query. Admin adjust and exchange debits can then spend reserved funds if the drain is skipped. The only protection is procedural: rollback-check exit 0 is a hard precondition (runbook section 4), plus the `fintech.holds.active_while_disabled` alert. No code blocks the switch.
 4. **Schema rollback after real use is blocked or partial (OD-9, OD-12).**
    - Approval records, repair cases and wallet-kind hold history block Phase 2 `down()` permanently without an approved archive procedure. The drill needed a stand-in.
@@ -327,7 +384,8 @@ Step 4 command outcomes, all flags OFF (`step4-recon-commands-dev-db.txt`, `step
     - bulk stops at the first `AUDIT_UNAVAILABLE`;
     - under enforce, a legacy pending self-reject (no money moves) stays allowed;
     - mark-processing and complete reuse `approve-withdrawal`;
-    - `tests/TestCase.php` sets `required_for_activation=false` as a test default (the production default stays true).
+    - `tests/TestCase.php` sets `required_for_activation=false` as a test default (the production default stays true);
+    - review R2, decision A (owner-delegated): `withdrawal-holds-rollback-check` and `migration-rollback-preflight` exit 1 when the gate is DISABLED, and `wallet-integrity-check` keeps its exit code. A drain with the master switch on therefore needs audit on. Option B, where the integrity check also fails, stays available if the owner asks for it.
 
 **Low**
 
@@ -356,6 +414,8 @@ Step 4 command outcomes, all flags OFF (`step4-recon-commands-dev-db.txt`, `step
 | OD-C1 to OD-C4 | empty canary = all; wave 1 wallet ids, caps, window, lead; wave 2; scheduling of check commands | open (`PHASE2-CANARY-PROPOSAL.md`) |
 | R-1, R-2 | 409 for partially settled hold; DISPUTED semantics | open (`ACTIVE_HOLD_RECOVERY.md`) |
 | 2B-3 choices | bulk stop on audit failure; legacy self-reject; `approve-withdrawal` reuse; test default `required_for_activation=false`; guard-spike threshold | applied; confirm |
+| Review R2 | DISABLED gate in readiness commands | decision A applied (owner-delegated); option B available on request |
+| Review R1 follow-ups | map 40P01/55P03 inside the audit writer to a retryable conflict instead of 503 `AUDIT_UNAVAILABLE` (changes the HTTP contract); per-entity `deposit:` stream (deposit area is protected) | open; not implemented |
 | Archive procedure | how operation records and hold history are archived before a schema rollback | none exists (OD-9/OD-12) |
 | Dockerfile / image | commit or discard the working-tree `Dockerfile` change; build the release image | open |
 | Canary list | pick the wallets on the target environment (dev has 0 wallets) | open |
@@ -381,7 +441,7 @@ Step 4 command outcomes, all flags OFF (`step4-recon-commands-dev-db.txt`, `step
     - `docker-compose.yml`, from owner commit `03e905c`, which is not Phase 2.
   - No guest, order, provider, quote, pricing or deposit application file is in any Phase 2 commit.
   - The owner's own commit `fe081a7` changed frontend guest `/me` behavior outside Phase 2.
-  - Step 4 guest groups: 182 passed, 1 skipped. Guards: 93 passed, 1 skipped.
+  - Step 4 guest groups (pre-fix): 182 passed, 1 skipped. Guards: 93 passed, 1 skipped. The post-fix full suite contains the same guest tests and passed (2.2). The review fixes touch no guest file (`iter2-review-fixes.diff`).
   - `HoldService` refuses `guest_exchange` references, and `GuestHoldIsolationTest` asserts zero guest holds with every hold flag on.
 - **Violation scan of the Phase 2 commits: no violation to fix.**
   - `Dockerfile`, `phpunit.xml` and `.env*` are not in any commit.

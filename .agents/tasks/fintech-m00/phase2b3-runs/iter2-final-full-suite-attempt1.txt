@@ -1,0 +1,716 @@
+# Phase 2B-3 review iteration 2 recorded run: full backend suite on committed HEAD, attempt 1 of max 2 (same command as step 4)
+# started_at_utc: 2026-12-13T23:29:41Z
+# git_head: 5899fd59c5ddc4cbb49261698a53090952036112
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app vendor/bin/phpunit --display-phpunit-notices
+# ------------------------------------------------------------------
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /app/phpunit.xml
+
+.............................................................   61 / 1923 (  3%)
+.............................................................  122 / 1923 (  6%)
+.............................................................  183 / 1923 (  9%)
+.............................................................  244 / 1923 ( 12%)
+.............................................................  305 / 1923 ( 15%)
+............................................[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m...  366 / 1923 ( 19%)
+.............................................................  427 / 1923 ( 22%)
+.............................................................  488 / 1923 ( 25%)
+.............................................................  549 / 1923 ( 28%)
+.........................................[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m  610 / 1923 ( 31%)
+[33;1mN[0m.......[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.......................[36;1mS[0m[36;1mS[0m[36;1mS[0m[36;1mS[0m..............  671 / 1923 ( 34%)
+.............................................................  732 / 1923 ( 38%)
+.............................................................  793 / 1923 ( 41%)
+.............................................................  854 / 1923 ( 44%)
+.............................................................  915 / 1923 ( 47%)
+........................................................[33;1mN[0m..[33;1mN[0m.  976 / 1923 ( 50%)
+[33;1mN[0m[33;1mN[0m.[33;1mN[0m.[33;1mN[0m[33;1mN[0m........[33;1mN[0m.....[33;1mN[0m..[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m..[36;1mS[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m......[33;1mN[0m...[33;1mN[0m[33;1mN[0m 1037 / 1923 ( 53%)
+[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.....[33;1mN[0m.........[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m......... 1098 / 1923 ( 57%)
+............................................................. 1159 / 1923 ( 60%)
+............................................................. 1220 / 1923 ( 63%)
+............................................................. 1281 / 1923 ( 66%)
+............................................................. 1342 / 1923 ( 69%)
+............................................................. 1403 / 1923 ( 72%)
+.............[33;1mN[0m[33;1mN[0m[33;1mN[0m..............................[33;1mN[0m.............. 1464 / 1923 ( 76%)
+............................................................. 1525 / 1923 ( 79%)
+............................................................. 1586 / 1923 ( 82%)
+............................................................. 1647 / 1923 ( 85%)
+........................................................[36;1mS[0m.... 1708 / 1923 ( 88%)
+.....................................................[33;1mN[0m[33;1mN[0m[33;1mN[0m..... 1769 / 1923 ( 91%)
+...............
+Test A passed
+.
+Test B passed
+.
+Test C passed
+..........................................[33;1mN[0m[33;1mN[0m 1830 / 1923 ( 95%)
+[33;1mN[0m.....[33;1mN[0m[33;1mN[0m[33;1mN[0m.................................................... 1891 / 1923 ( 98%)
+................................                              1923 / 1923 (100%)
+
+Time: 53:34.257, Memory: 191.00 MB
+
+129 tests triggered 132 PHPUnit notices:
+
+1) Tests\Unit\MultiProviderRouterTest::test_winner_is_provider_with_highest_buy_amount
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:165
+
+2) Tests\Unit\MultiProviderRouterTest::test_tiebreak_prefers_provider_with_fewer_consecutive_failures
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:185
+
+3) Tests\Unit\MultiProviderRouterTest::test_failing_provider_is_skipped_and_others_still_considered
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:203
+
+4) Tests\Unit\MultiProviderRouterTest::test_all_providers_failing_returns_quote_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:224
+
+5) Tests\Unit\MultiProviderRouterTest::test_no_eligible_providers_returns_quote_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:245
+
+6) Tests\Unit\MultiProviderRouterTest::test_circuit_open_provider_is_excluded_from_routing
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:259
+
+7) Tests\Unit\MultiProviderRouterTest::test_provider_quotes_snapshot_contains_all_successful_providers
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:288
+
+8) Tests\Unit\MultiProviderRouterTest::test_provider_quote_rows_persisted_for_each_successful_provider
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:310
+
+9) Tests\Unit\MultiProviderRouterTest::test_winner_buy_amount_is_written_to_quote_row
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:327
+
+10) Tests\Unit\MultiProviderRouterTest::test_single_provider_available_is_selected_without_comparison
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:347
+
+11) Tests\Unit\MultiProviderRouterTest::test_inactive_provider_excluded_even_if_production_status
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:362
+
+12) Tests\Unit\MultiProviderRouterTest::test_preferred_provider_wins_even_with_lower_output
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:391
+
+13) Tests\Unit\MultiProviderRouterTest::test_unquotable_preferred_provider_throws
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:411
+
+14) Tests\Unit\MultiProviderRouterTest::test_snapshot_entries_contain_extended_fields_and_exclude_failed
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Unit/MultiProviderRouterTest.php:428
+
+15) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_valid_request_without_secret_returns_200
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:123
+
+16) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_valid_hmac_signature_passes
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:149
+
+17) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_unsupported_network_returns_200_no_job
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:173
+
+18) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_non_relevant_transfer_returns_200_no_job
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:186
+
+19) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_no_matching_order_returns_200_no_job
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:200
+
+20) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_matching_awaiting_order_dispatches_record_job
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:214
+
+21) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_deposit_detected_order_also_dispatches_job
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:230
+
+22) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_failed_transaction_is_ignored
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:249
+
+23) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_terminal_order_is_not_found_in_deposit_lookup
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:265
+
+24) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#0 with data ('btc')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+25) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#1 with data ('eth')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+26) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#2 with data ('trc20')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+27) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#3 with data ('trx')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+28) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#4 with data ('tron')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+29) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#5 with data ('bsc')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+30) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#6 with data ('bep20')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+31) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#7 with data ('matic')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+32) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#8 with data ('polygon')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+33) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#9 with data ('sol')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+34) Tests\Feature\Blockchain\TatumWebhookControllerTest::test_all_supported_networks_return_200#10 with data ('solana')
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Blockchain/TatumWebhookControllerTest.php:307
+
+35) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_defaults_change_nothing_and_the_driver_is_never_called
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:99
+
+36) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_gate_on_with_empty_required_list_changes_nothing
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:108
+
+37) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_required_and_clear_keeps_the_guest_happy_path
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:117
+
+38) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_required_with_the_null_driver_pauses_and_the_guest_output_is_the_neutral_one
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:127
+
+39) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_hit_pauses_with_the_internal_hit_reason_and_no_guest_leak
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:160
+
+40) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_driver_exception_pauses_the_order
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:178
+
+41) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_pause_is_held_even_when_manual_review_is_disabled_and_nothing_is_provisioned
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:190
+
+42) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_pause_is_idempotent_no_duplicate_events_cases_or_driver_calls
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:206
+
+43) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_audit_events_and_logs_carry_no_pii
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:223
+
+44) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_a_human_resolve_releases_the_pause
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:240
+
+45) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_registered_user_orders_are_never_touched_by_the_hook
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:252
+
+46) Tests\Feature\Compliance\ScreeningGateGuestPauseTest::test_message_key_and_outward_reason_for_existing_codes_are_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Compliance/ScreeningGateGuestPauseTest.php:262
+
+47) Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_limit_fails_closed_when_amount_cannot_be_valued
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestControlsBaselineTest.php:55
+
+48) Tests\Feature\GuestExchange\GuestControlsBaselineTest::test_current_guest_jurisdiction_controls_are_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestControlsBaselineTest.php:105
+
+49) Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_guest_flow_needs_no_approval_request_step_up_token_or_permission_when_governance_is_strict
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestGovernanceIsolationTest.php:42
+
+50) Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_guest_amount_far_above_the_large_withdrawal_threshold_still_needs_no_approval
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestGovernanceIsolationTest.php:73
+
+51) Tests\Feature\GuestExchange\GuestGovernanceIsolationTest::test_admin_withdrawal_approval_gate_and_idempotency_leave_guest_orders_untouched
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestGovernanceIsolationTest.php:105
+
+52) Tests\Feature\GuestExchange\GuestLedgerBoundaryWithFlagsTest::test_posting_service_rejects_a_real_guest_order_reference
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestLedgerBoundaryWithFlagsTest.php:58
+
+53) Tests\Feature\GuestExchange\GuestLedgerBoundaryWithFlagsTest::test_guest_order_lifecycle_posts_nothing_to_the_ledger_with_ledger_enabled
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestLedgerBoundaryWithFlagsTest.php:76
+
+54) Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_deprecation_headers_are_absent_on_guest_orders
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestLegacyExchangeDeprecationTest.php:118
+
+55) Tests\Feature\GuestExchange\GuestLegacyExchangeDeprecationTest::test_guest_orders_work_in_every_switch_configuration
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestLegacyExchangeDeprecationTest.php:220
+
+56) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_no_address_order_is_exactly_as_before
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:60
+
+57) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_cancel_and_second_cancel_behave_as_before
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:76
+
+58) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_normal_order_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:85
+
+59) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_no_address_order_is_flagged_without_deposit_instructions
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:96
+
+60) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_never_exposes_an_address_even_if_one_is_set_while_in_review
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:121
+
+61) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_cancel_works_and_is_idempotent_without_new_events_or_payouts
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:131
+
+62) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_cancel_with_provider_execution_opens_one_operator_case_and_no_payout
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:145
+
+63) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_late_deposit_after_cancel_opens_refund_review_case_and_no_payout
+* No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+* No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+* No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:160
+
+64) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_off_late_deposit_after_cancel_creates_no_case
+* No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+* No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:183
+
+65) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_happy_path_is_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:195
+
+66) Tests\Feature\GuestExchange\GuestManualReviewTest::test_flag_on_requires_no_auth_kyc_or_documents
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:209
+
+67) Tests\Feature\GuestExchange\GuestManualReviewTest::test_admin_resource_shows_manual_review_fields_only_when_flag_on
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:220
+
+68) Tests\Feature\GuestExchange\GuestManualReviewTest::test_service_reason_codes_first_reason_wins_and_unknown_is_rejected
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:237
+
+69) Tests\Feature\GuestExchange\GuestManualReviewTest::test_service_never_flags_orders_with_an_address_or_registered_users
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:256
+
+70) Tests\Feature\GuestExchange\GuestManualReviewTest::test_service_does_nothing_when_flag_off
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:269
+
+71) Tests\Feature\GuestExchange\GuestManualReviewTest::test_report_command_lists_review_orders_read_only
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:280
+
+72) Tests\Feature\GuestExchange\GuestManualReviewTest::test_migration_down_refuses_while_orders_are_flagged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestManualReviewTest.php:301
+
+73) Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_live_guest_flow_succeeds_unauthenticated_without_kyc_or_account_fields
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestNoRegistrationNoKycTest.php:32
+
+74) Tests\Feature\GuestExchange\GuestNoRegistrationNoKycTest::test_live_guest_order_does_not_require_or_store_identity_fields
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestNoRegistrationNoKycTest.php:55
+
+75) Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest::test_over_limit_transaction_is_rejected_explicitly_and_the_next_guest_transaction_still_succeeds
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestPerTransactionHandlingTest.php:39
+
+76) Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest::test_a_per_transaction_rejection_does_not_change_the_global_guest_policy
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestPerTransactionHandlingTest.php:57
+
+77) Tests\Feature\GuestExchange\GuestPerTransactionHandlingTest::test_current_provider_unavailable_for_one_order_characterization
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestPerTransactionHandlingTest.php:82
+
+78) Tests\Feature\GuestExchange\GuestReconciliationGuardsTest::test_duplicate_tatum_webhook_for_a_guest_order_does_not_double_record_or_progress
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestReconciliationGuardsTest.php:148
+
+79) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_stablecoins_and_cryptocurrencies_are_still_listed@fintech flags off (default) with data (false)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:66
+
+80) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_stablecoins_and_cryptocurrencies_are_still_listed@fintech flags on with data (true)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:66
+
+81) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_usdt_networks_and_other_asset_networks_are_still_returned@fintech flags off (default) with data (false)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:78
+
+82) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_usdt_networks_and_other_asset_networks_are_still_returned@fintech flags on with data (true)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:78
+
+83) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_pair_network_endpoint_still_answers_for_representative_pairs@fintech flags off (default) with data (false)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:97
+
+84) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_pair_network_endpoint_still_answers_for_representative_pairs@fintech flags on with data (true)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:97
+
+85) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_pairs_are_still_quotable_by_an_unauthenticated_guest@fintech flags off (default) with data (false)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:108
+
+86) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_representative_pairs_are_still_quotable_by_an_unauthenticated_guest@fintech flags on with data (true)
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:108
+
+87) Tests\Feature\GuestExchange\GuestSupportedPairsPreservedTest::test_guest_order_for_a_crypto_pair_is_still_created_with_flags_on
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestSupportedPairsPreservedTest.php:120
+
+88) Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_flow_creates_no_wallet_rows_and_never_calls_hold_service_with_holds_enabled
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestWalletHardeningIsolationTest.php:35
+
+89) Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_flow_behaves_identically_with_holds_on_and_off
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestWalletHardeningIsolationTest.php:60
+
+90) Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_flow_succeeds_with_each_fintech_flag_on_individually
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestWalletHardeningIsolationTest.php:80
+
+91) Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest::test_guest_records_never_appear_in_the_investigation_api
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestExchange/GuestWalletHardeningIsolationTest.php:92
+
+92) Tests\Feature\GuestLegacySunset\LegacySunsetRetirementTest::test_guest_orders_are_unaffected_in_every_configuration
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLegacySunset/LegacySunsetRetirementTest.php:112
+
+93) Tests\Feature\GuestLegacySunset\WantsAccountOptionalTest::test_guest_orders_has_no_registration_or_account_requirement_and_ignores_wants_account
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLegacySunset/WantsAccountOptionalTest.php:54
+
+94) Tests\Feature\GuestLiveOrderTest::test_guest_creates_order_with_chosen_provider_without_token_or_kyc
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:71
+
+95) Tests\Feature\GuestLiveOrderTest::test_guest_reads_own_order_and_bad_tokens_are_indistinguishable_404
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:97
+
+96) Tests\Feature\GuestLiveOrderTest::test_logged_in_users_quote_is_rejected_by_guest_endpoint
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:123
+
+97) Tests\Feature\GuestLiveOrderTest::test_reused_quote_returns_409_and_expired_quote_422
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:135
+
+98) Tests\Feature\GuestLiveOrderTest::test_amount_above_provider_no_kyc_limit_is_rejected_and_at_limit_passes
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:149
+
+99) Tests\Feature\GuestLiveOrderTest::test_lower_platform_cap_wins_over_higher_provider_limit
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:169
+
+100) Tests\Feature\GuestLiveOrderTest::test_unvaluable_amount_fails_closed
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:180
+
+101) Tests\Feature\GuestLiveOrderTest::test_blocked_country_header_is_rejected_on_quotes_and_guest_orders_when_trusted
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:196
+
+102) Tests\Feature\GuestLiveOrderTest::test_country_header_is_ignored_when_not_trusted
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:220
+
+103) Tests\Feature\GuestLiveOrderTest::test_unknown_country_follows_policy
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:233
+
+104) Tests\Feature\GuestLiveOrderTest::test_logged_in_endpoints_still_require_auth_and_isolate_users
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:251
+
+105) Tests\Feature\GuestLiveOrderTest::test_kill_switch_disables_guest_orders
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:296
+
+106) Tests\Feature\GuestLiveOrderTest::test_guest_cancel_requires_token
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:309
+
+107) Tests\Feature\GuestLiveOrderTest::test_eleventh_create_from_one_ip_is_throttled
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:322
+
+108) Tests\Feature\GuestLiveOrderTest::test_deposit_confirmation_on_guest_order_writes_no_ledger_rows
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:333
+
+109) Tests\Feature\GuestLiveOrderTest::test_admin_order_list_includes_guest_order_without_user
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:353
+
+110) Tests\Feature\GuestLiveOrderTest::test_email_and_refund_address_are_persisted_and_reach_the_adapter
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:367
+
+111) Tests\Feature\GuestLiveOrderTest::test_invalid_email_is_rejected
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestLiveOrderTest.php:387
+
+112) Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_flag_off_no_case_is_created_and_the_guest_responses_are_as_before
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestReview/GuestReviewGuestFacingTest.php:78
+
+113) Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_flag_on_normal_order_creates_no_case_and_the_happy_path_is_unchanged
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestReview/GuestReviewGuestFacingTest.php:94
+
+114) Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_flag_on_no_address_order_opens_exactly_one_case_with_sla_targets_and_no_new_guest_field
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestReview/GuestReviewGuestFacingTest.php:106
+
+115) Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_guest_cancel_with_flag_on_still_works_and_closes_the_operator_case
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestReview/GuestReviewGuestFacingTest.php:134
+
+116) Tests\Feature\GuestReview\GuestReviewGuestFacingTest::test_compliance_hold_keeps_the_neutral_message_and_the_guest_response_does_not_change
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/GuestReview/GuestReviewGuestFacingTest.php:154
+
+117) Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest::test_guest_responses_are_identical_with_monitoring_off_on_and_on_with_a_throwing_rule
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Monitoring/MonitoringGuestFlowIdenticalTest.php:81
+
+118) Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest::test_even_a_failing_monitoring_pipeline_cannot_fail_a_guest_order
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Monitoring/MonitoringGuestFlowIdenticalTest.php:126
+
+119) Tests\Feature\Monitoring\MonitoringGuestFlowIdenticalTest::test_guest_orders_still_reach_the_provider_flow_untouched_by_a_flagged_order
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Monitoring/MonitoringGuestFlowIdenticalTest.php:138
+
+120) Tests\Feature\Outbox\OutboxRelayLoggingTest::test_batch_complete_log_contains_required_fields
+No expectations were configured for the mock object for App\Services\OutboxPublisherService. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Outbox/OutboxRelayLoggingTest.php:23
+
+121) Tests\Feature\QuoteOrderFlowTest::test_guest_sees_populated_sanitized_provider_quotes_without_snapshot
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/QuoteOrderFlowTest.php:496
+
+122) Tests\Feature\QuoteOrderFlowTest::test_unroutable_provider_is_rejected_without_creating_a_quote
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/QuoteOrderFlowTest.php:510
+
+123) Tests\Feature\QuoteOrderFlowTest::test_chosen_provider_is_selected_and_quote_can_be_accepted
+No expectations were configured for the mock object for App\Exchange\ProviderAdapterFactory. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/QuoteOrderFlowTest.php:522
+
+124) Tests\Feature\Webhooks\RawPayloadCaptureTest::test_webhook_events_row_persisted_with_raw_body_before_dispatch
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Webhooks/RawPayloadCaptureTest.php:38
+
+125) Tests\Feature\Webhooks\RawPayloadCaptureTest::test_processing_status_is_received_before_dispatch
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Webhooks/RawPayloadCaptureTest.php:65
+
+126) Tests\Feature\Webhooks\RawPayloadCaptureTest::test_ip_address_is_recorded
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Webhooks/RawPayloadCaptureTest.php:84
+
+127) Tests\Feature\Webhooks\WebhookDedupTest::test_same_event_id_twice_returns_200_both_times
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Webhooks/WebhookDedupTest.php:40
+
+128) Tests\Feature\Webhooks\WebhookDedupTest::test_only_one_webhook_events_record_created
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Webhooks/WebhookDedupTest.php:57
+
+129) Tests\Feature\Webhooks\WebhookDedupTest::test_second_delivery_marks_processing_status_duplicate
+No expectations were configured for the mock object for App\Services\Blockchain\BlockchainScannerManager. Consider refactoring your test code to use a test stub instead. The #[AllowMockObjectsWithoutExpectations] attribute can be used to opt out of this check.
+
+/app/tests/Feature/Webhooks/WebhookDedupTest.php:74
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 1923[0m[30;43m, Assertions: 16830[0m[30;43m, PHPUnit Notices: 129[0m[30;43m, Skipped: 6[0m[30;43m.[0m
+# ------------------------------------------------------------------
+# exit_code: 0
+# finished_at_utc: 2026-12-14T00:23:34Z

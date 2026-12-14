@@ -1,0 +1,59 @@
+# Phase 2B-3 review iteration 2 recorded run: final (signal-ordered) R1 lock-order test with WalletLedgerService::auditStreamId() TEMPORARILY returning the old month-wide stream wallet:YYYY-MM, edit in place before the run (expected to fail: demonstrates the finding; reverted right after, never committed)
+# started_at_utc: 2026-12-13T22:20:04Z
+# git_head: ac0550d4a3f4cd66923a7c5441a128fb6cd7d50c
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec -e FINTECH_AUDIT_ENABLED=true payment-exchange-app php artisan test tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php
+# ------------------------------------------------------------------
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mmulti wallet transaction and an adjust of its second wallet do not[39m[90mΓÇª[39m [90m38.37s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90maudit on movements on unrelated wallets do not wait for each other[39m[90m [39m [90m22.18s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[22m [90m>[39m multiΓÇª   
+[39;1m  multi-wallet transaction: [{"status":500,"elapsed_ms":11149,"started_at":1797200488.394378,"finished_at":1797200499.543596,"first_done_at":1797200490.476181,"exception":"Illuminate\\Database\\DeadlockException","code":"0","sqlstate":"40P01","message":"SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected\nDETAIL:  Process 73936 waits for ShareLock on transaction 272405; blocked by process 73942.\nProcess 73942 waits for ExclusiveLock on advisory lock [64138,0,630836450,1]; blocked by process 73936.\nHINT:  See server log for query details."},{"status":200,"elapsed_ms":10357,"started_at":1797200491.03519,"finished_at":1797200501.392227,"body":{"wallet":{"id":275,"currency":"RB9323F7EA","currency_id":271,"balance":"95.00000000","frozen_balance":"0.00000000","pending_balance":"0.00000000","status":"active","total_balance":"95.00000000","reserved_balance":"0.00000000","available_balance":"95.00000000"},"transaction":{"id":114,"type":"adjustment","amount":"-5.00000000","balance_after":"95.00000000","reference_type":"admin_adjustment","reference_id":null,"note":"r1 lock order","created_at":"2026-12-13T22:21:33.000000Z"}}}]
+Failed asserting that 500 is identical to 200.[39;22m
+
+  at [32mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39m:[32m162[39m
+    158Γûò             ['action' => 'adjust', 'wallet_id' => $b->id, 'amount' => '-5', 'wait_for' => $this->signalFile, 'delay_ms' => 500],
+    159Γûò         ]);
+    160Γûò         $this->assertLessThan($results[1]['started_at'], $results[0]['first_done_at'] ?? PHP_FLOAT_MAX, 'precondition, T1 holds A before T2 starts: '.json_encode($results));
+    161Γûò 
+  Γ₧£ 162Γûò         $this->assertSame(200, $results[0]['status'], 'multi-wallet transaction: '.json_encode($results));
+    163Γûò         $this->assertSame(200, $results[1]['status'], 'adjust: '.json_encode($results));
+    164Γûò         $this->assertSame('110.00000000', $this->balance(0));
+    165Γûò         $this->assertSame('105.00000000', $this->balance(1));
+    166Γûò
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39;22m:[39;1m162[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[22m [90m>[39m auditΓÇª   
+[39;1m  the unrelated credit waited for the other transaction: [{"status":200,"elapsed_ms":8809,"started_at":1797200515.705312,"finished_at":1797200524.514751,"first_done_at":1797200516.466491},{"status":200,"elapsed_ms":7678,"started_at":1797200516.97659,"finished_at":1797200524.654724}]
+Failed asserting that 1797200524.654724 is less than 1797200524.514751.[39;22m
+
+  at [32mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39m:[32m191[39m
+    187Γûò         $this->assertSame(200, $results[0]['status'], json_encode($results));
+    188Γûò         $this->assertSame(200, $results[1]['status'], json_encode($results));
+    189Γûò         $this->assertLessThan($results[1]['started_at'], $results[0]['first_done_at'] ?? PHP_FLOAT_MAX, 'precondition, T1 holds A before the credit starts: '.json_encode($results));
+    190Γûò         // Ordering, not a fixed duration: the credit committed while T1 still held A and its stream lock.
+  Γ₧£ 191Γûò         $this->assertLessThan($results[0]['finished_at'], $results[1]['finished_at'], 'the unrelated credit waited for the other transaction: '.json_encode($results));
+    192Γûò         $this->assertSame('101.00000000', $this->balance(2));
+    193Γûò         $this->assertSame([WalletLedgerService::auditStreamId((int) $c->id)], $this->streamsOf(2));
+    194Γûò         $this->assertChainIntact(WalletLedgerService::auditStreamId((int) $c->id));
+    195Γûò     }
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39;22m:[39;1m191[39;22m
+
+
+  [90mTests:[39m    [31;1m2 failed[39;22m[90m (10 assertions)[39m
+  [90mDuration:[39m [39m98.11s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 1
+# finished_at_utc: 2026-12-13T22:22:05Z
