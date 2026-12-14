@@ -1,8 +1,9 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { PrivateSendApi } from './api'
-import { refetchIntervalFor } from './format'
+import { refetchIntervalFor, secondsUntil } from './format'
 import type { PsQuoteRequest, PsTransfer, PsTransferRequest } from './types'
 
 export const psKeys = {
@@ -42,6 +43,29 @@ export function usePsTransfer(id: string | undefined, guestToken?: string | null
   })
 }
 
+/** Pages of the signed-in user's transfers, newest first. The cursor comes from the previous page. */
 export function usePsTransfers() {
-  return useQuery({ queryKey: psKeys.list, queryFn: PrivateSendApi.listTransfers, retry: false })
+  return useInfiniteQuery({
+    queryKey: psKeys.list,
+    queryFn: ({ pageParam }) => PrivateSendApi.listTransfers(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    retry: false,
+  })
+}
+
+/** Whole seconds left until an ISO time, ticking once a second. Stops ticking at zero. */
+export function useCountdown(expiresAt: string | null | undefined): number {
+  const [left, setLeft] = useState(() => secondsUntil(expiresAt))
+  useEffect(() => {
+    setLeft(secondsUntil(expiresAt))
+    if (!expiresAt) return
+    const t = setInterval(() => {
+      const next = secondsUntil(expiresAt)
+      setLeft(next)
+      if (next <= 0) clearInterval(t)
+    }, 1000)
+    return () => clearInterval(t)
+  }, [expiresAt])
+  return left
 }
