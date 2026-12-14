@@ -1,0 +1,100 @@
+# AGIO Private Send alert rules (Grafana 10.4 file provisioning, apiVersion 1). Same folder and mounting as
+# wallet-holds-governance.yml. NOT verified in a running Grafana.
+#
+# These rules read the Prometheus gauges exported by PrivateSendMetricsCollector. The gauges exist only while
+# AGIO_PRIVATE_SEND_ENABLED is true, so with the flag off the rules see no data. noDataState OK: no data means
+# the feature is off, not that something is wrong.
+#
+# Thresholds are PLACEHOLDERS for the owner. No contact point or notification policy is provisioned here:
+# alerts are visible in Grafana only until the owner adds one.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: private-send
+    folder: PaymentExchange
+    interval: 1m
+    rules:
+      - uid: pe-ps-create-unknown
+        title: Private Send create outcome unknown
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: private-send }
+        annotations:
+          summary: A Private Send transfer is in create_unknown. The customer was told not to send funds.
+          description: Confirm with ChangeNOW support whether the transfer exists, then run php artisan private-send:resolve-unknown. Nothing is resolved automatically.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'max(app_private_send_create_unknown)', instant: true }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+      - uid: pe-ps-critical-case
+        title: Private Send critical reconciliation case open
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, area: private-send }
+        annotations:
+          summary: A critical reconciliation case (provider regression, create unknown or auth failure) is open.
+          description: See the private-send dashboard and GET /api/v1/admin/private-send/reconciliation.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'sum(app_private_send_open_cases{severity="critical"})', instant: true }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }
+      - uid: pe-ps-poll-lag
+        title: Private Send polling is behind
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, area: private-send }
+        annotations:
+          summary: The most overdue transfer poll is more than 10 minutes late.
+          description: Check the queue worker, the scheduler and the provider circuit breaker. Placeholder threshold.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'max(app_private_send_poll_lag_seconds)', instant: true }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [600] } } ] }
+      - uid: pe-ps-breaker-open
+        title: Private Send provider breaker open
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, area: private-send }
+        annotations:
+          summary: The ChangeNOW circuit breaker is open. New quotes are refused.
+          description: Check the provider status and the API key. The breaker closes by itself after its cool-down.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'max(app_private_send_breaker_open)', instant: true }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last, settings: { mode: dropNN } }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [ { evaluator: { type: gt, params: [0] } } ] }

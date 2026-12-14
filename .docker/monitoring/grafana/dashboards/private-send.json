@@ -1,0 +1,83 @@
+{
+  "uid": "paymentexchange-private-send",
+  "title": "PaymentExchange — Private Send",
+  "description": "AGIO Private Send operations. Prometheus gauges exist only while AGIO_PRIVATE_SEND_ENABLED is true (the collector is registered by the feature provider). Labels are states, kinds and severities only. NOT verified in a running Grafana.",
+  "tags": ["paymentexchange", "private-send"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "links": [
+    { "title": "Full stack", "type": "link", "url": "/d/paymentexchange-full", "icon": "dashboard" }
+  ],
+  "panels": [
+    {
+      "type": "stat", "id": 1, "title": "Unconfirmed creates (create_unknown)",
+      "description": "Any value above 0 needs an operator: confirm with ChangeNOW support, then run php artisan private-send:resolve-unknown.",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max(app_private_send_create_unknown)", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "stat", "id": 2, "title": "Transfers needing review",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max(app_private_send_needs_review)", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "stat", "id": 3, "title": "Poll lag (seconds)",
+      "description": "Age of the most overdue poll. Rising values mean the poller or queue is behind.",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "area", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "s", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 120 }, { "color": "red", "value": 600 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max(app_private_send_poll_lag_seconds)", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "stat", "id": 4, "title": "Provider circuit breaker",
+      "description": "1 means the breaker is open and new quotes are refused.",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "mappings": [ { "type": "value", "options": { "0": { "text": "closed" }, "1": { "text": "OPEN" } } } ], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max(app_private_send_breaker_open)", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "timeseries", "id": 5, "title": "Transfers by state",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max by (state) (app_private_send_transfers_by_state)", "legendFormat": "{{state}}", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "timeseries", "id": 6, "title": "Open reconciliation cases by kind",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max by (kind, severity) (app_private_send_open_cases)", "legendFormat": "{{kind}} ({{severity}})", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "timeseries", "id": 7, "title": "Provider calls in the last hour by operation and outcome",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max by (operation, outcome) (app_private_send_provider_calls_1h)", "legendFormat": "{{operation}} {{outcome}}", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    },
+    {
+      "type": "timeseries", "id": 8, "title": "Active quotes",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "max(app_private_send_active_quotes)", "legendFormat": "active", "datasource": { "type": "prometheus", "uid": "prometheus" } } ]
+    }
+  ]
+}
