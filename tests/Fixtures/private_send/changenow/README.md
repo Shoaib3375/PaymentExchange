@@ -1,0 +1,1 @@
+Fixtures for Private Send tests. Files named *_assumed.json are SYNTHETIC: no private transfer status was ever observed from ChangeNOW. All other files are copied in shape from the contract (observed or documented). The API key and real rate ids never appear here. Addresses are public documentation samples.
