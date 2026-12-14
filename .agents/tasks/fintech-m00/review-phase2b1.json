@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Partial multi-step rollback (OD-12, confirmed, non-blocking): after a drain, terminal wallet-hold history makes 2027_06_02_000001 refuse only after ..._000003 and ..._000002 were rolled back and committed. Get an owner decision. Meanwhile treat the preflight as mandatory in the runbook.",
+    "Scanner blind spot (likely): HoldSingleWriterTest does not match WalletHold::where/whereKey/lockForUpdate(...)->update|delete|increment or relation ->create. No current offender found. Add patterns and self-test cases.",
+    "No guest-isolation count for wallet-kind balance_holds (OD-3, confirmed): old guest guard tests count the frozen wallet_holds. Add a new guard asserting zero wallet-kind rows for guest references, without editing existing guard tests.",
+    "Full suite predates the step 4 preflight fix (confirmed): only affected groups were rerun. Rerun the full suite once before any acceptance package.",
+    "129 PHPUnit notices not analysed (confirmed): confirm they are pre-existing.",
+    "Stale operator messages (confirmed): withdrawal-holds-rollback-check and ManualHoldReleaseService still say 'finance investigation'. Point them at the repair procedure."
+  ],
+  "reviewDoc": "e:/laravel/payments/PaymentExchange/.agents/tasks/fintech-m00/review-phase2b1.md"
+}

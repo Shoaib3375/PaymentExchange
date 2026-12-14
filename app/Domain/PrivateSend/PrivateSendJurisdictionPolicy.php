@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * and requires an explicit row for the exact country with product = 'private_send' and asset equal to the asset or '*'.
  * No row denies. Guests without a trusted country are denied regardless of exchange.guest_unknown_country_policy.
  *
- * The country of a user is the declared one (weak evidence); advisory until a geo provider exists.
+ * The country of a user is the declared one, given as a 2-letter code, an alpha-3 code or an English name (weak evidence); advisory until a geo provider exists.
  */
 final class PrivateSendJurisdictionPolicy
 {
@@ -82,8 +82,6 @@ final class PrivateSendJurisdictionPolicy
 
     private function normalizeCountry(?string $country): ?string
     {
-        $country = strtoupper(trim((string) $country));
-
-        return preg_match('/^[A-Z]{2}$/', $country) === 1 ? $country : null;
+        return (new CountryCodeNormalizer)->normalize($country);
     }
 }

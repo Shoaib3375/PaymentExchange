@@ -30,8 +30,33 @@ describe('PayInInstructions', () => {
     expect(screen.getByText('Copied')).toBeInTheDocument()
   })
 
-  it('draws no QR code', () => {
-    const { container } = render(<PayInInstructions payin={PAYIN} />)
-    expect(container.querySelector('canvas, svg[data-qr], img')).toBeNull()
+  it('draws an accessible QR code of the deposit address with its caption', () => {
+    render(<PayInInstructions payin={PAYIN} />)
+    const qr = screen.getByTestId('ps-payin-qr')
+    expect(qr.tagName.toLowerCase()).toBe('svg')
+    expect(qr).toHaveAttribute('role', 'img')
+    expect(qr.getAttribute('aria-label')).toMatch(/USDT/)
+    expect(qr.getAttribute('aria-label')).toMatch(/Tron/)
+    expect(screen.getByText('Scan to get the deposit address')).toBeInTheDocument()
+    expect(screen.getByTestId('ps-payin-qr-caption')).toHaveTextContent('USDT on Tron (TRX)')
+  })
+
+  it.each(['', '   '])('hides the QR code when the address is missing (%j) and still renders the block', (address) => {
+    render(<PayInInstructions payin={{ ...PAYIN, address }} />)
+    expect(screen.queryByTestId('ps-payin-qr')).toBeNull()
+    expect(screen.queryByText('Scan to get the deposit address')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Deposit address (pay-in)' })).toBeInTheDocument()
+    expect(screen.getByTestId('ps-payin-amount')).toHaveTextContent('101.01000000 USDT')
+  })
+
+  it('warns that the memo is not in the QR code', () => {
+    render(<PayInInstructions payin={{ ...PAYIN, extra_id: '555123' }} />)
+    expect(screen.getByTestId('ps-payin-memo-warning')).toHaveTextContent('The QR code holds only the address.')
+    expect(screen.getByTestId('ps-payin-qr')).toBeInTheDocument()
+  })
+
+  it('shows no memo warning without a memo', () => {
+    render(<PayInInstructions payin={PAYIN} />)
+    expect(screen.queryByTestId('ps-payin-memo-warning')).toBeNull()
   })
 })

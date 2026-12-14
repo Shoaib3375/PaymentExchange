@@ -115,10 +115,22 @@ class JurisdictionPolicyTest extends TestCase
     {
         $this->rule();
 
-        foreach ([null, '', 'USA', '1'] as $country) {
+        foreach ([null, '', '1', 'XX', 'Atlantis'] as $country) {
             $d = $this->policy()->forUser(new User(['country' => $country]), 'USDT');
             $this->assertFalse($d->allowed, (string) $country);
         }
+    }
+
+    public function test_user_country_given_as_name_or_alpha3_is_judged_by_the_matching_rule(): void
+    {
+        $this->rule();
+        foreach (['United States', 'USA', ' united states of america '] as $country) {
+            $d = $this->policy()->forUser(new User(['country' => $country]), 'USDT');
+            $this->assertTrue($d->allowed, $country);
+            $this->assertSame('US', $d->country);
+        }
+        $this->assertSame('no_rule', $this->policy()->forUser(new User(['country' => 'Germany']), 'USDT')->reason);
+        $this->assertSame('country_unknown', $this->policy()->forUser(new User(['country' => 'Atlantis']), 'USDT')->reason);
     }
 
     public function test_guest_without_a_trusted_country_is_denied_even_if_the_guest_policy_allows_unknown(): void

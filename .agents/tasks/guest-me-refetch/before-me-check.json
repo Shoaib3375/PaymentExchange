@@ -1,0 +1,171 @@
+{
+  "label": "dbg3",
+  "me": [
+    {
+      "t": 47.8,
+      "kind": "request"
+    },
+    {
+      "t": 102.3,
+      "kind": "response",
+      "status": 401
+    },
+    {
+      "t": 137.3,
+      "kind": "request"
+    },
+    {
+      "t": 173.8,
+      "kind": "response",
+      "status": 401
+    }
+  ],
+  "quote": [
+    {
+      "t": 102.6,
+      "url": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    },
+    {
+      "t": 173.8,
+      "url": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "events": [
+    {
+      "t": 46.1,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 47.4,
+      "e": "console: %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold"
+    },
+    {
+      "t": 47.8,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 47.8,
+      "e": "websocket open ws://localhost:3000/_next/webpack-hmr"
+    },
+    {
+      "t": 102.3,
+      "e": "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "t": 116.5,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 126.6,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 136.7,
+      "e": "dispatch blur/hidden/visible/focus+offline"
+    },
+    {
+      "t": 147.3,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 157.5,
+      "e": "dispatch blur/hidden/visible/focus+switch tab"
+    },
+    {
+      "t": 162.6,
+      "e": "console: Access to XMLHttpRequest at 'http://localhost:8000/api/v1/pairs/BTC/ETH/networks' from origin 'http://localhost:3000' has been blocked by CORS policy:"
+    },
+    {
+      "t": 162.6,
+      "e": "console: Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "t": 162.7,
+      "e": "console: Access to XMLHttpRequest at 'http://localhost:8000/api/v1/exchange/min-amount?sell_asset=BTC&buy_asset=ETH' from origin 'http://localhost:3000' has be"
+    },
+    {
+      "t": 162.7,
+      "e": "console: Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "t": 168,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 173.8,
+      "e": "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "remount": {
+    "tagged": true,
+    "log": [
+      {
+        "t": 102.4,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      },
+      {
+        "t": 137.2,
+        "e": "skeleton shown"
+      },
+      {
+        "t": 137.2,
+        "e": "widget node replaced"
+      },
+      {
+        "t": 173.8,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      }
+    ],
+    "replaced": 1,
+    "skeletonShownAfterTag": 1,
+    "nodeConnected": true,
+    "sameNode": true
+  },
+  "skeletonAfterSettle": 0,
+  "all": [
+    {
+      "t": 0.5,
+      "m": "GET",
+      "u": "http://localhost:3000/"
+    },
+    {
+      "t": 47.8,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/me"
+    },
+    {
+      "t": 102.6,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/pairs/BTC/ETH/networks"
+    },
+    {
+      "t": 102.6,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    },
+    {
+      "t": 137.3,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/me"
+    },
+    {
+      "t": 137.3,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/partners"
+    },
+    {
+      "t": 173.8,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/pairs/BTC/ETH/networks"
+    },
+    {
+      "t": 173.8,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "meRequests": 2,
+  "quoteRequestsDuringEvents": 2
+}

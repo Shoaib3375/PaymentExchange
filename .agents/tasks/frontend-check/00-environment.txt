@@ -1,0 +1,15 @@
+node -v: v22.19.0
+npm -v: 10.9.3
+frontend/node_modules exists: True
+frontend/package-lock.json exists: True
+HEAD: 9937fd12f068342601f229d84cc8b0eb3faa6419 on fintechEngineeringIntegration
+port 3000 listener: com.docker.backend (container payment-exchange-frontend, next dev via docker-compose.yml frontend service; /app/.next and /app/node_modules are anonymous container volumes, so host frontend/.next is not used by it)
+next.config.mjs: no eslint.ignoreDuringBuilds, no typescript.ignoreBuildErrors (both default false)
+git check-ignore:
+frontend/.gitignore:5:.next/	frontend/.next
+frontend/.gitignore:2:node_modules/	frontend/node_modules
+frontend/.gitignore:24:*.tsbuildinfo	frontend/tsconfig.tsbuildinfo
+frontend/.gitignore:25:next-env.d.ts	frontend/next-env.d.ts
+frontend/.gitignore:10:.env.local	frontend/.env.local
+
+EXIT CODE: 0

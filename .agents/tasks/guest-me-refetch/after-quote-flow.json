@@ -1,0 +1,98 @@
+{
+  "label": "after",
+  "me": 1,
+  "api": [
+    {
+      "t": 27.4,
+      "m": "GET",
+      "u": "/me"
+    },
+    {
+      "t": 59.8,
+      "m": "GET",
+      "u": "/pairs/BTC/ETH/networks"
+    },
+    {
+      "t": 59.8,
+      "m": "GET",
+      "u": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    },
+    {
+      "t": 60.3,
+      "m": "GET",
+      "u": "/exchange/estimate?sell_asset=BTC&buy_asset=ETH&sell_amount=0.05"
+    },
+    {
+      "t": 121.3,
+      "m": "GET",
+      "u": "/exchange/estimate?sell_asset=BTC&buy_asset=ETH&sell_amount=0.05"
+    },
+    {
+      "t": 146.5,
+      "m": "POST",
+      "u": "/quotes"
+    },
+    {
+      "t": 305.1,
+      "m": "POST",
+      "u": "/quotes"
+    }
+  ],
+  "steps": [
+    {
+      "t": 59.8,
+      "e": "widget ready"
+    },
+    {
+      "t": 59.9,
+      "e": "typed 0.05"
+    },
+    {
+      "t": 146.3,
+      "e": "estimate response",
+      "status": 200
+    },
+    {
+      "t": 146.4,
+      "e": "fired blur/visibility/focus after estimate"
+    },
+    {
+      "t": 146.4,
+      "e": "Get live quote button",
+      "enabled": true
+    },
+    {
+      "t": 193.9,
+      "e": "quote response",
+      "status": 201,
+      "body": "{\"quote_id\":\"b3722afe-5246-4e5d-912b-24a2fb9e511c\",\"sell_asset\":\"BTC\",\"buy_asset\":\"ETH\",\"sell_network\":null,\"buy_network\":null,\"sell_amount\":\"0.05000000\",\"receive_amount\":\"1.62780150\",\"fee\":\"0.0000000"
+    },
+    {
+      "t": 195.4,
+      "e": "timer read 1",
+      "timer": "Rate locked for 110s"
+    },
+    {
+      "t": 204.4,
+      "e": "timer read 2 (after 9 s + 3 focus cycles)",
+      "timer": "Rate locked for 101s"
+    },
+    {
+      "t": 304.9,
+      "e": "timer after expiry wait",
+      "timer": "Quote expired"
+    },
+    {
+      "t": 359.8,
+      "e": "re-quote after expiry",
+      "status": 201,
+      "timer": "Rate locked for 110s"
+    },
+    {
+      "t": 360,
+      "e": "final",
+      "sameWidgetNode": true,
+      "meRequests": 1
+    }
+  ]
+}

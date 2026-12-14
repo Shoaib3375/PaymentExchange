@@ -1,0 +1,42 @@
+### phpunit --group private-send
+............................................................... 252 / 276 ( 91%)
+........................                                        276 / 276 (100%)
+
+Time: 01:17.802, Memory: 118.00 MB
+
+[30;42mOK (276 tests, 2769 assertions)[0m
+### phpunit tests/Unit/Architecture/PrivateSendIsolationTest.php
+
+...                                                                 3 / 3 (100%)
+
+Time: 00:00.155, Memory: 26.00 MB
+
+[30;42mOK (3 tests, 92 assertions)[0m
+### phpunit --group guest-exchange-regression
+..[33;1mN[0m...[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m...                                  97 / 97 (100%)
+
+Time: 01:10.878, Memory: 118.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 97[0m[30;43m, Assertions: 810[0m[30;43m, PHPUnit Notices: 53[0m[30;43m, Skipped: 1[0m[30;43m.[0m
+### phpunit tests/Feature/GuestLiveOrderTest.php
+[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m                                               19 / 19 (100%)
+
+Time: 00:16.927, Memory: 68.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 19[0m[30;43m, Assertions: 128[0m[30;43m, PHPUnit Notices: 18[0m[30;43m.[0m
+### phpunit tests/Feature/Ledger/GuestRegressionTest.php
+
+....                                                                4 / 4 (100%)
+
+Time: 00:02.808, Memory: 60.00 MB
+
+[30;42mOK (4 tests, 18 assertions)[0m
+### phpunit tests/Feature/Phase2b2/GuestHoldIsolationTest.php
+
+....                                                                4 / 4 (100%)
+
+Time: 00:06.554, Memory: 74.00 MB
+
+[30;42mOK (4 tests, 28 assertions)[0m

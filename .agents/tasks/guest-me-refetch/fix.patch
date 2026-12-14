@@ -1,0 +1,138 @@
+diff --git a/frontend/app/(auth)/auth/page.tsx b/frontend/app/(auth)/auth/page.tsx
+index 722ce65..03df254 100644
+--- a/frontend/app/(auth)/auth/page.tsx
++++ b/frontend/app/(auth)/auth/page.tsx
+@@ -1,7 +1,7 @@
+ 'use client'
+ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
+-import { useMutation } from '@tanstack/react-query'
++import { useMutation, useQueryClient } from '@tanstack/react-query'
+ import { toast } from 'sonner'
+ import Link from 'next/link'
+ import { AuthApi } from '@/lib/api'
+@@ -23,6 +23,7 @@ const STRENGTH_LABELS = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong']
+ 
+ export default function AuthPage() {
+   const router = useRouter()
++  const qc = useQueryClient()
+   const [view, setView] = useState<View>('login')
+   const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email')
+   const [loginId, setLoginId] = useState('')
+@@ -58,6 +59,7 @@ export default function AuthPage() {
+       }
+       const token = res.data?.token
+       if (token) setToken(token)
++      qc.removeQueries({ queryKey: ['me'] }) // drop the cached guest 401 so /me runs fresh
+       const u = res.data?.user
+       const isAdmin = u?.is_admin || u?.roles?.some?.((r: any) => ['super-admin', 'admin'].includes(r.name))
+       router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
+@@ -73,6 +75,7 @@ export default function AuthPage() {
+     onSuccess: (res: any) => {
+       const token = res.data?.token
+       if (token) setToken(token)
++      qc.removeQueries({ queryKey: ['me'] }) // drop the cached guest 401 so /me runs fresh
+       const u = res.data?.user
+       const isAdmin = u?.is_admin || u?.roles?.some((r: any) => ['super-admin', 'admin'].includes(r.name))
+       router.push(isAdmin ? '/admin/dashboard' : '/dashboard')
+diff --git a/frontend/app/(marketing)/AuthCheck.tsx b/frontend/app/(marketing)/AuthCheck.tsx
+index d11c1ea..bb75adc 100644
+--- a/frontend/app/(marketing)/AuthCheck.tsx
++++ b/frontend/app/(marketing)/AuthCheck.tsx
+@@ -1,9 +1,10 @@
+ 'use client'
+-import { useEffect, useState } from 'react'
++import { useEffect, useRef, useState } from 'react'
+ import Link from 'next/link'
+ import { useQuery } from '@tanstack/react-query'
+ import { useAuthStore } from '@/lib/stores/authStore'
+-import { CurrencyApi, ProfileApi } from '@/lib/api'
++import { CurrencyApi } from '@/lib/api'
++import { useProfile } from '@/lib/hooks'
+ import type { Currency } from '@/lib/types'
+ import QuoteExchangeWizard from '@/components/shared/QuoteExchangeWizard'
+ import AuthenticatedExchangeWizard from '@/components/shared/AuthenticatedExchangeWizard'
+@@ -227,7 +228,7 @@ function HeroSkeleton() {
+ 
+ // ΓöÇΓöÇ Root export ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ export default function AuthCheck({ guestContent, currencies }: Props) {
+-  const { user, setUser } = useAuthStore()
++  const { user } = useAuthStore()
+   const [mounted, setMounted] = useState(false)
+ 
+   useEffect(() => { setMounted(true) }, [])
+@@ -239,19 +240,13 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
+   // getToken() still works as a secondary check for non-browser clients that
+   // use localStorage (mobile apps).
+ 
+-  const profileQuery = useQuery({
+-    queryKey: ['me'],
+-    queryFn: () =>
+-      ProfileApi.show().then((r) => {
+-        const u = r.data?.user ?? r.data?.data ?? r.data
+-        setUser(u)
+-        return u
+-      }),
+-    retry: false,
+-    // Always enabled after mount ΓÇö HttpOnly cookie users won't have a local token
+-    // but their browser sends the cookie automatically via withCredentials.
+-    enabled: mounted,
+-  })
++  // Shared ['me'] query (same options as LandingNav); a guest 401 is never refetched.
++  const profileQuery = useProfile({ enabled: mounted })
++
++  // Once the first check has settled, never swap the hero back to the skeleton:
++  // that would unmount (and reset) the quote widget.
++  const settledRef = useRef(false)
++  if (!profileQuery.isPending) settledRef.current = true
+ 
+   // Fresh currencies for the logged-in wizard (avoids Next.js server-cache staleness)
+   const { data: freshCurrencies } = useQuery<Currency[]>({
+@@ -265,7 +260,7 @@ export default function AuthCheck({ guestContent, currencies }: Props) {
+     enabled: mounted && !!user,
+   })
+ 
+-  if (!mounted || profileQuery.isPending) {
++  if (!mounted || (profileQuery.isPending && !settledRef.current)) {
+     return <HeroSkeleton />
+   }
+ 
+diff --git a/frontend/lib/hooks/index.ts b/frontend/lib/hooks/index.ts
+index a22caad..832f4e6 100644
+--- a/frontend/lib/hooks/index.ts
++++ b/frontend/lib/hooks/index.ts
+@@ -20,7 +20,15 @@ import { useOrderSSE } from './useOrderSSE'
+ export { useDebouncedValue }
+ 
+ // ΓöÇΓöÇ Auth ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+-export function useProfile() {
++// A 401 from /me is the settled "guest" answer. Never refetch it on focus, reconnect
++// or a new observer mount: a refetch with no data flips the query back to pending,
++// which made the landing hero swap to its skeleton and remount the quote widget.
++// Login clears ['me'] (auth page), so the next /me runs fresh.
++const isGuestResult = (query: { state: { error: unknown } }) =>
++  (query.state.error as any)?.response?.status === 401
++const unlessGuest = (query: { state: { error: unknown } }) => !isGuestResult(query)
++
++export function useProfile({ enabled = true }: { enabled?: boolean } = {}) {
+   const setUser = useAuthStore((s) => s.setUser)
+ 
+   return useQuery({
+@@ -30,11 +38,13 @@ export function useProfile() {
+       setUser(user)
+       return user
+     }),
+-    // Always enabled ΓÇö the HttpOnly cookie is sent automatically via withCredentials.
+-    // For guests the request returns 401 immediately (fast). Don't gate on getToken()
+-    // since that only reads localStorage, not the HttpOnly cookie.
+-    enabled: true,
++    // The HttpOnly cookie is sent automatically via withCredentials. Don't gate on
++    // getToken() since that only reads localStorage, not the HttpOnly cookie.
++    enabled,
+     staleTime: 5 * 60_000,
++    refetchOnWindowFocus: unlessGuest,
++    refetchOnReconnect: unlessGuest,
++    retryOnMount: unlessGuest,
+     retry: (failureCount, error: any) => {
+       if (error?.response?.status === 401 || error?.response?.status === 403) return false
+       return failureCount < 2

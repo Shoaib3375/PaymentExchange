@@ -1,0 +1,10 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Reserved funds spendable after the master switch goes off (confirmed, non-blocking): with fintech.wallet.holds_enabled off, AvailableBalanceGuard ignores leftover active holds (intended; test_d1_holds_off_ignores_leftover_active_holds_exactly_as_today). Add it to the report's remaining risks and state in the runbook that admin adjust and exchange debits can spend reserved funds if the drain is skipped.",
+    "D4 refusals are not logged (confirmed, non-blocking): the legacy-approval pre-check shortfall() in WithdrawRequestController::approveLocked returns before assertCanDebit, so fintech.available_balance_guard.refused never fires for D4. Emit the same log line from the pre-check so monitoring sees OD-B2-1 refusals.",
+    "Per-wallet reserved query in WalletResource (confirmed, non-blocking, not a regression): with holds on, the user and admin wallet lists run one reserved query per wallet, although the design says index endpoints use the batch operationalViews(). Use the batch view in the index endpoints or correct the design text.",
+    "Mixed-image test evidence (confirmed, non-blocking): the full suite ran on PHP 8.4.28 built from the uncommitted working-tree Dockerfile, while the targeted runs used 8.4.26. Produce the acceptance-package evidence from a single committed image on staging or CI."
+  ],
+  "reviewDoc": "e:/laravel/payments/PaymentExchange/.agents/tasks/fintech-m00/review-phase2b2.md"
+}

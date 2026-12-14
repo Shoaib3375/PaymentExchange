@@ -1,0 +1,17 @@
+DB_DATABASE=agio_private_send_scratch port=5436
+### php artisan migrate:status --env=testing
+### php artisan migrate:rollback --step=5 --env=testing
+   INFO  Rolling back migrations.  
+  2027_07_01_000005_create_private_send_reconciliation_records_table ...... 68.23ms DONE
+  2027_07_01_000004_create_private_send_provider_events_table ............. 53.13ms DONE
+  2027_07_01_000003_create_private_send_transfer_events_table ............. 42.93ms DONE
+  2027_07_01_000002_create_private_send_transfers_table ................... 84.94ms DONE
+  2027_07_01_000001_create_private_send_quotes_table ...................... 50.10ms DONE
+### php artisan migrate:status --env=testing
+### php artisan migrate --env=testing
+  2027_07_01_000001_create_private_send_quotes_table ..................... 151.17ms DONE
+  2027_07_01_000002_create_private_send_transfers_table .................. 236.31ms DONE
+  2027_07_01_000003_create_private_send_transfer_events_table ............. 92.22ms DONE
+  2027_07_01_000004_create_private_send_provider_events_table ............ 150.17ms DONE
+  2027_07_01_000005_create_private_send_reconciliation_records_table ..... 105.43ms DONE
+### php artisan migrate:status --env=testing

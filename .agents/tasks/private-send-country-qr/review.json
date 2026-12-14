@@ -1,0 +1,9 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "LOW: comma-form ISO names (e.g. 'Taiwan, Province of China', 'Korea, Republic of') are not matched and are denied (fail-closed); add aliases if needed.",
+    "LOW: bare 'Korea' and 'Virgin Islands' are intentionally denied.",
+    "LOW: UK->GB alias is deliberate and tested."
+  ],
+  "reviewDoc": "e:\\laravel\\payments\\PaymentExchange\\.agents\\tasks\\private-send-country-qr\\review.md"
+}

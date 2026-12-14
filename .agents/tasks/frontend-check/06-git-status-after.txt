@@ -1,0 +1,50 @@
+> git -C e:\laravel\payments\PaymentExchange status --short (after all runs)
+ M Dockerfile
+ M app/Console/Commands/Fintech/ExpireHoldsCommand.php
+ M app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php
+ M app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
+ M app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+ M app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php
+ M app/Domain/Audit/FinancialAuditWriter.php
+ M app/Domain/Audit/Listeners/RoleChangeAuditListener.php
+ M app/Domain/Audit/Observers/WithdrawRequestAuditObserver.php
+ M app/Http/Controllers/Admin/ApprovalRequestController.php
+ M app/Http/Controllers/Admin/ReconciliationController.php
+ M app/Http/Controllers/Admin/UserGovernanceController.php
+ M app/Http/Controllers/Api/Admin/RoleController.php
+ M app/Http/Controllers/Api/Admin/WalletController.php
+ M app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+ M app/Providers/AuditServiceProvider.php
+ M app/Services/ApprovalRequestService.php
+ M app/Services/Fintech/HoldService.php
+ M app/Services/Fintech/ManualHoldReleaseService.php
+ M app/Services/Fintech/RepairWithdrawalHold.php
+ M app/Services/Fintech/WithdrawalHoldCoordinator.php
+ M app/Services/WalletLedgerService.php
+ M bootstrap/app.php
+ M config/fintech.php
+ M docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md
+ M routes/api.php
+ M tests/Support/ledger_concurrency_worker.php
+ M tests/Support/phase2b2_worker.php
+ M tests/Support/withdrawal_governance_worker.php
+ M tests/TestCase.php
+?? .agents/tasks/fintech-m00/phase2b1-runs/migration-demo-state.json
+?? .agents/tasks/fintech-m00/phase2b3-runs/step2-new-groups.txt
+?? .agents/tasks/fintech-m00/review-phase2.json
+?? .agents/tasks/fintech-m00/review-phase2.md
+?? .agents/tasks/fintech-m00/review-phase2b1.json
+?? .agents/tasks/fintech-m00/review-phase2b1.md
+?? .agents/tasks/fintech-m00/review-phase2b2.json
+?? .agents/tasks/fintech-m00/review-phase2b2.md
+?? .agents/tasks/frontend-check/
+?? app/Domain/Audit/AuditContext.php
+?? app/Exceptions/Fintech/AuditRequiredException.php
+?? app/Exceptions/Fintech/AuditUnavailableException.php
+?? app/Http/Middleware/RequirePermissionWhenGoverned.php
+?? app/Support/Fintech/AuditActivationGate.php
+?? app/Support/Fintech/LargeWithdrawalApproval.php
+?? docs/fintech/PHASE2-INDEPENDENT-REVIEW-REQUEST.md
+?? tests/Feature/Phase2b3/
+
+EXIT CODE: 0

@@ -1,0 +1,24 @@
+{
+  "label": "after",
+  "steps": [
+    {
+      "t": 10.2,
+      "e": "1. guest direct /dashboard",
+      "finalUrl": "http://localhost:3000/auth",
+      "meRequests": 0
+    },
+    {
+      "t": 58.4,
+      "e": "2. guest \"/\" then client-side push /dashboard",
+      "clientPush": true,
+      "finalUrl": "http://localhost:3000/auth",
+      "meOnLanding": 1,
+      "meAfterPush": 0
+    },
+    {
+      "t": 101.2,
+      "e": "3. guest /terms + 3 focus cycles",
+      "meRequests": 1
+    }
+  ]
+}

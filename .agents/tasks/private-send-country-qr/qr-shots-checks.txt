@@ -1,0 +1,28 @@
+PASS QR visible (desktop/usdt) 
+PASS QR aria-label set (desktop/usdt) "QR code of the USDT deposit address on Tron"
+PASS QR decodes to the pay-in address (desktop/usdt) "TFakeDepositAddressForScreenshots0001"
+PASS QR is not the recipient (desktop/usdt) 
+PASS copy buttons kept (desktop/usdt) 
+PASS QR visible (desktop/xrp) 
+PASS QR aria-label set (desktop/xrp) "QR code of the XRP deposit address on XRP Ledger"
+PASS QR decodes to the pay-in address (desktop/xrp) "rFakeDepositAddressForScreenshots0002"
+PASS QR is not the recipient (desktop/xrp) 
+PASS memo warning shown (desktop) 
+PASS copy buttons kept (desktop/xrp) 
+PASS no QR when address is empty (desktop) 
+PASS QR visible (mobile/usdt) 
+PASS QR aria-label set (mobile/usdt) "QR code of the USDT deposit address on Tron"
+PASS QR decodes to the pay-in address (mobile/usdt) "TFakeDepositAddressForScreenshots0001"
+PASS QR is not the recipient (mobile/usdt) 
+PASS copy buttons kept (mobile/usdt) 
+PASS no horizontal scroll (mobile/usdt) 
+PASS QR visible (mobile/xrp) 
+PASS QR aria-label set (mobile/xrp) "QR code of the XRP deposit address on XRP Ledger"
+PASS QR decodes to the pay-in address (mobile/xrp) "rFakeDepositAddressForScreenshots0002"
+PASS QR is not the recipient (mobile/xrp) 
+PASS memo warning shown (mobile) 
+PASS copy buttons kept (mobile/xrp) 
+PASS no horizontal scroll (mobile/xrp) 
+PASS no QR when address is empty (mobile) 
+PASS no horizontal scroll (mobile/empty) 
+PASS no console errors []

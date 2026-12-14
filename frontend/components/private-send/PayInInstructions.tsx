@@ -1,5 +1,6 @@
 'use client'
-import { LABEL_PAYIN, SEND_EXACT } from '@/lib/privateSend/copy'
+import { QRCodeSVG } from 'qrcode.react'
+import { LABEL_PAYIN, LABEL_QR, MEMO_NOT_IN_QR, SEND_EXACT } from '@/lib/privateSend/copy'
 import { formatCountdown, networkLabel } from '@/lib/privateSend/format'
 import { useCountdown } from '@/lib/privateSend/hooks'
 import type { PsPayIn } from '@/lib/privateSend/types'
@@ -12,11 +13,13 @@ interface Props {
 
 /**
  * Where to send, how much and on which network. Rendered only when the server returned a pay-in. This is the
- * deposit address (pay-in), not the recipient address. No QR code is drawn: the app has no QR component.
+ * deposit address (pay-in), not the recipient address. The QR code holds only the plain pay-in address: no amount,
+ * no memo and no payment URI. It is hidden when the address is missing.
  */
 export function PayInInstructions({ payin, deadline }: Props) {
   const left = useCountdown(deadline)
   const network = `${networkLabel(payin.network)} (${payin.network})`
+  const address = (payin.address ?? '').trim()
   return (
     <section aria-label="Deposit instructions" className="space-y-3 rounded-xl border-2 border-gold/50 bg-[#0B1319] p-4">
       <div className="flex items-center justify-between gap-2">
@@ -29,6 +32,25 @@ export function PayInInstructions({ payin, deadline }: Props) {
         <span className="text-sm text-[#8FA3AD]">on</span>
         <span data-testid="ps-payin-network" className="font-mono font-bold text-lg">{network}</span>
       </p>
+      {address !== '' && (
+        <figure className="flex flex-col items-center gap-2 rounded-lg bg-white/5 px-3 py-4">
+          <div className="rounded-xl bg-white p-3">
+            <QRCodeSVG
+              value={address}
+              size={176}
+              level="M"
+              marginSize={0}
+              role="img"
+              aria-label={`QR code of the ${payin.asset} deposit address on ${networkLabel(payin.network)}`}
+              data-testid="ps-payin-qr"
+            />
+          </div>
+          <figcaption className="text-center">
+            <span className="block text-sm font-medium text-[#F3F6F4]">{LABEL_QR}</span>
+            <span data-testid="ps-payin-qr-caption" className="block text-xs font-mono text-[#8FA3AD]">{payin.asset} on {network}</span>
+          </figcaption>
+        </figure>
+      )}
       <dl className="space-y-3 text-sm">
         <div>
           <dt className="text-[11px] font-mono uppercase tracking-wider text-[#8FA3AD]">Exact amount to send</dt>
@@ -51,6 +73,7 @@ export function PayInInstructions({ payin, deadline }: Props) {
               <span data-testid="ps-payin-memo" className="font-mono break-all">{payin.extra_id}</span>
               <CopyButton value={payin.extra_id} label="memo" />
             </dd>
+            <p data-testid="ps-payin-memo-warning" className="mt-1 text-xs font-medium text-gold">{MEMO_NOT_IN_QR}</p>
           </div>
         )}
         {deadline && (

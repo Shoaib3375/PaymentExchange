@@ -1,0 +1,45 @@
+ M Dockerfile
+ M app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+ M app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php
+ M app/Console/Concerns/ReportsCheckOutcome.php
+ M app/Http/Controllers/Api/Admin/WalletController.php
+ M app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+ M app/Http/Controllers/Api/WalletController.php
+ M app/Http/Controllers/Api/WalletWithdrawalController.php
+ M app/Http/Resources/WalletResource.php
+ M app/Services/Fintech/AvailableBalanceGuard.php
+ M app/Services/Fintech/HoldService.php
+ M app/Services/Fintech/WithdrawalHoldCoordinator.php
+ M config/fintech.php
+ M docker-compose.yml
+ M docs/fintech/COMMAND_OUTCOMES.md
+ M docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md
+ M docs/fintech/milestone-reports/PHASE2B2-AVAILABLE-BALANCE-REPORT.md
+ M frontend/app/(auth)/auth/page.tsx
+ M frontend/app/(marketing)/AuthCheck.tsx
+ M frontend/lib/hooks/index.ts
+?? .agents/tasks/fintech-m00/phase2b1-runs/migration-demo-state.json
+?? .agents/tasks/fintech-m00/phase2b3-runs/canary-candidates-dev.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/drill-emergency-stop-INVALID-partial.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/drill-emergency-stop.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/drill-rollback-staging-equivalent.txt
+?? .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/
+?? .agents/tasks/fintech-m00/phase2b3-runs/drill-test-db-restores.txt
+?? .agents/tasks/fintech-m00/review-phase2.json
+?? .agents/tasks/fintech-m00/review-phase2.md
+?? .agents/tasks/fintech-m00/review-phase2b1.json
+?? .agents/tasks/fintech-m00/review-phase2b1.md
+?? .agents/tasks/fintech-m00/review-phase2b2.json
+?? .agents/tasks/fintech-m00/review-phase2b2.md
+?? .agents/tasks/frontend-check/
+?? .agents/tasks/guest-me-refetch/
+?? .docker/monitoring/grafana/dashboards/wallet-holds-governance.json
+?? .docker/monitoring/grafana/provisioning/alerting/
+?? docs/fintech/ACTIVE_HOLD_RECOVERY.md
+?? docs/fintech/PHASE2-CANARY-PROPOSAL.md
+?? docs/fintech/PHASE2-FINANCE-SIGNOFF.md
+?? docs/fintech/PHASE2-LEDGER-REVIEW-REQUEST.md
+?? docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md
+?? tests/Feature/Phase2b3/ActivationGatesTest.php
+?? tests/Feature/Phase2b3/FollowupsTest.php
+?? tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php
