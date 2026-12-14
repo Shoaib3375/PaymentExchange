@@ -1,10 +1,12 @@
-import { PRIVACY_NOTICE } from '@/lib/privateSend/copy'
+import { COMPLIANCE_NOTE, PRIVACY_NOTICE } from '@/lib/privateSend/copy'
 
-/** The honest statement of what Private Send does. It is shown on every step. */
-export function PrivacyNotice() {
+/** The plain statement of what private routing does and does not do. Shown under every step. */
+export function PrivacyNotice({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
+  const color = tone === 'dark' ? 'text-[#8FA3AD] border-gold/40' : 'text-muted border-gold/60'
   return (
-    <p data-testid="ps-privacy-notice" className="text-[11px] text-[#8FA3AD] font-mono border-l-2 border-gold/40 pl-3">
-      {PRIVACY_NOTICE}
-    </p>
+    <div className={`text-[11px] font-mono border-l-2 pl-3 space-y-1 ${color}`}>
+      <p data-testid="ps-privacy-notice">{PRIVACY_NOTICE}</p>
+      <p>{COMPLIANCE_NOTE}</p>
+    </div>
   )
 }
