@@ -1,0 +1,14 @@
+2026-12-13T22:23:50Z START iter2-final-r2-command-callers.txt
+2026-12-13T22:26:51Z END iter2-final-r2-command-callers.txt   [90mTests:[39m    [32;1m73 passed[39;22m[90m (584 assertions)[39m | # exit_code: 0
+2026-12-13T22:26:51Z START iter2-final-r2-command-callers-audit-on.txt
+2026-12-13T22:29:32Z END iter2-final-r2-command-callers-audit-on.txt   [90mTests:[39m    [32;1m73 passed[39;22m[90m (584 assertions)[39m | # exit_code: 0
+2026-12-13T22:29:32Z START iter2-final-audit-on-groups.txt
+2026-12-13T22:39:42Z END iter2-final-audit-on-groups.txt   [90mTests:[39m    [32;1m327 passed[39;22m[90m (3006 assertions)[39m | # exit_code: 0
+2026-12-13T22:39:42Z START iter2-final-concurrency-dir-audit-on.txt
+2026-12-13T23:06:14Z END iter2-final-concurrency-dir-audit-on.txt   [90mTests:[39m    [32;1m53 passed[39;22m[90m (1074 assertions)[39m | # exit_code: 0
+2026-12-13T23:06:14Z CLEANUP done
+2026-12-13T23:06:14Z START iter2-final-concurrency-dir.txt
+2026-12-13T23:29:40Z END iter2-final-concurrency-dir.txt   [90mTests:[39m    [32;1m53 passed[39;22m[90m (1075 assertions)[39m | # exit_code: 0
+2026-12-13T23:29:40Z START iter2-final-full-suite-attempt1.txt
+2026-12-14T00:23:34Z END iter2-final-full-suite-attempt1.txt [30;43mTests: 1923[0m[30;43m, Assertions: 16830[0m[30;43m, PHPUnit Notices: 129[0m[30;43m, Skipped: 6[0m[30;43m.[0m | # exit_code: 0
+2026-12-14T00:23:34Z SEQUENCE DONE

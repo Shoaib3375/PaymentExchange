@@ -164,7 +164,7 @@ It contains no production or test change.
 
 ### 2.0 Post-fix runs (review iteration 2): the current results
 
-These runs used committed HEAD `5899fd5`, which includes the R1 and R2 fixes, with image `sha256:e55e6f7e…a6ebf`, PHP 8.4.28 and test DB `paymentexchange_test`. They ran strictly one after another through `phase2b3-runs/iter2-sequence.ps1`; the progress log is `iter2-sequence.log`, 2026-12-13T22:23Z to 2026-12-14T00:23Z. Every file records git HEAD, image id and `php -v`.
+These runs used committed HEAD `5899fd5`, which includes the R1 and R2 fixes, with image `sha256:e55e6f7e…a6ebf`, PHP 8.4.28 and test DB `paymentexchange_test`. They ran strictly one after another through `phase2b3-runs/iter2-sequence.ps1`; the progress log is `iter2-sequence-log.txt (copy of the git-ignored iter2-sequence.log)`, 2026-12-13T22:23Z to 2026-12-14T00:23Z. Every file records git HEAD, image id and `php -v`.
 
 | Run | Result | File |
 |---|---|---|

@@ -96,7 +96,7 @@ Status: fixed (commit `ac0550d`). Both options in the finding change command beh
 
 The owner closed the agent session at about 22:01Z. Two runs that this session had started 11 s apart (`iter2-new-groups.txt` and `iter2-phase2-groups.txt`) kept running in the container as orphans and overlapped on the test DB, with no host side capturing their output. After the restart I terminated both, confirmed 0 test-DB sessions and 0 leftover rows, and renamed the files `...-INVALID-overlapping-orphaned.txt`. They are not evidence. Every later run went through one sequential driver.
 
-### Post-fix verification (HEAD `5899fd5`, driver `iter2-sequence.ps1`, log `iter2-sequence.log`, 22:23Z to 00:23Z, one docker exec at a time)
+### Post-fix verification (HEAD `5899fd5`, driver `iter2-sequence.ps1`, log `iter2-sequence-log.txt (copy of the git-ignored iter2-sequence.log)`, 22:23Z to 00:23Z, one docker exec at a time)
 
 | Run | Result |
 |---|---|
