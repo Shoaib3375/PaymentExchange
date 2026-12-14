@@ -5,7 +5,7 @@
  */
 export const PRIVACY_NOTICE = 'Private routing reduces on-chain linkability. It does not guarantee anonymity.'
 
-export const PAGE_TITLE = 'Private send'
+export const PAGE_TITLE = 'Send privately'
 export const PAGE_INTRO =
   'Send crypto to another address through a private transfer. The recipient receives the exact amount you choose. You see the full fee before you confirm.'
 
@@ -57,4 +57,23 @@ export const STATE_MESSAGES: Record<string, string> = {
 export const FEE_WARNING = 'The fee for this amount is higher than usual. Check it before you continue.'
 export const FEE_BLOCKED = 'The fee for this amount is too high, so we cannot offer it. Try a larger amount.'
 export const FEE_ACK_LABEL = 'I have seen the fee and accept it'
-export const TERMS_LABEL = 'I understand this transfer cannot be reversed once the provider has paid out'
+export const TERMS_LABEL = 'I understand this transfer cannot be reversed once the payout is made, and that it is subject to compliance screening and review.'
+
+export const PAGE_SUBTITLE = 'Choose how much the recipient gets. We show what you need to send before you confirm.'
+export const COMPLIANCE_NOTE = 'Transfers are subject to compliance screening and review.'
+export const SAME_ASSET_NOTE = 'The recipient receives the same asset on the same network.'
+export const LABEL_RECIPIENT_GETS = 'Recipient gets'
+export const LABEL_YOU_SEND = 'You need to send'
+export const LABEL_PAYIN = 'Deposit address (pay-in)'
+export const LABEL_RECIPIENT = 'Recipient'
+export const HOW_IT_WORKS: ReadonlyArray<readonly [string, string]> = [
+  ['Choose asset and amount', 'Pick the asset and enter what the recipient should get.'],
+  ['Enter recipient address', 'Paste the address on the same network.'],
+  ['Confirm and send', 'Send the shown amount to the deposit address we give you.'],
+]
+export const QUOTE_EXPIRED_NOTE = 'This quote has expired. Refresh it to see the current amount.'
+export const PROVIDER_DOWN = 'The routing provider is not responding. Try again in a few minutes.'
+export const STALE_STATUS = 'Status may be out of date. We keep trying to refresh it.'
+export const PAUSED = 'Private send is paused. Try again later.'
+export const NOT_FOUND_TRANSFER = 'We could not find this transfer. If you opened it without signing in, use the browser where you created it.'
+export const TRANSFER_UNAVAILABLE = 'Transfer status is temporarily unavailable. Try again in a few minutes.'
