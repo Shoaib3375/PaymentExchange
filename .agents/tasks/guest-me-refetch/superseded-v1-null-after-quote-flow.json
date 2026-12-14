@@ -1,0 +1,93 @@
+{
+  "label": "after",
+  "me": 1,
+  "api": [
+    {
+      "t": 16.7,
+      "m": "GET",
+      "u": "/me"
+    },
+    {
+      "t": 35.1,
+      "m": "GET",
+      "u": "/pairs/BTC/ETH/networks"
+    },
+    {
+      "t": 35.1,
+      "m": "GET",
+      "u": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    },
+    {
+      "t": 35.9,
+      "m": "GET",
+      "u": "/exchange/estimate?sell_asset=BTC&buy_asset=ETH&sell_amount=0.05"
+    },
+    {
+      "t": 95.7,
+      "m": "POST",
+      "u": "/quotes"
+    },
+    {
+      "t": 252,
+      "m": "POST",
+      "u": "/quotes"
+    }
+  ],
+  "steps": [
+    {
+      "t": 35.4,
+      "e": "widget ready"
+    },
+    {
+      "t": 35.5,
+      "e": "typed 0.05"
+    },
+    {
+      "t": 95.5,
+      "e": "estimate response",
+      "status": 200
+    },
+    {
+      "t": 95.5,
+      "e": "fired blur/visibility/focus after estimate"
+    },
+    {
+      "t": 95.6,
+      "e": "Get live quote button",
+      "enabled": true
+    },
+    {
+      "t": 141.8,
+      "e": "quote response",
+      "status": 201,
+      "body": "{\"quote_id\":\"1db86e1c-f2cf-4fbe-8fc1-9586a8b49790\",\"sell_asset\":\"BTC\",\"buy_asset\":\"ETH\",\"sell_network\":null,\"buy_network\":null,\"sell_amount\":\"0.05000000\",\"receive_amount\":\"1.62726950\",\"fee\":\"0.0000000"
+    },
+    {
+      "t": 143.4,
+      "e": "timer read 1",
+      "timer": "Rate locked for 109s"
+    },
+    {
+      "t": 152.5,
+      "e": "timer read 2 (after 9 s + 3 focus cycles)",
+      "timer": "Rate locked for 100s"
+    },
+    {
+      "t": 251.9,
+      "e": "timer after expiry wait",
+      "timer": "Quote expired"
+    },
+    {
+      "t": 300.7,
+      "e": "re-quote after expiry",
+      "status": 201,
+      "timer": "Rate locked for 100s"
+    },
+    {
+      "t": 300.7,
+      "e": "final",
+      "sameWidgetNode": true,
+      "meRequests": 1
+    }
+  ]
+}

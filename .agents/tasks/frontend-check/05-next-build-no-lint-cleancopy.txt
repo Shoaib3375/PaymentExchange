@@ -1,0 +1,177 @@
+> npx next build --no-lint (clean git-archive copy of HEAD frontend/ at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend; no .env.local; no NEXT_*/SENTRY* env vars; NEXT_TELEMETRY_DISABLED=1)
+ ΓÜá Linting is disabled.
+  Γû▓ Next.js 14.2.5
+
+   Creating an optimized production build ...
+ Γ£ô (pwa) Compiling for server...
+ Γ£ô (pwa) Compiling for server...
+ Γ£ô (pwa) Compiling for client (static)...
+ Γùï (pwa) Service worker: C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\public\sw.js
+ Γùï (pwa)   URL: /sw.js
+ Γùï (pwa)   Scope: /
+ Γùï (pwa) This app will fallback to these precached routes when fetching from the cache and the network fails:
+ Γùï (pwa)   Documents (pages): /offline
+ Γùï (pwa) Custom runtimeCaching array found, using it instead of the default one.
+ Γ£ô Compiled successfully
+   Checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/80) ...
+   Generating static pages (20/80) 
+   Generating static pages (40/80) 
+   Generating static pages (60/80) 
+[getCurrencies] failed: n [Error]: Dynamic server usage: no-store fetch http://app:8000/api/v1/currencies /
+    at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:8558
+    at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:15891
+    at J.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6466)
+    at er.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6835)
+    at eE.startActiveSpan (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:8969)
+    at ey.startActiveSpan (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:9211)
+    at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:15424
+    at J.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6466)
+    at er.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6835)
+    at h.trace (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:15378) {
+  description: 'no-store fetch http://app:8000/api/v1/currencies /',
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[getCurrencies] failed: n [Error]: Dynamic server usage: no-store fetch http://app:8000/api/v1/currencies /
+    at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:8558
+    at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:15891
+    at J.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6466)
+    at er.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6835)
+    at eE.startActiveSpan (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:8969)
+    at ey.startActiveSpan (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:9211)
+    at C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:15424
+    at J.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6466)
+    at er.with (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:1:6835)
+    at h.trace (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\chunks\8948.js:2:15378) {
+  description: 'no-store fetch http://app:8000/api/v1/currencies /',
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[getPartners] failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:13510:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async D (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\app\(marketing)\page.js:1:32378)
+    at async E (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\app\(marketing)\page.js:1:33204) {
+  [cause]: Error: getaddrinfo ENOTFOUND app
+      at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26)
+      at GetAddrInfoReqWrap.callbackTrampoline (node:internal/async_hooks:130:17) {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'app'
+  }
+}
+[getPartners] failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:13510:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async D (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\app\(marketing)\page.js:1:32378)
+    at async E (C:\Users\SHOAIB\AppData\Local\Temp\frontend-check-build\frontend\.next\server\app\(marketing)\page.js:1:33204) {
+  [cause]: Error: getaddrinfo ENOTFOUND app
+      at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26)
+      at GetAddrInfoReqWrap.callbackTrampoline (node:internal/async_hooks:130:17) {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'app'
+  }
+}
+ Γ£ô Generating static pages (80/80)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+Γöî ╞Æ /                                    7.57 kB         179 kB
+Γö£ Γùï /_not-found                          880 B          90.7 kB
+Γö£ Γùï /admin/blockchain-deposits           2.13 kB         122 kB
+Γö£ Γùï /admin/blockchain-payouts            2.45 kB         123 kB
+Γö£ Γùï /admin/compliance                    5.05 kB         135 kB
+Γö£ Γùï /admin/currencies                    10 kB           140 kB
+Γö£ Γùï /admin/dashboard                     2.29 kB         130 kB
+Γö£ Γùï /admin/deposit-requests              5.61 kB         135 kB
+Γö£ Γùï /admin/exchange-pairs                8.36 kB         138 kB
+Γö£ Γùï /admin/exchanges                     6.29 kB         136 kB
+Γö£ Γùï /admin/finance                       2.28 kB         122 kB
+Γö£ Γùï /admin/governance                    3.07 kB         123 kB
+Γö£ Γùï /admin/kyc                           5.89 kB         135 kB
+Γö£ Γùï /admin/ledger                        3.85 kB         124 kB
+Γö£ Γùï /admin/logs                          1.08 kB         121 kB
+Γö£ Γùï /admin/networks                      4.19 kB         134 kB
+Γö£ Γùï /admin/notifications                 3.08 kB         133 kB
+Γö£ Γùï /admin/operations                    2.52 kB         130 kB
+Γö£ Γùï /admin/orders                        7.11 kB         137 kB
+Γö£ Γùï /admin/payments                      3.05 kB         137 kB
+Γö£ Γùï /admin/providers                     7.11 kB         137 kB
+Γö£ Γùï /admin/quotes                        4.48 kB         134 kB
+Γö£ Γùï /admin/reconciliation                4.98 kB         135 kB
+Γö£ Γùï /admin/reconciliation-ops            7.52 kB         137 kB
+Γö£ Γùï /admin/reconciliation/cases          5.7 kB          135 kB
+Γö£ Γùï /admin/recovery-actions              5.06 kB         135 kB
+Γö£ Γùï /admin/referrals                     4.75 kB         134 kB
+Γö£ Γùï /admin/reports                       1.58 kB         131 kB
+Γö£ Γùï /admin/roles                         3.17 kB         133 kB
+Γö£ Γùï /admin/settings                      3.35 kB         133 kB
+Γö£ Γùï /admin/subscription-catalog          7.24 kB         137 kB
+Γö£ Γùï /admin/subscription-management       5.3 kB          135 kB
+Γö£ Γùï /admin/subscription-payment-methods  4.25 kB         134 kB
+Γö£ Γùï /admin/subscriptions                 5.25 kB         135 kB
+Γö£ Γùï /admin/support                       3.89 kB         133 kB
+Γö£ Γùï /admin/transactions                  2.11 kB         122 kB
+Γö£ Γùï /admin/users                         4.83 kB         134 kB
+Γö£ Γùï /admin/wallet-addresses              5.77 kB         135 kB
+Γö£ Γùï /admin/wallets                       4.35 kB         141 kB
+Γö£ ╞Æ /admin/wallets/[id]                  2.6 kB          130 kB
+Γö£ Γùï /admin/webhooks                      3.94 kB         133 kB
+Γö£ Γùï /admin/withdraw-requests             5.74 kB         135 kB
+Γö£ ╞Æ /api/admin-file                      0 B                0 B
+Γö£ Γùï /auth                                9.15 kB         137 kB
+Γö£ Γùï /currencies                          3.61 kB         151 kB
+Γö£ Γùï /dashboard                           3.94 kB         149 kB
+Γö£ Γùï /exchange                            2.4 kB          167 kB
+Γö£ Γùï /funding                             4 kB            142 kB
+Γö£ Γùï /kyc                                 1.63 kB         139 kB
+Γö£ Γùï /maintenance                         2.19 kB          92 kB
+Γö£ Γùï /market                              145 B           102 kB
+Γö£ Γùï /market/coins                        145 B           102 kB
+Γö£ Γùï /market/exchangers                   3.54 kB         101 kB
+Γö£ ╞Æ /market/exchangers/[identifier]      7 kB            131 kB
+Γö£ Γùï /market/pairs                        3.64 kB         101 kB
+Γö£ Γùï /notifications                       2.57 kB         147 kB
+Γö£ Γùï /offline                             1.07 kB        90.9 kB
+Γö£ Γùï /orders                              2.86 kB         148 kB
+Γö£ ╞Æ /orders/[id]                         5.12 kB         150 kB
+Γö£ Γùï /pairs                               4.3 kB          152 kB
+Γö£ Γùï /payment-methods                     1.16 kB         139 kB
+Γö£ Γùï /privacy                             10.1 kB         157 kB
+Γö£ Γùï /privacy-policy                      163 B          89.9 kB
+Γö£ Γùï /profile                             2.27 kB         140 kB
+Γö£ Γùï /quotes                              4.28 kB         129 kB
+Γö£ Γùï /referrals                           2.54 kB         140 kB
+Γö£ Γùï /robots.txt                          0 B                0 B
+Γö£ Γùï /settings                            1.29 kB        98.3 kB
+Γö£ Γùï /settings/security                   4.11 kB         128 kB
+Γö£ Γùï /settings/security/disable           4.14 kB         132 kB
+Γö£ Γùï /settings/security/regenerate        4.38 kB         132 kB
+Γö£ Γùï /settings/security/setup             5.18 kB         138 kB
+Γö£ Γùï /sitemap.xml                         0 B                0 B
+Γö£ Γùï /subscription-payments               5.06 kB         143 kB
+Γö£ Γùï /subscriptions                       181 B          97.2 kB
+Γö£ Γùï /support                             1.83 kB         139 kB
+Γö£ Γùï /terms                               10.6 kB         158 kB
+Γö£ Γùï /terms-and-conditions                162 B          89.9 kB
+Γö£ Γùï /transactions                        3.5 kB          148 kB
+Γö£ Γùï /wallets                             1.17 kB         146 kB
+Γö£ ╞Æ /wallets/[currency]                  1.61 kB         146 kB
+Γöö Γùï /withdrawal                          4.1 kB          142 kB
++ First Load JS shared by all            89.8 kB
+  Γö£ chunks/5190-4f92c1a8a6a45900.js      34 kB
+  Γö£ chunks/fd9d1056-5fd50e93a8d86562.js  53.6 kB
+  Γöö other shared chunks (total)          2.18 kB
+
+
+╞Æ Middleware                             26.6 kB
+
+Γùï  (Static)   prerendered as static content
+╞Æ  (Dynamic)  server-rendered on demand
+
+
+EXIT CODE: 0

@@ -1,0 +1,101 @@
+{
+  "label": "after",
+  "me": [
+    {
+      "t": 20.2,
+      "kind": "request"
+    },
+    {
+      "t": 37.1,
+      "kind": "response",
+      "status": 401
+    }
+  ],
+  "quote": [
+    {
+      "t": 37.2,
+      "url": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "events": [
+    {
+      "t": 18.8,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 20.2,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 20.2,
+      "e": "websocket open ws://localhost:3000/_next/webpack-hmr"
+    },
+    {
+      "t": 37.1,
+      "e": "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "t": 47.3,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 57.3,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 67.4,
+      "e": "dispatch blur/hidden/visible/focus+offline"
+    },
+    {
+      "t": 78,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 88,
+      "e": "dispatch blur/hidden/visible/focus+switch tab"
+    },
+    {
+      "t": 98.5,
+      "e": "dispatch blur/hidden/visible/focus"
+    }
+  ],
+  "remount": {
+    "tagged": true,
+    "log": [
+      {
+        "t": 37.2,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      }
+    ],
+    "replaced": 0,
+    "skeletonShownAfterTag": 0,
+    "nodeConnected": true,
+    "sameNode": true
+  },
+  "skeletonAfterSettle": 0,
+  "all": [
+    {
+      "t": 0.7,
+      "m": "GET",
+      "u": "http://localhost:3000/"
+    },
+    {
+      "t": 20.2,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/me"
+    },
+    {
+      "t": 37.2,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/pairs/BTC/ETH/networks"
+    },
+    {
+      "t": 37.2,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "meRequests": 1,
+  "quoteRequestsDuringEvents": 1
+}

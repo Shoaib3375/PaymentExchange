@@ -1,0 +1,93 @@
+{
+  "label": "after2",
+  "me": [
+    {
+      "t": 21,
+      "kind": "request"
+    },
+    {
+      "t": 37.9,
+      "kind": "response",
+      "status": 401
+    },
+    {
+      "t": 68.8,
+      "kind": "request"
+    },
+    {
+      "t": 79.9,
+      "kind": "response",
+      "status": 401
+    }
+  ],
+  "quote": [
+    {
+      "t": 38,
+      "url": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "events": [
+    {
+      "t": 19.3,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 20.9,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 48.2,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 58.2,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 68.3,
+      "e": "dispatch blur/hidden/visible/focus+offline"
+    },
+    {
+      "t": 78.8,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 88.8,
+      "e": "dispatch blur/hidden/visible/focus+switch tab"
+    },
+    {
+      "t": 99.3,
+      "e": "dispatch blur/hidden/visible/focus"
+    }
+  ],
+  "remount": {
+    "tagged": true,
+    "log": [
+      {
+        "t": 38,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      },
+      {
+        "t": 68.8,
+        "e": "skeleton shown"
+      },
+      {
+        "t": 68.8,
+        "e": "widget node replaced"
+      },
+      {
+        "t": 79.9,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      }
+    ],
+    "replaced": 1,
+    "skeletonShownAfterTag": 1,
+    "nodeConnected": true,
+    "sameNode": true
+  },
+  "skeletonAfterSettle": 0,
+  "meRequests": 2,
+  "quoteRequestsDuringEvents": 1
+}

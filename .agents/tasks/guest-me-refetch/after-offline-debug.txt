@@ -1,0 +1,6 @@
+62.2 REQ /me
+121.3 client found; me state={"status":"error","err":"AxiosError: Request failed with status code 401","errStatus":401,"obs":2,"obsOpts":[{"fn":"()=>_api__WEBPACK_IMPORTED_MODULE_2__.ProfileApi.show().then((r)=>{\n                var _r_data, _r_data1;\n                var _r_data_user, _ref;\n                const user = (_ref = (_r_data_user = (_r_data = r.data) === null || _r_data === void 0 ? void 0 : _r_data.user) !== null && _r_data_user "},{"fn":"()=>_api__WEBPACK_IMPORTED_MODULE_2__.ProfileApi.show().then((r)=>{\n                var _r_data, _r_data1;\n                var _r_data_user, _ref;\n                const user = (_ref = (_r_data_user = (_r_data = r.data) === null || _r_data === void 0 ? void 0 : _r_data.user) !== null && _r_data_user "}]}
+124.4 setOffline(true)
+125.5 same client after offline? true
+125.5 setOffline(false)
+128.6 same client after online? true

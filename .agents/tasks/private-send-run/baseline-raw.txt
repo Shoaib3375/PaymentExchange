@@ -1,0 +1,55 @@
+=== GROUP guest-exchange-regression ===
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.12
+Configuration: E:\laravel\payments\PaymentExchange\.worktrees\private-send\phpunit.private-send.xml
+
+.......[33;1mN[0m..[33;1mN[0m.[33;1mN[0m[33;1mN[0m.[33;1mN[0m.[33;1mN[0m[33;1mN[0m........[33;1mN[0m.....[33;1mN[0m..[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m..[36;1mS[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.... 65 / 97 ( 67%)
+..[33;1mN[0m...[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m...                                  97 / 97 (100%)
+
+Time: 00:53.778, Memory: 110.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 97[0m[30;43m, Assertions: 810[0m[30;43m, PHPUnit Notices: 53[0m[30;43m, Skipped: 1[0m[30;43m.[0m
+
+exit 0
+=== FILE tests/Feature/GuestLiveOrderTest.php ===
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.12
+Configuration: E:\laravel\payments\PaymentExchange\.worktrees\private-send\phpunit.private-send.xml
+
+[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m                                               19 / 19 (100%)
+
+Time: 00:10.979, Memory: 68.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 19[0m[30;43m, Assertions: 128[0m[30;43m, PHPUnit Notices: 18[0m[30;43m.[0m
+
+exit 0
+=== FILE tests/Feature/Ledger/GuestRegressionTest.php ===
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.12
+Configuration: E:\laravel\payments\PaymentExchange\.worktrees\private-send\phpunit.private-send.xml
+
+....                                                                4 / 4 (100%)
+
+Time: 00:02.150, Memory: 60.00 MB
+
+[30;42mOK (4 tests, 18 assertions)[0m
+
+exit 0
+=== FILE tests/Feature/Phase2b2/GuestHoldIsolationTest.php ===
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.12
+Configuration: E:\laravel\payments\PaymentExchange\.worktrees\private-send\phpunit.private-send.xml
+
+....                                                                4 / 4 (100%)
+
+Time: 00:04.332, Memory: 74.00 MB
+
+[30;42mOK (4 tests, 28 assertions)[0m
+
+exit 0

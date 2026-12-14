@@ -16,7 +16,8 @@ RUN docker-php-ext-install \
     zip \
     bcmath \
     pcntl \
-    posix
+    posix \
+    sockets
 
 # Install Redis extension
 RUN pecl install redis \
@@ -49,7 +50,8 @@ RUN npm install
 
 COPY frontend/ .
 
-RUN npm run build
+# Lint runs separately (npm run lint); don't block the image build on it.
+RUN npx next build --no-lint
 
 # Stage 3: Production PHP image
 FROM php:8.4-fpm
@@ -76,7 +78,8 @@ RUN docker-php-ext-install \
     zip \
     bcmath \
     pcntl \
-    posix
+    posix \
+    sockets
 
 # Install Redis extension
 RUN pecl install redis \

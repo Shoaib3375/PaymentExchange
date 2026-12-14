@@ -1,0 +1,119 @@
+{
+  "label": "after",
+  "me": [
+    {
+      "t": 36.7,
+      "phase": "A",
+      "kind": "req"
+    },
+    {
+      "t": 60.7,
+      "phase": "A",
+      "kind": "res",
+      "status": 401
+    },
+    {
+      "t": 130.1,
+      "phase": "A",
+      "kind": "req"
+    },
+    {
+      "t": 173.5,
+      "phase": "A",
+      "kind": "res",
+      "status": 200
+    },
+    {
+      "t": 220.9,
+      "phase": "B",
+      "kind": "req"
+    },
+    {
+      "t": 234.9,
+      "phase": "B",
+      "kind": "res",
+      "status": 200
+    },
+    {
+      "t": 315.8,
+      "phase": "C",
+      "kind": "req"
+    },
+    {
+      "t": 358.2,
+      "phase": "C",
+      "kind": "req"
+    },
+    {
+      "t": 394.1,
+      "phase": "C",
+      "kind": "res",
+      "status": 401
+    }
+  ],
+  "steps": [
+    {
+      "t": 61.7,
+      "phase": "A",
+      "e": "guest landing settled",
+      "meReq": 1,
+      "loggedInWizard": false,
+      "guestNavLogin": true,
+      "navLogout": false
+    },
+    {
+      "t": 78.7,
+      "phase": "A",
+      "e": "client-side nav to /auth (same QueryClient)"
+    },
+    {
+      "t": 130.1,
+      "phase": "A",
+      "e": "after login",
+      "url": "http://localhost:3000/dashboard"
+    },
+    {
+      "t": 202.4,
+      "phase": "A",
+      "e": "client-side nav back to \"/\" after login",
+      "meReqTotalA": 2,
+      "meReqOnReturn": 0,
+      "loggedInWizard": true,
+      "guestNavLogin": false,
+      "navLogout": true
+    },
+    {
+      "t": 234.9,
+      "phase": "B",
+      "e": "full reload \"/\" logged in",
+      "meReq": 1,
+      "loggedInWizard": true,
+      "guestNavLogin": false,
+      "navLogout": true
+    },
+    {
+      "t": 262.1,
+      "phase": "B",
+      "e": "after 3 blur/visibility/focus cycles",
+      "meReq": 1,
+      "loggedInWizard": true,
+      "guestNavLogin": false,
+      "navLogout": true
+    },
+    {
+      "t": 318.9,
+      "phase": "C",
+      "e": "after logout",
+      "url": "http://localhost:3000/auth"
+    },
+    {
+      "t": 577.7,
+      "phase": "C",
+      "e": "\"/\" after logout",
+      "meReq": 2,
+      "loggedInWizard": false,
+      "guestNavLogin": true,
+      "navLogout": false
+    }
+  ]
+}

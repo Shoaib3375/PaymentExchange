@@ -1,0 +1,13 @@
+enabled=true mode=mock live_create_enabled=false guests_enabled=false
++---------------------+--------+---------------------------------------------------------------------------------------------+
+| check               | status | detail                                                                                      |
++---------------------+--------+---------------------------------------------------------------------------------------------+
+| mode_valid          | PASS   | AGIO_PRIVATE_SEND_MODE is one of mock, sandbox, live (an unknown value is treated as mock). |
+| mode_live           | FAIL   | Mode is live (required in production).                                                      |
+| screening_driver    | FAIL   | A sanctions screening driver other than the null driver is bound.                           |
+| jurisdiction_rows   | FAIL   | At least one active jurisdiction_rules row with product private_send exists.                |
+| data_key            | FAIL   | AGIO_PRIVATE_SEND_DATA_KEY is set.                                                          |
+| hash_key            | FAIL   | AGIO_PRIVATE_SEND_HASH_KEY is set.                                                          |
+| compliance_attested | FAIL   | AGIO_PRIVATE_SEND_COMPLIANCE_ATTESTED is true (human attestation).                          |
++---------------------+--------+---------------------------------------------------------------------------------------------+
+production_allowed=false

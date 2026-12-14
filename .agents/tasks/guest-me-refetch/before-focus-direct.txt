@@ -1,0 +1,4 @@
+22.3 REQ /me #1
+36.6 REQ /me #2
+36.6 before onFocus/onOnline: {"status":"error","errStatus":401,"observers":2} -> after: pending fetching
+51.6 total /me requests: 2 same widget node: false

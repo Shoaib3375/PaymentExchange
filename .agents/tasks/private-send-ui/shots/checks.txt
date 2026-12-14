@@ -1,0 +1,26 @@
+PASS keyboard-only asset select (desktop) "U\nUSDT\nTron\n▾"
+PASS focus returns to asset button (desktop) 
+PASS pathname unchanged after quote (desktop) 
+PASS provider down stays on page, no /maintenance (desktop) 
+PASS focus on step 2 heading (desktop) "Step 2 of 3: Recipient"
+PASS focus on first invalid field (desktop) ps-recipient
+PASS focus on step 3 heading (desktop) "Step 3 of 3: Confirm and send"
+PASS tab order on step 3 (desktop) ["Refresh quote","INPUT","Back","View your transfers","{\"@context\":\"https://sch","Skip to content"]
+PASS navigates to transfer page (desktop) http://localhost:3417/private-send/00000000-0000-4000-8000-000000000001
+PASS guest token stored (desktop) 
+PASS expired quote disables confirm (desktop) 
+PASS create_unknown shows no pay-in (desktop) 
+PASS assets provider-down stays on page (desktop) 
+PASS keyboard-only asset select (mobile) "U\nUSDT\nTron\n▾"
+PASS focus returns to asset button (mobile) 
+PASS pathname unchanged after quote (mobile) 
+PASS provider down stays on page, no /maintenance (mobile) 
+PASS focus on step 2 heading (mobile) "Step 2 of 3: Recipient"
+PASS focus on first invalid field (mobile) ps-recipient
+PASS focus on step 3 heading (mobile) "Step 3 of 3: Confirm and send"
+PASS tab order on step 3 (mobile) ["Refresh quote","INPUT","Back","View your transfers","{\"@context\":\"https://sch","Skip to content"]
+PASS navigates to transfer page (mobile) http://localhost:3417/private-send/00000000-0000-4000-8000-000000000001
+PASS guest token stored (mobile) 
+PASS expired quote disables confirm (mobile) 
+PASS create_unknown shows no pay-in (mobile) 
+PASS assets provider-down stays on page (mobile) 

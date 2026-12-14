@@ -1,0 +1,70 @@
+{
+  "label": "before",
+  "me": [
+    {
+      "t": 16.3,
+      "kind": "request"
+    },
+    {
+      "t": 29.3,
+      "kind": "response",
+      "status": 401
+    },
+    {
+      "t": 60.1,
+      "kind": "request"
+    },
+    {
+      "t": 71,
+      "kind": "response",
+      "status": 401
+    }
+  ],
+  "quote": [
+    {
+      "t": 29.4,
+      "url": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "events": [
+    {
+      "t": 29.4,
+      "e": "widget tagged"
+    },
+    {
+      "t": 39.6,
+      "e": "blur/hidden/visible/focus"
+    },
+    {
+      "t": 49.6,
+      "e": "blur/hidden/visible/focus"
+    },
+    {
+      "t": 59.6,
+      "e": "blur/hidden/visible/focus+offline"
+    },
+    {
+      "t": 70.1,
+      "e": "blur/hidden/visible/focus"
+    },
+    {
+      "t": 80.1,
+      "e": "blur/hidden/visible/focus+switch tab"
+    },
+    {
+      "t": 90.7,
+      "e": "blur/hidden/visible/focus"
+    }
+  ],
+  "remount": {
+    "skeleton": 1,
+    "settled": false,
+    "replaced": 3,
+    "tagged": true,
+    "nodeConnected": false,
+    "sameNode": false
+  },
+  "skeletonAfterSettle": 0,
+  "meRequests": 2,
+  "quoteRequestsDuringEvents": 1
+}

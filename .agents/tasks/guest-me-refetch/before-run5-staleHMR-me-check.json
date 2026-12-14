@@ -1,0 +1,124 @@
+{
+  "label": "dbg2",
+  "me": [
+    {
+      "t": 14.9,
+      "kind": "request"
+    },
+    {
+      "t": 32.7,
+      "kind": "response",
+      "status": 401
+    },
+    {
+      "t": 63.5,
+      "kind": "request"
+    },
+    {
+      "t": 72.5,
+      "kind": "response",
+      "status": 401
+    }
+  ],
+  "quote": [
+    {
+      "t": 32.8,
+      "url": "/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    }
+  ],
+  "events": [
+    {
+      "t": 13,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 14.9,
+      "e": "main frame navigated http://localhost:3000/"
+    },
+    {
+      "t": 14.9,
+      "e": "websocket open ws://localhost:3000/_next/webpack-hmr"
+    },
+    {
+      "t": 42.9,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 52.9,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 63,
+      "e": "dispatch blur/hidden/visible/focus+offline"
+    },
+    {
+      "t": 73.5,
+      "e": "dispatch blur/hidden/visible/focus"
+    },
+    {
+      "t": 83.5,
+      "e": "dispatch blur/hidden/visible/focus+switch tab"
+    },
+    {
+      "t": 94,
+      "e": "dispatch blur/hidden/visible/focus"
+    }
+  ],
+  "remount": {
+    "tagged": true,
+    "log": [
+      {
+        "t": 32.8,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      },
+      {
+        "t": 63.5,
+        "e": "skeleton shown"
+      },
+      {
+        "t": 63.5,
+        "e": "widget node replaced"
+      },
+      {
+        "t": 72.5,
+        "e": "widget tagged",
+        "html": "<div class=\"w-full\" data-probe=\"1\"><div class=\"bg-[#13222C]/90 backdrop-blur-md "
+      }
+    ],
+    "replaced": 1,
+    "skeletonShownAfterTag": 1,
+    "nodeConnected": true,
+    "sameNode": true
+  },
+  "skeletonAfterSettle": 0,
+  "all": [
+    {
+      "t": 0.4,
+      "m": "GET",
+      "u": "http://localhost:3000/"
+    },
+    {
+      "t": 14.9,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/me"
+    },
+    {
+      "t": 32.8,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/pairs/BTC/ETH/networks"
+    },
+    {
+      "t": 32.8,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/exchange/min-amount?sell_asset=BTC&buy_asset=ETH"
+    },
+    {
+      "t": 63.5,
+      "m": "GET",
+      "u": "http://localhost:8000/api/v1/me"
+    }
+  ],
+  "meRequests": 2,
+  "quoteRequestsDuringEvents": 1
+}
