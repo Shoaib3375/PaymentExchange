@@ -1,0 +1,18 @@
+# Phase 2B-3 step 3: monitoring provisioning validation (syntax only; host python + PyYAML)
+# started_at_utc: 2026-12-13T09:58:34Z
+# git_head: 6d2bfcef6341cf7951f9e472c4635158edc117dc
+# app container_image_id (not used by this check): sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# python: Python 3.13.7
+# ------------------------------------------------------------------
+dashboard JSON parsed: uid=paymentexchange-wallet-holds title=PaymentExchange ù Wallet Holds and Governance panels=14 unique_ids=True
+datasource uids used by targets: ['loki']
+alert YAML parsed: apiVersion=1 group=wallet-holds-governance folder=PaymentExchange rules=7
+  pe-wh-integrity-failed | Wallet integrity check FAILED | sum(count_over_time({service="exchange-api"} |= "fintech.check.outcome command=fintech:wallet-integrity-check outcome=FAILED" [1h]))
+  pe-wh-ledger-drift | Wallet-ledger DRIFT | sum(count_over_time({service="exchange-api"} |= "fintech.wallet_ledger_drift" [1h]))
+  pe-wh-audit-unavailable | AUDIT_UNAVAILABLE (financial operation refused) | sum(count_over_time({service="exchange-api"} |= "fintech.audit.unavailable" [5m]))
+  pe-wh-guard-refusal-spike | Available-balance guard refusals spike | sum(count_over_time({service="exchange-api"} |= "fintech.available_balance_guard.refused" [15m]))
+  pe-wh-expired-on-pending | Expired hold on a pending withdrawal | sum(count_over_time({service="exchange-api"} |= "fintech:withdrawal-holds-expiry-monitor: expired_on_pending_withdrawal" [1h]))
+  pe-wh-active-while-disabled | Active holds while master switch off | sum(count_over_time({service="exchange-api"} |= "fintech.holds.active_while_disabled" [1h]))
+  pe-wh-rollback-check-failed | Withdrawal holds rollback-check FAILED | sum(count_over_time({service="exchange-api"} |= "fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=FAILED" [1h]))
+grafana container running: False
+GET http://localhost:3001/api/health: NOT VERIFIED LIVE: No connection could be made because the target machine actively refused it. (localhost:3001)

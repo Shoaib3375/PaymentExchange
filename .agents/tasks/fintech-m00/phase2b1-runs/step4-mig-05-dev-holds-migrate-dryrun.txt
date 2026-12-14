@@ -1,0 +1,8 @@
+### [dev DB (container env, DB_DATABASE=paymentexchange)] php artisan fintech:holds-migrate-storage
+mode=DRY-RUN source_rows=0 to_copy=0 already_migrated=0
++-------+-------+------------+-------------+-------+------------+-------------+--------+
+| state | src_n | src_amount | src_settled | dst_n | dst_amount | dst_settled | result |
++-------+-------+------------+-------------+-------+------------+-------------+--------+
+Dry-run: nothing written. Re-run with --execute to copy.
+
+### exit code: 0

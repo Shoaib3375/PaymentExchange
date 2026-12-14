@@ -106,7 +106,7 @@ class HoldServiceTransitionsTest extends TestCase
 
     private function insertHold(string $state, string $amount = '100.000000000000000000', string $settledAmount = '0.000000000000000000'): WalletHold
     {
-        $id = DB::table('wallet_holds')->insertGetId([
+        $id = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -114,7 +114,7 @@ class HoldServiceTransitionsTest extends TestCase
             'settled_amount' => $settledAmount,
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => (string) rand(10000, 99999),
+            'reference_key'   => (string) rand(10000, 99999),
             'state'          => $state,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),

@@ -350,7 +350,10 @@ class BulkWithdrawalApprovalTest extends TestCase
     public function test_controller_has_no_hold_or_reservation_references(): void
     {
         $src = (string) file_get_contents(app_path('Http/Controllers/Api/Admin/WithdrawRequestController.php'));
-        $this->assertDoesNotMatchRegularExpression('/HoldService|reserv|frozen_balance|pending_balance|release/i', $src);
+        // Phase 2 intentionally changed this guard: the controller now delegates to
+        // WithdrawalHoldCoordinator (flag-gated, default off), so the words "reserv"/"release" are
+        // allowed. It must still never touch HoldService/WalletHold or the legacy frozen/pending columns.
+        $this->assertDoesNotMatchRegularExpression('/HoldService|WalletHold\b|frozen_balance|pending_balance/', $src);
 
         [$user, $wallet] = $this->userWithWallet();
         $w = $this->withdrawal($user);

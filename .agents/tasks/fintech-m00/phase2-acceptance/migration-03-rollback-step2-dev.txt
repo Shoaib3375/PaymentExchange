@@ -1,0 +1,8 @@
+### php artisan migrate:rollback --step=2 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  103.32ms DONE
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests .. 58.15ms DONE
+
+### exit code: 0

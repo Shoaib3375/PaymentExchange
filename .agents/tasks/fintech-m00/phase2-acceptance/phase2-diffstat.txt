@@ -1,0 +1,179 @@
+### git diff --shortstat d70e4e77e48be4b79dfb36530249f8d8ef922c9f HEAD
+ 86 files changed, 12903 insertions(+), 26 deletions(-)
+
+### git diff --name-status d70e4e77e48be4b79dfb36530249f8d8ef922c9f HEAD
+A	.agents/tasks/fintech-m00/phase2-base-sha.txt
+A	.agents/tasks/fintech-m00/phase2-brief.md
+A	.agents/tasks/fintech-m00/phase2-design.md
+A	.agents/tasks/fintech-m00/phase2-full.diff
+A	.agents/tasks/fintech-m00/phase2-implement-notes.md
+A	.agents/tasks/fintech-m00/phase2-owner-decisions.md
+A	.agents/tasks/fintech-m00/phase2-runs/01-group-withdrawal-holds.txt
+A	.agents/tasks/fintech-m00/phase2-runs/02-governance.txt
+A	.agents/tasks/fintech-m00/phase2-runs/03-hotfix.txt
+A	.agents/tasks/fintech-m00/phase2-runs/04-holds-fintech.txt
+A	.agents/tasks/fintech-m00/phase2-runs/04b-integrity-test-rerun.txt
+A	.agents/tasks/fintech-m00/phase2-runs/05-concurrency-new-harness.txt
+A	.agents/tasks/fintech-m00/phase2-runs/05b-concurrency-new-rerun.txt
+A	.agents/tasks/fintech-m00/phase2-runs/06-concurrency-crash.txt
+A	.agents/tasks/fintech-m00/phase2-runs/06b-concurrency-crash-rerun.txt
+A	.agents/tasks/fintech-m00/phase2-runs/07-concurrency-existing-withdrawal.txt
+A	.agents/tasks/fintech-m00/phase2-runs/07b-concurrency-existing-withdrawal-rerun.txt
+A	.agents/tasks/fintech-m00/phase2-runs/08-concurrency-existing-bulk.txt
+A	.agents/tasks/fintech-m00/phase2-runs/08b-concurrency-existing-bulk-rerun.txt
+A	.agents/tasks/fintech-m00/phase2-runs/09-concurrency-existing-ledger.txt
+A	.agents/tasks/fintech-m00/phase2-runs/10-group-guest-exchange-regression.txt
+A	.agents/tasks/fintech-m00/phase2-runs/10-group-guest-manual-review-ops.txt
+A	.agents/tasks/fintech-m00/phase2-runs/10-group-guest-reconciliation.txt
+A	.agents/tasks/fintech-m00/phase2-runs/11-guest-guards.txt
+A	.agents/tasks/fintech-m00/phase2-runs/12-full-suite.txt
+A	.agents/tasks/fintech-m00/phase2-runs/ALLDONE.txt
+A	.agents/tasks/fintech-m00/phase2-runs/FINALDONE.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/01-group-withdrawal-holds.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/01b-group-rerun.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/02-governance-hotfix.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/03-holds-fintech.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/04-conc-new.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/05-conc-crash.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/06-conc-existing-wd.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/07-conc-existing-bulk.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/08-conc-ledger.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/09-guest-regression.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/10-guest-recon.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/11-guest-manual.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/12-guards.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/13-recon-monitoring.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/13b-recon-monitoring.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/14-full.txt
+A	.agents/tasks/fintech-m00/phase2-runs/final/DONE.txt
+A	.agents/tasks/fintech-m00/phase2-runs/list-group-withdrawal-holds.txt
+A	.agents/tasks/fintech-m00/phase2-runs/run-final.ps1
+A	.agents/tasks/fintech-m00/phase2-runs/run-phase2-final.ps1
+A	.agents/tasks/fintech-m00/phase2-runs/run-phase2.ps1
+M	app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php
+M	app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php
+A	app/Console/Commands/Fintech/WithdrawalHoldsExpiryMonitorCommand.php
+A	app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+A	app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php
+A	app/Exceptions/Fintech/ManualHoldReleaseException.php
+M	app/Http/Controllers/Admin/ApprovalRequestController.php
+A	app/Http/Controllers/Admin/WalletHoldReleaseController.php
+M	app/Http/Controllers/Api/Admin/WithdrawRequestController.php
+M	app/Http/Controllers/Api/WalletWithdrawalController.php
+M	app/Http/Resources/WalletResource.php
+M	app/Models/WithdrawRequest.php
+A	app/Services/Fintech/ManualHoldReleaseService.php
+A	app/Services/Fintech/WithdrawalHoldCoordinator.php
+M	config/fintech.php
+M	config/outbox_schemas.php
+A	database/migrations/2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests.php
+A	database/migrations/2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release.php
+M	database/seeders/RolesAndPermissionsSeeder.php
+M	docs/fintech/FINANCIAL_INVARIANTS.md
+M	docs/fintech/FINTECH_IMPLEMENTATION_ROADMAP.md
+M	docs/fintech/WALLET_RESERVATION.md
+A	docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md
+A	docs/fintech/milestone-reports/PHASE2-WITHDRAWAL-HOLDS-REPORT.md
+M	routes/api.php
+M	tests/Feature/Fintech/WalletIntegrityCheckCommandTest.php
+M	tests/Feature/Governance/BulkWithdrawalApprovalTest.php
+A	tests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php
+A	tests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyTest.php
+A	tests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php
+A	tests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php
+A	tests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php
+A	tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php
+A	tests/Feature/WithdrawalHolds/WithdrawalHoldFixtures.php
+A	tests/Feature/WithdrawalHolds/WithdrawalHoldGuardsTest.php
+A	tests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php
+A	tests/Feature/WithdrawalHolds/WithdrawalHoldMigrationTest.php
+M	tests/Support/withdrawal_governance_worker.php
+
+### git diff --stat=200 d70e4e77e48be4b79dfb36530249f8d8ef922c9f HEAD
+ .agents/tasks/fintech-m00/phase2-base-sha.txt                                                         |    1 +
+ .agents/tasks/fintech-m00/phase2-brief.md                                                             |   44 ++
+ .agents/tasks/fintech-m00/phase2-design.md                                                            |  332 +++++++++++++++
+ .agents/tasks/fintech-m00/phase2-full.diff                                                            | 1536 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ .agents/tasks/fintech-m00/phase2-implement-notes.md                                                   |   80 ++++
+ .agents/tasks/fintech-m00/phase2-owner-decisions.md                                                   |   28 ++
+ .agents/tasks/fintech-m00/phase2-runs/01-group-withdrawal-holds.txt                                   |   96 +++++
+ .agents/tasks/fintech-m00/phase2-runs/02-governance.txt                                               |  119 ++++++
+ .agents/tasks/fintech-m00/phase2-runs/03-hotfix.txt                                                   |   56 +++
+ .agents/tasks/fintech-m00/phase2-runs/04-holds-fintech.txt                                            |   76 ++++
+ .agents/tasks/fintech-m00/phase2-runs/04b-integrity-test-rerun.txt                                    |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/05-concurrency-new-harness.txt                                  |   16 +
+ .agents/tasks/fintech-m00/phase2-runs/05b-concurrency-new-rerun.txt                                   |   16 +
+ .agents/tasks/fintech-m00/phase2-runs/06-concurrency-crash.txt                                        |  208 +++++++++
+ .agents/tasks/fintech-m00/phase2-runs/06b-concurrency-crash-rerun.txt                                 |   18 +
+ .agents/tasks/fintech-m00/phase2-runs/07-concurrency-existing-withdrawal.txt                          |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/07b-concurrency-existing-withdrawal-rerun.txt                   |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/08-concurrency-existing-bulk.txt                                |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/08b-concurrency-existing-bulk-rerun.txt                         |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/09-concurrency-existing-ledger.txt                              |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/10-group-guest-exchange-regression.txt                          |  133 ++++++
+ .agents/tasks/fintech-m00/phase2-runs/10-group-guest-manual-review-ops.txt                            |   79 ++++
+ .agents/tasks/fintech-m00/phase2-runs/10-group-guest-reconciliation.txt                               |   54 +++
+ .agents/tasks/fintech-m00/phase2-runs/11-guest-guards.txt                                             |  133 ++++++
+ .agents/tasks/fintech-m00/phase2-runs/12-full-suite.txt                                               | 2057 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ .agents/tasks/fintech-m00/phase2-runs/ALLDONE.txt                                                     |    1 +
+ .agents/tasks/fintech-m00/phase2-runs/FINALDONE.txt                                                   |    1 +
+ .agents/tasks/fintech-m00/phase2-runs/final/01-group-withdrawal-holds.txt                             |  232 ++++++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/01b-group-rerun.txt                                       |   94 +++++
+ .agents/tasks/fintech-m00/phase2-runs/final/02-governance-hotfix.txt                                  |  169 ++++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/03-holds-fintech.txt                                      |  278 ++++++++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/04-conc-new.txt                                           |   16 +
+ .agents/tasks/fintech-m00/phase2-runs/final/05-conc-crash.txt                                         |   18 +
+ .agents/tasks/fintech-m00/phase2-runs/final/06-conc-existing-wd.txt                                   |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/final/07-conc-existing-bulk.txt                                 |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/final/08-conc-ledger.txt                                        |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/final/09-guest-regression.txt                                   |  133 ++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/10-guest-recon.txt                                        |   54 +++
+ .agents/tasks/fintech-m00/phase2-runs/final/11-guest-manual.txt                                       |   79 ++++
+ .agents/tasks/fintech-m00/phase2-runs/final/12-guards.txt                                             |  133 ++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/13-recon-monitoring.txt                                   |    5 +
+ .agents/tasks/fintech-m00/phase2-runs/final/13b-recon-monitoring.txt                                  |  331 +++++++++++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/14-full.txt                                               | 2057 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ .agents/tasks/fintech-m00/phase2-runs/final/DONE.txt                                                  |    1 +
+ .agents/tasks/fintech-m00/phase2-runs/list-group-withdrawal-holds.txt                                 |   82 ++++
+ .agents/tasks/fintech-m00/phase2-runs/run-final.ps1                                                   |   21 +
+ .agents/tasks/fintech-m00/phase2-runs/run-phase2-final.ps1                                            |   11 +
+ .agents/tasks/fintech-m00/phase2-runs/run-phase2.ps1                                                  |   19 +
+ app/Console/Commands/Fintech/DetectOrphanHoldsCommand.php                                             |   27 ++
+ app/Console/Commands/Fintech/WalletIntegrityCheckCommand.php                                          |   70 +++
+ app/Console/Commands/Fintech/WithdrawalHoldsExpiryMonitorCommand.php                                  |  100 +++++
+ app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php                                  |   60 +++
+ app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php                                         |   87 ++++
+ app/Exceptions/Fintech/ManualHoldReleaseException.php                                                 |   16 +
+ app/Http/Controllers/Admin/ApprovalRequestController.php                                              |   22 +
+ app/Http/Controllers/Admin/WalletHoldReleaseController.php                                            |   89 ++++
+ app/Http/Controllers/Api/Admin/WithdrawRequestController.php                                          |   63 ++-
+ app/Http/Controllers/Api/WalletWithdrawalController.php                                               |   30 +-
+ app/Http/Resources/WalletResource.php                                                                 |   14 +-
+ app/Models/WithdrawRequest.php                                                                        |    2 +
+ app/Services/Fintech/ManualHoldReleaseService.php                                                     |  173 ++++++++
+ app/Services/Fintech/WithdrawalHoldCoordinator.php                                                    |  279 ++++++++++++
+ config/fintech.php                                                                                    |   16 +
+ config/outbox_schemas.php                                                                             |    6 +
+ database/migrations/2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests.php                  |   69 +++
+ database/migrations/2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release.php |   62 +++
+ database/seeders/RolesAndPermissionsSeeder.php                                                        |    3 +
+ docs/fintech/FINANCIAL_INVARIANTS.md                                                                  |    5 +
+ docs/fintech/FINTECH_IMPLEMENTATION_ROADMAP.md                                                        |    2 +
+ docs/fintech/WALLET_RESERVATION.md                                                                    |   29 +-
+ docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md                                                   |   73 ++++
+ docs/fintech/milestone-reports/PHASE2-WITHDRAWAL-HOLDS-REPORT.md                                      |  140 ++++++
+ routes/api.php                                                                                        |    7 +
+ tests/Feature/Fintech/WalletIntegrityCheckCommandTest.php                                             |   10 +-
+ tests/Feature/Governance/BulkWithdrawalApprovalTest.php                                               |    5 +-
+ tests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyHarness.php                                |  258 ++++++++++++
+ tests/Feature/Ledger/Concurrency/WithdrawalHoldsConcurrencyTest.php                                   |  214 ++++++++++
+ tests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php                                         |  150 +++++++
+ tests/Feature/WithdrawalHolds/FlagOffCharacterizationTest.php                                         |  152 +++++++
+ tests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php                                               |  306 ++++++++++++++
+ tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php                                          |  289 +++++++++++++
+ tests/Feature/WithdrawalHolds/WithdrawalHoldFixtures.php                                              |  192 +++++++++
+ tests/Feature/WithdrawalHolds/WithdrawalHoldGuardsTest.php                                            |  137 ++++++
+ tests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php                                         |  630 +++++++++++++++++++++++++++
+ tests/Feature/WithdrawalHolds/WithdrawalHoldMigrationTest.php                                         |  149 +++++++
+ tests/Support/withdrawal_governance_worker.php                                                        |   77 +++-
+ 86 files changed, 12903 insertions(+), 26 deletions(-)

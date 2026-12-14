@@ -1,0 +1,11 @@
+=== 06-conc-existing-wd :: php artisan test tests/Feature/Ledger/Concurrency/WithdrawalApprovalConcurrencyTest.php
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approvals of same withdrawal debit exactly once[39m[90m         [39m [90m20.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approve and reject serialize to a consistent state[39m[90m      [39m [90m12.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping approvals exceeding balance never go negative[39m[90m          [39m [90m12.68s[39m  
+
+  [90mTests:[39m    [32;1m3 passed[39;22m[90m (32 assertions)[39m
+  [90mDuration:[39m [39m52.39s[39m
+
+

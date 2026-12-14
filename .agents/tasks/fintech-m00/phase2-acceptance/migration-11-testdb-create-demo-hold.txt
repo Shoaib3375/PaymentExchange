@@ -1,0 +1,5 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php .agents/tasks/fintech-m00/phase2-acceptance/migration-demo.php create
+submit http=201 hold_reserved=true
+demo withdrawal id=183 status=pending funds_reserved_at=set hold id=167 state=RESERVED amount=10.000000000000000000
+
+### exit code: 0

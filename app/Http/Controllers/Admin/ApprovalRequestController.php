@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Exceptions\ApprovalBindingException;
 use App\Models\ApprovalRequest;
 use App\Services\ApprovalRequestService;
+use App\Services\Fintech\ManualHoldReleaseService;
+use App\Services\Fintech\RepairWithdrawalHold;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,15 @@ use Illuminate\Http\Request;
 class ApprovalRequestController extends Controller
 {
     public function __construct(private readonly ApprovalRequestService $service) {}
+
+    /** MANUAL_HOLD_RELEASE and HOLD_REPAIR can only be filed and executed through their dedicated wallet-holds endpoints. */
+    private function useDedicatedEndpoint(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Manual hold release and hold repair requests must use the dedicated wallet-holds/release-requests and wallet-holds/repair-requests endpoints.',
+            'code'    => 'use_dedicated_endpoint',
+        ], 422);
+    }
 
     /**
      * GET /api/v1/admin/approval-requests
@@ -85,6 +96,10 @@ class ApprovalRequestController extends Controller
             'metadata'         => 'nullable|array',
         ]);
 
+        if (in_array($data['operation_type'], [ManualHoldReleaseService::OPERATION, RepairWithdrawalHold::OPERATION], true)) {
+            return $this->useDedicatedEndpoint();
+        }
+
         $expiresAt = Carbon::now()->addHours($data['expires_in_hours'] ?? 24);
 
         try {
@@ -118,6 +133,10 @@ class ApprovalRequestController extends Controller
             'reason'        => 'required|string|max:1000',
             'step_up_token' => 'nullable|string',
         ]);
+
+        if (ApprovalRequest::whereKey($id)->whereIn('operation_type', [ManualHoldReleaseService::OPERATION, RepairWithdrawalHold::OPERATION])->exists()) {
+            return $this->useDedicatedEndpoint();
+        }
 
         try {
             $approval = $this->service->approve(
@@ -197,11 +216,25 @@ class ApprovalRequestController extends Controller
             'reason' => 'required|string|max:1000',
         ]);
 
-        $approval = $this->service->emergencyOverride(
-            requestId: $id,
-            actorId:   $request->user()->id,
-            reason:    $data['reason'],
-        );
+        if (ApprovalRequest::whereKey($id)->whereIn('operation_type', [ManualHoldReleaseService::OPERATION, RepairWithdrawalHold::OPERATION])->exists()) {
+            return $this->useDedicatedEndpoint();
+        }
+
+        try {
+            $approval = $this->service->emergencyOverride(
+                requestId: $id,
+                actorId:   $request->user()->id,
+                reason:    $data['reason'],
+            );
+        } catch (\DomainException $e) {
+            // Phase 2B-3: under enforcement a non-PENDING request (or a missing permission) is a 422.
+            // With enforce off the exception keeps propagating exactly as before.
+            if (! config('fintech.governance.enforce', false)) {
+                throw $e;
+            }
+
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => $approval]);
     }

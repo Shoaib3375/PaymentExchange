@@ -1,0 +1,16 @@
+### HEAD 393ce65 | started 2026-12-12T04:53:39.4238821+06:00 | vendor/bin/phpunit --display-phpunit-notices tests/Unit/Fintech tests/Feature/Fintech
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+...............................................................  63 / 224 ( 28%)
+............................................................... 126 / 224 ( 56%)
+............................................................... 189 / 224 ( 84%)
+...................................                             224 / 224 (100%)
+
+Time: 05:52.005, Memory: 93.00 MB
+
+[30;42mOK (224 tests, 950 assertions)[0m
+
+### exit code: 0 | finished 2026-12-12T04:59:44.9188997+06:00

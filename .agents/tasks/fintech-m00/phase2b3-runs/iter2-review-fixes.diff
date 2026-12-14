@@ -1,0 +1,900 @@
+diff --git a/app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php b/app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php
+index 15ae2dc..3ba58ea 100644
+--- a/app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php
++++ b/app/Console/Commands/Fintech/MigrationRollbackPreflightCommand.php
+@@ -31,6 +31,8 @@
+  *
+  * Phase 2B-3 (O6): prints the AUDIT_REQUIRED gate line; gate FAILED (an activation flag on while audit is
+  * off) makes the outcome FAILED (exit 1) even when every migration is SAFE or nothing was evaluated.
++ * Review R2 (decision A): gate DISABLED (the same state with required_for_activation=false) does too.
++ * Gate NOT_APPLICABLE (no activation flag on) does not change the exit.
+  *
+  * Why every down() shares one guard: a multi-step rollback commits migration by migration. A refusal
+  * in the second migration used to leave the first already rolled back. Every Phase 2 down() now calls
+@@ -72,12 +74,12 @@ public function handle(): int
+ 
+         $registered = array_filter($planned, static fn ($row) => PhaseTwoRollbackGuard::isRegistered((string) $row->migration));
+ 
+-        // Phase 2B-3: a failing AUDIT_REQUIRED gate is never reported as a skip.
++        // Phase 2B-3: a failing (FAILED or, review R2, DISABLED) AUDIT_REQUIRED gate is never reported as a skip.
+         $earlyGate = AuditActivationGate::checkLine();
+-        if (($planned === [] || $registered === []) && $earlyGate['outcome'] === 'FAILED') {
++        if (($planned === [] || $registered === []) && AuditActivationGate::failsReadiness($earlyGate)) {
+             $this->error($earlyGate['line']);
+ 
+-            return $this->failed('AUDIT_REQUIRED gate FAILED (activation flag on while fintech.audit.enabled is false); no Phase 2 migration was evaluated.');
++            return $this->failed(AuditActivationGate::readinessReason($earlyGate).'; no Phase 2 migration was evaluated.');
+         }
+ 
+         if ($planned === []) {
+@@ -138,9 +140,10 @@ public function handle(): int
+             $this->warn("{$notEvaluated} migration(s) are NOT_EVALUATED by this command.");
+         }
+ 
+-        // Phase 2B-3 (O6): AUDIT_REQUIRED gate line. FAILED makes the overall outcome FAILED.
++        // Phase 2B-3 (O6): AUDIT_REQUIRED gate line. FAILED and (review R2) DISABLED make the overall outcome FAILED.
+         $gate = AuditActivationGate::checkLine();
+-        $gate['outcome'] === 'FAILED' ? $this->error($gate['line']) : $this->line($gate['line']);
++        $gateFails = AuditActivationGate::failsReadiness($gate);
++        $gateFails ? $this->error($gate['line']) : $this->line($gate['line']);
+ 
+         if ($unsafe > 0) {
+             $this->error("OVERALL: UNSAFE ({$unsafe} migration(s) would refuse). Do not run the rollback. Nothing was changed.");
+@@ -148,10 +151,10 @@ public function handle(): int
+             return $this->failed("{$unsafe} Phase 2 migration(s) UNSAFE.");
+         }
+ 
+-        if ($gate['outcome'] === 'FAILED') {
+-            $this->error('OVERALL: FAILED (the migrations are SAFE but the AUDIT_REQUIRED gate failed). Nothing was changed.');
++        if ($gateFails) {
++            $this->error('OVERALL: FAILED (the migrations are SAFE but the AUDIT_REQUIRED gate is '.$gate['outcome'].'). Nothing was changed.');
+ 
+-            return $this->failed('AUDIT_REQUIRED gate FAILED (activation flag on while fintech.audit.enabled is false).');
++            return $this->failed(AuditActivationGate::readinessReason($gate).'.');
+         }
+ 
+         $this->info('OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.');
+diff --git a/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php b/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+index e25e967..547b788 100644
+--- a/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
++++ b/app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php
+@@ -23,7 +23,8 @@
+  * (active holds listed), 3 SKIPPED (the wallet-hold storage columns of balance_holds do not exist, so
+  * nothing could be checked; never 0 unless --allow-skip).
+  * Phase 2B-3: also prints the AUDIT_REQUIRED gate line; gate FAILED (activation flag on while audit is off)
+- * makes the outcome FAILED (exit 1). Gate NOT_APPLICABLE / DISABLED does not change the exit.
++ * makes the outcome FAILED (exit 1). Review R2 (decision A): gate DISABLED (activation flag on, audit off,
++ * required_for_activation=false) also makes it FAILED. Gate NOT_APPLICABLE does not change the exit.
+  */
+ class WithdrawalHoldsRollbackCheckCommand extends Command
+ {
+@@ -36,17 +37,17 @@ class WithdrawalHoldsRollbackCheckCommand extends Command
+ 
+     public function handle(): int
+     {
+-        // Phase 2B-3 (O6): AUDIT_REQUIRED gate check line. FAILED makes the overall outcome FAILED (exit 1);
+-        // NOT_APPLICABLE (no activation flag on) and DISABLED do not change the exit.
++        // Phase 2B-3 (O6): AUDIT_REQUIRED gate check line. FAILED and (review R2, decision A) DISABLED make the
++        // overall outcome FAILED (exit 1); NOT_APPLICABLE (no activation flag on) does not change the exit.
+         // Printed after the skip decision so a skip keeps "SKIPPED: <reason>" as its first line.
+         $gate = AuditActivationGate::checkLine();
+-        $gateFailed = $gate['outcome'] === 'FAILED';
++        $gateFailed = AuditActivationGate::failsReadiness($gate);
+ 
+         if (! Schema::hasColumn('balance_holds', 'hold_kind') || ! Schema::hasColumn('balance_holds', 'reference_key')) {
+             if ($gateFailed) {
+                 $this->error($gate['line']);
+ 
+-                return $this->failed('AUDIT_REQUIRED gate FAILED; the hold storage columns do not exist either.');
++                return $this->failed('AUDIT_REQUIRED gate '.$gate['outcome'].'; the hold storage columns do not exist either.');
+             }
+ 
+             return $this->skipped('fintech:withdrawal-holds-rollback-check: the wallet-hold storage columns of balance_holds (hold_kind, reference_key) do not exist; no hold could be checked.');
+@@ -65,7 +66,7 @@ public function handle(): int
+             $this->info('No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.');
+ 
+             if ($gateFailed) {
+-                return $this->failed('no active withdrawal hold, but the AUDIT_REQUIRED gate FAILED (activation flag on while audit is off).');
++                return $this->failed('no active withdrawal hold, but the AUDIT_REQUIRED gate '.$gate['outcome'].' (activation flag on while audit is off).');
+             }
+ 
+             return $this->passed('no active withdrawal hold.');
+diff --git a/app/Http/Controllers/Api/Admin/WalletController.php b/app/Http/Controllers/Api/Admin/WalletController.php
+index bf0753d..12b3c36 100644
+--- a/app/Http/Controllers/Api/Admin/WalletController.php
++++ b/app/Http/Controllers/Api/Admin/WalletController.php
+@@ -113,7 +113,8 @@ public function adjust(Request $request, Wallet $wallet): JsonResponse
+                         requestId:            AuditContext::requestId(),
+                         correlationId:        AuditContext::correlationId(),
+                         relatedTransactionId: (string) $tx->id,
+-                        streamId:             'wallet:'.now()->format('Y-m'),
++                        // Same per-wallet stream as record(); the row lock taken there is still held here.
++                        streamId:             WalletLedgerService::auditStreamId((int) $wallet->id),
+                     ));
+                 }
+ 
+diff --git a/app/Services/WalletLedgerService.php b/app/Services/WalletLedgerService.php
+index 188cae5..6ff0807 100644
+--- a/app/Services/WalletLedgerService.php
++++ b/app/Services/WalletLedgerService.php
+@@ -163,6 +163,17 @@ public function adjust(Wallet $wallet, string $amount, int $adminId, ?string $no
+         ]);
+     }
+ 
++    /**
++     * Phase 2B-3 review R1: one audit stream per wallet and month (wallet:{id}:YYYY-MM). Every writer of this
++     * stream already holds the wallet's row lock, so the writer's advisory lock adds no new lock ordering:
++     * a month-wide stream taken after the row lock deadlocked with multi-wallet transactions (deposit bulk
++     * confirm, exchange buy completion) and serialized unrelated wallets.
++     */
++    public static function auditStreamId(int $walletId): string
++    {
++        return 'wallet:'.$walletId.':'.now()->format('Y-m');
++    }
++
+     public function freeze(Wallet $wallet, ?int $actorId = null): Wallet
+     {
+         return $this->setStatus($wallet, 'frozen', 'wallet.frozen', $actorId);
+@@ -196,7 +207,7 @@ private function setStatus(Wallet $wallet, string $status, string $action, ?int
+                     afterState:    ['status' => $status, 'wallet_id' => (int) $locked->id, 'currency_id' => (int) $locked->currency_id],
+                     requestId:     AuditContext::requestId(),
+                     correlationId: AuditContext::correlationId(),
+-                    streamId:      'wallet:'.now()->format('Y-m'),
++                    streamId:      self::auditStreamId((int) $locked->id),
+                 ));
+             }
+         });
+@@ -238,7 +249,7 @@ private function auditMovement(Wallet $locked, array $data, string $amount, stri
+             requestId:            AuditContext::requestId(),
+             correlationId:        AuditContext::correlationId(),
+             relatedTransactionId: (string) $tx->id,
+-            streamId:             'wallet:'.now()->format('Y-m'),
++            streamId:             self::auditStreamId((int) $locked->id),
+         ));
+     }
+ 
+diff --git a/app/Support/Fintech/AuditActivationGate.php b/app/Support/Fintech/AuditActivationGate.php
+index 7cc854c..5abeca8 100644
+--- a/app/Support/Fintech/AuditActivationGate.php
++++ b/app/Support/Fintech/AuditActivationGate.php
+@@ -69,7 +69,8 @@ public static function assertSatisfied(string $path): void
+      * FAILED (exit 1). NOT_APPLICABLE is the "skipped" case of the COMMAND_OUTCOMES convention for this
+      * sub-check (no activation flag on, the gate was not evaluated); it is not spelled SKIPPED because that
+      * word is reserved for a command's overall outcome. DISABLED: the owner turned the gate off.
+-     * Neither NOT_APPLICABLE nor DISABLED changes the exit code.
++     * NOT_APPLICABLE never changes the exit code. DISABLED fails the rollback check and the migration
++     * preflight (failsReadiness(), review R2 decision A) but not wallet-integrity-check.
+      *
+      * @return array{outcome:string, line:string} outcome PASSED | FAILED | NOT_APPLICABLE | DISABLED
+      */
+@@ -89,6 +90,34 @@ public static function checkLine(): array
+         return ['outcome' => 'DISABLED', 'line' => 'AUDIT_REQUIRED gate: DISABLED (fintech.audit.required_for_activation=false while audit is off; not enforced)'];
+     }
+ 
++    /**
++     * Phase 2B-3 review R2 (owner-delegated decision A): the activation and drain gates
++     * (fintech:withdrawal-holds-rollback-check, fintech:migration-rollback-preflight) fail on FAILED and
++     * on DISABLED, because both mean an activation flag is on while audit is off. NOT_APPLICABLE (no
++     * activation flag on) and PASSED never fail them. wallet-integrity-check does not use this: it keeps
++     * printing DISABLED without changing its exit code.
++     *
++     * @param  array{outcome:string, line:string}  $gate  result of checkLine()
++     */
++    public static function failsReadiness(array $gate): bool
++    {
++        return in_array($gate['outcome'], ['FAILED', 'DISABLED'], true);
++    }
++
++    /**
++     * Reason for a readiness failure, PII-free. FAILED keeps its pre-existing wording.
++     *
++     * @param  array{outcome:string, line:string}  $gate
++     */
++    public static function readinessReason(array $gate): string
++    {
++        if ($gate['outcome'] === 'DISABLED') {
++            return 'AUDIT_REQUIRED gate DISABLED (activation flag on while fintech.audit.enabled is false; fintech.audit.required_for_activation=false does not make a readiness check pass)';
++        }
++
++        return 'AUDIT_REQUIRED gate FAILED (activation flag on while fintech.audit.enabled is false)';
++    }
++
+     /** Tests only: the critical line is logged once per process. */
+     public static function resetLogState(): void
+     {
+diff --git a/docs/fintech/COMMAND_OUTCOMES.md b/docs/fintech/COMMAND_OUTCOMES.md
+index 5324227..c6ddd05 100644
+--- a/docs/fintech/COMMAND_OUTCOMES.md
++++ b/docs/fintech/COMMAND_OUTCOMES.md
+@@ -42,6 +42,24 @@ ## Inventory (old vs new exit codes)
+ | `fintech:guest-reconcile`, `fintech:guest-reconciliation-report`, `fintech:guest-manual-review-sla --emit-breaches` | reconciliation / guest manual review flags | 2 / 0 / 0 | unchanged | Guest Exchange is protected and `GuestReconciliationGuardsTest` asserts these codes (OD-B2-7) |
+ | `fintech:withdrawal-holds-status`, `withdrawal-holds-expiry-monitor`, `reconciliation-status`, `monitoring-report`, `monitoring-self-check`, `compliance-integrations-status`, `permission-history-check`, `access-review`, ledger, outbox, audit, workflow and investigation-token commands, `holds-migrate-storage`, guest readiness commands | no flag skip (they report flags, run regardless, or fail on missing schema) | unchanged | unchanged | not flag-skippable |
+ 
++## AUDIT_REQUIRED gate sub-check (Phase 2B-3, review R2)
++
++`fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED` (`App\Support\Fintech\AuditActivationGate::checkLine()`). DISABLED means an activation flag (`fintech.wallet.holds_enabled`, `fintech.wallet.withdrawal_holds.enabled` or `fintech.governance.enforce`) is on, `fintech.audit.enabled` is false, and `fintech.audit.required_for_activation` is false, so the runtime refusal is off.
++
++**Decision (review R2, option A; owner-delegated, recorded 2026-12-13):** a readiness check must not pass while reservations could run unaudited (O6). The decision was delegated to the workflow lead, who chose A. Option B (also failing `wallet-integrity-check` on DISABLED) is a follow-up the owner may request.
++
++| Command | PASSED | FAILED | NOT_APPLICABLE | DISABLED |
++|---|---|---|---|---|
++| `fintech:withdrawal-holds-rollback-check` | exit unchanged | FAILED, exit 1 | exit unchanged | **FAILED, exit 1** (was: exit unchanged) |
++| `fintech:migration-rollback-preflight` | exit unchanged | FAILED, exit 1 (never SKIPPED) | exit unchanged | **FAILED, exit 1, never SKIPPED, also with `--allow-skip`** (was: exit unchanged) |
++| `fintech:wallet-integrity-check` | exit unchanged | violation, exit 1 | exit unchanged | line printed, exit unchanged (so its monitoring alert does not fire continuously) |
++| `fintech:withdrawal-holds-status` | exit 0 | exit 0 | exit 0 | exit 0 (report only) |
++
++- With every activation flag off (the default everywhere today) the gate is NOT_APPLICABLE and no exit code changes.
++- The runtime refusal stays switchable: `required_for_activation=false` still lets hold and governance paths run with audit off. Only the two readiness outcomes changed.
++- Consequence for operations: while the master switch is on, the drain verification (`withdrawal-holds-rollback-check` exit 0) needs `FINTECH_AUDIT_ENABLED=true` (runbook sections 4 and 9).
++- Tests: `tests/Feature/Phase2b3/AuditRequiredGateTest.php` (`test_gate_disabled_fails_the_rollback_check_and_the_migration_preflight_with_exit_1`, `test_gate_not_applicable_keeps_the_exit_of_both_commands_for_either_gate_setting`). Four existing tests that expected exit 0 from the rollback check with holds on and audit off now assert exit 1 with `DISABLED` and then exit 0 with audit on: `CommandOutcomeTest`, `ActivationGatesTest` (stop/verify/drain/resume), `RecoveryMatrixGapsTest` (DISPUTED hold), `WithdrawalHoldCommandsTest`.
++
+ ## Callers changed
+ 
+ - `routes/console.php`: `fintech:expire-holds` is scheduled as `fintech:expire-holds --allow-skip`.
+diff --git a/docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md b/docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md
+index 87227c0..136a3f2 100644
+--- a/docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md
++++ b/docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md
+@@ -96,7 +96,7 @@ ### 2.4 Stream partitioning
+ | `withdraw:YYYY-MM` | WithdrawRequest transitions |
+ | `deposit:YYYY-MM` | DepositRequest transitions |
+ | `ledger:YYYY-MM` | LedgerAuditWriter events |
+-| `wallet:YYYY-MM` | Wallet freeze/unfreeze/adjust |
++| `wallet:{wallet_id}:YYYY-MM` | Wallet balance movements, freeze/unfreeze, adjust: one stream per wallet (Phase 2B-3 review R1; `WalletLedgerService::auditStreamId()`) |
+ | `config:YYYY-MM` | Currency, network, asset-network, permission config |
+ | `permission:YYYY-MM` | Role and permission changes, admin lifecycle |
+ | `exchange:YYYY-MM` | Non-guest ExchangeRequest transitions |
+@@ -113,7 +113,13 @@ ### 2.5 Sequence allocation
+ FROM financial_audit_entries WHERE stream_id = :stream_id;
+ ```
+ 
+-The lock is released at transaction commit or rollback. Two concurrent writers for the same stream queue on the lock. Deadlock risk is eliminated because the advisory lock is always acquired before any row-level lock, and multiple streams are always locked in consistent name order.
++The lock is released at transaction commit or rollback. Two concurrent writers for the same stream queue on the lock.
++
++Deadlock risk is NOT eliminated (corrected in Phase 2B-3 review R1; an earlier version of this paragraph said it was). The writer is called inside the caller's transaction, usually after the caller has already locked rows, and the advisory lock is held until the outermost transaction commits. A transaction that takes a stream lock and then waits for a row lock, while another transaction holds that row and waits for the same stream, deadlocks. PostgreSQL aborts one side (SQLSTATE 40P01). With fail-closed audit, a deadlock raised inside the writer is reported as `AUDIT_UNAVAILABLE` (503) and nothing changes. Rules that keep this from happening:
++
++- Key a stream by the entity whose row lock the writer already holds. Wallet audit rows use `wallet:{wallet_id}:YYYY-MM`, so the advisory lock follows the wallet row lock and adds no new ordering. The earlier month-wide `wallet:YYYY-MM` stream deadlocked a multi-wallet transaction with an adjust of its second wallet; `tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php` reproduces the 40P01 on the old key and passes on the new one.
++- Two streams in one transaction must be taken in the order listed in section 11.6.
++- Month-wide streams written inside multi-row transactions remain a risk (section 11.6).
+ 
+ ---
+ 
+@@ -205,9 +211,9 @@ ## 6. Observer / listener map
+ | `ExchangeRateAuditObserver` | `Currency::updated` (rate changed) | `exchange_rate.updated`, `exchange_rate.created` | `config:YYYY-MM` |
+ | `AssetConfigAuditObserver` | `Currency`, `Network`, `AssetNetwork` CRUD | `currency.*`, `network.*`, `asset_network.*` | `config:YYYY-MM` |
+ | `RoleChangeAuditListener` | Spatie `RoleAttached/Detached`, `PermissionAttached/Detached` (the permission handlers are Phase 2B-3) | `permission.role_assigned`, `permission.role_revoked`, `permission.granted`, `permission.revoked` | `permission:YYYY-MM` |
+-| `WalletLedgerService::record()` (Phase 2B-3) | every `wallets.balance` movement | `wallet.credited`, `wallet.debited` | `wallet:YYYY-MM` |
+-| `WalletLedgerService::freeze/unfreeze` (Phase 2B-3) | admin freeze / unfreeze | `wallet.frozen`, `wallet.unfrozen` | `wallet:YYYY-MM` |
+-| `Api\Admin\WalletController::adjust` (Phase 2B-3) | admin manual adjustment | `wallet.adjusted` (plus the `wallet.credited/debited` row of the movement) | `wallet:YYYY-MM` |
++| `WalletLedgerService::record()` (Phase 2B-3) | every `wallets.balance` movement | `wallet.credited`, `wallet.debited` | `wallet:{wallet_id}:YYYY-MM` |
++| `WalletLedgerService::freeze/unfreeze` (Phase 2B-3) | admin freeze / unfreeze | `wallet.frozen`, `wallet.unfrozen` | `wallet:{wallet_id}:YYYY-MM` |
++| `Api\Admin\WalletController::adjust` (Phase 2B-3) | admin manual adjustment | `wallet.adjusted` (plus the `wallet.credited/debited` row of the movement) | `wallet:{wallet_id}:YYYY-MM` |
+ | `HoldService` | hold lifecycle | `hold.reserved`, `hold.settled`, `hold.partially_settled`, `hold.settled_reconciled`, `hold.released`, `hold.expired` | `default:YYYY-MM` |
+ | `ManualHoldReleaseService` | checker executes a manual release | `wallet_hold.manual_release` | `wallet-hold-release:YYYY-MM` |
+ | `RepairWithdrawalHold` | checker executes a repair | `hold.repair.settled_with_debit`, `hold.repair.reconciled`, `hold.repair.case_created` | `wallet-hold-repair:YYYY-MM` |
+@@ -329,7 +335,7 @@ ### 11.3 AUDIT_REQUIRED gate
+ 
+ Consequence for operations: while a holds flag is on and audit is off, approve, reject and release of hold-backed withdrawals refuse too, so the drain itself needs audit on (or the flag off again). Legacy (non-hold) approvals do not touch HoldService and are not refused by the holds flags.
+ 
+-Commands: `fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED`. FAILED makes the command's overall outcome FAILED (exit 1). NOT_APPLICABLE (no activation flag on; the "skipped" case of the COMMAND_OUTCOMES convention for this sub-check, not spelled SKIPPED because that word is reserved for a command's overall outcome) and DISABLED (`required_for_activation=false`) do not change the exit. `fintech:withdrawal-holds-status` prints the same line and keeps exit 0.
++Commands: `fintech:withdrawal-holds-rollback-check`, `fintech:migration-rollback-preflight` and `fintech:wallet-integrity-check` print `AUDIT_REQUIRED gate: PASSED | FAILED | NOT_APPLICABLE | DISABLED`. FAILED makes the command's overall outcome FAILED (exit 1). NOT_APPLICABLE (no activation flag on; the "skipped" case of the COMMAND_OUTCOMES convention for this sub-check, not spelled SKIPPED because that word is reserved for a command's overall outcome) does not change the exit. DISABLED (`required_for_activation=false` while an activation flag is on and audit is off) makes `withdrawal-holds-rollback-check` and `migration-rollback-preflight` FAILED (exit 1) since review R2 (owner-delegated decision A); `wallet-integrity-check` prints it and keeps its exit. The runtime refusal stays switchable. `fintech:withdrawal-holds-status` prints the same line and keeps exit 0. Details: `COMMAND_OUTCOMES.md`, section "AUDIT_REQUIRED gate sub-check".
+ 
+ Test default: `tests/TestCase.php` and the three hold/ledger test workers set `required_for_activation=false` so the older suites, which turn hold flags on without audit, keep their characterization. Every Phase 2B-3 gate test sets it to true. The production default stays true.
+ 
+@@ -360,14 +366,19 @@ ### 11.5 OWNER ACTION: enable audit
+    php artisan fintech:audit-verify --stream=withdraw:YYYY-MM                              # one call per stream id; exit 0 = chain intact
+    ```
+ 
+-   Streams in use: `withdraw:`, `withdraw-submit:`, `deposit:`, `wallet:`, `governance:`, `permission:`, `reconciliation:`, `wallet-hold-release:`, `wallet-hold-repair:`, `ledger:`, `config:`, `default:` (hold lifecycle), each suffixed `YYYY-MM`.
++   Streams in use: `withdraw:`, `withdraw-submit:`, `deposit:`, `wallet:{wallet_id}:` (one stream per wallet), `governance:`, `permission:`, `reconciliation:`, `wallet-hold-release:`, `wallet-hold-repair:`, `ledger:`, `config:`, `default:` (hold lifecycle), each suffixed `YYYY-MM`.
+ 
+ 3. Expect: every money action now writes rows; an audit store outage now returns 503 `AUDIT_UNAVAILABLE` instead of completing the money action. Monitor `fintech.audit.unavailable` log lines.
+ 
+ ### 11.6 Known limits and findings
+ 
+ - `withdrawal.processing/completed` rows store `transaction_hash` in `related_transaction_id varchar(64)`. A longer hash makes the insert fail, so with audit on mark-processing/complete return 503 for such hashes and change nothing. Pre-existing; not changed (truncation would lose data). Owner/engineering decision: widen the column or store a hash.
+-- With audit on, every `WalletLedgerService::record()` call (deposits, registered-user exchange, referral credits included) writes one more row and takes the per-stream advisory lock `wallet:YYYY-MM` until its transaction commits. All wallet movements of a month therefore serialize on that lock. The same holds for every other stream (pre-existing design). Not load-tested; the real-process concurrency directory was run with audit at its default (off).
+-- Stream lock order. The writer's advisory lock is held until commit, so two transactions that take two streams in opposite order can deadlock (PostgreSQL aborts one; with fail-closed that caller gets 503 and nothing changes). Orders in use: approve `wallet -> default -> withdraw`; reject `default -> withdraw` or `wallet -> withdraw`; manual release `governance -> default -> wallet-hold-release`; repair `governance -> wallet -> default -> wallet-hold-repair`; submit `withdraw-submit -> default`. `withdrawal.submitted` has its own stream for exactly this reason. Any new audit writer must respect this order or use its own stream.
++- With audit on, every `WalletLedgerService::record()` call (deposits, registered-user exchange, referral credits included) writes one more row and takes the advisory lock of that wallet's stream `wallet:{wallet_id}:YYYY-MM` until its transaction commits. Movements of the same wallet already serialize on its row lock, so this adds no wait across wallets. (Review R1: the first 2B-3 version used one month-wide `wallet:YYYY-MM` stream, taken after the wallet row lock. It serialized every wallet movement of the month and deadlocked with multi-wallet transactions such as `DepositRequestController::bulkAction` and the exchange buy completion, which locks `toWallet` then `fromWallet`. Evidence: `.agents/tasks/fintech-m00/phase2b3-runs/iter2-r1-lock-order-BEFORE-fix.txt` shows the 40P01 and `...-AFTER-fix.txt` the pass.) Other streams stay month-wide (pre-existing design) and serialize their writers.
++- Audit-on real-process run: `tests/Feature/Ledger/Concurrency` with `FINTECH_AUDIT_ENABLED=true` (review iteration 2, `iter2-concurrency-dir-audit-on*.txt`). Throughput under production load is still not measured.
++- Stream lock order. The writer's advisory lock is held until commit, so two transactions that take two streams in opposite order can deadlock (PostgreSQL aborts one; with fail-closed that caller gets 503 and nothing changes). Orders in use: approve `wallet:{id} -> default -> withdraw`; reject `default -> withdraw` or `wallet:{id} -> withdraw`; manual release `governance -> default -> wallet-hold-release`; repair `governance -> wallet:{id} -> default -> wallet-hold-repair`; submit `withdraw-submit -> default`. `withdrawal.submitted` has its own stream for exactly this reason. Any new audit writer must respect this order or use its own stream.
++- Remaining advisory-after-row-lock paths (documented, not changed):
++  - `deposit:YYYY-MM` is month-wide. `DepositRequestController::bulkAction` writes it after each item's wallet credit inside one transaction over several wallets. A single deposit confirm that already holds the next wallet's row lock then waits for `deposit:`: the same cycle shape as R1. The stream predates Phase 2B-3 (m03) and the deposit area is protected, so it is left as it is. PostgreSQL aborts one side; nothing is written by the aborted side.
++  - `hashtext()` maps stream ids to 32-bit keys, so two different streams can share an advisory key and serialize (and in rare cases form a cycle).
++- Deadlock classification (open owner decision): a 40P01 or 55P03 raised inside `FinancialAuditWriter::write()` is reported as `AUDIT_UNAVAILABLE` (503, critical `fintech.audit.unavailable`, bulk audit-stop), although the audit store is healthy. Mapping these SQLSTATEs to a retryable conflict (for example 409) would change the HTTP contract, so it is not implemented. With per-wallet streams it can only come from the remaining paths above.
+ - `fintech:audit-verify` has no all-streams option (section 3.3).
+ - Release-candidate evidence must be regenerated from one committed image on staging/CI; this run used the local image built from the working-tree `Dockerfile` (uncommitted owner change).
+diff --git a/docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md b/docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md
+index c58c272..35b567e 100644
+--- a/docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md
++++ b/docs/fintech/WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md
+@@ -52,7 +52,7 @@ ## 4. Rollback and drain
+ 
+ 1. Set `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false`. New submissions become legacy. Existing hold-backed withdrawals still settle and release because the master switch is still on. Always safe.
+ 2. Run `php artisan fintech:withdrawal-holds-rollback-check`. It is read-only and exits 1 while any active withdrawal hold exists, listing withdrawal ids with the permitted resolution. Resolve each by approving it, rejecting it, or, only if the hold is stranded (withdrawal missing or rejected), the maker-checker manual release. For an already approved withdrawal it names the repair procedure (section 8: `fintech:withdrawal-holds-repair` dry-run, then a `HOLD_REPAIR` maker-checker approval). Exit 0 is PASSED (no active withdrawal hold). Exit 3 is SKIPPED (the wallet-hold storage columns do not exist, nothing was checked) and is not a green light.
+-3. **Hard precondition (Phase 2B-3, C1): `php artisan fintech:withdrawal-holds-rollback-check` must exit 0 (PASSED) in a run made immediately before this step. Never set `FINTECH_WALLET_HOLDS_ENABLED=false` otherwise.** Exit 1 (active holds listed) and exit 3 (SKIPPED) both mean stop. Record the transcript with the change ticket. Reason: with the master switch off, `AvailableBalanceGuard` returns before any query, so leftover active holds are ignored by the spending check. An admin negative adjustment or a registered-user exchange debit can then spend funds that are still reserved for a pending withdrawal, and that withdrawal itself cannot be approved or rejected (409 `HOLD_SERVICE_DISABLED`). Skipping the drain therefore puts reserved funds at risk, not just blocks the queue. `fintech:withdrawal-holds-status` and the rollback check log `fintech.holds.active_while_disabled count=<n>` (critical) whenever they find active holds with the master switch off; the Grafana alert "Active holds while master switch off" fires on it (section 5).
++3. **Hard precondition (Phase 2B-3, C1): `php artisan fintech:withdrawal-holds-rollback-check` must exit 0 (PASSED) in a run made immediately before this step. Never set `FINTECH_WALLET_HOLDS_ENABLED=false` otherwise.** Exit 1 (active holds listed) and exit 3 (SKIPPED) both mean stop. **Audit must be on for this run (review R2, decision A):** while the master switch is on, the check also exits 1 when `fintech.audit.enabled` is false, whether the AUDIT_REQUIRED gate line says FAILED or DISABLED (`COMMAND_OUTCOMES.md`). Set `FINTECH_AUDIT_ENABLED=true` for the whole drain; do not work around it with `FINTECH_AUDIT_REQUIRED_FOR_ACTIVATION=false`. Record the transcript with the change ticket. Reason: with the master switch off, `AvailableBalanceGuard` returns before any query, so leftover active holds are ignored by the spending check. An admin negative adjustment or a registered-user exchange debit can then spend funds that are still reserved for a pending withdrawal, and that withdrawal itself cannot be approved or rejected (409 `HOLD_SERVICE_DISABLED`). Skipping the drain therefore puts reserved funds at risk, not just blocks the queue. `fintech:withdrawal-holds-status` and the rollback check log `fintech.holds.active_while_disabled count=<n>` (critical) whenever they find active holds with the master switch off; the Grafana alert "Active holds while master switch off" fires on it (section 5).
+ 4. If the master switch is turned off while holds are active, approve and reject for those withdrawals return 409 `HOLD_SERVICE_DISABLED` and write nothing. Turn the master switch back on and finish the drain. The drain must complete before the master switch is turned off.
+ 5. Schema rollback and the partial-rollback problem (rewritten in Phase 2B-1). `migrate:rollback --step=N` runs one `down()` per migration, newest first, and commits each one separately. In the Phase 2 acceptance run, `--step=2` rolled back and committed the newer operation-type migration before the older marker migration refused, which left `MANUAL_HOLD_RELEASE` disallowed while holds were active. Phase 2B-1 fixes this for the common conditions: every Phase 2 and 2B-1 migration `down()` calls `App\Support\Fintech\PhaseTwoRollbackGuard::assertSafe()` as its first statement. The guard checks the four common conditions in every migration, so they refuse at whichever Phase 2 migration runs first, before any schema change. The two migration-specific conditions (last two bullets) are checked only by their own migration. **Remaining partial-rollback case (observed in the step 4 test-DB demo):** after a drain, a wallet hold created directly in `balance_holds` stays as RELEASED history. `--step=5` would then roll back and commit `2027_06_02_000003` and `..._000002` (HOLD_REPAIR disallowed) before `..._000001` refuses. Preflight reports this as UNSAFE with a `PARTIAL ROLLBACK RISK` warning and exit 1; `--step=2` is SAFE. Making the newer migrations also check the older migrations' specific conditions is an open owner decision (OD-12) because it would also block a `--step=2` rollback. The conditions are:
+    - any wallet-kind hold in PENDING, RESERVED, PARTIALLY_SETTLED or DISPUTED (in `balance_holds`, or in `wallet_holds` if the storage migration is not applied);
+@@ -62,7 +62,7 @@ ## 4. Rollback and drain
+    - for the `balance_holds` extension only: any wallet-kind row that is not an exact copy of a `wallet_holds` row (OD-9: once real holds exist this migration cannot be rolled back without an approved archive step);
+    - for the `wallet_holds` create migration only: remaining `wallet_holds` rows.
+    Migrations not in the guard registry (anything outside Phase 2) are not protected by it.
+-6. Preflight before every rollback (MANDATORY). `php artisan fintech:migration-rollback-preflight --steps=N` must run before ANY `migrate:rollback` that could touch a Phase 2 migration, with the same N you intend to pass to `migrate:rollback --step=N`; no rollback without a preflight run immediately before it. It is read-only, lists the migrations that would roll back in order, reports SAFE or UNSAFE per migration (with counts only) and overall, lists non-Phase-2 migrations as NOT_EVALUATED (never SAFE), warns `PARTIAL ROLLBACK RISK` when SAFE migrations would roll back before the first UNSAFE one, and exits 0 only when every listed Phase 2 migration is SAFE. Exit 1 means do not roll back. Exit 3 (SKIPPED) means nothing was evaluated (no migration would roll back, or none of them is a Phase 2 migration); it is not a SAFE result for Phase 2 migrations. Exit 2 is a usage error. **Single-step rule (OD-12, owner decision pending; migration semantics unchanged):** whenever the preflight reports `PARTIAL ROLLBACK RISK`, roll back one migration at a time only: `migrate:rollback --step=1`, and run the preflight again (`--steps=1`) before every further step. Never run a multi-step rollback while that warning is shown. If a rollback was attempted anyway and some migration refused, run `php artisan migrate` to re-apply whatever had already rolled back, then drain.
++6. Preflight before every rollback (MANDATORY). `php artisan fintech:migration-rollback-preflight --steps=N` must run before ANY `migrate:rollback` that could touch a Phase 2 migration, with the same N you intend to pass to `migrate:rollback --step=N`; no rollback without a preflight run immediately before it. It also exits 1 while an activation flag is on and audit is off (AUDIT_REQUIRED gate FAILED or DISABLED, review R2); with every activation flag off the gate is NOT_APPLICABLE and does not change the result. It is read-only, lists the migrations that would roll back in order, reports SAFE or UNSAFE per migration (with counts only) and overall, lists non-Phase-2 migrations as NOT_EVALUATED (never SAFE), warns `PARTIAL ROLLBACK RISK` when SAFE migrations would roll back before the first UNSAFE one, and exits 0 only when every listed Phase 2 migration is SAFE. Exit 1 means do not roll back. Exit 3 (SKIPPED) means nothing was evaluated (no migration would roll back, or none of them is a Phase 2 migration); it is not a SAFE result for Phase 2 migrations. Exit 2 is a usage error. **Single-step rule (OD-12, owner decision pending; migration semantics unchanged):** whenever the preflight reports `PARTIAL ROLLBACK RISK`, roll back one migration at a time only: `migrate:rollback --step=1`, and run the preflight again (`--steps=1`) before every further step. Never run a multi-step rollback while that warning is shown. If a rollback was attempted anyway and some migration refused, run `php artisan migrate` to re-apply whatever had already rolled back, then drain.
+ 7. Drain order summary: flag `..._WITHDRAWAL_HOLDS_ENABLED` off; approve or reject every remaining hold-backed pending withdrawal; manual release of any stranded hold (maker and checker are different people, reason of at least 10 characters, withdrawal reference); repair any approved withdrawal with an active hold (section 8); `fintech:withdrawal-holds-rollback-check` exit 0; the master switch off; then, only if the schema must go, `fintech:migration-rollback-preflight` exit 0 followed by the migration rollback. Operation records (`MANUAL_HOLD_RELEASE`/`HOLD_REPAIR` approvals, `hold_repair_ambiguous` cases) also block the schema rollback; removing them is an owner and finance decision with an archive, never an ad-hoc delete. Never bypass a refusal with SQL. Rehearse the whole sequence on staging before production activation (checklist item in section 7). The test-DB version of this drill is `tests/Feature/Phase2b1/StagingRollbackDrillTest.php`; the transcript is in `PHASE2B1-HOLD-STORAGE-REPORT.md`.
+ 8. Approved withdrawals whose hold is still active are a defect, not a drain case. Do not release them by hand. Use the repair procedure in section 8.
+ 
+@@ -145,7 +145,7 @@ ## 9. Emergency stop (Phase 2B-3, D.3)
+ 1. **Stop new reservations:** set `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false` and reload the app processes (config is read per process). Leave `FINTECH_WALLET_HOLDS_ENABLED=true`. New submissions take the legacy path immediately (no hold, no `hold_reserved` key). Existing holds stay intact and stay approvable and rejectable.
+ 2. **Verify:** `php artisan fintech:withdrawal-holds-status` [`withdrawal_holds.enabled=false`, active holds counted] and `php artisan fintech:withdrawal-holds-rollback-check` [exit 1 while holds exist, one line per withdrawal with its resolution].
+ 3. **Drain** (master switch still on), per withdrawal as listed: approve or reject pending ones (approve debits once and settles; reject releases once); stranded holds through the maker-checker manual release; approved withdrawals with an active hold through the repair procedure (section 8). Every case is in `ACTIVE_HOLD_RECOVERY.md`.
+-4. **Verify again:** `fintech:withdrawal-holds-rollback-check` [exit 0, hard precondition], `fintech:wallet-integrity-check` [exit 0], `fintech:detect-orphan-holds` [exit 0].
++4. **Verify again:** `fintech:withdrawal-holds-rollback-check` [exit 0, hard precondition], `fintech:wallet-integrity-check` [exit 0], `fintech:detect-orphan-holds` [exit 0]. Audit must be on (`FINTECH_AUDIT_ENABLED=true`): with the master switch on and audit off, the rollback check exits 1 (AUDIT_REQUIRED gate FAILED or DISABLED, section 4 item 3).
+ 5. Only now, if required: `FINTECH_WALLET_HOLDS_ENABLED=false`, then `fintech:withdrawal-holds-status` [`active_withdrawal_holds=0`].
+ 6. **Resume** (owner approval): master switch on, integrity check exit 0, then `FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=true`; one canary submit must return `hold_reserved: true`.
+ 
+diff --git a/docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md b/docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md
+index 1c87c34..cc46dca 100644
+--- a/docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md
++++ b/docs/fintech/milestone-reports/PHASE2-ACTIVATION-GATES.md
+@@ -20,6 +20,7 @@ # Phase 2 production activation gates: status
+ | 10 | Governance gaps closed | PREPARED | step 2 fixes active only under enforce (`61d1bbf`), `phase2b3-governance` tests incl. enforce-off characterization; `FINTECH_GOVERNANCE_ENFORCE` stays false | Independent security sign-off (gate 5); then a separate owner decision to enforce |
+ | 11 | OD-12 decision (partial multi-step rollback) | NOT PASSED | runbook section 4 items 5-6 (single-step rule); drill shows the single-step procedure works on the five `2027_06_*` migrations | Owner decides whether newer migrations must also check older migrations' specific conditions |
+ | 12 | Dockerfile / image decision | NOT PASSED | working-tree `Dockerfile` modified (sockets extension, `npx next build --no-lint`), uncommitted, owner-held; every Phase 2B-3 run records image `sha256:e55e6f7e...a6ebf` | Owner commits or discards the Dockerfile change; regenerate release-candidate evidence from one committed image on staging/CI |
++| 13 | Readiness commands refuse unaudited activation (review R2) | PASSED (owner-delegated decision A) | `fintech:withdrawal-holds-rollback-check` and `fintech:migration-rollback-preflight` exit 1 when the AUDIT_REQUIRED gate is FAILED or DISABLED (activation flag on while audit is off); `wallet-integrity-check` keeps printing DISABLED with its exit unchanged; NOT_APPLICABLE (all flags off) changes nothing. `COMMAND_OUTCOMES.md` section "AUDIT_REQUIRED gate sub-check"; tests in `AuditRequiredGateTest`; run `.agents/tasks/fintech-m00/phase2b3-runs/iter2-r2-command-callers.txt` | Owner may request option B (DISABLED also fails `wallet-integrity-check`) as a follow-up |
+ 
+ Consolidated Phase 2 evidence (diff, full suite, audit-on runs, concurrency, reconciliation outcomes, risks and open decisions): `PHASE2-FINAL-REPORT.md` (Phase 2B-3 step 4). It changes no gate status above.
+ 
+diff --git a/tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php b/tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php
+new file mode 100644
+index 0000000..d194428
+--- /dev/null
++++ b/tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php
+@@ -0,0 +1,196 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Tests\Feature\Ledger\Concurrency;
++
++use App\Models\Currency;
++use App\Models\User;
++use App\Models\Wallet;
++use App\Services\WalletLedgerService;
++use Illuminate\Support\Facades\Artisan;
++use Illuminate\Support\Facades\DB;
++use PHPUnit\Framework\Attributes\Group;
++use Tests\TestCase;
++
++/**
++ * Phase 2B-3 review R1: with audit ON, the wallet audit stream must not add a lock-order cycle to
++ * multi-wallet transactions. REAL parallel processes (tests/Support/audit_lock_order_worker.php), separate
++ * DB connections, committed data removed in tearDown. Run by path:
++ *
++ *   docker exec payment-exchange-app php artisan test tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php
++ *
++ * With one month-wide stream (wallet:YYYY-MM) the first test deadlocks: the multi-wallet transaction holds the
++ * stream lock and waits for wallet B's row, the adjust holds wallet B's row and waits for the stream lock.
++ * The second test then waits for the other transaction's commit. With one stream per wallet both pass.
++ * Audit is on only in the worker processes; this process writes its fixtures with audit off.
++ */
++#[Group('ledger-concurrency')]
++#[Group('phase2b3-audit')]
++class AuditStreamLockOrderTest extends TestCase
++{
++    /** This class commits data so worker processes can see it. */
++    public function beginDatabaseTransaction(): void {}
++
++    private const WORKER_CONFIG = [
++        'fintech.audit.enabled' => true,
++        'fintech.wallet.holds_enabled' => false,
++        'fintech.wallet.withdrawal_holds.enabled' => false,
++        'fintech.governance.enforce' => false,
++        'fintech.ledger.enabled' => false,
++    ];
++
++    private string $tag;
++
++    /** T1 writes it once it holds its first wallet; T2 waits for it (ordering by signal, not by timing). */
++    private string $signalFile;
++
++    private User $admin;
++
++    private User $user;
++
++    /** @var list<Currency> */
++    private array $currencies = [];
++
++    /** @var list<Wallet> */
++    private array $wallets = [];
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        config(['fintech.audit.enabled' => false]);
++        $this->tag = bin2hex(random_bytes(4));
++        $this->signalFile = sys_get_temp_dir().'/r1-lock-order-'.$this->tag.'-'.bin2hex(random_bytes(4));
++        $this->admin = $this->makeAdmin(['email' => "r1-admin-{$this->tag}@example.test"]);
++        $this->user = User::factory()->create(['email' => "r1-user-{$this->tag}@example.test", 'status' => 'active']);
++        foreach (['A', 'B', 'C'] as $i => $suffix) {
++            $currency = Currency::factory()->create(['code' => 'R'.$suffix.strtoupper($this->tag), 'type' => 'stablecoin', 'status' => 'active']);
++            $this->currencies[] = $currency;
++            $this->wallets[] = Wallet::create(['user_id' => $this->user->id, 'currency_id' => $currency->id, 'balance' => '100.00000000', 'status' => 'active']);
++        }
++    }
++
++    protected function tearDown(): void
++    {
++        @unlink($this->signalFile);
++        DB::statement('SET session_replication_role = replica');
++        $walletIds = array_map(fn (Wallet $w) => (int) $w->id, $this->wallets);
++        $currencyIds = array_map(fn (Currency $c) => (int) $c->id, $this->currencies);
++        DB::table('financial_audit_entries')->where('entity_type', 'wallet')
++            ->whereIn('entity_id', array_map('strval', $walletIds) ?: ['-1'])->delete();
++        DB::table('wallet_transactions')->whereIn('wallet_id', $walletIds)->delete();
++        $accountIds = DB::table('ledger_accounts')->whereIn('currency_id', $currencyIds)->pluck('id')->all();
++        $journalIds = DB::table('ledger_postings')->whereIn('ledger_account_id', $accountIds)->pluck('journal_entry_id')->all();
++        DB::table('ledger_postings')->whereIn('journal_entry_id', $journalIds)->delete();
++        DB::table('journal_entries')->whereIn('id', $journalIds)->delete();
++        DB::table('ledger_accounts')->whereIn('id', $accountIds)->delete();
++        DB::table('wallets')->whereIn('id', $walletIds)->delete();
++        DB::table('currencies')->whereIn('id', $currencyIds)->delete();
++        foreach ([$this->user->id ?? null, $this->admin->id ?? null] as $uid) {
++            if ($uid) {
++                DB::table('activity_log')->where('causer_type', User::class)->where('causer_id', $uid)->delete();
++                DB::table('activity_log')->where('subject_type', User::class)->where('subject_id', $uid)->delete();
++                DB::table('model_has_roles')->where('model_id', $uid)->delete();
++                DB::table('model_has_permissions')->where('model_id', $uid)->delete();
++                DB::table('users')->where('id', $uid)->delete();
++            }
++        }
++        DB::table('activity_log')->where('subject_type', Wallet::class)->whereIn('subject_id', $walletIds)->delete();
++        DB::statement('SET session_replication_role = origin');
++
++        parent::tearDown();
++    }
++
++    /**
++     * @param  list<array<string,mixed>>  $jobs
++     * @return list<array<string,mixed>>
++     */
++    private function race(array $jobs): array
++    {
++        $startAt = microtime(true) + 5.0;
++        $script = base_path('tests/Support/audit_lock_order_worker.php');
++        $running = [];
++        foreach ($jobs as $job) {
++            $job += ['admin_id' => $this->admin->id, 'start_at' => $startAt, 'config' => self::WORKER_CONFIG];
++            $spec = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
++            $cmd = 'php '.escapeshellarg($script).' '.escapeshellarg(base_path('vendor/autoload.php')).' '.escapeshellarg(json_encode($job));
++            $running[] = [proc_open($cmd, $spec, $pipes), $pipes];
++        }
++        $out = [];
++        foreach ($running as [$proc, $pipes]) {
++            $stdout = (string) stream_get_contents($pipes[1]);
++            $stderr = (string) stream_get_contents($pipes[2]);
++            fclose($pipes[1]);
++            fclose($pipes[2]);
++            proc_close($proc);
++            $decoded = json_decode($stdout, true);
++            $this->assertIsArray($decoded, "worker produced no JSON. stdout={$stdout} stderr={$stderr}");
++            $out[] = $decoded;
++        }
++
++        return $out;
++    }
++
++    private function balance(int $i): string
++    {
++        return (string) DB::table('wallets')->where('id', $this->wallets[$i]->id)->value('balance');
++    }
++
++    /** @return list<string> */
++    private function streamsOf(int $i): array
++    {
++        return DB::table('financial_audit_entries')->where('entity_type', 'wallet')
++            ->where('entity_id', (string) $this->wallets[$i]->id)->distinct()->orderBy('stream_id')->pluck('stream_id')->all();
++    }
++
++    private function assertChainIntact(string $stream): void
++    {
++        $this->assertSame(0, Artisan::call('fintech:audit-verify', ['--stream' => $stream]), Artisan::output());
++    }
++
++    public function test_multi_wallet_transaction_and_an_adjust_of_its_second_wallet_do_not_deadlock_with_audit_on(): void
++    {
++        [$a, $b] = [$this->wallets[0], $this->wallets[1]];
++
++        // T1 locks A and audits it, signals, sleeps 8 s, then locks B. T2 starts 0.5 s after the signal: locks B, audits it, commits.
++        $results = $this->race([
++            ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 8000, 'signal_file' => $this->signalFile],
++            ['action' => 'adjust', 'wallet_id' => $b->id, 'amount' => '-5', 'wait_for' => $this->signalFile, 'delay_ms' => 500],
++        ]);
++        $this->assertLessThan($results[1]['started_at'], $results[0]['first_done_at'] ?? PHP_FLOAT_MAX, 'precondition, T1 holds A before T2 starts: '.json_encode($results));
++
++        $this->assertSame(200, $results[0]['status'], 'multi-wallet transaction: '.json_encode($results));
++        $this->assertSame(200, $results[1]['status'], 'adjust: '.json_encode($results));
++        $this->assertSame('110.00000000', $this->balance(0));
++        $this->assertSame('105.00000000', $this->balance(1));
++
++        $this->assertSame([WalletLedgerService::auditStreamId((int) $a->id)], $this->streamsOf(0));
++        $this->assertSame([WalletLedgerService::auditStreamId((int) $b->id)], $this->streamsOf(1));
++        $this->assertSame(1, DB::table('financial_audit_entries')->where('entity_id', (string) $a->id)->where('action', 'wallet.credited')->count());
++        foreach (['wallet.credited', 'wallet.debited', 'wallet.adjusted'] as $action) {
++            $this->assertSame(1, DB::table('financial_audit_entries')->where('entity_type', 'wallet')->where('entity_id', (string) $b->id)->where('action', $action)->count(), $action);
++        }
++        $this->assertChainIntact(WalletLedgerService::auditStreamId((int) $a->id));
++        $this->assertChainIntact(WalletLedgerService::auditStreamId((int) $b->id));
++    }
++
++    public function test_audit_on_movements_on_unrelated_wallets_do_not_wait_for_each_other(): void
++    {
++        [$a, $b, $c] = $this->wallets;
++
++        // T1 holds A (and its audit stream) for 8 s after its signal. A credit of unrelated wallet C 0.5 s after the signal must not wait for T1's commit.
++        $results = $this->race([
++            ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 8000, 'signal_file' => $this->signalFile],
++            ['action' => 'credit', 'wallet_id' => $c->id, 'amount' => '1', 'wait_for' => $this->signalFile, 'delay_ms' => 500],
++        ]);
++
++        $this->assertSame(200, $results[0]['status'], json_encode($results));
++        $this->assertSame(200, $results[1]['status'], json_encode($results));
++        $this->assertLessThan($results[1]['started_at'], $results[0]['first_done_at'] ?? PHP_FLOAT_MAX, 'precondition, T1 holds A before the credit starts: '.json_encode($results));
++        // Ordering, not a fixed duration: the credit committed while T1 still held A and its stream lock.
++        $this->assertLessThan($results[0]['finished_at'], $results[1]['finished_at'], 'the unrelated credit waited for the other transaction: '.json_encode($results));
++        $this->assertSame('101.00000000', $this->balance(2));
++        $this->assertSame([WalletLedgerService::auditStreamId((int) $c->id)], $this->streamsOf(2));
++        $this->assertChainIntact(WalletLedgerService::auditStreamId((int) $c->id));
++    }
++}
+diff --git a/tests/Feature/Phase2b2/CommandOutcomeTest.php b/tests/Feature/Phase2b2/CommandOutcomeTest.php
+index 2f19d08..4770620 100644
+--- a/tests/Feature/Phase2b2/CommandOutcomeTest.php
++++ b/tests/Feature/Phase2b2/CommandOutcomeTest.php
+@@ -112,9 +112,18 @@ public function test_detect_orphan_holds_fails_with_exit_1_when_suspects_are_fou
+     public function test_rollback_check_passes_fails_and_points_approved_withdrawals_at_the_repair_procedure(): void
+     {
+         $this->holdsOn();
++        // Phase 2B-3 review R2 (decision A): holds on + audit off fails the check (gate DISABLED under the
++        // test default); with audit on it passes. Audit is set explicitly so an audit-on env run sees the same.
++        $auditBefore = (bool) config('fintech.audit.enabled');
++        config(['fintech.audit.enabled' => false]);
++        [$exit, $out] = $this->cmd('fintech:withdrawal-holds-rollback-check');
++        $this->assertSame(1, $exit, $out);
++        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
++        config(['fintech.audit.enabled' => true]);
+         [$exit, $out] = $this->cmd('fintech:withdrawal-holds-rollback-check');
+         $this->assertSame(0, $exit, $out);
+         $this->assertStringContainsString('OUTCOME: PASSED', $out);
++        config(['fintech.audit.enabled' => $auditBefore]);
+ 
+         $currency = $this->makeSellCurrency();
+         [$user] = $this->userWithWallet($currency, '100.00000000');
+diff --git a/tests/Feature/Phase2b3/ActivationGatesTest.php b/tests/Feature/Phase2b3/ActivationGatesTest.php
+index 1f97980..8d15df2 100644
+--- a/tests/Feature/Phase2b3/ActivationGatesTest.php
++++ b/tests/Feature/Phase2b3/ActivationGatesTest.php
+@@ -187,8 +187,17 @@ public function test_documented_stop_verify_drain_resume_sequence_end_to_end():
+         $this->reject($pending)->assertOk();
+         $this->assertSame(WalletHold::STATE_RELEASED, $this->holdOf($pending)->state);
+         $this->assertSame(1, WalletHold::reference('withdraw_request', (string) $pending->id)->count(), 'one hold attempt, released once');
+-        // 4. VERIFY again: exit 0 is the hard precondition for the master switch.
++        // 4. VERIFY again: exit 0 is the hard precondition for the master switch. Review R2 (decision A):
++        // with the master switch on and audit off the gate is DISABLED (test default) and the check fails;
++        // the drain verification needs audit on (runbook section 4).
++        $auditBefore = (bool) config('fintech.audit.enabled');
++        config(['fintech.audit.enabled' => false]);
++        $this->artisan('fintech:withdrawal-holds-rollback-check')
++            ->expectsOutputToContain('AUDIT_REQUIRED gate: DISABLED')
++            ->assertExitCode(1);
++        config(['fintech.audit.enabled' => true]);
+         $this->artisan('fintech:withdrawal-holds-rollback-check')->assertExitCode(0);
++        config(['fintech.audit.enabled' => $auditBefore]);
+         // 5. Master switch off: safe now, nothing reserved, no stranded funds.
+         $this->holdsOff();
+         $this->artisan('fintech:withdrawal-holds-status')->expectsOutputToContain('active_withdrawal_holds=0')->assertExitCode(0);
+diff --git a/tests/Feature/Phase2b3/AuditCoverageTest.php b/tests/Feature/Phase2b3/AuditCoverageTest.php
+index 358d564..dceebcb 100644
+--- a/tests/Feature/Phase2b3/AuditCoverageTest.php
++++ b/tests/Feature/Phase2b3/AuditCoverageTest.php
+@@ -91,6 +91,9 @@ public function test_admin_adjust_writes_one_adjusted_and_one_credited_row_with_
+         $credited = $this->assertOneAuditRow('wallet.credited', (string) $this->wallet->id, $this->defaultAdmin()->id, $this->pii());
+         $this->assertSame('corr-p2b3-adjust', $adjusted->correlation_id);
+         $this->assertSame('corr-p2b3-adjust', $credited->correlation_id);
++        // Review R1: both rows go to the wallet's own stream (no month-wide wallet stream).
++        $this->assertSame('wallet:'.$this->wallet->id.':'.now()->format('Y-m'), $adjusted->stream_id);
++        $this->assertSame($adjusted->stream_id, $credited->stream_id);
+         $after = json_decode($credited->after_state, true);
+         $this->assertSame('105.00000000', $after['balance']);
+         $this->assertSame('5.00000000', $after['amount']);
+@@ -105,7 +108,10 @@ public function test_freeze_and_unfreeze_write_one_row_each(): void
+ 
+         $frozen = $this->assertOneAuditRow('wallet.frozen', (string) $this->wallet->id, $this->defaultAdmin()->id);
+         $this->assertSame(['status' => 'active'], json_decode($frozen->before_state, true));
+-        $this->assertOneAuditRow('wallet.unfrozen', (string) $this->wallet->id, $this->defaultAdmin()->id);
++        $unfrozen = $this->assertOneAuditRow('wallet.unfrozen', (string) $this->wallet->id, $this->defaultAdmin()->id);
++        $this->assertSame('wallet:'.$this->wallet->id.':'.now()->format('Y-m'), $frozen->stream_id);
++        $this->assertSame($frozen->stream_id, $unfrozen->stream_id);
++        $this->assertSame(0, Artisan::call('fintech:audit-verify', ['--stream' => $frozen->stream_id]), Artisan::output());
+     }
+ 
+     public function test_withdrawal_submit_approve_processing_complete_write_one_row_each(): void
+diff --git a/tests/Feature/Phase2b3/AuditRequiredGateTest.php b/tests/Feature/Phase2b3/AuditRequiredGateTest.php
+index 4b3dbd7..5916ac4 100644
+--- a/tests/Feature/Phase2b3/AuditRequiredGateTest.php
++++ b/tests/Feature/Phase2b3/AuditRequiredGateTest.php
+@@ -11,7 +11,9 @@
+ use App\Support\Fintech\AuditActivationGate;
+ use Illuminate\Support\Facades\Artisan;
+ use Illuminate\Support\Facades\DB;
++use Illuminate\Database\Migrations\MigrationRepositoryInterface;
+ use Illuminate\Support\Facades\Log;
++use Mockery;
+ use PHPUnit\Framework\Attributes\Group;
+ use Tests\TestCase;
+ 
+@@ -150,6 +152,85 @@ public function test_readiness_commands_report_not_applicable_and_keep_their_exi
+         $this->assertSame(3, Artisan::call('fintech:wallet-integrity-check'), 'still SKIPPED (holds off) exactly as before');
+     }
+ 
++    /** @param list<string> $migrations newest first, as migrate:rollback would reverse them */
++    private function plannedMigrations(array $migrations): void
++    {
++        $repo = Mockery::mock(MigrationRepositoryInterface::class);
++        $repo->shouldReceive('getMigrations')->andReturn(array_map(fn ($m) => (object) ['migration' => $m, 'batch' => 9], $migrations));
++        $this->app->instance('migration.repository', $repo);
++    }
++
++    /** Review R2 (owner-delegated decision A): DISABLED fails the two activation/drain gates. */
++    public function test_gate_disabled_fails_the_rollback_check_and_the_migration_preflight_with_exit_1(): void
++    {
++        config(['fintech.audit.required_for_activation' => false]);
++        $this->holdsOn();
++        $this->assertFalse(AuditActivationGate::violated(), 'the runtime refusal stays off when the owner disables the gate');
++        $this->assertSame('DISABLED', AuditActivationGate::checkLine()['outcome']);
++
++        $exit = Artisan::call('fintech:withdrawal-holds-rollback-check');
++        $out = Artisan::output();
++        $this->assertSame(1, $exit, $out);
++        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
++        $this->assertStringContainsString('OUTCOME: FAILED - no active withdrawal hold, but the AUDIT_REQUIRED gate DISABLED', $out);
++
++        $this->plannedMigrations(['2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair']);
++        $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]);
++        $out = Artisan::output();
++        $this->assertSame(1, $exit, $out);
++        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
++        $this->assertStringContainsString('OVERALL: FAILED (the migrations are SAFE but the AUDIT_REQUIRED gate is DISABLED)', $out);
++        $this->assertStringNotContainsString('OVERALL: SAFE', $out);
++
++        // Nothing evaluated (no Phase 2 migration planned): still FAILED, never SKIPPED, even with --allow-skip.
++        $this->plannedMigrations(['0001_01_01_000000_create_users_table']);
++        $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1, '--allow-skip' => true]);
++        $out = Artisan::output();
++        $this->assertSame(1, $exit, $out);
++        $this->assertStringContainsString('AUDIT_REQUIRED gate DISABLED', $out);
++        $this->assertStringNotContainsString('SKIPPED', $out);
++
++        // wallet-integrity-check is not an activation gate: DISABLED stays visible, the exit is unchanged.
++        $exit = Artisan::call('fintech:wallet-integrity-check');
++        $out = Artisan::output();
++        $this->assertSame(0, $exit, $out);
++        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', $out);
++
++        // With audit on the same configuration passes.
++        config(['fintech.audit.enabled' => true]);
++        $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-rollback-check'), Artisan::output());
++        $this->plannedMigrations(['2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair']);
++        $this->assertSame(0, Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]), Artisan::output());
++    }
++
++    /** Review R2: with every activation flag off the gate is NOT_APPLICABLE and no exit code changes. */
++    public function test_gate_not_applicable_keeps_the_exit_of_both_commands_for_either_gate_setting(): void
++    {
++        $this->holdsOff();
++        config(['fintech.governance.enforce' => false]);
++
++        foreach ([true, false] as $required) {
++            config(['fintech.audit.required_for_activation' => $required]);
++            $this->assertSame('NOT_APPLICABLE', AuditActivationGate::checkLine()['outcome']);
++
++            $exit = Artisan::call('fintech:withdrawal-holds-rollback-check');
++            $out = Artisan::output();
++            $this->assertSame(0, $exit, $out);
++            $this->assertStringContainsString('AUDIT_REQUIRED gate: NOT_APPLICABLE', $out);
++            $this->assertStringContainsString('OUTCOME: PASSED', $out);
++
++            $this->plannedMigrations(['2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair']);
++            $exit = Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]);
++            $out = Artisan::output();
++            $this->assertSame(0, $exit, $out);
++            $this->assertStringContainsString('AUDIT_REQUIRED gate: NOT_APPLICABLE', $out);
++            $this->assertStringContainsString('OVERALL: SAFE', $out);
++
++            $this->plannedMigrations(['0001_01_01_000000_create_users_table']);
++            $this->assertSame(3, Artisan::call('fintech:migration-rollback-preflight', ['--steps' => 1]), 'still SKIPPED exactly as before');
++        }
++    }
++
+     public function test_enforce_does_not_read_or_set_the_reservation_flags(): void
+     {
+         $this->holdsOff();
+diff --git a/tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php b/tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php
+index 7ded867..7f3f402 100644
+--- a/tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php
++++ b/tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php
+@@ -141,6 +141,8 @@ public function test_a_disputed_hold_is_refused_by_manual_release_and_blocks_onl
+         ])->assertStatus(422)->assertJsonPath('code', 'hold_not_active');
+ 
+         $this->assertBalances($wallet, '100', '0', '100', 'DISPUTED is not counted as reserved');
++        // Review R2 (decision A): the rollback check passes only with audit on while holds are on.
++        config(['fintech.audit.enabled' => true]);
+         $this->artisan('fintech:withdrawal-holds-rollback-check')->assertExitCode(0);
+         $this->assertNotSame([], PhaseTwoRollbackGuard::evaluate('2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair'), 'the schema rollback guard counts DISPUTED as active');
+     }
+diff --git a/tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php b/tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php
+index 1d736cb..06bcca4 100644
+--- a/tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php
++++ b/tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php
+@@ -224,6 +224,13 @@ public function test_rollback_check_exits_1_while_active_holds_exist_and_lists_r
+ 
+         $this->reject($pending)->assertOk();
+         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($stranded)->id)->update(['state' => 'RELEASED']));
++        // Phase 2B-3 review R2 (decision A): holds on + audit off is gate DISABLED here (test default
++        // required_for_activation=false) and fails the check; the drain passes only with audit on.
++        // Audit is set explicitly so an audit-on env run sees the same.
++        config(['fintech.audit.enabled' => false]);
++        $this->assertSame(1, Artisan::call('fintech:withdrawal-holds-rollback-check'));
++        $this->assertStringContainsString('AUDIT_REQUIRED gate: DISABLED', Artisan::output());
++        config(['fintech.audit.enabled' => true]);
+         $this->assertSame(0, Artisan::call('fintech:withdrawal-holds-rollback-check'));
+     }
+ 
+diff --git a/tests/Support/audit_lock_order_worker.php b/tests/Support/audit_lock_order_worker.php
+new file mode 100644
+index 0000000..12a4e30
+--- /dev/null
++++ b/tests/Support/audit_lock_order_worker.php
+@@ -0,0 +1,140 @@
++<?php
++
++/**
++ * Phase 2B-3 review R1 worker (test-only). Booted by tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest
++ * via proc_open; one OS process and one DB connection per job. Audit is ON in this process (job config).
++ * Prints {"status": <code>, "elapsed_ms": <int>, "started_at": <float>, "finished_at": <float>, ...} (absolute
++ * microtime after the barrier and delay). The parent test owns the data and cleans it up.
++ *
++ * Jobs (all wait for the shared start_at barrier, then, if "wait_for" is set, for that file to exist, then for delay_ms):
++ *   {"action":"two_wallet_credit","first_wallet_id":1,"second_wallet_id":2,"amount":"10","pause_ms":8000,"signal_file":"/tmp/x"}
++ *        ONE transaction: WalletLedgerService::credit(first), write signal_file, sleep pause_ms, credit(second). Same lock sequence
++ *        as DepositRequestController::bulkAction (several wallets in one transaction) and ExchangeService::complete
++ *        for a buy (credit toWallet, then debit fromWallet).
++ *   {"action":"adjust","wallet_id":2,"amount":"-5","admin_id":3}       HTTP POST admin/wallets/{id}/adjust
++ *   {"action":"credit","wallet_id":3,"amount":"1"}                    WalletLedgerService::credit, own transaction
++ */
++
++use App\Models\User;
++use App\Models\Wallet;
++use App\Services\WalletLedgerService;
++use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
++use Illuminate\Contracts\Http\Kernel as HttpKernel;
++use Illuminate\Database\QueryException;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
++use Laravel\Sanctum\Sanctum;
++
++require_once $argv[1] ?? (__DIR__.'/../../vendor/autoload.php');
++
++$app = require_once __DIR__.'/../../bootstrap/app.php';
++$kernel = $app->make(ConsoleKernel::class);
++$kernel->bootstrap();
++
++config([
++    'database.connections.pgsql.sticky' => true,
++    // Same test default as tests/TestCase.php (no activation flag is on here anyway).
++    'fintech.audit.required_for_activation' => false,
++]);
++
++$job = json_decode($argv[2] ?? '', true);
++if (! is_array($job)) {
++    fwrite(STDERR, "invalid job\n");
++    exit(2);
++}
++
++foreach (($job['config'] ?? []) as $configKey => $configValue) {
++    config([$configKey => $configValue]);
++}
++
++/** @return array<string,mixed> */
++$describe = function (Throwable $e): array {
++    $root = $e;
++    while ($root->getPrevious() !== null && ! $root instanceof QueryException) {
++        $root = $root->getPrevious();
++    }
++
++    return [
++        'exception' => get_class($e),
++        'code' => method_exists($e, 'getCode') ? (string) $e->getCode() : null,
++        'sqlstate' => $root instanceof QueryException ? (string) ($root->errorInfo[0] ?? $root->getCode()) : null,
++        'message' => mb_substr($e->getMessage(), 0, 300),
++    ];
++};
++
++try {
++    $ledger = $app->make(WalletLedgerService::class);
++    $http = $app->make(HttpKernel::class);
++    // Warm-up before the barrier (connection, models, HTTP kernel) so the timed section measures lock waits,
++    // not process cold start.
++    DB::select('select 1');
++    Wallet::query()->whereKey(array_filter([$job['first_wallet_id'] ?? null, $job['second_wallet_id'] ?? null, $job['wallet_id'] ?? null]))->get();
++    $http->bootstrap();
++    if ($job['action'] === 'adjust') {
++        Sanctum::actingAs(User::findOrFail((int) $job['admin_id']), ['*']);
++    }
++
++    while (microtime(true) < (float) $job['start_at']) {
++        usleep(200);
++    }
++    // Ordering by signal, not by a fixed delay: wait until the multi-wallet transaction holds its first wallet.
++    if (isset($job['wait_for'])) {
++        $deadline = microtime(true) + 60.0;
++        while (! file_exists((string) $job['wait_for'])) {
++            if (microtime(true) > $deadline) {
++                throw new RuntimeException('timed out waiting for '.$job['wait_for']);
++            }
++            usleep(10_000);
++        }
++    }
++    usleep((int) ($job['delay_ms'] ?? 0) * 1000);
++    $t0 = microtime(true);
++    // Absolute times (same host clock for every worker) so the test can order events across processes.
++    $times = fn () => ['elapsed_ms' => (int) round((microtime(true) - $t0) * 1000), 'started_at' => $t0, 'finished_at' => microtime(true)];
++
++    if ($job['action'] === 'two_wallet_credit') {
++        try {
++            $firstDone = null;
++            DB::transaction(function () use ($ledger, $job, &$firstDone) {
++                $ledger->credit(Wallet::findOrFail((int) $job['first_wallet_id']), (string) $job['amount'], 'deposit', null, null, 'r1 lock order');
++                $firstDone = microtime(true);
++                if (isset($job['signal_file'])) {
++                    file_put_contents((string) $job['signal_file'], (string) $firstDone);
++                }
++                usleep((int) $job['pause_ms'] * 1000);
++                $ledger->credit(Wallet::findOrFail((int) $job['second_wallet_id']), (string) $job['amount'], 'deposit', null, null, 'r1 lock order');
++            });
++            echo json_encode(['status' => 200] + $times() + ['first_done_at' => $firstDone]);
++        } catch (Throwable $e) {
++            echo json_encode(['status' => 500] + $times() + ['first_done_at' => $firstDone] + $describe($e));
++        }
++        exit(0);
++    }
++
++    if ($job['action'] === 'credit') {
++        try {
++            $ledger->credit(Wallet::findOrFail((int) $job['wallet_id']), (string) $job['amount'], 'deposit', null, null, 'r1 unrelated');
++            echo json_encode(['status' => 200] + $times());
++        } catch (Throwable $e) {
++            echo json_encode(['status' => 500] + $times() + $describe($e));
++        }
++        exit(0);
++    }
++
++    if ($job['action'] === 'adjust') {
++        $res = $http->handle(Request::create(
++            "/api/v1/admin/wallets/{$job['wallet_id']}/adjust",
++            'POST',
++            ['amount' => (string) $job['amount'], 'note' => 'r1 lock order'],
++            [], [],
++            ['HTTP_ACCEPT' => 'application/json']
++        ));
++        echo json_encode(['status' => $res->getStatusCode()] + $times() + ['body' => json_decode($res->getContent(), true)]);
++        exit(0);
++    }
++
++    throw new RuntimeException('unknown action '.$job['action']);
++} catch (Throwable $e) {
++    echo json_encode(['status' => 0] + $describe($e));
++    exit(1);
++}

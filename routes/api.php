@@ -422,9 +422,10 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
 
             Route::get('wallets', [AdminWalletController::class, 'index']);
             Route::get('wallets/{wallet}', [AdminWalletController::class, 'show']);
-            Route::post('wallets/{wallet}/freeze', [AdminWalletController::class, 'freeze']);
-            Route::post('wallets/{wallet}/unfreeze', [AdminWalletController::class, 'unfreeze']);
-            Route::post('wallets/{wallet}/adjust', [AdminWalletController::class, 'adjust']);
+            // Phase 2B-3: governed.can is a no-op unless fintech.governance.enforce is true.
+            Route::post('wallets/{wallet}/freeze', [AdminWalletController::class, 'freeze'])->middleware('governed.can:freeze-wallet');
+            Route::post('wallets/{wallet}/unfreeze', [AdminWalletController::class, 'unfreeze'])->middleware('governed.can:freeze-wallet');
+            Route::post('wallets/{wallet}/adjust', [AdminWalletController::class, 'adjust'])->middleware('governed.can:adjust-wallet-balance');
             Route::get('users/{user}/wallets', [AdminWalletController::class, 'userWallets']);
 
             Route::apiResource('subscription-payment-methods', AdminSubscriptionPaymentMethodController::class)
@@ -547,10 +548,12 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::get('/', [AdminWithdrawRequestController::class, 'index']);
                 Route::get('statistics', [AdminWithdrawRequestController::class, 'statistics']);
                 Route::get('{withdrawRequest}', [AdminWithdrawRequestController::class, 'show']);
-                Route::post('{withdrawRequest}/approve', [AdminWithdrawRequestController::class, 'approve']);
-                Route::post('{withdrawRequest}/mark-processing', [AdminWithdrawRequestController::class, 'markProcessing']);
-                Route::post('{withdrawRequest}/complete', [AdminWithdrawRequestController::class, 'complete']);
-                Route::post('{withdrawRequest}/reject', [AdminWithdrawRequestController::class, 'reject']);
+                // Phase 2B-3: governed.can is a no-op unless fintech.governance.enforce is true. Bulk checks the
+                // permission inside the controller (it depends on the body action) with the same implementation.
+                Route::post('{withdrawRequest}/approve', [AdminWithdrawRequestController::class, 'approve'])->middleware('governed.can:approve-withdrawal');
+                Route::post('{withdrawRequest}/mark-processing', [AdminWithdrawRequestController::class, 'markProcessing'])->middleware('governed.can:approve-withdrawal');
+                Route::post('{withdrawRequest}/complete', [AdminWithdrawRequestController::class, 'complete'])->middleware('governed.can:approve-withdrawal');
+                Route::post('{withdrawRequest}/reject', [AdminWithdrawRequestController::class, 'reject'])->middleware('governed.can:reject-withdrawal');
                 Route::post('bulk-action', [AdminWithdrawRequestController::class, 'bulkAction']);
             });
 
@@ -563,6 +566,20 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
                 Route::post('{id}/reject', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'reject'])->middleware('can:approve-maker-checker');
                 Route::post('{id}/escalate', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'escalate'])->middleware('can:approve-maker-checker');
                 Route::post('{id}/emergency-override', [\App\Http\Controllers\Admin\ApprovalRequestController::class, 'emergencyOverride'])->middleware('can:emergency-override');
+            });
+
+            // ── Phase 2: maker-checker manual release of stranded withdrawal holds ───
+            Route::prefix('wallet-holds/release-requests')->middleware('can:release-wallet-hold')->group(function () {
+                Route::post('/', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'store']);
+                Route::post('{id}/approve', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'approve']);
+                Route::post('{id}/reject', [\App\Http\Controllers\Admin\WalletHoldReleaseController::class, 'reject']);
+            });
+
+            // ── Phase 2B-1 (O4): maker-checker repair of an approved withdrawal with an active hold ───
+            Route::prefix('wallet-holds/repair-requests')->middleware('can:repair-wallet-hold')->group(function () {
+                Route::post('/', [\App\Http\Controllers\Admin\WalletHoldRepairController::class, 'store']);
+                Route::post('{id}/approve', [\App\Http\Controllers\Admin\WalletHoldRepairController::class, 'approve']);
+                Route::post('{id}/reject', [\App\Http\Controllers\Admin\WalletHoldRepairController::class, 'reject']);
             });
 
             // ── FE-M09b: User Governance (role/permission revocation) ────────────────

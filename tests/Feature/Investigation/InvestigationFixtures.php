@@ -104,14 +104,14 @@ trait InvestigationFixtures
             'reference_type' => 'order', 'reference_id' => $order->id, 'note' => self::PII_MARKER . ' note',
             'created_by' => $user->id, 'created_at' => now(),
         ]);
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id' => $walletId, 'user_id' => $user->id, 'asset_id' => $sell->id, 'amount' => '3.5', 'settled_amount' => '0',
-            'purpose' => 'EXCHANGE', 'reference_type' => 'order', 'reference_id' => (string) $order->id, 'state' => 'RESERVED',
+            'purpose' => 'EXCHANGE', 'reference_type' => 'order', 'reference_key' => (string) $order->id, 'state' => 'RESERVED',
             'metadata' => json_encode(['note' => self::PII_MARKER]), 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $guestHoldId = DB::table('wallet_holds')->insertGetId([
+        $guestHoldId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id' => $walletId, 'user_id' => $user->id, 'asset_id' => $sell->id, 'amount' => '1', 'settled_amount' => '0',
-            'purpose' => 'EXCHANGE', 'reference_type' => 'GuestExchange', 'reference_id' => '1', 'state' => 'RESERVED',
+            'purpose' => 'EXCHANGE', 'reference_type' => 'GuestExchange', 'reference_key' => '1', 'state' => 'RESERVED',
             'created_at' => now(), 'updated_at' => now(),
         ]);
 

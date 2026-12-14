@@ -1,0 +1,15 @@
+### HEAD 393ce65 | started 2026-12-12T04:59:50.8756477+06:00 | vendor/bin/phpunit --display-phpunit-notices tests/Feature/Governance tests/Feature/Hotfix tests/Unit/Governance
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+...............................................................  63 / 153 ( 41%)
+............................................................... 126 / 153 ( 82%)
+...........................                                     153 / 153 (100%)
+
+Time: 04:38.755, Memory: 95.00 MB
+
+[30;42mOK (153 tests, 1851 assertions)[0m
+
+### exit code: 0 | finished 2026-12-12T05:04:41.3012265+06:00

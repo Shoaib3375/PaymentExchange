@@ -1,0 +1,354 @@
+openapi: 3.0.3
+info:
+  title: PaymentExchange wallet balance fields
+  version: v1
+  description: |
+    Wallet endpoints that return balances (Phase 2B-2, O5 and fix 5). Every balance is a JSON string with
+    exactly 8 decimals, never a JSON number. total_balance is the operational wallets.balance;
+    reserved_balance is the remaining amount of active wallet holds (always 0.00000000 while
+    fintech.wallet.holds_enabled is false); available_balance = total_balance - reserved_balance.
+    Existing keys keep their meaning. See docs/fintech/API_BALANCE_FIELDS.md for the deprecation timeline.
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host:
+        default: payment-exchange.example
+security:
+  - sanctum: []
+tags:
+  - name: wallets
+  - name: admin-wallets
+  - name: withdrawal
+paths:
+  /wallets:
+    get:
+      tags: [wallets]
+      summary: List the authenticated user's wallets
+      operationId: list_wallets
+      responses:
+        '200':
+          description: Wallets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Wallet'
+        '401':
+          $ref: '#/components/responses/E401'
+  /wallets/{currency}:
+    get:
+      tags: [wallets]
+      summary: Show (or create) the user's wallet for a currency code or id
+      operationId: show_wallet
+      parameters:
+        - name: currency
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Wallet and its last 50 transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [wallet, transactions]
+                properties:
+                  wallet:
+                    $ref: '#/components/schemas/Wallet'
+                  transactions:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          description: Unknown currency
+  /admin/wallets:
+    get:
+      tags: [admin-wallets]
+      summary: List wallets (admin)
+      operationId: admin_list_wallets
+      parameters:
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated wallets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Wallet'
+        '401':
+          $ref: '#/components/responses/E401'
+  /admin/wallets/{wallet}:
+    get:
+      tags: [admin-wallets]
+      summary: Show a wallet (admin)
+      operationId: admin_show_wallet
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      responses:
+        '200':
+          description: Wallet and its last 100 transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wallet:
+                    $ref: '#/components/schemas/Wallet'
+                  transactions:
+                    type: array
+                    items:
+                      type: object
+  /admin/wallets/{wallet}/adjust:
+    post:
+      tags: [admin-wallets]
+      summary: Manual wallet adjustment (admin)
+      description: |
+        A negative adjustment may not spend reserved funds while wallet holds are enabled (O2). The refusal
+        is HTTP 422 with code INSUFFICIENT_AVAILABLE_BALANCE. There is no override in this phase.
+      operationId: admin_adjust_wallet
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: string
+                  description: Signed decimal, not zero
+                note:
+                  type: string
+                  maxLength: 255
+      responses:
+        '200':
+          description: Adjusted wallet and the wallet transaction
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wallet:
+                    $ref: '#/components/schemas/Wallet'
+                  transaction:
+                    type: object
+        '422':
+          description: Validation error, insufficient total balance, frozen wallet, or reserved funds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                  code:
+                    type: string
+                    enum: [INSUFFICIENT_AVAILABLE_BALANCE]
+                    description: Present only when the refusal is caused by reserved funds
+  /admin/wallets/{wallet}/freeze:
+    post:
+      tags: [admin-wallets]
+      summary: Freeze a wallet (admin)
+      operationId: admin_freeze_wallet
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      responses:
+        '200':
+          description: Frozen wallet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Wallet'
+  /admin/wallets/{wallet}/unfreeze:
+    post:
+      tags: [admin-wallets]
+      summary: Unfreeze a wallet (admin)
+      operationId: admin_unfreeze_wallet
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      responses:
+        '200':
+          description: Active wallet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Wallet'
+  /admin/users/{user}/wallets:
+    get:
+      tags: [admin-wallets]
+      summary: A user's wallets (admin)
+      operationId: admin_user_wallets
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Wallets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Wallet'
+  /withdrawal/currencies:
+    get:
+      tags: [withdrawal]
+      summary: Currencies available for withdrawal with the user's balances
+      description: |
+        Fix 5 (option ii): available_balance means total minus reserved, like every other wallet API. While
+        wallet holds are disabled it is byte-identical to the previous value. legacy_total_balance carries the
+        previous meaning (raw total) and is deprecated.
+      operationId: withdrawal_currencies
+      responses:
+        '200':
+          description: Currencies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, currencies]
+                properties:
+                  success:
+                    type: boolean
+                  currencies:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WithdrawalCurrency'
+        '401':
+          $ref: '#/components/responses/E401'
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer
+  parameters:
+    WalletId:
+      name: wallet
+      in: path
+      required: true
+      schema:
+        type: integer
+  responses:
+    E401:
+      description: Unauthenticated
+  schemas:
+    Decimal8:
+      type: string
+      pattern: '^-?\d+\.\d{8}$'
+      example: '100.00000000'
+    Wallet:
+      type: object
+      required: [id, currency_id, balance, frozen_balance, pending_balance, status, total_balance, reserved_balance, available_balance]
+      properties:
+        id:
+          type: integer
+        currency:
+          type: string
+          nullable: true
+        currency_id:
+          type: integer
+        balance:
+          allOf:
+            - $ref: '#/components/schemas/Decimal8'
+          description: Existing key. Operational total (same value as total_balance).
+        frozen_balance:
+          $ref: '#/components/schemas/Decimal8'
+        pending_balance:
+          $ref: '#/components/schemas/Decimal8'
+        status:
+          type: string
+          enum: [active, frozen]
+        total_balance:
+          $ref: '#/components/schemas/Decimal8'
+        reserved_balance:
+          $ref: '#/components/schemas/Decimal8'
+        available_balance:
+          $ref: '#/components/schemas/Decimal8'
+    WithdrawalCurrency:
+      type: object
+      required: [id, code, available_balance, total_balance, reserved_balance, legacy_total_balance, wallet_frozen, has_wallet]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        symbol:
+          type: string
+          nullable: true
+        type:
+          type: string
+        min_sell:
+          type: string
+        max_sell:
+          type: string
+        sell_fixed_charge:
+          type: string
+          nullable: true
+        sell_percent_charge:
+          type: number
+          nullable: true
+        available_balance:
+          allOf:
+            - $ref: '#/components/schemas/Decimal8'
+          description: total_balance - reserved_balance (corrected in place; identical to the old value while holds are off)
+        total_balance:
+          $ref: '#/components/schemas/Decimal8'
+        reserved_balance:
+          $ref: '#/components/schemas/Decimal8'
+        legacy_total_balance:
+          allOf:
+            - $ref: '#/components/schemas/Decimal8'
+          deprecated: true
+          description: Previous meaning of available_balance (raw wallet total). Removal not before 90 days after production holds activation (owner decision).
+        wallet_frozen:
+          type: boolean
+        has_wallet:
+          type: boolean
+        image_path:
+          type: string
+          nullable: true
+        instruction:
+          type: string
+          nullable: true

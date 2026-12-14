@@ -1,0 +1,16 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m69.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m56.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m26.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m18.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m34.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m35.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m33.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m33.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m31.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m36.46s[39m  
+
+  [90mTests:[39m    [32;1m10 passed[39;22m[90m (308 assertions)[39m
+  [90mDuration:[39m [39m387.21s[39m
+

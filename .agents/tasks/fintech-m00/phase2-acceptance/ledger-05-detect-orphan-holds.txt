@@ -1,0 +1,3 @@
+### timeout 60 php artisan fintech:detect-orphan-holds
+fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false). Skipping orphan detection.
+### exit code: 0

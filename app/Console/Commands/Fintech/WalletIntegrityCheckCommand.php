@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use App\Services\Fintech\WalletBalanceReader;
+use App\Support\Fintech\AuditActivationGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -30,11 +33,15 @@ use Illuminate\Support\Facades\Log;
  *     This check is best-effort only: it only fires when fintech.audit.enabled
  *     is true, because audit entries are only written when the flag is on.
  *
- * This command makes NO data mutations. Exit code 1 if any violation found.
+ * This command makes NO data mutations. REQUIRED operational check (Phase 2B-2, fix 4):
+ * exit 0 PASSED, 1 FAILED (any violation), 3 SKIPPED (holds disabled; never 0 unless --allow-skip).
  */
 class WalletIntegrityCheckCommand extends Command
 {
-    protected $signature = 'fintech:wallet-integrity-check';
+    use ReportsCheckOutcome;
+
+    protected $signature = 'fintech:wallet-integrity-check
+                            {--allow-skip : Exit 0 instead of 3 when the check is skipped (only for callers that run it with holds off on purpose)}';
 
     protected $description = 'Verify wallet hold invariants (INV-HOLD-1..3). Read-only (FE-M04).';
 
@@ -51,17 +58,15 @@ class WalletIntegrityCheckCommand extends Command
         $violations  = 0;
         $auditEnabled = config('fintech.audit.enabled', false);
 
-        // Guard: when the holds feature is disabled, querying wallet_holds would
+        // Guard: when the holds feature is disabled, querying balance_holds would
         // return zero results, which is indistinguishable from a healthy active
-        // system with no violations. Emit an explicit message so operators know
-        // the check was skipped, not passed. Consistent with ExpireHoldsCommand.
+        // system with no violations. Report SKIPPED (exit 3), never PASSED.
         if (! config('fintech.wallet.holds_enabled', false)) {
-            $this->warn('fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false). Skipping invariant check.');
-            return 0;
+            return $this->skipped('fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false); the invariant check was not executed.');
         }
 
         // Get all distinct (wallet_id, asset_id) pairs that have any holds
-        $pairs = DB::table('wallet_holds')
+        $pairs = HoldStore::wallet()
             ->select(['wallet_id', 'asset_id'])
             ->distinct()
             ->get();
@@ -109,18 +114,100 @@ class WalletIntegrityCheckCommand extends Command
             }
         }
 
+        // ── Phase 2: withdrawal-specific hold checks (report only, never corrected) ──
+        $violations += $this->checkWithdrawalHolds();
+
+        // ── Phase 2B-3 (O6): AUDIT_REQUIRED gate (holds are on here: PASSED, FAILED, or DISABLED by config) ──
+        $gate = AuditActivationGate::checkLine();
+        if ($gate['outcome'] === 'FAILED') {
+            $violations++;
+            Log::error($gate['line']);
+            $this->error($gate['line']);
+        } else {
+            $this->line($gate['line']);
+        }
+
         $this->info(sprintf(
             'fintech:wallet-integrity-check complete. Pairs checked: %d. Violations: %d.',
             $totalPairs,
             $violations,
         ));
 
-        return $violations > 0 ? 1 : 0;
+        return $violations > 0
+            ? $this->failed("{$violations} violation(s) in {$totalPairs} wallet/asset pair(s).")
+            : $this->passed("no violations in {$totalPairs} wallet/asset pair(s).");
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Private helpers
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Withdrawal-hold checks (a)-(f). (g) available < 0 is INV-HOLD-1 above. Read-only; ids only (no PII).
+     *
+     *  (a) approved/processing/completed withdrawal debited AND its hold still active, or debited more than once
+     *  (b) hold SETTLED without a matching debit row
+     *  (c) hold-backed withdrawal debited but its hold is not SETTLED (debit without consumption)
+     *  (d) active hold whose withdrawal is terminal and not approved (rejected/cancelled/failed)
+     *  (e) hold without a withdrawal
+     *  (f) more than one hold per withdrawal
+     */
+    private function checkWithdrawalHolds(): int
+    {
+        $active = "'" . implode("','", WalletHold::ACTIVE_STATES) . "'";
+        $debitExists = "EXISTS (SELECT 1 FROM wallet_transactions t WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal' AND t.reference_id::text = %s)";
+
+        $queries = [
+            '(a) active hold on an approved withdrawal' =>
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 JOIN withdraw_requests w ON w.id::text = h.reference_key
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.state IN ({$active})
+                   AND w.status IN ('approved','processing','completed')",
+            '(a) withdrawal debited more than once' =>
+                "SELECT NULL AS hold_id, t.reference_id::text AS reference_id FROM wallet_transactions t
+                 WHERE t.reference_type = 'withdraw_request' AND t.type = 'withdrawal'
+                 GROUP BY t.reference_id HAVING COUNT(*) > 1",
+            '(b) settled hold without a debit' =>
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.state = 'SETTLED'
+                   AND NOT " . sprintf($debitExists, 'h.reference_key'),
+            '(c) debit without hold consumption' =>
+                "SELECT NULL AS hold_id, w.id::text AS reference_id FROM withdraw_requests w
+                 WHERE w.funds_reserved_at IS NOT NULL AND " . sprintf($debitExists, 'w.id::text') . "
+                   AND NOT EXISTS (SELECT 1 FROM balance_holds h WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request'
+                                   AND h.reference_key = w.id::text AND h.state = 'SETTLED')",
+            '(d) active hold on a terminal non-approved withdrawal' =>
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 JOIN withdraw_requests w ON w.id::text = h.reference_key
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.state IN ({$active})
+                   AND w.status IN ('rejected','cancelled','failed')",
+            '(e) hold without a withdrawal' =>
+                "SELECT h.id AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request'
+                   AND NOT EXISTS (SELECT 1 FROM withdraw_requests w WHERE w.id::text = h.reference_key)",
+            '(f) more than one hold for a withdrawal' =>
+                "SELECT NULL AS hold_id, h.reference_key AS reference_id FROM balance_holds h
+                 WHERE h.hold_kind = 'wallet' AND h.reference_type = 'withdraw_request' AND h.purpose = 'WITHDRAWAL' AND h.state IN ({$active})
+                 GROUP BY h.reference_key HAVING COUNT(*) > 1",
+        ];
+
+        $violations = 0;
+        foreach ($queries as $label => $sql) {
+            foreach (DB::select($sql) as $row) {
+                $violations++;
+                $msg = sprintf(
+                    'WITHDRAWAL-HOLD %s VIOLATED: withdrawal_id=%s hold_id=%s',
+                    $label,
+                    $row->reference_id,
+                    $row->hold_id ?? '-',
+                );
+                Log::error($msg);
+                $this->error($msg);
+            }
+        }
+
+        return $violations;
+    }
 
     /**
      * Independently compute reserved = SUM(amount − settled_amount) for active holds.
@@ -129,7 +216,7 @@ class WalletIntegrityCheckCommand extends Command
      */
     private function computeIndependentReserved(int $walletId, int $assetId): string
     {
-        $holds = DB::table('wallet_holds')
+        $holds = HoldStore::wallet()
             ->select(['amount', 'settled_amount'])
             ->where('wallet_id', $walletId)
             ->where('asset_id', $assetId)
@@ -166,7 +253,7 @@ class WalletIntegrityCheckCommand extends Command
     {
         $count = 0;
 
-        $mutatedHolds = DB::table('wallet_holds')
+        $mutatedHolds = HoldStore::wallet()
             ->select(['id', 'state', 'updated_at', 'created_at'])
             ->where('wallet_id', $walletId)
             ->where('asset_id', $assetId)

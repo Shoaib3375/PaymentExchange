@@ -7,6 +7,10 @@ use App\Models\Currency;
 use App\Models\OutboxEvent;
 use App\Models\Wallet;
 use App\Models\WithdrawRequest;
+use App\Exceptions\Fintech\InsufficientFundsException;
+use App\Http\Resources\Concerns\PresentsWalletBalances;
+use App\Services\Fintech\WalletBalanceReader;
+use App\Services\Fintech\WithdrawalHoldCoordinator;
 use App\Services\OutboxEventFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +20,8 @@ use Illuminate\Validation\ValidationException;
 
 class WalletWithdrawalController extends Controller
 {
+    use PresentsWalletBalances;
+
     /**
      * Get currencies available for withdrawal
      */
@@ -28,6 +34,9 @@ class WalletWithdrawalController extends Controller
             ->get()
             ->keyBy('currency_id');
 
+        // Phase 2B-2 (fix 5, option ii): one batch balance view (no reserved query while holds are off).
+        $views = app(WalletBalanceReader::class)->operationalViews($userWallets->values());
+
         $currencies = Currency::where('available_for_sell', true)
             ->where('status', 'active')
             ->select([
@@ -37,8 +46,11 @@ class WalletWithdrawalController extends Controller
                 'image_path', 'instruction',
             ])
             ->get()
-            ->map(function ($currency) use ($userWallets) {
+            ->map(function ($currency) use ($userWallets, $views) {
                 $wallet = $userWallets->get($currency->id);
+                $balances = $wallet
+                    ? $this->walletBalanceFields((int) $wallet->id, (int) $wallet->currency_id, (string) $wallet->balance, $views[(int) $wallet->id])
+                    : $this->emptyWalletBalanceFields();
 
                 return [
                     'id'                  => $currency->id,
@@ -50,7 +62,13 @@ class WalletWithdrawalController extends Controller
                     'max_sell'            => $currency->max_sell,
                     'sell_fixed_charge'   => $currency->sell_fixed_charge,
                     'sell_percent_charge' => $currency->sell_percent_charge,
-                    'available_balance'   => $wallet ? $wallet->balance : '0.00000000',
+                    // available_balance ALWAYS means total minus reserved (fix 5). Identical to the old
+                    // value while holds are off (reserved = 0); smaller once holds reserve funds.
+                    'available_balance'   => $balances['available_balance'],
+                    'total_balance'       => $balances['total_balance'],
+                    'reserved_balance'    => $balances['reserved_balance'],
+                    // DEPRECATED on arrival: the old meaning of available_balance (raw wallet total).
+                    'legacy_total_balance' => $wallet ? $wallet->balance : '0.00000000',
                     'wallet_frozen'       => $wallet ? ($wallet->status === 'frozen') : false,
                     'has_wallet'          => (bool) $wallet,
                     'image_path'          => $currency->image_path,
@@ -175,14 +193,24 @@ class WalletWithdrawalController extends Controller
             ]);
         }
 
-        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount) {
+        // Phase 2 (default OFF): reserve funds at submission when both hold flags are on.
+        $holds = app(WithdrawalHoldCoordinator::class);
+        $useHolds = $holds->isEnabledForSubmit();
+
+        $withdrawRequest = DB::transaction(function () use ($user, $currency, $request, $amount, $totalFee, $netAmount, $holds, &$useHolds) {
             $wallet = Wallet::where('user_id', $user->id)
                 ->where('currency_id', $currency->id)
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (bccomp($amount, $wallet->balance, 8) > 0) {
+            // Phase 2B-3 canary: with both flags on, a non-empty canary_wallet_ids list limits
+            // reservation to the listed wallets (checked on the locked row); others stay legacy.
+            $useHolds = $useHolds && $holds->appliesToWallet($wallet);
+
+            // With holds the comparison is against AVAILABLE (balance minus active reservations).
+            $spendable = $useHolds ? $holds->availableForWithdrawal($wallet) : $wallet->balance;
+            if (bccomp($amount, $spendable, 8) > 0) {
                 throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
             }
 
@@ -205,10 +233,19 @@ class WalletWithdrawalController extends Controller
                 'payload'    => OutboxEventFactory::withdrawalSubmitted($wr),
             ]);
 
+            if ($useHolds) {
+                // Same transaction: if the reservation fails the withdrawal row and outbox event roll back too.
+                try {
+                    $holds->reserveFor($wr, $wallet, (int) $user->id);
+                } catch (InsufficientFundsException) {
+                    throw ValidationException::withMessages(['amount' => 'Insufficient balance']);
+                }
+            }
+
             return $wr;
         });
 
-        return response()->json([
+        $body = [
             'success' => true,
             'message' => 'Withdrawal request submitted successfully',
             'withdraw_request' => [
@@ -220,7 +257,12 @@ class WalletWithdrawalController extends Controller
                 'status' => $withdrawRequest->status,
                 'created_at' => $withdrawRequest->created_at
             ]
-        ], 201);
+        ];
+        if ($useHolds) {
+            $body['hold_reserved'] = true;
+        }
+
+        return response()->json($body, 201);
     }
 
     /**

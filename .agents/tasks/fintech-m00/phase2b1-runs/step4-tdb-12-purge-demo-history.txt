@@ -1,0 +1,7 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php .agents/tasks/fintech-m00/phase2b1-runs/migration-demo.php purge
+hold 256: normal delete refused by trigger: SQLSTATE[23000]: Integrity constraint violation: 7 ERROR:  balance_holds: wallet-kind holds are never deleted (hold 256)
+test-only bypass: demo hold 256 deleted (session_replication_role=replica, test DB)
+hold 257: normal delete refused by trigger: SQLSTATE[23000]: Integrity constraint violation: 7 ERROR:  balance_holds: wallet-kind holds are never deleted (hold 257)
+test-only bypass: demo hold 257 deleted (session_replication_role=replica, test DB)
+
+### exit code: 0

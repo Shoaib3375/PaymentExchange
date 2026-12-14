@@ -1,0 +1,783 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\FlagOffCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig defaults are off[39m[90m                                            [39m [90m14.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit flag off response rows and no hold queries[39m[90m                   [39m [90m8.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mholds master flag on but withdrawal flag off is legacy[39m[90m              [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove reject and bulk flag off behave as before with no hold quer[39m[90mΓÇª[39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off reject of approved withdrawal still refunds[39m[90m                [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource json is identical when holds are off[39m[90m                [39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker column exists and is null for every legacy row[39m[90m               [39m [90m0.71s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\WithdrawalHolds\ManualHoldReleaseTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mfull happy path releases the hold with audit and restores available[39m[90m [39m [90m1.90s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmissing withdrawal is eligible[39m[90m                                      [39m [90m2.93s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmaker cannot approve their own request at service and database leve[39m[90mΓÇª[39m [90m2.34s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmissing or short reason is refused[39m[90m                                  [39m [90m2.22s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mwrong withdrawal reference or id is refused[39m[90m                         [39m [90m2.97s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90ma hold on a pending withdrawal must be released by rejecting it[39m[90m     [39m [90m2.83s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90ma hold on an approved withdrawal is refused[39m[90m                         [39m [90m2.75s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90man inactive hold is refused[39m[90m                                         [39m [90m2.12s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdouble execution is a no op with no second event[39m[90m                    [39m [90m1.94s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mstate changed since filing is rechecked at execution[39m[90m                [39m [90m2.59s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mrelease failure rolls back the approval[39m[90m                             [39m [90m2.29s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90munauthorized and unauthenticated callers are refused[39m[90m                [39m [90m2.43s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mchecker can reject without any hold change[39m[90m                          [39m [90m5.60s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mgeneric approval endpoints refuse the manual release operation[39m[90m      [39m [90m2.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly finance admin and super admin are seeded with the permission[39m[90m   [39m [90m6.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno release path exists that bypasses hold service[39m[90m                   [39m [90m3.13s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean state passes the integrity check[39m[90m                              [39m [90m2.05s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdefect a active hold on an approved withdrawal is detected[39m[90m          [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a double debit is detected[39m[90m                                   [39m [90m1.79s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdefect b settled hold without a debit is detected[39m[90m                   [39m [90m1.22s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdefect c debit without hold consumption is detected[39m[90m                 [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect d active hold on a rejected withdrawal is detected[39m[90m           [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect e hold without a withdrawal is detected[39m[90m                      [39m [90m1.77s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdefect f duplicate holds for one withdrawal are detected[39m[90m            [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect g negative available is detected[39m[90m                             [39m [90m1.38s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90morphan command detects each defect and never corrects[39m[90m               [39m [90m2.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus command reports two populations without pii[39m[90m                  [39m [90m1.79s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mrollback check exits 1 while active holds exist and lists resolutio[39m[90mΓÇª[39m [90m3.28s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mexpiry monitor alerts once per hold and takes no financial action[39m[90m  [39m [90m10.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired pending holds are reported by the status command[39m[90m            [39m [90m3.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommands exist and the expiry monitor is not scheduled[39m[90m              [39m [90m9.06s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldGuardsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money math in changed files[39m[90m                                [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal submit controller has no float math[39m[90m                      [39m [90m0.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly hold service creates wallet hold rows[39m[90m                         [39m [90m20.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code never references balance holds or wallet hold writes[39m[90m       [39m [90m4.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest code never references holds or the withdrawal coordinator[39m[90m    [39m [90m10.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service still refuses guest exchange holds[39m[90m                     [39m [90m4.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno shipped default enables any flag[39m[90m                                 [39m [90m0.91s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mworked example numbers asserted after every step[39m[90m                    [39m [90m1.67s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject releases without debit or refund and is idempotent[39m[90m           [39m [90m2.40s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mhold reserves gross amount and settle consumes exactly it with a fe[39m[90mΓÇª[39m [90m1.17s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mrepeat approve produces no new rows anywhere[39m[90m                        [39m [90m2.68s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mhold amount mismatch blocks approve with no write[39m[90m                   [39m [90m2.99s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmaster flag off with an active hold returns 409 for approve and rej[39m[90mΓÇª[39m [90m4.76s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90monly the withdrawal flag off still settles and releases existing ho[39m[90mΓÇª[39m [90m3.54s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mexpired hold with ttl blocks approve and pending withdrawal is neve[39m[90mΓÇª[39m [90m4.19s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject of expired pending hold releases it before the job runs[39m[90m      [39m [90m3.17s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mttl null means nothing expires[39m[90m                                      [39m [90m3.81s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmissing invalid and released hold states fail safe[39m[90m                  [39m [90m4.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending legacy withdrawals stay legacy after activation and are nev[39m[90mΓÇª[39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti currency wallets are isolated[39m[90m                                 [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet resource gains available and reserved only while holds are o[39m[90mΓÇª[39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserve failure leaves no withdrawal row hold or outbox event[39m[90m       [39m [90m2.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal insert failure leaves no hold[39m[90m                            [39m [90m2.06s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mdebit failure rolls back and leaves the request pending with an act[39m[90mΓÇª[39m [90m7.07s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msettle failure after the debit rolls the debit back[39m[90m                 [39m [90m5.21s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mrelease failure rolls back the reject[39m[90m                               [39m [90m4.14s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mgovernance enforce off and on both work with hold backed withdrawal[39m[90mΓÇª[39m [90m5.87s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mlarge withdrawal gate still blocks a hold backed withdrawal without[39m[90mΓÇª[39m [90m2.80s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mself approval is still denied and keeps the hold[39m[90m                    [39m [90m4.69s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mownership policy denial keeps the hold and the wallet[39m[90m               [39m [90m3.35s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbulk approve mixes hold backed and legacy items with per item resul[39m[90mΓÇª[39m [90m2.78s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbulk reject releases each hold exactly once and isolates failures[39m[90m   [39m [90m3.88s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mone hold per withdrawal is enforced by idempotent reserve[39m[90m           [39m [90m2.68s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mevery hold transition has an audit entry when audit is enabled[39m[90m      [39m [90m3.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration pretend sql is additive and idempotent[39m[90m             [39m [90m2.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration applies twice rolls back when clean and reapplies[39m[90m  [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while a hold backed pending withdrawal exis[39m[90mΓÇª[39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while an active withdrawal hold exists even[39m[90mΓÇª[39m [90m2.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moperation type migration pretend sql and constraint behaviour[39m[90m       [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno new reservation table and balance holds untouched[39m[90m                [39m [90m0.60s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m80[39m
+     76Γûò         [$w, $wallet] = $this->stranded();
+     77Γûò         $hold = $this->holdOf($w);
+     78Γûò         $this->assertBalances($wallet, '100', '60', '40', 'stranded');
+     79Γûò 
+  Γ₧£  80Γûò         $filed = $this->file($this->maker, $hold->id, $w->id, $w->reference);
+     81Γûò         $filed->assertStatus(201)->assertJsonPath('data.status', 'PENDING')->assertJsonPath('data.operation_type', 'MANUAL_HOLD_RELEASE');
+     82Γûò         $id = $filed->json('data.id');
+     83Γûò         $this->assertSame('RESERVED', $hold->fresh()->state, 'filing moves nothing');
+     84Γûò
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m107[39m
+    103Γûò         $hold = $this->holdOf($w);
+    104Γûò         $ref = $w->reference;
+    105Γûò         DB::table('withdraw_requests')->where('id', $w->id)->delete();
+    106Γûò 
+  Γ₧£ 107Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $ref)->assertStatus(201)->json('data.id');
+    108Γûò         $this->decide($this->checker, $id)->assertOk();
+    109Γûò         $this->assertSame('RELEASED', $hold->fresh()->state);
+    110Γûò     }
+    111Γûò
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m116[39m
+    112Γûò     public function test_maker_cannot_approve_their_own_request_at_service_and_database_level(): void
+    113Γûò     {
+    114Γûò         [$w] = $this->stranded();
+    115Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 116Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
+    117Γûò 
+    118Γûò         $this->decide($this->maker, $id)->assertStatus(422)->assertJsonPath('message', 'Checker cannot be the same as the maker.');
+    119Γûò         $this->assertSame('RESERVED', $hold->fresh()->state);
+    120Γûò         $this->assertSame('PENDING', ApprovalRequest::find($id)->status);
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m137[39m
+    133Γûò     {
+    134Γûò         [$w] = $this->stranded();
+    135Γûò         $hold = $this->holdOf($w);
+    136Γûò 
+  Γ₧£ 137Γûò         $this->file($this->maker, $hold->id, $w->id, $w->reference, '')->assertStatus(422)->assertJsonValidationErrors('reason');
+    138Γûò         $this->file($this->maker, $hold->id, $w->id, $w->reference, 'too short')->assertStatus(422)->assertJsonPath('code', 'reason_required');
+    139Γûò         $this->assertSame(0, ApprovalRequest::where('operation_type', 'MANUAL_HOLD_RELEASE')->count());
+    140Γûò         $this->assertSame('RESERVED', $hold->fresh()->state);
+    141Γûò     }
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m149[39m
+    145Γûò         [$w] = $this->stranded();
+    146Γûò         [$other] = $this->stranded();
+    147Γûò         $hold = $this->holdOf($w);
+    148Γûò 
+  Γ₧£ 149Γûò         $this->file($this->maker, $hold->id, $w->id, 'WTH-WRONG')->assertStatus(422)->assertJsonPath('code', 'reference_mismatch');
+    150Γûò         $this->file($this->maker, $hold->id, $other->id, $other->reference)->assertStatus(422)->assertJsonPath('code', 'reference_mismatch');
+    151Γûò         $this->file($this->maker, 999999999, $w->id, $w->reference)->assertStatus(422)->assertJsonPath('code', 'hold_not_found');
+    152Γûò         $this->assertSame(0, ApprovalRequest::where('operation_type', 'MANUAL_HOLD_RELEASE')->count());
+    153Γûò     }
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m161[39m
+    157Γûò         $currency = $this->makeSellCurrency();
+    158Γûò         [$user] = $this->userWithWallet($currency, '100.00000000');
+    159Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+    160Γûò 
+  Γ₧£ 161Γûò         $this->file($this->maker, $this->holdOf($w)->id, $w->id, $w->reference)
+    162Γûò             ->assertStatus(422)->assertJsonPath('code', 'reject_withdrawal_instead');
+    163Γûò     }
+    164Γûò 
+    165Γûò     public function test_a_hold_on_an_approved_withdrawal_is_refused(): void
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m171[39m
+    167Γûò         $currency = $this->makeSellCurrency();
+    168Γûò         [$user] = $this->userWithWallet($currency, '100.00000000');
+    169Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+    170Γûò         $this->approve($w)->assertOk();
+  Γ₧£ 171Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RESERVED', 'settled_amount' => '0']));
+    172Γûò         $this->file($this->maker, $this->holdOf($w)->id, $w->id, $w->reference)
+    173Γûò             ->assertStatus(422)->assertJsonPath('code', 'requires_finance_investigation');
+    174Γûò     }
+    175Γûò
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39;22m:[39;1m171[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m179[39m
+    175Γûò 
+    176Γûò     public function test_an_inactive_hold_is_refused(): void
+    177Γûò     {
+    178Γûò         [$w] = $this->stranded();
+  Γ₧£ 179Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RELEASED']));
+    180Γûò         $this->file($this->maker, $this->holdOf($w)->id, $w->id, $w->reference)->assertStatus(422)->assertJsonPath('code', 'hold_not_active');
+    181Γûò     }
+    182Γûò 
+    183Γûò     public function test_double_execution_is_a_no_op_with_no_second_event(): void
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39;22m:[39;1m179[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m187[39m
+    183Γûò     public function test_double_execution_is_a_no_op_with_no_second_event(): void
+    184Γûò     {
+    185Γûò         [$w] = $this->stranded();
+    186Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 187Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
+    188Γûò         $this->decide($this->checker, $id)->assertOk();
+    189Γûò 
+    190Γûò         $secondChecker = $this->makeAdminWithRelease();
+    191Γûò         $counts = $this->rowCounts();
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m205[39m
+    201Γûò     public function test_state_changed_since_filing_is_rechecked_at_execution(): void
+    202Γûò     {
+    203Γûò         [$w] = $this->stranded();
+    204Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 205Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
+    206Γûò         // Withdrawal is "revived" to approved before the checker acts.
+    207Γûò         DB::table('withdraw_requests')->where('id', $w->id)->update(['status' => 'approved']);
+    208Γûò 
+    209Γûò         $this->decide($this->checker, $id)->assertStatus(422)->assertJsonPath('code', 'requires_finance_investigation');
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m218[39m
+    214Γûò     public function test_release_failure_rolls_back_the_approval(): void
+    215Γûò     {
+    216Γûò         [$w] = $this->stranded();
+    217Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 218Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
+    219Γûò 
+    220Γûò         DB::listen(function ($q) {
+    221Γûò             if (str_starts_with(ltrim($q->sql), 'update "balance_holds"') && str_contains($q->sql, '"released_at"')) {
+    222Γûò                 throw new \RuntimeException('injected release failure');
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m240[39m
+    236Γûò         [$w] = $this->stranded();
+    237Γûò         $hold = $this->holdOf($w);
+    238Γûò 
+    239Γûò         $plainAdmin = $this->makeAdmin(); // admin role but no release-wallet-hold
+  Γ₧£ 240Γûò         $this->file($plainAdmin, $hold->id, $w->id, $w->reference)->assertStatus(403);
+    241Γûò 
+    242Γûò         $customer = $this->makeUser();
+    243Γûò         $this->file($customer, $hold->id, $w->id, $w->reference)->assertStatus(403);
+    244Γûò
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m257[39m
+    253Γûò     public function test_checker_can_reject_without_any_hold_change(): void
+    254Γûò     {
+    255Γûò         [$w] = $this->stranded();
+    256Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 257Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
+    258Γûò 
+    259Γûò         $this->decide($this->checker, $id, 'reject', 'Not stranded after all')->assertOk()->assertJsonPath('data.status', 'REJECTED');
+    260Γûò         $this->assertSame('RESERVED', $hold->fresh()->state);
+    261Γûò     }
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\ManualHoldReleaseTe[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/ManualHoldReleaseTest.php[39m:[32m267[39m
+    263Γûò     public function test_generic_approval_endpoints_refuse_the_manual_release_operation(): void
+    264Γûò     {
+    265Γûò         [$w] = $this->stranded();
+    266Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 267Γûò         $id = $this->file($this->maker, $hold->id, $w->id, $w->reference)->assertStatus(201)->json('data.id');
+    268Γûò 
+    269Γûò         $this->actingAs($this->checker, 'sanctum');
+    270Γûò         $this->postJson('/api/v1/admin/approval-requests', [
+    271Γûò             'operation_type' => 'MANUAL_HOLD_RELEASE', 'payload' => ['hold_id' => $hold->id],
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldComma[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m67[39m
+     63Γûò     public function test_defect_a_active_hold_on_an_approved_withdrawal_is_detected(): void
+     64Γûò     {
+     65Γûò         [$w] = $this->backed();
+     66Γûò         $this->approve($w)->assertOk();
+  Γ₧£  67Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RESERVED', 'settled_amount' => '0']));
+     68Γûò         [$code, $out] = $this->integrity();
+     69Γûò         $this->assertSame(1, $code);
+     70Γûò         $this->assertStringContainsString('(a) active hold on an approved withdrawal', $out);
+     71Γûò         $this->assertStringContainsString("withdrawal_id={$w->id}", $out);
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m67[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldComma[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m91[39m
+     87Γûò 
+     88Γûò     public function test_defect_b_settled_hold_without_a_debit_is_detected(): void
+     89Γûò     {
+     90Γûò         [$w] = $this->backed();
+  Γ₧£  91Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'SETTLED', 'settled_amount' => '60.000000000000000000']));
+     92Γûò         [$code, $out] = $this->integrity();
+     93Γûò         $this->assertSame(1, $code);
+     94Γûò         $this->assertStringContainsString('(b) settled hold without a debit', $out);
+     95Γûò     }
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m91[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldComma[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m101[39m
+     97Γûò     public function test_defect_c_debit_without_hold_consumption_is_detected(): void
+     98Γûò     {
+     99Γûò         [$w] = $this->backed();
+    100Γûò         $this->approve($w)->assertOk();
+  Γ₧£ 101Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['state' => 'RELEASED']));
+    102Γûò         [$code, $out] = $this->integrity();
+    103Γûò         $this->assertSame(1, $code);
+    104Γûò         $this->assertStringContainsString('(c) debit without hold consumption', $out);
+    105Γûò     }
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m101[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[22m [90m>[39mΓÇª [41;1m Error [49;22m  
+[39;1m  Call to a member function replicate() on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m132[39m
+    128Γûò     {
+    129Γûò         [$w, , , $user] = $this->backed();
+    130Γûò         $other = $this->makeSellCurrency();
+    131Γûò         $otherWallet = Wallet::create(['user_id' => $user->id, 'currency_id' => $other->id, 'balance' => '100.00000000', 'status' => 'active']);
+  Γ₧£ 132Γûò         $dup = $this->holdOf($w)->replicate();
+    133Γûò         $dup->wallet_id = $otherWallet->id;
+    134Γûò         $dup->asset_id = $other->id;
+    135Γûò         $dup->save();
+    136Γûò
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m132[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldComma[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m157[39m
+    153Γûò     {
+    154Γûò         $holds = ['reserved' => WalletHold::STATE_RESERVED];
+    155Γûò         [$approved] = $this->backed();
+    156Γûò         $this->approve($approved)->assertOk();
+  Γ₧£ 157Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($approved)->id)->update(['state' => $holds['reserved'], 'settled_amount' => '0']));
+    158Γûò         [$rejected] = $this->backed();
+    159Γûò         DB::table('withdraw_requests')->where('id', $rejected->id)->update(['status' => 'rejected']);
+    160Γûò 
+    161Γûò         [$gone] = $this->backed();
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m157[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldComma[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Undefined property: stdClass::$reference_id[39;22m
+
+  at [32mapp/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php[39m:[32m43[39m
+     39Γûò         $this->error("{$holds->count()} active withdrawal hold(s) must be resolved before disabling holds:");
+     40Γûò         foreach ($holds as $h) {
+     41Γûò             $this->line(sprintf(
+     42Γûò                 'withdrawal_id=%s hold_id=%d withdrawal_status=%s resolution=%s',
+  Γ₧£  43Γûò                 $h->reference_id,
+     44Γûò                 $h->hold_id,
+     45Γûò                 $h->withdrawal_status ?? 'MISSING',
+     46Γûò                 $this->resolution($h->withdrawal_status),
+     47Γûò             ));
+
+      [2m+14 vendor frames [22m
+  [33m15  [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m216[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldComma[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39m:[32m236[39m
+    232Γûò         config(['fintech.wallet.withdrawal_holds.ttl_minutes' => 120, 'fintech.wallet.withdrawal_holds.expiry_warn_minutes' => 30]);
+    233Γûò         [$near, $nearWallet] = $this->backed();
+    234Γûò         [$late, $lateWallet] = $this->backed();
+    235Γûò         [$healthy] = $this->backed();
+  Γ₧£ 236Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($near)->id)->update(['expires_at' => now()->addMinutes(10)]));
+    237Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($late)->id)->update(['expires_at' => now()->subMinutes(5)]));
+    238Γûò         $alerts = fn () => DB::table('outbox_events')->where('event_type', 'withdrawal_hold.expiry_alert')->count();
+    239Γûò         $holdsBefore = \App\Services\Fintech\HoldStore::wallet()->orderBy('id')->get()->toJson();
+    240Γûò         $walletsBefore = DB::table('wallets')->orderBy('id')->get()->toJson();
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php[39;22m:[39;1m236[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m50[39m
+     46Γûò         $res = $this->submitWithdrawal($user, $currency, '60.00000000');
+     47Γûò         $res->assertStatus(201)->assertJsonPath('hold_reserved', true);
+     48Γûò         $w1 = WithdrawRequest::where('reference', $res->json('withdraw_request.reference'))->firstOrFail();
+     49Γûò         $hold = $this->holdOf($w1);
+  Γ₧£  50Γûò         $this->assertSame('RESERVED', $hold->state);
+     51Γûò         $this->assertSame('withdraw_request', $hold->reference_type);
+     52Γûò         $this->assertSame('WITHDRAWAL', $hold->purpose);
+     53Γûò         $this->assertSame(0, bccomp((string) $hold->amount, '60', 8));
+     54Γûò         $this->assertNotNull($w1->fresh()->funds_reserved_at);
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[22mΓÇª  [41;1m Error [49;22m  
+[39;1m  Call to a member function fresh() on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m100[39m
+     96Γûò         $this->assertBalances($wallet, '100', '60', '40', 'submitted');
+     97Γûò 
+     98Γûò         $this->reject($w)->assertOk()->assertJsonPath('message', 'Withdrawal rejected successfully');
+     99Γûò         $this->assertSame('rejected', $w->fresh()->status);
+  Γ₧£ 100Γûò         $this->assertSame('RELEASED', $hold->fresh()->state);
+    101Γûò         $this->assertNotNull($hold->fresh()->released_reason);
+    102Γûò         $this->assertSame(0, $this->debits($wallet));
+    103Γûò         $this->assertSame(0, DB::table('wallet_transactions')->where('wallet_id', $wallet->id)->where('type', 'adjustment')->count(), 'no refund: nothing was debited');
+    104Γûò         $this->assertBalances($wallet, '100', '0', '100', 'rejected');
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m100[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "amount" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m122[39m
+    118Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+    119Γûò         $this->assertSame(0, bccomp((string) $w->fee_amount, '2.6', 8));
+    120Γûò         $this->assertSame(0, bccomp((string) $w->net_amount, '57.4', 8));
+    121Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 122Γûò         $this->assertSame(0, bccomp((string) $hold->amount, '60', 8), 'reserve = gross amount, not net and not amount+fee');
+    123Γûò         $this->assertBalances($wallet, '100', '60', '40', 'with fee');
+    124Γûò 
+    125Γûò         $this->approve($w)->assertOk();
+    126Γûò         $this->assertSame(0, bccomp((string) DB::table('wallet_transactions')->where('wallet_id', $wallet->id)->where('type', 'withdrawal')->value('amount'), '-60', 8));
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[22mΓÇª  [41;1m Error [49;22m  
+[39;1m  Call to a member function fresh() on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m140[39m
+    136Γûò         $admin = $this->makeAdmin();
+    137Γûò         $this->approve($w, $admin)->assertOk();
+    138Γûò 
+    139Γûò         $before = $this->rowCounts();
+  Γ₧£ 140Γûò         $holdSnapshot = $this->holdOf($w)->fresh()->toJson();
+    141Γûò         for ($i = 0; $i < 3; $i++) {
+    142Γûò             $this->approve($w, $admin)->assertOk()->assertJsonPath('already_approved', true);
+    143Γûò         }
+    144Γûò         $this->bulk([$w->id], 'approve', $admin)->assertOk()->assertJsonPath('results.0.status', 'already_approved');
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m140[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m155[39m
+    151Γûò     {
+    152Γûò         $currency = $this->makeSellCurrency();
+    153Γûò         [$user, $wallet] = $this->userWithWallet($currency, '100.00000000');
+    154Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+  Γ₧£ 155Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($w)->id)->update(['amount' => '50.000000000000000000']));
+    156Γûò         $counts = $this->rowCounts();
+    157Γûò         $this->approve($w)->assertStatus(409)->assertJsonPath('code', 'HOLD_AMOUNT_MISMATCH')->assertJsonPath('success', false);
+    158Γûò         $this->assertSame($counts, $this->rowCounts());
+    159Γûò         $this->assertSame('pending', $w->fresh()->status);
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m155[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m185[39m
+    181Γûò         $this->assertSame('HOLD_SERVICE_DISABLED', $bulkReject->json('results.0.code'));
+    182Γûò         $this->assertSame($counts, $this->rowCounts());
+    183Γûò         $this->assertSame('pending', $w->fresh()->status);
+    184Γûò         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '100', 8));
+  Γ₧£ 185Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    186Γûò     }
+    187Γûò 
+    188Γûò     public function test_only_the_withdrawal_flag_off_still_settles_and_releases_existing_holds(): void
+    189Γûò     {
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m199[39m
+    195Γûò         $this->holdsOn(false); // rollback step 1: new submissions are legacy, holds still honoured
+    196Γûò 
+    197Γûò         $this->approve($a)->assertOk();
+    198Γûò         $this->reject($b)->assertOk();
+  Γ₧£ 199Γûò         $this->assertSame('SETTLED', $this->holdOf($a)->state);
+    200Γûò         $this->assertSame('RELEASED', $this->holdOf($b)->state);
+    201Γûò         $this->assertBalances($wallet, '70', '0', '70', 'drained');
+    202Γûò         $legacy = $this->submitOk($user, $currency, '10.00000000');
+    203Γûò         $this->assertNull($this->holdOf($legacy));
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "expires_at" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m214[39m
+    210Γûò         $currency = $this->makeSellCurrency();
+    211Γûò         [$user, $wallet] = $this->userWithWallet($currency, '100.00000000');
+    212Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+    213Γûò         $hold = $this->holdOf($w);
+  Γ₧£ 214Γûò         $this->assertNotNull($hold->expires_at);
+    215Γûò 
+    216Γûò         Carbon::setTestNow(now()->addMinutes(31));
+    217Γûò         try {
+    218Γûò             // Job has not run yet (EXPIRED_PENDING): approve is still blocked.
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m257[39m
+    253Γûò             $this->reject($w)->assertOk();
+    254Γûò         } finally {
+    255Γûò             Carbon::setTestNow();
+    256Γûò         }
+  Γ₧£ 257Γûò         $this->assertSame('RELEASED', $this->holdOf($w)->state);
+    258Γûò         $this->assertBalances($wallet, '100', '0', '100', 'released');
+    259Γûò     }
+    260Γûò 
+    261Γûò     public function test_ttl_null_means_nothing_expires(): void
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "expires_at" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m266[39m
+    262Γûò     {
+    263Γûò         $currency = $this->makeSellCurrency();
+    264Γûò         [$user, $wallet] = $this->userWithWallet($currency, '100.00000000');
+    265Γûò         $w = $this->submitOk($user, $currency, '60.00000000');
+  Γ₧£ 266Γûò         $this->assertNull($this->holdOf($w)->expires_at);
+    267Γûò 
+    268Γûò         Carbon::setTestNow(now()->addYears(2));
+    269Γûò         try {
+    270Γûò             Artisan::call('fintech:expire-holds');
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m286[39m
+    282Γûò         [$user, $wallet] = $this->userWithWallet($currency, '1000.00000000');
+    283Γûò 
+    284Γûò         // MISSING: marker set but the hold row is gone.
+    285Γûò         $missing = $this->submitOk($user, $currency, '10.00000000');
+  Γ₧£ 286Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($missing)->id)->delete());
+    287Γûò         $counts = $this->rowCounts();
+    288Γûò         $this->approve($missing)->assertStatus(409)->assertJsonPath('code', 'HOLD_MISSING');
+    289Γûò         $this->reject($missing)->assertStatus(409)->assertJsonPath('code', 'HOLD_MISSING');
+    290Γûò         $this->assertSame($counts, $this->rowCounts());
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m286[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m418[39m
+    414Γûò         });
+    415Γûò         $this->approve($w)->assertStatus(500);
+    416Γûò 
+    417Γûò         $this->assertSame('pending', $w->fresh()->status);
+  Γ₧£ 418Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    419Γûò         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '100', 8));
+    420Γûò         $this->assertSame($counts, $this->rowCounts());
+    421Γûò     }
+    422Γûò
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m438[39m
+    434Γûò         });
+    435Γûò         $this->approve($w)->assertStatus(500);
+    436Γûò 
+    437Γûò         $this->assertSame('pending', $w->fresh()->status);
+  Γ₧£ 438Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    439Γûò         $this->assertSame(0, $this->debits($wallet), 'debit must be undone with the failed settle');
+    440Γûò         $this->assertSame(0, bccomp((string) $wallet->fresh()->balance, '100', 8));
+    441Γûò         $this->assertSame($counts, $this->rowCounts());
+    442Γûò     }
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m459[39m
+    455Γûò         });
+    456Γûò         $this->reject($w)->assertStatus(500);
+    457Γûò 
+    458Γûò         $this->assertSame('pending', $w->fresh()->status);
+  Γ₧£ 459Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    460Γûò         $this->assertSame($counts, $this->rowCounts());
+    461Γûò         $this->assertBalances($wallet, '100', '60', '40', 'still reserved');
+    462Γûò     }
+    463Γûò
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m477[39m
+    473Γûò             config(['fintech.governance.enforce' => $enforce]);
+    474Γûò             [$user, $wallet] = $this->userWithWallet($currency, '5000.00000000');
+    475Γûò             $w = $this->submitOk($user, $currency, '100.00000000');
+    476Γûò             $this->approve($w)->assertOk();
+  Γ₧£ 477Γûò             $this->assertSame('SETTLED', $this->holdOf($w)->state, 'enforce='.json_encode($enforce));
+    478Γûò             $this->assertBalances($wallet, '4900', '0', '4900', 'enforce '.json_encode($enforce));
+    479Γûò         }
+    480Γûò     }
+    481Γûò
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m492[39m
+    488Γûò 
+    489Γûò         $counts = $this->rowCounts();
+    490Γûò         $this->approve($w)->assertStatus(403);
+    491Γûò         $this->assertSame($counts, $this->rowCounts());
+  Γ₧£ 492Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    493Γûò 
+    494Γûò         ApprovalRequest::create([
+    495Γûò             'id' => (string) Str::uuid(), 'operation_type' => 'LARGE_WITHDRAWAL', 'status' => 'APPROVED',
+    496Γûò             'maker_id' => $this->makeAdmin()->id,
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m516[39m
+    512Γûò 
+    513Γûò         $counts = $this->rowCounts();
+    514Γûò         $this->approve($w, $admin)->assertStatus(403)->assertJsonPath('message', 'Administrators cannot approve their own withdrawals');
+    515Γûò         $this->assertSame($counts, $this->rowCounts());
+  Γ₧£ 516Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    517Γûò         $this->assertBalances($wallet, '100', '40', '60', 'self approval denied');
+    518Γûò     }
+    519Γûò 
+    520Γûò     public function test_ownership_policy_denial_keeps_the_hold_and_the_wallet(): void
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "state" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m532[39m
+    528Γûò 
+    529Γûò         $counts = $this->rowCounts();
+    530Γûò         $this->approve($w)->assertStatus(403)->assertJsonPath('message', 'Wallet ownership verification failed for this withdrawal');
+    531Γûò         $this->assertSame($counts, $this->rowCounts());
+  Γ₧£ 532Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    533Γûò         $this->assertSame('pending', $w->fresh()->status);
+    534Γûò     }
+    535Γûò 
+    536Γûò     // ΓöÇΓöÇ Bulk ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m547[39m
+    543Γûò         [$u3, $w3] = $this->userWithWallet($currency, '1000.00000000');
+    544Γûò         $backed = $this->submitOk($u1, $currency, '100.00000000');
+    545Γûò         $legacy = $this->legacyWithdrawal($u2, $currency, '100.00000000');
+    546Γûò         $expired = $this->submitOk($u3, $currency, '100.00000000');
+  Γ₧£ 547Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($expired)->id)->update(['state' => 'EXPIRED']));
+    548Γûò         $res = $this->bulk([$expired->id, $legacy->id, $backed->id], 'approve');
+    549Γûò 
+    550Γûò         $res->assertOk();
+    551Γûò         $by = collect($res->json('results'))->keyBy('id');
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m547[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m574[39m
+    570Γûò         [$u3] = $this->userWithWallet($currency, '1000.00000000');
+    571Γûò         $a = $this->submitOk($u1, $currency, '100.00000000');
+    572Γûò         $b = $this->submitOk($u2, $currency, '100.00000000');
+    573Γûò         $bad = $this->submitOk($u3, $currency, '100.00000000');
+  Γ₧£ 574Γûò         \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('id', $this->holdOf($bad)->id)->update(['state' => 'SETTLED', 'settled_amount' => '100.000000000000000000']));
+    575Γûò         $holdA = $this->holdOf($a);
+    576Γûò         $holdB = $this->holdOf($b);
+    577Γûò 
+    578Γûò         $res = $this->bulk([$a->id, $bad->id, $b->id], 'reject');
+
+  [33m1   [39m[39;1mtests/Support/HoldFixtureBypass.php[39;22m:[39;1m20[39;22m
+  [33m2   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m574[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifecycleTest[22m [90m>[39m one hΓÇª   
+[39;1m  Failed asserting that 0 is identical to 1.[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m608[39m
+    604Γûò         $currency = $this->makeSellCurrency();
+    605Γûò         [$user] = $this->userWithWallet($currency, '100.00000000');
+    606Γûò         $w = $this->submitOk($user, $currency, '10.00000000');
+    607Γûò 
+  Γ₧£ 608Γûò         $this->assertSame(1, WalletHold::where('reference_type', 'withdraw_request')->where('reference_id', (string) $w->id)->count());
+    609Γûò         $this->assertSame(1, $this->holdEvents('hold.reserved', $this->holdOf($w)));
+    610Γûò     }
+    611Γûò 
+    612Γûò     public function test_every_hold_transition_has_an_audit_entry_when_audit_is_enabled(): void
+
+  [33m1   [39m[39;1mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39;22m:[39;1m608[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\WithdrawalHolds\WithdrawalHoldLifec[22mΓÇª [41;1m ErrorException [49;22m  
+[39;1m  Attempt to read property "id" on null[39;22m
+
+  at [32mtests/Feature/WithdrawalHolds/WithdrawalHoldLifecycleTest.php[39m:[32m622[39m
+    618Γûò         $this->approve($a)->assertOk();
+    619Γûò         $this->reject($b)->assertOk();
+    620Γûò 
+    621Γûò         foreach ([[$a, ['hold.reserved', 'hold.settled']], [$b, ['hold.reserved', 'hold.released']]] as [$w, $actions]) {
+  Γ₧£ 622Γûò             $holdId = (string) $this->holdOf($w)->id;
+    623Γûò             foreach ($actions as $action) {
+    624Γûò                 $this->assertSame(1, DB::table('financial_audit_entries')->where('entity_type', 'wallet_hold')->where('entity_id', $holdId)->where('action', $action)->count(), "{$action} for hold {$holdId}");
+    625Γûò             }
+    626Γûò         }
+
+
+  [90mTests:[39m    [31;1m43 failed[39;22m[90m,[39m[39m [39m[32;1m35 passed[39;22m[90m (315 assertions)[39m
+  [90mDuration:[39m [39m290.59s[39m
+

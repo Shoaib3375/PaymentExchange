@@ -1,0 +1,208 @@
+=== 06-concurrency-crash :: php artisan test tests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m18.54s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m12.52s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m12.58s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m19.27s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m29.95s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m28.16s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m26.43s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m31.23s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m18.98s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m24.76s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m submiΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_withdrawal_insert kill[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m47[39m
+     43Γûò         $before = DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count();
+     44Γûò 
+     45Γûò         $r = $this->race([$this->submitJob('60.00000000') + ['fault_point' => $point, 'fault_mode' => $mode]])[0];
+     46Γûò 
+  Γ₧£  47Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     48Γûò         if ($mode === 'kill') {
+     49Γûò             $this->assertTrue($r['killed'] ?? false, 'worker must have been killed: '.json_encode($r));
+     50Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     51Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m47[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m submiΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_reserve kill[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m47[39m
+     43Γûò         $before = DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count();
+     44Γûò 
+     45Γûò         $r = $this->race([$this->submitJob('60.00000000') + ['fault_point' => $point, 'fault_mode' => $mode]])[0];
+     46Γûò 
+  Γ₧£  47Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     48Γûò         if ($mode === 'kill') {
+     49Γûò             $this->assertTrue($r['killed'] ?? false, 'worker must have been killed: '.json_encode($r));
+     50Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     51Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m47[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m submiΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_withdrawal_insert throw[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m47[39m
+     43Γûò         $before = DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count();
+     44Γûò 
+     45Γûò         $r = $this->race([$this->submitJob('60.00000000') + ['fault_point' => $point, 'fault_mode' => $mode]])[0];
+     46Γûò 
+  Γ₧£  47Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     48Γûò         if ($mode === 'kill') {
+     49Γûò             $this->assertTrue($r['killed'] ?? false, 'worker must have been killed: '.json_encode($r));
+     50Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     51Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m47[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m submiΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_reserve throw[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m47[39m
+     43Γûò         $before = DB::table('outbox_events')->where('event_type', 'withdrawal.submitted')->count();
+     44Γûò 
+     45Γûò         $r = $this->race([$this->submitJob('60.00000000') + ['fault_point' => $point, 'fault_mode' => $mode]])[0];
+     46Γûò 
+  Γ₧£  47Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     48Γûò         if ($mode === 'kill') {
+     49Γûò             $this->assertTrue($r['killed'] ?? false, 'worker must have been killed: '.json_encode($r));
+     50Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     51Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m47[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m approΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_debit kill[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m86[39m
+     82Γûò         $w = $this->submitHoldBacked('60.00000000');
+     83Γûò 
+     84Γûò         $r = $this->race([['action' => 'approve', 'withdrawal_id' => $w->id, 'fault_point' => $point, 'fault_mode' => $mode]])[0];
+     85Γûò 
+  Γ₧£  86Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     87Γûò         if ($mode === 'kill') {
+     88Γûò             $this->assertTrue($r['killed'] ?? false, json_encode($r));
+     89Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     90Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m86[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m approΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_settle kill[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m86[39m
+     82Γûò         $w = $this->submitHoldBacked('60.00000000');
+     83Γûò 
+     84Γûò         $r = $this->race([['action' => 'approve', 'withdrawal_id' => $w->id, 'fault_point' => $point, 'fault_mode' => $mode]])[0];
+     85Γûò 
+  Γ₧£  86Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     87Γûò         if ($mode === 'kill') {
+     88Γûò             $this->assertTrue($r['killed'] ?? false, json_encode($r));
+     89Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     90Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m86[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m approΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_debit throw[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m86[39m
+     82Γûò         $w = $this->submitHoldBacked('60.00000000');
+     83Γûò 
+     84Γûò         $r = $this->race([['action' => 'approve', 'withdrawal_id' => $w->id, 'fault_point' => $point, 'fault_mode' => $mode]])[0];
+     85Γûò 
+  Γ₧£  86Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     87Γûò         if ($mode === 'kill') {
+     88Γûò             $this->assertTrue($r['killed'] ?? false, json_encode($r));
+     89Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     90Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m86[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m approΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_settle throw[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m86[39m
+     82Γûò         $w = $this->submitHoldBacked('60.00000000');
+     83Γûò 
+     84Γûò         $r = $this->race([['action' => 'approve', 'withdrawal_id' => $w->id, 'fault_point' => $point, 'fault_mode' => $mode]])[0];
+     85Γûò 
+  Γ₧£  86Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+     87Γûò         if ($mode === 'kill') {
+     88Γûò             $this->assertTrue($r['killed'] ?? false, json_encode($r));
+     89Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+     90Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m86[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m rejecΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_release kill[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m130[39m
+    126Γûò         $w = $this->submitHoldBacked('60.00000000');
+    127Γûò 
+    128Γûò         $r = $this->race([['action' => 'reject', 'withdrawal_id' => $w->id, 'fault_point' => $point, 'fault_mode' => $mode]])[0];
+    129Γûò 
+  Γ₧£ 130Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+    131Γûò         if ($mode === 'kill') {
+    132Γûò             $this->assertTrue($r['killed'] ?? false, json_encode($r));
+    133Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+    134Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m130[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[22m [90m>[39m rejecΓÇª   
+[39;1m  Expected: [39;22m[39;1m
+
+  To contain: [39;22m[32mFAULT_FIRED after_release throw[39m
+
+  at [32mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39m:[32m130[39m
+    126Γûò         $w = $this->submitHoldBacked('60.00000000');
+    127Γûò 
+    128Γûò         $r = $this->race([['action' => 'reject', 'withdrawal_id' => $w->id, 'fault_point' => $point, 'fault_mode' => $mode]])[0];
+    129Γûò 
+  Γ₧£ 130Γûò         $this->assertStringContainsString("FAULT_FIRED {$point} {$mode}", $r['stderr'], 'the fault point was never reached: '.json_encode($r));
+    131Γûò         if ($mode === 'kill') {
+    132Γûò             $this->assertTrue($r['killed'] ?? false, json_encode($r));
+    133Γûò             $this->assertNotContains($r['exit'], [0, 1, 2], 'killed by signal, not a clean or handled exit');
+    134Γûò         } else {
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/WithdrawalHoldsCrashTest.php[39;22m:[39;1m130[39;22m
+
+
+  [90mTests:[39m    [31;1m10 failed[39;22m[90m (16 assertions)[39m
+  [90mDuration:[39m [39m231.64s[39m
+
+

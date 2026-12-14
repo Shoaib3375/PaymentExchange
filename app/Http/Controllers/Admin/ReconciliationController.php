@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Audit\AuditContext;
+use App\Domain\Audit\FinancialAuditEntry;
+use App\Domain\Audit\FinancialAuditWriter;
 use App\Exceptions\ReconciliationDisabledException;
 use App\Models\ReconciliationCase;
 use App\Support\Reconciliation\CaseEvidence;
@@ -206,40 +209,64 @@ class ReconciliationController
         $newStatus = $data['status'];
         $notes     = $data['notes'] ?? null;
 
-        // Idempotent: PATCH to the current status changes nothing and emits nothing.
-        if (strtolower((string) $case->status) === $newStatus) {
-            return response()->json(['unchanged' => true, 'status' => $case->status]);
-        }
+        // Phase 2B-3 (O6): decided on the locked row; the status change and its
+        // reconciliation_case.status_changed audit row (audit on only) commit together.
+        $response = DB::transaction(function () use ($case, $newStatus, $notes, $request): ?JsonResponse {
+            $case = ReconciliationCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
-        if (! $case->canTransitionTo($newStatus)) {
-            $allowed = ReconciliationCase::allowedTransitionsFrom((string) $case->status);
+            // Idempotent: PATCH to the current status changes nothing and emits nothing.
+            if (strtolower((string) $case->status) === $newStatus) {
+                return response()->json(['unchanged' => true, 'status' => $case->status]);
+            }
 
-            return response()->json([
-                'message'        => "Cannot change case status from '{$case->status}' to '{$newStatus}'.",
-                'current_status' => $case->status,
-                'requested'      => $newStatus,
-                'allowed'        => $allowed,
-            ], 422);
-        }
+            if (! $case->canTransitionTo($newStatus)) {
+                $allowed = ReconciliationCase::allowedTransitionsFrom((string) $case->status);
 
-        $updates = ['status' => $newStatus];
+                return response()->json([
+                    'message'        => "Cannot change case status from '{$case->status}' to '{$newStatus}'.",
+                    'current_status' => $case->status,
+                    'requested'      => $newStatus,
+                    'allowed'        => $allowed,
+                ], 422);
+            }
 
-        if (! empty($notes)) {
-            $updates['resolution'] = $notes;
-        }
+            $updates = ['status' => $newStatus];
 
-        if ($newStatus === ReconciliationCase::STATUS_RESOLVED) {
-            $updates['resolved_at'] = now();
-            $updates['resolved_by'] = $request->user()?->id;
-        }
+            if (! empty($notes)) {
+                $updates['resolution'] = $notes;
+            }
 
-        if ($newStatus === ReconciliationCase::STATUS_ESCALATED) {
-            $updates['escalated_at'] = now();
-        }
+            if ($newStatus === ReconciliationCase::STATUS_RESOLVED) {
+                $updates['resolved_at'] = now();
+                $updates['resolved_by'] = $request->user()?->id;
+            }
 
-        $case->update($updates);
+            if ($newStatus === ReconciliationCase::STATUS_ESCALATED) {
+                $updates['escalated_at'] = now();
+            }
 
-        return response()->json($this->formatCase($case->fresh()));
+            $before = (string) $case->status;
+            $case->update($updates);
+
+            if (config('fintech.audit.enabled', false)) {
+                app(FinancialAuditWriter::class)->write(new FinancialAuditEntry(
+                    action:        'reconciliation_case.status_changed',
+                    entityType:    'reconciliation_case',
+                    entityId:      (string) $case->id,
+                    actorId:       $request->user()?->id,
+                    actorType:     $request->user() !== null ? 'admin' : 'system',
+                    beforeState:   ['status' => $before],
+                    afterState:    ['status' => $newStatus, 'case_type' => (string) $case->case_type, 'notes_recorded' => ! empty($notes)],
+                    requestId:     AuditContext::requestId(),
+                    correlationId: AuditContext::correlationId(),
+                    streamId:      'reconciliation:'.now()->format('Y-m'),
+                ));
+            }
+
+            return null;
+        });
+
+        return $response ?? response()->json($this->formatCase($case->fresh()));
     }
 
     // ── f) GET /api/admin/reconciliation/dashboard ────────────────────────────

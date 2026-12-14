@@ -1,0 +1,14 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mparallel submits reserve only what fits and never go negative[39m[90m      [39m [90m41.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmany parallel submits of small amounts cap at the balance[39m[90m          [39m [90m39.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit racing with approve never oversells the wallet[39m[90m              [39m [90m29.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit racing with reject ends consistent whichever wins[39m[90m           [39m [90m16.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo approvers racing on one hold backed withdrawal settle and debi[39m[90mΓÇª[39m [90m21.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject racing with approve has a single winner and consistent fina[39m[90mΓÇª[39m [90m18.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mracing bulk rejects release each hold exactly once[39m[90m                 [39m [90m21.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mracing bulk approves settle each hold exactly once[39m[90m                 [39m [90m19.37s[39m  
+
+  [90mTests:[39m    [32;1m8 passed[39;22m[90m (195 assertions)[39m
+  [90mDuration:[39m [39m217.95s[39m
+

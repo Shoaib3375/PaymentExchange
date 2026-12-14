@@ -30,11 +30,13 @@ class WithdrawRequest extends Model
         'processed_at',
         'rejected_by',
         'rejected_at',
+        'funds_reserved_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'funds_reserved_at' => 'datetime',
             'amount' => 'decimal:8',
             'fee_amount' => 'decimal:8',
             'net_amount' => 'decimal:8',

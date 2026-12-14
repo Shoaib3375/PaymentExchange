@@ -1,0 +1,14 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\Phase2b1CrashTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m18.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m13.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m13.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m13.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch b is atomic when killed after the settle[39m[90m             [39m [90m12.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch c is atomic when killed after the case insert[39m[90m        [39m [90m12.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma retry attempt is atomic when killed after the reserve[39m[90m            [39m [90m12.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry is atomic when killed after the state update[39m[90m                [39m [90m12.73s[39m  
+
+  [90mTests:[39m    [32;1m8 passed[39;22m[90m (174 assertions)[39m
+  [90mDuration:[39m [39m113.92s[39m
+

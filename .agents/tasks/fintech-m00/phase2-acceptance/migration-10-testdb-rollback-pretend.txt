@@ -1,0 +1,16 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan migrate:rollback --step=2 --pretend --force
+
+   INFO  Rolling back migrations.  
+
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release   
+  Γçé select count(*) as "aggregate" from "approval_requests" where "operation_type" = 'MANUAL_HOLD_RELEASE'  
+  Γçé ALTER TABLE approval_requests DROP CONSTRAINT IF EXISTS approval_requests_operation_type_check  
+  Γçé ALTER TABLE approval_requests ADD CONSTRAINT approval_requests_operation_type_check CHECK (operation_type::text = ANY (ARRAY['LARGE_WITHDRAWAL'::character varying, 'MANUAL_WALLET_ADJUSTMENT'::character varying, 'LEDGER_CORRECTION'::character varying, 'TREASURY_TRANSFER'::character varying, 'COLD_WALLET_MOVEMENT'::character varying, 'FEE_CHANGE'::character varying, 'RATE_OVERRIDE'::character varying, 'WITHDRAWAL_LIMIT_CHANGE'::character varying, 'PROVIDER_CONFIG_CHANGE'::character varying]::text[]))  
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests ...............  
+  Γçé select a.attname as name, t.typname as type_name, format_type(a.atttypid, a.atttypmod) as type, (select tc.collcollate from pg_catalog.pg_collation tc where tc.oid = a.attcollation) as collation, not a.attnotnull as nullable, (select pg_get_expr(adbin, adrelid) from pg_attrdef where c.oid = pg_attrdef.adrelid and pg_attrdef.adnum = a.attnum) as default, a.attgenerated as generated, col_description(c.oid, a.attnum) as comment from pg_attribute a, pg_class c, pg_type t, pg_namespace n where c.relname = 'withdraw_requests' and n.nspname = current_schema() and a.attnum > 0 and a.attrelid = c.oid and a.atttypid = t.oid and n.oid = c.relnamespace order by a.attnum  
+  Γçé select exists (select 1 from pg_class c, pg_namespace n where n.nspname = current_schema() and c.relname = 'wallet_holds' and c.relkind in ('r', 'p') and n.oid = c.relnamespace)  
+  Γçé DROP INDEX IF EXISTS withdraw_requests_funds_reserved_pending_idx  
+  Γçé ALTER TABLE withdraw_requests DROP COLUMN IF EXISTS funds_reserved_at  
+
+
+### exit code: 0

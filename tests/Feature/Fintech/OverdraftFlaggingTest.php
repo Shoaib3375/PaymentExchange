@@ -87,7 +87,7 @@ class OverdraftFlaggingTest extends TestCase
         ]);
 
         // Directly inject a hold for 500 (bypassing HoldService — simulating overdraft)
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -95,7 +95,7 @@ class OverdraftFlaggingTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '50001',
+            'reference_key'   => '50001',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -153,7 +153,7 @@ class OverdraftFlaggingTest extends TestCase
             'getBalance must not modify wallet.balance (no auto-correction)');
 
         // The hold must remain unchanged
-        $holdCount = DB::table('wallet_holds')
+        $holdCount = \App\Services\Fintech\HoldStore::wallet()
             ->where('wallet_id', $this->walletId)
             ->where('state', WalletHold::STATE_RESERVED)
             ->count();

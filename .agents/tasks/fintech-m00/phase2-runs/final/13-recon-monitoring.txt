@@ -1,0 +1,5 @@
+=== 13-recon-monitoring :: php artisan test tests/Feature/Reconciliation tests/Feature/Monitoring tests/Feature/Compliance
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Test file "tests/Feature/Reconciliation" not found
+

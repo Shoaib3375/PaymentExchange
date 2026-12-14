@@ -1,0 +1,87 @@
+# Phase 2B-3 step 2 recorded run: ReconciliationCaseStatusTransitionTest with audit default off (after the test-only fixture move)
+# started_at_utc: 2026-12-12T18:20:53Z
+# git_head: 9937fd12f068342601f229d84cc8b0eb3faa6419 (working tree has the uncommitted step-2 changes until commit)
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test tests/Feature/Fintech/Reconciliation/ReconciliationCaseStatusTransitionTest.php
+# ------------------------------------------------------------------
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> open"[39m[90m           [39m [90m30.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> investigating"[39m[90m   [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> awaiting provide[39m[90mΓÇª[39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> awaiting approva[39m[90mΓÇª[39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> escalated"[39m[90m       [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> rejected"[39m[90m        [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> resolved"[39m[90m        [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> investi[39m[90mΓÇª[39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> awaitin[39m[90mΓÇª[39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> awaitin[39m[90mΓÇª[39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> escalat[39m[90mΓÇª[39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> rejecte[39m[90mΓÇª[39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> resolve[39m[90mΓÇª[39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> actio[39m[90mΓÇª[39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> inves[39m[90mΓÇª[39m [90m2.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> await[39m[90mΓÇª[39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> await[39m[90mΓÇª[39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> escal[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> rejec[39m[90mΓÇª[39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> resol[39m[90mΓÇª[39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> awa[39m[90mΓÇª[39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> inv[39m[90mΓÇª[39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> res[39m[90mΓÇª[39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> rej[39m[90mΓÇª[39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> esc[39m[90mΓÇª[39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> awa[39m[90mΓÇª[39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> inv[39m[90mΓÇª[39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> res[39m[90mΓÇª[39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> rej[39m[90mΓÇª[39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> esc[39m[90mΓÇª[39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> escalated"[39m[90m  [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> investigati[39m[90mΓÇª[39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> resolved"[39m[90m   [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> rejected"[39m[90m   [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "resolved -> resolved"[39m[90m    [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "auto resolved -> auto re[39m[90mΓÇª[39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "rejected -> rejected"[39m[90m    [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtransition map matches the specification[39m[90m                            [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery target status is storable in the database[39m[90m                     [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mterminal cases cannot be reopened[39m[90m                                   [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muppercase and mixed case input is normalized to lowercase[39m[90m           [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown status is 422 not 500[39m[90m                                       [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfour new statuses no longer cause a server error[39m[90m                    [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtimestamps set on resolve and escalate[39m[90m                              [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated is rejected[39m[90m                                         [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy flow semantics unchanged[39m[90m                                     [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "open"[39m[90m           [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "investigating"[39m[90m  [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "action required[39m[90mΓÇª[39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "awaiting provid[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "awaiting approv[39m[90mΓÇª[39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "escalated"[39m[90m      [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "resolved"[39m[90m       [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "auto resolved"[39m[90m  [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "rejected"[39m[90m       [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch fires no model events[39m[90m                             [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreal transition is not reported as unchanged[39m[90m                        [39m [90m0.75s[39m  
+
+  [90mTests:[39m    [32;1m67 passed[39;22m[90m (247 assertions)[39m
+  [90mDuration:[39m [39m103.30s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 0  wall_seconds: 167

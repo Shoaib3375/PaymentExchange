@@ -1,0 +1,36 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                    [39m [90m15.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m[90m                          [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldDataMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run is the default and writes nothing[39m[90m                          [39m [90m16.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute copies rows verbatim and sums per state match[39m[90m               [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msecond execute is a no op[39m[90m                                           [39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute is refused while holds are enabled[39m[90m                          [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreports a mismatch with exit 1 when a destination row was altered[39m[90m   [39m [90m0.65s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldStorageMappingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service writes only wallet kind rows in balance holds[39m[90m          [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet hold model never returns legacy rows and vice versa[39m[90m          [39m [90m3.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy amounts keep eight decimal semantics after widening[39m[90m          [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb check constraints reject malformed wallet rows[39m[90m                   [39m [90m0.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy row still requires a ledger account[39m[90m                          [39m [90m0.37s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldTerminalAndRetryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "expired"[39m[90m     [39m [90m0.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "released"[39m[90m    [39m [90m0.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "settled"[39m[90m     [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses delete truncate and identity change of wallet rows[39m[90m       [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapplication refuses to transition terminal holds[39m[90m                    [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry creates a new attempt and never touches the old[39m[90mΓÇª [39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry revalidates funds under the wallet lock[39m[90m          [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettled reference cannot get a new attempt[39m[90m                          [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery attempt writes audit and outbox with attempt numbers[39m[90m          [39m [90m0.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase allows only one active attempt per reference and unique at[39m[90mΓÇª[39m [90m0.67s[39m  
+
+  [90mTests:[39m    [32;1m24 passed[39;22m[90m (158 assertions)[39m
+  [90mDuration:[39m [39m80.94s[39m
+

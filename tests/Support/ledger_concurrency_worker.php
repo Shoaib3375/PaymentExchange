@@ -19,6 +19,8 @@ $kernel->bootstrap();
 // Test-only worker: enable the shadow ledger. The parent test sets the same config in-process;
 // this separate process must set it too because config defaults to OFF.
 config([
+    // Phase 2B-3 (D-A6): same test default as tests/TestCase.php.
+    'fintech.audit.required_for_activation' => false,
     'fintech.ledger.enabled' => true,
     'fintech.ledger.authoritative' => false,
     'fintech.ledger.require_approver' => true,

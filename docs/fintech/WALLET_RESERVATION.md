@@ -122,7 +122,7 @@ Reservations are off-ledger encumbrances.
 
 **File:** `app/Services/Fintech/HoldService.php`
 
-This is the **only writer** of `wallet_holds`. Direct `WalletHold::create()` or raw `DB::table('wallet_holds')->insert()` outside `HoldService` is architecturally forbidden (enforced by `tests/Unit/Architecture/` baseline checks).
+This is the **only writer** of wallet hold state, stored in `balance_holds` with `hold_kind = 'wallet'` since Phase 2B-1 (section 14; `wallet_holds` is deprecated). Direct `WalletHold::create()` or raw `DB::table('balance_holds')` writes outside `HoldService` are architecturally forbidden (enforced by `tests/Unit/Architecture/HoldSingleWriterTest`).
 
 ### 5.1 `reserve()`
 
@@ -242,7 +242,8 @@ php artisan fintech:expire-holds
 php artisan fintech:expire-holds --dry-run
 ```
 
-- Scheduled every 15 minutes in `routes/console.php`.
+- Scheduled every 15 minutes in `routes/console.php` as `fintech:expire-holds --allow-skip`.
+- Exit codes (Phase 2B-2, `COMMAND_OUTCOMES.md`): `0` when it ran (also "Expired 0 holds"), `3` SKIPPED (first line `SKIPPED: ...`) while `fintech.wallet.holds_enabled` is false. `--allow-skip` turns `3` into `0`; the scheduler uses it so a holds-off deployment keeps a green schedule.
 - Idempotent: re-running after all candidates are expired finds 0 holds.
 - Writes `hold.expired` outbox event and audit entry for each expired hold.
 - Logs `Log::error` for any hold that fails to expire (continues to next hold).
@@ -257,7 +258,7 @@ php artisan fintech:detect-orphan-holds
 
 - **Read-only command.** Never modifies any data.
 - Logs `Log::warning` for each suspect hold (reference row missing or in terminal state).
-- Returns exit code 0 always (detection only; remediation is manual).
+- Required operational check. Exit codes (Phase 2B-2): `0` PASSED (0 suspects), `1` FAILED (at least one suspect; remediation is still manual, nothing is changed), `3` SKIPPED while `fintech.wallet.holds_enabled` is false (first line `SKIPPED: ...`). Before Phase 2B-2 it returned `0` always, including when it was skipped or found suspects. `--allow-skip` turns `3` into `0`.
 
 ### 8.3 `fintech:wallet-integrity-check`
 
@@ -268,7 +269,7 @@ php artisan fintech:wallet-integrity-check
 ```
 
 - **Read-only command.** Never modifies any data.
-- Returns exit code 0 if no violations; exit code 1 if any violation found.
+- Required operational check. Returns exit code 0 (PASSED) if no violations; exit code 1 (FAILED) if any violation found; exit code 3 (SKIPPED, first line `SKIPPED: ...`) while `fintech.wallet.holds_enabled` is false. Before Phase 2B-2 a skip returned `0`. `--allow-skip` turns `3` into `0`.
 - Checks every distinct `(wallet_id, asset_id)` pair that has holds.
 - INV-HOLD-3 check is only active when `fintech.audit.enabled = true`.
 
@@ -344,4 +345,67 @@ The following decisions remain open (from `m04-baseline.md` section 8 and design
 
 ---
 
-*This document covers FE-M04 scope only. For the broader fintech architecture see `FINTECH_ARCHITECTURE.md`. For the roadmap see `FINTECH_IMPLEMENTATION_ROADMAP.md`.*
+## 13. Withdrawal integration (Phase 2, development only, flags OFF)
+
+Registered-user withdrawals can reserve funds through `HoldService` on the existing `wallet_holds` table. No new reservation table exists and `balance_holds` is untouched. Nothing is enabled: `fintech.wallet.withdrawal_holds.enabled` (`FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED`) defaults to false and also requires `fintech.wallet.holds_enabled`. Production activation needs a separate written owner approval. Guest Exchange never creates holds.
+
+Hold reference: `reference_type = withdraw_request`, `reference_id = withdraw_requests.id`, `purpose = WITHDRAWAL`, amount = gross `withdraw_requests.amount` (the same value debited at approval; the fee is inside it and is not added). `withdraw_requests.funds_reserved_at` marks hold-backed withdrawals (NULL = legacy workflow, never backfilled).
+
+| Event | Effect (one DB transaction) |
+|---|---|
+| Submit | wallet lock, check `amount <= available`, insert withdrawal, `reserve`, set `funds_reserved_at` |
+| Approve | withdrawal lock, wallet lock, hold lock, verify amount, debit, `fullSettle`, assert SETTLED |
+| Reject (pending) | withdrawal lock, wallet lock, hold lock, `release`; no refund because nothing was debited |
+| Reject (approved/processing) | existing refund of the earlier debit; the SETTLED hold is left alone |
+| Repeat approve | 200 `already_approved`, no write of any kind |
+
+Worked example (balance 100):
+
+| Step | total | reserved | available |
+|---|---|---|---|
+| Submit W1 = 60 | 100 | 60 | 40 |
+| Submit W2 = 60 | 100 | 60 | 40 (W2 rejected with 422 Insufficient balance) |
+| Approve W1 (debit 60 and settle) | 40 | 0 | 40 |
+| Alternative: reject W1 (release) | 100 | 0 | 100 |
+
+Hold-related error codes (HTTP 409, per-item in bulk): `HOLD_SERVICE_DISABLED`, `HOLD_EXPIRED`, `HOLD_AMOUNT_MISMATCH`, `HOLD_MISSING`, `HOLD_STATE_INVALID`, `HOLD_NOT_ACTIVE`. Stranded holds are released only through the maker-checker `MANUAL_HOLD_RELEASE` operation (permission `release-wallet-hold`). Operations: `fintech:withdrawal-holds-status`, `fintech:withdrawal-holds-rollback-check`, `fintech:withdrawal-holds-expiry-monitor` (not scheduled), plus extended `fintech:detect-orphan-holds` and `fintech:wallet-integrity-check`. All are report-only. See `WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md` and `milestone-reports/PHASE2-WITHDRAWAL-HOLDS-REPORT.md`.
+
+---
+
+## 14. Phase 2B-1: storage on `balance_holds`, terminal expiry, repair (flags OFF)
+
+This section supersedes every earlier mention of `wallet_holds` as the live storage (sections 2.1, 3, 5, 7 and 13). Details: `HOLD_STORAGE_MIGRATION.md` and `milestone-reports/PHASE2B1-HOLD-STORAGE-REPORT.md`.
+
+**Storage (owner decision O1).** Wallet holds are rows of the existing `balance_holds` table with `hold_kind = 'wallet'`. Legacy ledger-account holds keep `hold_kind = 'ledger_account'` (the column default). The model `App\Models\WalletHold` keeps its name, points at `balance_holds` and has a global scope `hold_kind = 'wallet'`, so it never returns legacy rows. The legacy model `App\Models\BalanceHold` has the opposite scope. `App\Services\Fintech\HoldStore` is the read-only query builder used by commands and readers. `wallet_holds` is deprecated and frozen: nothing writes it, it is never deleted from, and `fintech:holds-migrate-storage --execute --seal` can make it read-only with a trigger.
+
+Reserved balance now reads:
+
+```
+Reserved = SUM(amount − settled_amount) FROM balance_holds
+           WHERE hold_kind = 'wallet' AND wallet_id = ? AND asset_id = ?
+             AND state IN ('PENDING', 'RESERVED', 'PARTIALLY_SETTLED')
+```
+
+The hold reference id is stored in `reference_key` (varchar). The legacy `reference_id` (bigint) stays NULL for wallet rows; the model maps `reference_id` to `reference_key`, so callers are unchanged. API responses keep their shape.
+
+**Single writer.** `HoldService` is the only application-level writer of hold lifecycle state. `tests/Unit/Architecture/HoldSingleWriterTest` scans `app/` and fails on any other writer. The allow-list is: `HoldService`, `HoldsMigrateStorageCommand` (explicit one-off copy), and the legacy `LedgerService` hold methods with `BalanceHold` (legacy kind only, no caller in `app/`, owner decision OD-1).
+
+**DB guard.** Trigger `balance_holds_wallet_guard` on wallet rows: SETTLED, RELEASED and EXPIRED rows are immutable; identity columns (wallet, user, asset, amount, purpose, reference, attempt, kind) never change; wallet rows are never deleted; TRUNCATE is refused. The trigger also syncs the legacy `status` column from `state`. CHECK constraints enforce required columns, the 7 states, 5 purposes, `amount > 0`, `0 <= settled_amount <= amount`, `SETTLED ⇒ settled_amount = amount` and `attempt >= 1`.
+
+**Expired holds are terminal (O3).** An EXPIRED (or RELEASED) hold is never reactivated. `HoldService::reserve()` for the same reference reads the latest attempt `FOR UPDATE` after the wallet lock. If that attempt is active, it is returned (idempotent). If it is EXPIRED or RELEASED, a NEW row is inserted with `attempt = previous + 1`, after available funds are recomputed under the wallet lock. If it is SETTLED or DISPUTED, `InvalidHoldTransitionException` is thrown. Unique index `bh_wallet_unique_attempt` includes `attempt`; partial unique index `bh_wallet_one_active_per_ref` allows at most one active attempt per reference. Each attempt writes its own `hold.reserved` audit entry and outbox event, with `attempt` and `previous_hold_id`. There is no operator retry path in this phase (OD-4): in practice a new reservation comes from a fresh withdrawal submission.
+
+**Repair of an approved withdrawal with an active hold (O4).** `App\Services\Fintech\RepairWithdrawalHold`, command `fintech:withdrawal-holds-repair`, and admin endpoints `admin/wallet-holds/repair-requests` (permission `repair-wallet-hold`, operation type `HOLD_REPAIR`, maker ≠ checker). Decision by evidence:
+
+| Branch | Evidence | Action |
+|---|---|---|
+| A | no withdrawal debit, hold amount = withdrawal amount, balance sufficient | debit through `WalletLedgerService` and `fullSettle` in one transaction (example: 500.00 and 100.00 give 400.00, hold SETTLED) |
+| B | exactly one matching debit (and one matching journal when the ledger is on) | `HoldService::settleReconciled()`: hold SETTLED with `reconciled_debit_ref`; wallet balance and wallet transactions unchanged |
+| C | anything else | one `reconciliation_cases` row of type `hold_repair_ambiguous`, no financial change |
+
+A re-run after A or B is NOTHING_TO_DO; a re-run of C returns the open case. The switch `fintech.wallet.withdrawal_holds.repair_enabled` defaults to false. Procedure: `WITHDRAWAL_HOLDS_ACTIVATION_RUNBOOK.md` section 8.
+
+**Rollback guard.** Every Phase 2 and 2B-1 migration `down()` first calls `App\Support\Fintech\PhaseTwoRollbackGuard::assertSafe()`, which checks the common Phase 2 refusal conditions (plus that migration's own specific ones). Run `fintech:migration-rollback-preflight --steps=N` before any rollback; see the runbook section 4 for the remaining partial-rollback case.
+
+---
+
+*This document covers FE-M04 scope only (section 13 adds the Phase 2 withdrawal integration, section 14 the Phase 2B-1 storage change). For the broader fintech architecture see `FINTECH_ARCHITECTURE.md`. For the roadmap see `FINTECH_IMPLEMENTATION_ROADMAP.md`.*

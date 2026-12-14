@@ -1,0 +1,1080 @@
+# Phase 2B-3 step 2 recorded run: tests/Feature/Governance, Audit, Hotfix, Fintech, Admin and tests/Unit (audit default off)
+# started_at_utc: 2026-12-12T17:35:52Z
+# git_head: 9937fd12f068342601f229d84cc8b0eb3faa6419 (working tree has the uncommitted step-2 changes until commit)
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test tests/Feature/Governance tests/Feature/Audit tests/Feature/Hotfix tests/Feature/Fintech tests/Feature/Admin tests/Unit
+# ------------------------------------------------------------------
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\ApprovalRequestApiTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthorized role cannot approve withdrawal[39m[90m                        [39m [90m48.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal blocked without approval when governance enforced[39m[90m  [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge withdrawal passes with approved request[39m[90m                       [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission grant revoke logged to permission changes[39m[90m                [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker self decisions return 422 and change nothing[39m[90m                  [39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange routes unaffected[39m[90m                                    [39m [90m1.83s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\ApprovalRequestIndexMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mindex exists on status and expires at[39m[90m                               [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down drops only that index and up is idempotent[39m[90m           [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire stale still works[39m[90m                                            [39m [90m0.96s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\BulkWithdrawalApprovalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmixed batch is processed independently with exact results[39m[90m           [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery item failing returns 422 with results[39m[90m                         [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off does not require approval request[39m[90m            [39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce on passes with bound approval and blocks amount[39m[90mΓÇª [39m [90m1.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount item fails without write[39m[90m                         [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is blocked under enforce in bulk and single[39m[90m           [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat of same bulk request is idempotent[39m[90m                           [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate ids are deduped and debit once[39m[90m                            [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit entry per approved item and none for failed[39m[90m                   [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mitems are processed in ascending id order regardless of request ord[39m[90mΓÇª[39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse contract keeps legacy fields and adds structured ones[39m[90m      [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject is independent idempotent and refunds when debited[39m[90m      [39m [90m4.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller has no hold or reservation references[39m[90m                    [39m [90m2.57s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\LargeWithdrawalApprovalSubmitTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid bound payload returns 201[39m[90m                                     [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid payload without reference and with equivalent amount returns[39m[90mΓÇª [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach missing field returns 422 with code[39m[90m                            [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrong owner returns 422[39m[90m                                             [39m [90m2.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mamount mismatch returns 422[39m[90m                                         [39m [90m2.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount returns 422[39m[90m                                      [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfloat amount returns 422[39m[90m                                            [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown withdrawal returns 422[39m[90m                                      [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon pending withdrawal returns 422[39m[90m                                  [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmismatched reference returns 422[39m[90m                                    [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mother operation types are not subject to binding[39m[90m                    [39m [90m1.75s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionChangeListenerTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are enabled by default config[39m[90m                                [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlistener is auto discovered exactly once per spatie event[39m[90m           [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off writes no history and raises no error[39m[90m                      [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrole and permission changes are recorded with actor[39m[90m                 [39m [90m2.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchanges without authenticated user record null actor[39m[90m                [39m [90m2.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrole level permission changes do not write user history[39m[90m             [39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance seeder is idempotent and writes no user history[39m[90m          [39m [90m3.75s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionHistoryHealthTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand passes when wired[39m[90m                                           [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand fails when flag is off[39m[90m                                      [39m [90m2.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand fails when the listener is missing[39m[90m                          [39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand fails when the listener is registered twice[39m[90m                 [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself test passes and rolls back[39m[90m                                     [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself test fails when flag is off[39m[90m                                    [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mboot warning is critical and logged once when enforced and broken[39m[90m   [39m [90m1.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno warning when enforce is off or healthy[39m[90m                           [39m [90m2.18s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionHistoryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history requires authentication[39m[90m                          [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history requires view permission history permission[39m[90m      [39m [90m1.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history returns paginated list[39m[90m                           [39m [90m2.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermission history filters by user id[39m[90m                               [39m [90m1.80s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\PermissionSeederTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall required roles are created[39m[90m                                      [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall required permissions are created[39m[90m                                [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has only view permissions[39m[90m                                   [39m [90m2.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has no write permissions[39m[90m                                    [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuper admin has all permissions[39m[90m                                     [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account has only read permissions[39m[90m                           [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder is idempotent[39m[90m                                                [39m [90m3.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance admin cannot manage provider config[39m[90m                         [39m [90m2.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msupport operator cannot approve withdrawals[39m[90m                         [39m [90m3.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalApprovalPolicyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmatching wallet is allowed[39m[90m                                          [39m [90m1.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet of a different user is denied[39m[90m                                [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrency mismatch is denied[39m[90m                                         [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull and unsaved inputs are denied[39m[90m                                  [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapproval payload user mismatch is denied[39m[90m                            [39m [90m2.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger history pointing at another wallet is denied[39m[90m                 [39m [90m2.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller returns 403 with no debit or status change on forced mis[39m[90mΓÇª[39m [90m2.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller approves valid withdrawal as before[39m[90m                      [39m [90m2.61s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalApprovalRecheckTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve is idempotent with no second effect[39m[90m                  [39m [90m4.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapproving rejected or completed withdrawal is an error without side[39m[90mΓÇª[39m [90m3.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus is rechecked after lock when row changed after binding[39m[90m       [39m [90m3.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrow approved after binding returns idempotent success without secon[39m[90mΓÇª[39m [90m3.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate uses locked amount not the stale bound amount[39m[90m         [39m [90m3.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate uses locked owner not the stale bound owner[39m[90m           [39m [90m4.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforced gate requires approval of amount raised into threshold aft[39m[90mΓÇª[39m [90m3.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbound approval cannot be reused for a second withdrawal[39m[90m             [39m [90m5.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat approve with enforce on is idempotent[39m[90m                        [39m [90m4.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon positive amount is refused under lock[39m[90m                           [39m [90m3.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce off debits the locked amount and stays otherwise unchanged[39m[90m  [39m [90m3.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\WithdrawalGovernanceGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90ma no approval request is blocked[39m[90m                                    [39m [90m1.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mb approval for a different withdrawal does not satisfy gate[39m[90m         [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mb same reference but wrong id user or amount is blocked[39m[90m             [39m [90m3.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mc pending rejected expired requests do not satisfy gate[39m[90m             [39m [90m2.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md correct approved request proceeds[39m[90m                                 [39m [90m2.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md reference only payload no longer passes when enforced[39m[90m             [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md approval missing any binding field is blocked[39m[90m                     [39m [90m3.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md fully bound approval without reference proceeds[39m[90m                   [39m [90m2.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90me enforce false with reference only approval is unchanged[39m[90m           [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90me enforce false is unchanged[39m[90m                                        [39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbelow threshold needs no approval when enforced[39m[90m                     [39m [90m1.97s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\AuditAppendOnlyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90minsert financial audit entry succeeds[39m[90m                               [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mupdate financial audit entry is rejected at db level[39m[90m                [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelete financial audit entry is rejected at db level[39m[90m                [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtruncate financial audit entries is rejected[39m[90m                        [39m [90m0.85s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\AuditObserverTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal approval creates audit entry[39m[90m                             [39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal rejection creates audit entry[39m[90m                            [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirmation creates audit entry[39m[90m                            [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange rate change creates audit entry[39m[90m                            [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest order does not create audit entry[39m[90m                             [39m [90m1.31s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\ConcurrentAuditTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent writes to same stream maintain sequence uniqueness[39m[90m       [39m [90m0.97s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\HashChainTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msequential records chain correctly[39m[90m                                  [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtampered record detected by verify command[39m[90m                          [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mverify command exits zero on clean data[39m[90m                             [39m [90m0.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\PiiSeparationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinancial record uses opaque id not name or email[39m[90m                   [39m [90m0.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpii detail row is in separate table[39m[90m                                 [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mredaction workflow does not delete financial entry[39m[90m                  [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretention policy config loaded[39m[90m                                      [39m [90m1.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Audit\RouteAuditCoverageTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirm route exists[39m[90m                                        [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdraw approve route exists[39m[90m                                       [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdraw reject route exists[39m[90m                                        [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirm action produces audit entry[39m[90m                         [39m [90m2.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal approve action produces audit entry[39m[90m                      [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal reject action produces audit entry[39m[90m                       [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mneeds verification note for remaining routes[39m[90m                        [39m [90m1.25s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupATest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 100"[39m[90m           [39m [90m2.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 1000"[39m[90m          [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 10"[39m[90m            [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 250"[39m[90m           [39m [90m2.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "zero"[39m[90m                  [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "fraction 100.50"[39m[90m       [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "padded 100.0..0"[39m[90m       [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "fraction 250.50"[39m[90m       [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 sell exchange debits full amount and reject refunds exactly[39m[90m      [39m [90m7.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh2 currency without source rate keeps previous rate[39m[90m                 [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh4 referenced currency is not deleted[39m[90m                               [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh4 unreferenced currency is deleted[39m[90m                                 [39m [90m1.04s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupBTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh3 valid signatures accepted including leading prefix charset[39m[90m       [39m [90m4.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh3 altered or wrong signatures rejected[39m[90m                             [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m2.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m2.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 non sandbox provider without secret is rejected everywhere[39m[90m       [39m [90m0.69s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupCTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 double approve of stale instances debits once[39m[90m                    [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 double deposit confirm credits once[39m[90m                              [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 deposit confirm then stale reject is refused[39m[90m                     [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 approve then stale rejects refund exactly once[39m[90m                   [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 complete and mark processing recheck status on locked row[39m[90m        [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 bulk withdraw failing item does not abort others[39m[90m                 [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 request row is locked before status check[39m[90m                        [39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 user activity log has no credentials or contact data[39m[90m             [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 withdraw and deposit logs have no address details or notes[39m[90m       [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 read endpoint masks credentials and addresses in existing rows[39m[90m   [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 success marks published without consuming an attempt[39m[90m             [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 failure increments attempts and records error[39m[90m                    [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 mixed ack nack marks only acked rows[39m[90m                             [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 second run does not republish published rows[39m[90m                     [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 broker down consumes no attempt[39m[90m                                  [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 selection uses skip locked[39m[90m                                       [39m [90m0.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 rows at cap alert once and stay queryable[39m[90m                        [39m [90m0.71s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldAuditEventTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserve writes audit entry with hold reserved action[39m[90m                [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull settle writes audit entry with hold settled action[39m[90m             [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrelease writes audit entry with hold released action[39m[90m                [39m [90m1.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo concurrent reserves only one succeeds[39m[90m                           [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet lock blocks concurrent reserve[39m[90m                               [39m [90m2.23s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldExpiryCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand expires overdue reserved hold[39m[90m                               [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand writes outbox event on expiry[39m[90m                               [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is idempotent on second run[39m[90m                                 [39m [90m1.08s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\HoldOutboxAtomicityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailed reserve does not write outbox event[39m[90m                          [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful reserve writes outbox event[39m[90m                              [39m [90m0.73s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\IdempotencyServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate request returns stored result[39m[90m                             [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent duplicate requests only one processing row[39m[90m               [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame key different fingerprint throws conflict exception[39m[90m            [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtransient error replay after backoff[39m[90m                                [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpermanent error no replay[39m[90m                                           [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired key treated as new[39m[90m                                          [39m [90m0.73s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\OrphanDetectionCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand warns about hold with nonexistent reference[39m[90m                 [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand does not modify orphan hold state[39m[90m                           [39m [90m1.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\OverdraftFlaggingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnegative flag set when reserved exceeds total[39m[90m                       [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwarning logged on negative balance[39m[90m                                  [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno auto correction on negative balance[39m[90m                              [39m [90m0.87s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\PropertyBasedHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold invariants hold after random operations[39m[90m                        [39m [90m1.16s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\AdminReconciliationOpenApiContractTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus enum and severity enum match the code[39m[90m                        [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mruns and cases responses carry the documented keys[39m[90m                  [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseverity normalization and decimal strings match the documentation[39m[90m  [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdashboard has the documented keys[39m[90m                                   [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpatch idempotent and invalid transition bodies match the documentat[39m[90mΓÇª[39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdisabled flag returns the documented 503 body[39m[90m                       [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mview only admin cannot patch status[39m[90m                                 [39m [90m1.45s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\CaseEvidenceCompatibilityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m2.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalizer returns the legacy evidence shape for every stored form[39m[90mΓÇª [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin case detail api is tolerant of every stored form with data se[39m[90mΓÇª[39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlist endpoint shape is unchanged[39m[90m                                    [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstored evidence is not modified by reading[39m[90m                          [39m [90m1.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\CurrencyRateFreshnessTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtimestamp is set on create and on rate change[39m[90m                       [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munrelated edit moves updated at but not rate updated at[39m[90m             [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msaving the same rate value does not move the timestamp[39m[90m              [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolver trusts a fresh rate timestamp[39m[90m                              [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolver ignores a fresh updated at when the rate is old[39m[90m            [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnull rate timestamp is stale[39m[90m                                        [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmax age is respected[39m[90m                                                [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent and backfills only from rate history[39m[90m     [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up does not overwrite an existing value[39m[90m                   [39m [90m1.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down drops only the new column and is repeatable[39m[90m          [39m [90m0.95s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\GuestOrderReconciliationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false and run refuses when off[39m[90m                     [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag default in the shipped config is off[39m[90m                           [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault config values are documented defaults[39m[90m                       [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit received but order not progressed[39m[90m                           [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecent confirmed deposit is not flagged yet[39m[90m                         [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted without payout is critical[39m[90m                                [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompleted with unverified payout[39m[90m                                    [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout pending too long is unverified[39m[90m                               [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout for an order that cannot have one is critical[39m[90m                [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit underpaid creates deposit mismatch with decimal difference[39m[90m  [39m [90m1.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge deposit difference escalates severity through the classifier[39m[90m  [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit asset mismatch[39m[90m                                              [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit network mismatch uses known aliases only[39m[90m                    [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpayout network amount and asset mismatch[39m[90m                            [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending payout is not reported as amount or network mismatch[39m[90m        [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate deposit unmatched row and webhook processed twice[39m[90m         [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstalled in flight order[39m[90m                                             [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual review older than sla[39m[90m                                        [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msla values are configurable[39m[90m                                         [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancelled order with received funds needs refund review[39m[90m             [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhealthy orders produce no findings[39m[90m                                  [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run creates nothing[39m[90m                                             [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun twice is idempotent[39m[90m                                             [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexisting part b refund case is reused not duplicated[39m[90m                [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresolved case allows a new case if the exception persists[39m[90m           [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest orders with null user id are included and user orders are not[39m[90m [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morders outside the lookback window are not examined[39m[90m                 [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreated case content has decimal strings references and no pii[39m[90m      [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msource records are opaque decimal strings without pii[39m[90m               [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun changes no wallet ledger balance or order row[39m[90m                   [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevents are logged without pii[39m[90m                                       [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase rejects a second open guest case but allows history[39m[90m        [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration down refuses while guest case types are in use[39m[90m            [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration up is idempotent[39m[90m                                          [39m [90m0.93s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationCaseModelConsolidationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfintech model extends canonical and shares table[39m[90m                    [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mseverity and status constants are lowercase and identical[39m[90m           [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase written via fintech model is visible to canonical model[39m[90m        [39m [90m0.86s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationCaseStatusTransitionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> open"[39m[90m            [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> investigating"[39m[90m   [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> awaiting provide[39m[90mΓÇª[39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> awaiting approva[39m[90mΓÇª[39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> escalated"[39m[90m       [39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> rejected"[39m[90m        [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "open -> resolved"[39m[90m        [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> investi[39m[90mΓÇª[39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> awaitin[39m[90mΓÇª[39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> awaitin[39m[90mΓÇª[39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> escalat[39m[90mΓÇª[39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> rejecte[39m[90mΓÇª[39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "investigating -> resolve[39m[90mΓÇª[39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> actio[39m[90mΓÇª[39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> inves[39m[90mΓÇª[39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> await[39m[90mΓÇª[39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> await[39m[90mΓÇª[39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> escal[39m[90mΓÇª[39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> rejec[39m[90mΓÇª[39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "action required -> resol[39m[90mΓÇª[39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> awa[39m[90mΓÇª[39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> inv[39m[90mΓÇª[39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> res[39m[90mΓÇª[39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> rej[39m[90mΓÇª[39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting provider -> esc[39m[90mΓÇª[39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> awa[39m[90mΓÇª[39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> inv[39m[90mΓÇª[39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> res[39m[90mΓÇª[39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> rej[39m[90mΓÇª[39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "awaiting approval -> esc[39m[90mΓÇª[39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> escalated"[39m[90m  [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> investigati[39m[90mΓÇª[39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> resolved"[39m[90m   [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "escalated -> rejected"[39m[90m   [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "resolved -> resolved"[39m[90m    [39m [90m1.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "auto resolved -> auto re[39m[90mΓÇª[39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery allowed edge succeeds with data set "rejected -> rejected"[39m[90m    [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtransition map matches the specification[39m[90m                            [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery target status is storable in the database[39m[90m                     [39m [90m0.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid edges return 422 with allowed set and do not change status[39m[90mΓÇª [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mterminal cases cannot be reopened[39m[90m                                   [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muppercase and mixed case input is normalized to lowercase[39m[90m           [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown status is 422 not 500[39m[90m                                       [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfour new statuses no longer cause a server error[39m[90m                    [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtimestamps set on resolve and escalate[39m[90m                              [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated is rejected[39m[90m                                         [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy flow semantics unchanged[39m[90m                                     [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "open"[39m[90m           [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "investigating"[39m[90m  [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "action required[39m[90mΓÇª[39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "awaiting provid[39m[90mΓÇª[39m [90m1.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "awaiting approv[39m[90mΓÇª[39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "escalated"[39m[90m      [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "resolved"[39m[90m       [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "auto resolved"[39m[90m  [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch is idempotent noop with data set "rejected"[39m[90m       [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msame status patch fires no model events[39m[90m                             [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreal transition is not reported as unchanged[39m[90m                        [39m [90m1.16s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationEngineTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation run creates snapshot before matching[39m[90m                 [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase created for missing internal record[39m[90m                            [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase created for missing external record[39m[90m                            [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase created for amount mismatch[39m[90m                                    [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mheuristic match marked with confidence not auto approved[39m[90m            [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate detection creates case[39m[90m                                    [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet balance cross check detects discrepancy[39m[90m                      [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpatch case status requires permission[39m[90m                               [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdashboard returns correct counts[39m[90m                                    [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run creates no db rows[39m[90m                                          [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moutbox event emitted on critical case[39m[90m                               [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moutbox event emitted on run completed[39m[90m                               [39m [90m1.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange regression code not touched[39m[90m                          [39m [90m0.93s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationSeverityTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msmall discrepancies keep default medium and emit no critical event[39m[90m  [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge discrepancy is high and huge is critical[39m[90m                      [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcritical case from matcher run emits critical outbox event[39m[90m          [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun type floor applies to ledger integrity runs[39m[90m                     [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmatcher run never modifies wallet balances[39m[90m                          [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt case stores usd normalization in evidence[39m[90m                      [39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw 1000 units of unpegged asset does not escalate as 1000 usd[39m[90m      [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstale rate fails safe[39m[90m                                               [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masset threshold config applies end to end[39m[90m                           [39m [90m1.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\ReconciliationStatusCheckMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mup allows new statuses and keeps legacy ones[39m[90m                        [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalues outside the list are still rejected[39m[90m                          [39m [90m2.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown succeeds when no row uses new statuses and restores old check[39m[90m  [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses when rows use new statuses and changes nothing[39m[90m         [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mup and down are idempotent[39m[90m                                          [39m [90m1.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\Reconciliation\SeverityConfigDefaultsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped default is high at the existing key path[39m[90m                    [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mshipped thresholds and asset threshold hook[39m[90m                         [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mclassifier from shipped config defaults unknown case types to high[39m[90m  [39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig cannot lower wallet or ledger floor[39m[90m                          [39m [90m0.88s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\WalletIntegrityCheckCommandTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean wallet passes integrity check[39m[90m                                 [39m [90m1.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved greater than total fails inv hold 1[39m[90m            [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet with reserved mismatch fails inv hold 2[39m[90m                      [39m [90m1.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Fintech\WorkflowEngineTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow start idempotency same key returns same workflow id[39m[90m        [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcrash after step recovery[39m[90m                                           [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry with exponential backoff[39m[90m                                      [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompensation runs in reverse order[39m[90m                                  [39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdead letter on max retries exhaustion[39m[90m                               [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrecover workflows command finds stale running workflows[39m[90m             [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow status command reports correct counts[39m[90m                      [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall 10 workflow types instantiable[39m[90m                                  [39m [90m2.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange type rejected[39m[90m                                        [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmiddleware not wired to live routes[39m[90m                                 [39m [90m1.14s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\CustodyNetworkTagTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt on two networks with tags yields two rows even with no usable[39m[90mΓÇª [39m [90m2.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtag wins over a conflicting purpose[39m[90m                                 [39m [90m1.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muntagged account of a multi network asset stays null and is never c[39m[90mΓÇª[39m [90m2.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90muntagged single network and purpose fallbacks still work[39m[90m            [39m [90m2.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma tag pointing at another assets network is not trusted[39m[90m             [39m [90m2.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand lists untagged and invalid accounts only and changes nothin[39m[90mΓÇª[39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand reports when nothing needs tagging[39m[90m                          [39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdocumented runbook sql works with the ledger guards and is audited[39m[90m  [39m [90m2.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtagged account is not deletable through its asset network[39m[90m           [39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmigration is additive idempotent and down drops only the column[39m[90m     [39m [90m2.47s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\EnsureUserIsAdminTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated request gets 401 from the route[39m[90m                     [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmiddleware alone returns 403 json when no user[39m[90m                      [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary user without roles is forbidden[39m[90m                            [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis admin flag is allowed[39m[90m                                            [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin role is allowed[39m[90m                                               [39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy hyphenated super admin role is allowed[39m[90m                       [39m [90m3.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munderscore super admin role is allowed[39m[90m                              [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "auditor"[39m[90m         [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "support operator[39m[90mΓÇª[39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "finance admin"[39m[90m   [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "treasury operato[39m[90mΓÇª[39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "compliance offic[39m[90mΓÇª[39m [90m2.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "reconciliation o[39m[90mΓÇª[39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "withdrawal appro[39m[90mΓÇª[39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance role alone does not pass with data set "service account"[39m[90m [39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation service identity does not pass[39m[90m                        [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mremoving the role revokes access[39m[90m                                    [39m [90m2.32s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceCustodyNetworkTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset on a single network reports that network[39m[90m                      [39m [90m2.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musdt on two networks is reported as two separate rows[39m[90m               [39m [90m3.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti network asset without per network account has null network[39m[90m    [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munrecognised purpose never invents a network[39m[90m                        [39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masset with no registered network has null network[39m[90m                   [39m [90m2.23s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary requires authentication[39m[90m                             [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary returns all required keys[39m[90m                           [39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer liabilities is per asset array[39m[90m                             [39m [90m2.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall amounts are strings not floats[39m[90m                                  [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary keeps precision and subtracts active hold once[39m[90m      [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno cross asset summation in customer liabilities[39m[90m                    [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved funds exclude settled portion of partially settled hold[39m[90m    [39m [90m1.62s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\GovernanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary requires authentication[39m[90m                          [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary returns all required keys[39m[90m                        [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts are integers[39m[90m                              [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts pending approvals[39m[90m                         [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts permission changes last 7 days[39m[90m            [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance summary counts emergency overrides[39m[90m                       [39m [90m1.56s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\LedgerTrialBalanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger accounts requires authentication[39m[90m                             [39m [90m1.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger accounts returns paginated list[39m[90m                              [39m [90m2.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance requires authentication[39m[90m                               [39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance returns per asset totals[39m[90m                              [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance items have string amounts[39m[90m                             [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance keeps precision for large high decimal values[39m[90m         [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtrial balance accepts as of date[39m[90m                                    [39m [90m1.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger journals returns paginated list[39m[90m                              [39m [90m1.84s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\WalletHoldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds requires authentication[39m[90m                                [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns paginated holds[39m[90m                                [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns active holds[39m[90m                                   [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds can filter by state[39m[90m                                    [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions requires authentication[39m[90m                         [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions returns paginated list[39m[90m                          [39m [90m1.69s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\AuditorRolePermissionsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role has only view permissions[39m[90m                              [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has at least one permission[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\AuditorRoleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role exists in seeder[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery auditor permission is a view permission[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role contains no write or modify permissions[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor does not hold all permissions sentinel[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuper admin uses all sentinel[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscan list covers the known guest files[39m[90m                              [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest files do not reference governance stepup hold workflow ledger[39m[90mΓÇª[39m [90m0.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner detects forbidden references and ignores comments and plain strings[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                     [39m [90m3.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m[90m                          [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags model builder relation multiline and assigned builder writes[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list is explicit and unchanged[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\NoDirectBalanceUpdateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags known violations and ignores comments[39m[90m                 [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code does not write ledger tables or balances outside the froze[39m[90mΓÇª[39m [90m4.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the ledger domain references the posting service[39m[90m               [39m [90m5.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger domain is isolated from holds wallet models and guest exchan[39m[90mΓÇª[39m [90m5.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe two commands are read only and do not use the posting service[39m[90m   [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90magio is never an authoritative actor[39m[90m                                [39m [90m0.05s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ support/ finte[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ http/ controll[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ exceptions/ fi[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags float use and ignores comments[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Assets\ContractAddressTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mkeccak256 matches published vectors[39m[90m                                 [39m [90m0.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #0[39m[90m            [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #1[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #2[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #3[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #4[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #5[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm valid checksum is stored lower case with data set #6[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm all lower or all upper hex is accepted and equal[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm mixed case with bad checksum is rejected[39m[90m                        [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm rejects malformed input with data set "empty"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm rejects malformed input with data set "no prefix"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm rejects malformed input with data set "short"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm rejects malformed input with data set "long"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm rejects malformed input with data set "non hex"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevm rejects malformed input with data set "uppercase prefix"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtron case is preserved and checksum checked[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msolana case is preserved and length checked[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbitcoin has no contracts[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset key format and usdt on two networks differ[39m[90m                    [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masset key rejects invalid parts[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset type validation[39m[90m                                               [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnetwork family fallback is explicit and never guesses[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Blockchain\NormalizedTransactionTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall spec fields exist[39m[90m                                               [39m [90m0.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeduplication key format[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeduplication key uppercases network[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeduplication key is unique for different transfer indexes[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnative transaction type[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken transaction type[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mis successful defaults true[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mis successful can be false[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnullable fields accept null[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical networks with data set #0[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical networks with data set #1[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical networks with data set #2[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical networks with data set #3[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical networks with data set #4[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical networks with data set #5[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbackward compat network identifier alias[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbackward compat currency code alias[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbackward compat contract address alias[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbackward compat block height alias[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mundefined property throws[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mproperties are readonly[39m[90m                                             [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Blockchain\TatumBlockchainScannerTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format eth usdt[39m[90m                                       [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format tron usdt[39m[90m                                      [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format solana native[39m[90m                                  [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format solana usdc spl[39m[90m                                [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format polygon usdt[39m[90m                                   [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format failed tx returns null[39m[90m                         [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format zero value returns null[39m[90m                        [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize new format missing txid returns null[39m[90m                      [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize legacy format[39m[90m                                             [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormalize legacy zero amount returns null[39m[90m                           [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mknown eth usdt contract is accepted[39m[90m                                 [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mknown eth usdc contract is accepted[39m[90m                                 [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown eth usdt contract is rejected[39m[90m                               [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mknown bsc usdt contract is accepted[39m[90m                                 [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mknown polygon usdt contract is accepted[39m[90m                             [39m [90m5.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mknown tron usdt contract is accepted[39m[90m                                [39m [90m4.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mknown solana usdc mint is accepted[39m[90m                                  [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown solana usdc mint is rejected[39m[90m                                [39m [90m2.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown token symbol on known network is accepted[39m[90m                   [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw to decimal conversions with data set " s o l 1 lamport"[39m[90m         [39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw to decimal conversions with data set " s o l 0.5"[39m[90m               [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw to decimal conversions with data set " u s d t 1000"[39m[90m            [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw to decimal conversions with data set " u s d t 0.01"[39m[90m            [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw to decimal conversions with data set " e t h 1 wei"[39m[90m             [39m [90m3.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubscribe address returns subscription id[39m[90m                           [39m [90m3.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubscribe address unsupported network returns null[39m[90m                  [39m [90m4.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubscribe address api failure returns null[39m[90m                          [39m [90m3.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munsubscribe returns true on success[39m[90m                                 [39m [90m3.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munsubscribe returns false on failure[39m[90m                                [39m [90m4.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget incoming transactions returns normalized array[39m[90m                  [39m [90m3.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget incoming transactions api failure returns empty[39m[90m                 [39m [90m3.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget incoming transactions unsupported network returns empty[39m[90m         [39m [90m4.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mname returns tatum[39m[90m                                                  [39m [90m4.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\ChangeNowProviderTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90midentifier returns changenow[39m[90m                                        [39m [90m4.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis available when enabled[39m[90m                                           [39m [90m3.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis not available when disabled[39m[90m                                      [39m [90m4.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote returns normalized quote[39m[90m                                  [39m [90m2.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote sends api key header[39m[90m                                      [39m [90m3.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote uses correct tickers for trc20[39m[90m                            [39m [90m3.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote uses correct tickers for erc20[39m[90m                            [39m [90m4.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws fatal for unknown ticker[39m[90m                           [39m [90m3.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws fatal on 4xx response[39m[90m                              [39m [90m2.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on 5xx response[39m[90m                        [39m [90m4.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on rate limit[39m[90m                          [39m [90m3.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlock quote returns same id with refreshed ttl[39m[90m                       [39m [90m2.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution posts to exchange endpoint[39m[90m                         [39m [90m4.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution sends correct body[39m[90m                                 [39m [90m5.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution throws when no id returned[39m[90m                         [39m [90m3.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget deposit instructions returns payin address[39m[90m                      [39m [90m4.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget deposit instructions throws when no execution id[39m[90m                [39m [90m5.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "new ΓåÆ p[39m[90mΓÇª[39m [90m3.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "waiting[39m[90mΓÇª[39m [90m2.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "confirm[39m[90mΓÇª[39m [90m3.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "exchang[39m[90mΓÇª[39m [90m2.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "verifyi[39m[90mΓÇª[39m [90m2.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "sending[39m[90mΓÇª[39m [90m2.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "finishe[39m[90mΓÇª[39m [90m3.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "failed[39m[90mΓÇª [39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "refunde[39m[90mΓÇª[39m [90m2.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps changenow statuses with data set "expired[39m[90mΓÇª[39m [90m1.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns txid when finished[39m[90m                    [39m [90m2.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns null txid when pending[39m[90m                [39m [90m0.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel execution returns false with note[39m[90m                            [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthrows fatal when api key not configured[39m[90m                            [39m [90m1.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfixed rate flow uses fixed rate param[39m[90m                               [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconnection error throws recoverable exception[39m[90m                       [39m [90m1.06s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\ChangellyProviderTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90midentifier returns changelly[39m[90m                                        [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis available when enabled[39m[90m                                           [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis not available when disabled[39m[90m                                      [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote returns normalised quote[39m[90m                                  [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote sends x api key and x api signature headers[39m[90m               [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote sends correct rpc method[39m[90m                                  [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote uses ticker map for usdt trc20[39m[90m                            [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws provider exception when amount missing[39m[90m             [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws fatal on rpc invalid params error[39m[90m                  [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on rpc internal error[39m[90m                  [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on 5xx[39m[90m                                 [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws fatal on 4xx[39m[90m                                       [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on connection error[39m[90m                    [39m [90m1.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlock quote returns same id with future ttl[39m[90m                          [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "new ΓåÆ p[39m[90mΓÇª[39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "waiting[39m[90mΓÇª[39m [90m3.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "confirm[39m[90mΓÇª[39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "exchang[39m[90mΓÇª[39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "hold ΓåÆ[39m[90mΓÇª [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "sending[39m[90mΓÇª[39m [90m1.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "finishe[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "failed[39m[90mΓÇª [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "refunde[39m[90mΓÇª[39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "overdue[39m[90mΓÇª[39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "expired[39m[90mΓÇª[39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns txid when finished[39m[90m                    [39m [90m1.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns null txid when pending[39m[90m                [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns pending when transaction not found[39m[90m    [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel execution always returns false without http call[39m[90m             [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthrows fatal when private key not configured[39m[90m                        [39m [90m0.69s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\ExampleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mthat true is true[39m[90m                                                   [39m [90m0.04s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\HoldServiceReserveTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful reserve creates hold in reserved state[39m[90m                   [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minsufficient funds throws exception and no hold created[39m[90m             [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90midempotent reserve returns existing hold[39m[90m                            [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange reference type throws exception[39m[90m                      [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mholds disabled throws exception[39m[90m                                     [39m [90m0.66s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\HoldServiceTransitionsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved to settled via full settle[39m[90m                                 [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved to released[39m[90m                                                [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved to expired via expire[39m[90m                                      [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpending to released[39m[90m                                                 [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpartially settled to settled via full settle[39m[90m                        [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpartially settled to released[39m[90m                                       [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettled to released throws invalid transition[39m[90m                       [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired cannot be expired again[39m[90m                                     [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreleased cannot be full settled[39m[90m                                     [39m [90m0.81s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\InvariantEnforcementTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdirect db insert bypasses holdservice but lacks audit trail[39m[90m         [39m [90m2.36s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Fintech\WalletBalanceReaderTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mavailable equals total minus reserved[39m[90m                               [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved includes active states excludes terminal states[39m[90m            [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnegative available sets negative flag and logs warning[39m[90m              [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mzero available does not trigger negative flag[39m[90m                       [39m [90m0.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Governance\MakerCheckerServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot approve own request[39m[90m                                    [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchecker can approve valid request[39m[90m                                   [39m [90m2.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrejection transitions to rejected[39m[90m                                   [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot reject own request[39m[90m                                     [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot escalate own request[39m[90m                                   [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcannot escalate to the maker[39m[90m                                        [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mchecker can escalate to another user[39m[90m                                [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb constraint remains backstop for maker equals checker[39m[90m             [39m [90m1.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mescalation transitions to escalated[39m[90m                                 [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90memergency override creates critical audit entry[39m[90m                     [39m [90m1.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90memergency override emits alert outbox event[39m[90m                         [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire stale transitions to expired[39m[90m                                 [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired request cannot be approved[39m[90m                                  [39m [90m1.49s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Governance\StepUpAuthTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstep up token required when enabled[39m[90m                                 [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstep up token valid when issued[39m[90m                                     [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstep up token expires[39m[90m                                               [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstep up token consumed after use[39m[90m                                    [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmiddleware passthrough when disabled[39m[90m                                [39m [90m0.87s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\JurisdictionServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mallows country with matching rule[39m[90m                                   [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mblocks restricted country[39m[90m                                           [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault deny when no rule[39m[90m                                           [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwildcard rule matches any country[39m[90m                                   [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mspecific rule wins over wildcard[39m[90m                                    [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreturns limits from rule[39m[90m                                            [39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90massert kyc level passes when approved[39m[90m                               [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90massert kyc level throws when insufficient[39m[90m                           [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90massert transaction limit passes within limit[39m[90m                        [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90massert transaction limit throws when exceeded[39m[90m                       [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mupsert rule flushes cache[39m[90m                                           [39m [90m0.76s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\LedgerFlagsGovernanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masserts authoritative allowed throws when both flags are false[39m[90m      [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masserts authoritative allowed throws when only enforce is false[39m[90m     [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masserts authoritative allowed throws when only signed off is false[39m[90m  [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90masserts authoritative allowed passes when both flags are true[39m[90m       [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance config defaults are false[39m[90m                                [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstep up config defaults are safe[39m[90m                                    [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker checker config defaults exist[39m[90m                                 [39m [90m0.66s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\LedgerServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mpost creates balanced journal entry[39m[90m                                 [39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpost rejects unbalanced entry[39m[90m                                       [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mposting is immutable[39m[90m                                                [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompute balance from postings[39m[90m                                       [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnegative balance rejected for asset account[39m[90m                         [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreverse creates compensating entry[39m[90m                                  [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcannot reverse already reversed entry[39m[90m                               [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mplace and release hold[39m[90m                                              [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold cannot exceed available balance[39m[90m                                [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mverify global balance is clean after deposits[39m[90m                       [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfind or create for is idempotent[39m[90m                                    [39m [90m0.89s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Money\FxTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate derives mid and spread[39m[90m                                         [39m [90m0.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate validation[39m[90m                                                     [39m [90m0.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer quote golden buy and sell[39m[90m                                  [39m [90m0.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mquote expiry and timestamps[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mquote rejects wrong assets and bad input[39m[90m                            [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconvert to rejects same asset and bad rate[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken decimals in conversion[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Money\MoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanonical string round trip and scale[39m[90m                               [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madd subtract exact[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlarge integers and token decimals[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mproperty add then subtract is identity[39m[90m                              [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mproperty allocate conserves total[39m[90m                                   [39m [90m0.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallocate golden cases[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mallocate rejects bad weights[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float input accepted[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmoney source contains no float casts[39m[90m                                [39m [90m0.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcompare and sign[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent assets are rejected everywhere[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msame key different decimals is a mismatch[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "exponent"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "upper exponent"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "plus sign"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "leading zero"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "double zero"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "trailing dot"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "leading dot"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "comma"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "thousands"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "space"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "trailing space"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "newline"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "empty"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "word"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "hex"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "nan"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "inf"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "double minus"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "two dots"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "over precision"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "over precision zeros"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "unicode digit"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "float"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "int"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mstrict validator rejects with data set "null"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mnegative allowed for money but not when disabled[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 0.006"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 0.006"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 0.006"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 0.006"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 0.035"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 0.035"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 0.035"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 0.035"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 1.000"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 1.000"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 1.000"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 1.000"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p -0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n -0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r -0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g -0.004"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p -0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n -0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r -0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g -0.005"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p -0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n -0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r -0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g -0.015"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p -0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n -0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r -0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g -0.025"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 2.675"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 2.675"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 2.675"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 2.675"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f u p 999999999999999.995"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " h a l f e v e n 999999999999999.995"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " f l o o r 999999999999999.995"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrounding golden boundaries with data set " c e i l i n g 999999999999999.995"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90madjustment is zero when nothing is lost and exact otherwise[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mintermediate precision is kept until round[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mintermediate amount cannot be serialized[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mpolicy default is floor and overrides resolve most specific first[39m[90m   [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverrides are disabled by default via flag[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfloor matches truncation for positive values[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdivision rejects zero and low scale[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90marray and json serialization round trip[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfrom array rejects float amounts and missing keys[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mminor units validation[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset id validation[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\MultiProviderRouterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwinner is provider with highest buy amount[39m[90m                          [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtiebreak prefers provider with fewer consecutive failures[39m[90m           [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailing provider is skipped and others still considered[39m[90m             [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall providers failing returns quote unchanged[39m[90m                       [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno eligible providers returns quote unchanged[39m[90m                       [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcircuit open provider is excluded from routing[39m[90m                      [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprovider quotes snapshot contains all successful providers[39m[90m          [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprovider quote rows persisted for each successful provider[39m[90m          [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwinner buy amount is written to quote row[39m[90m                           [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msingle provider available is selected without comparison[39m[90m            [39m [90m0.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minactive provider excluded even if production status[39m[90m                [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreferred provider wins even with lower output[39m[90m                      [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munquotable preferred provider throws[39m[90m                                [39m [90m1.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msnapshot entries contain extended fields and exclude failed[39m[90m         [39m [90m1.00s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\OrderBlockchainDepositsRelationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90morder exposes blockchain deposits has many relation[39m[90m                 [39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwhere doesnt have blockchain deposits builds a query[39m[90m                [39m [90m0.70s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\OrderServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate order from accepted quote[39m[90m                                    [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate order records creation event[39m[90m                                 [39m [90m0.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate order rejects non accepted quote[39m[90m                             [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate order prevents duplicate for same quote[39m[90m                      [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate order idempotency key returns same order[39m[90m                     [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit detected transition[39m[90m                                         [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdeposit confirmed transition[39m[90m                                        [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid transition throws exception[39m[90m                                 [39m [90m1.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel allowed from awaiting deposit[39m[90m                                [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel not allowed after deposit detected[39m[90m                           [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfull happy path transitions[39m[90m                                         [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morder event is immutable[39m[90m                                            [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrefund flow[39m[90m                                                         [39m [90m1.04s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Outbox\EventSchemaRegistryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mis compatible returns false for unknown version[39m[90m                     [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis compatible returns false for unknown event type[39m[90m                  [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis compatible returns true for known version[39m[90m                        [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent version returns 1 0 for known type[39m[90m                          [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcurrent version returns 1 0 for unknown type[39m[90m                        [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall schemas returns array with known entries[39m[90m                        [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconsumer moves incompatible schema event to dead[39m[90m                    [39m [90m0.78s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Outbox\InvestigationEventContractTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery investigation event type is registered with v1[39m[90m                [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreviously unregistered emitted types are now registered[39m[90m            [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpersonal data and guest related types are excluded[39m[90m                  [39m [90m0.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morder events require guest filter on user id[39m[90m                        [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery entry declares emitted envelope and entity type[39m[90m               [39m [90m0.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdedicated queue does not alter existing topology[39m[90m                    [39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelivery semantics and flag default[39m[90m                                 [39m [90m1.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\ProviderAdapterFactoryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmake returns sandbox provider[39m[90m                                       [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmake returns changenow provider[39m[90m                                     [39m [90m0.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmake throws for unknown identifier[39m[90m                                  [39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmake for provider requires approved status[39m[90m                          [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmake for provider succeeds for production status[39m[90m                    [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mregistered identifiers includes both providers[39m[90m                      [39m [90m0.73s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\QuoteServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote creates pending quote[39m[90m                                 [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mquote has correct ttl[39m[90m                                               [39m [90m0.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote validates sell network[39m[90m                                [39m [90m1.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote validates network deposit enabled[39m[90m                     [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote rejects same asset pair[39m[90m                               [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote rejects unsupported asset[39m[90m                             [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbare native ticker resolves to suffixed code[39m[90m                        [39m [90m2.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexact code wins over native alias[39m[90m                                   [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown asset without alias still rejected[39m[90m                          [39m [90m1.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote enforces min amount[39m[90m                                   [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequest quote enforces max amount[39m[90m                                   [39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccept quote transitions to accepted[39m[90m                                [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccept quote rejects expired quote[39m[90m                                  [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccept quote rejects wrong user[39m[90m                                     [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maccept quote is idempotent via row lock[39m[90m                             [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire stale quotes bulk marks expired[39m[90m                              [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis valid returns false after expiry[39m[90m                                 [39m [90m1.23s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityClassifierTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault is high for unspecified case types[39m[90m                          [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet and ledger run types are hard floored at high[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalized fail safe cap still holds with high default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset threshold override beats default and usd path[39m[90m                 [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcase type rules[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mamount thresholds use bcmath on absolute value at boundaries[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mper asset thresholds override default[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrun type floor never lowers severity[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdelayed settlement depends on age[39m[90m                                   [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvalid config and amounts fall back safely[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mraw units of unpegged asset do not escalate as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlow value asset with trusted rate is not treated as usd[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90m1000 usdt escalates and records normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90masset thresholds take precedence over usd normalization[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmissing rate fails safe bumps one level and logs warning[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno resolver fails safe and zero or malformed amounts are not bumped[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbcmath precision at normalized boundaries[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Reconciliation\SeverityMediumCaseTypesCharacterizationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconfig lists exactly these six as medium[39m[90m                            [39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach pending type classifies medium through the real classifier[39m[90m     [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munnormalizable amount bumps medium to high but not critical[39m[90m         [39m [90m1.38s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\ReviewPackLogNotSentToSlackTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mlog critical does not reach slack[39m[90m                                   [39m [90m1.45s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\SimpleSwapProviderTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90midentifier returns simpleswap[39m[90m                                       [39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis available when enabled[39m[90m                                           [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mis not available when disabled[39m[90m                                      [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote returns normalised quote[39m[90m                                  [39m [90m1.48s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote also accepts object response[39m[90m                              [39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote sends x api key header[39m[90m                                    [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote sends api key as query param[39m[90m                              [39m [90m1.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote sends correct currency and network params[39m[90m                 [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws provider exception when amount is zero[39m[90m             [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws fatal on 4xx[39m[90m                                       [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on 5xx[39m[90m                                 [39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on 429[39m[90m                                 [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget quote throws recoverable on connection error[39m[90m                    [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlock quote returns same id with future ttl[39m[90m                          [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution returns exchange id[39m[90m                                [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution sends correct body[39m[90m                                 [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcreate execution throws when no id returned[39m[90m                         [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget deposit instructions returns address from[39m[90m                       [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget deposit instructions throws when no execution id[39m[90m                [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "waiting[39m[90mΓÇª[39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "confirm[39m[90mΓÇª[39m [90m0.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "exchang[39m[90mΓÇª[39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "sending[39m[90mΓÇª[39m [90m2.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "finishe[39m[90mΓÇª[39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "failed[39m[90mΓÇª [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "refunde[39m[90mΓÇª[39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget execution status maps statuses correctly with data set "expired[39m[90mΓÇª[39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns tx to when finished[39m[90m                   [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mget settlement status returns null txid when pending[39m[90m                [39m [90m1.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcancel execution always returns false without http call[39m[90m             [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthrows fatal when api key not configured[39m[90m                            [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90merc20 network resolves to eth[39m[90m                                       [39m [90m1.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbep20 network resolves to bsc[39m[90m                                       [39m [90m1.33s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\StepUpAuthServiceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90missue stores token in cache[39m[90m                                         [39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalidate returns false when no token exists[39m[90m                         [39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoke removes token[39m[90m                                                [39m [90m2.11s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent sessions are independent[39m[90m                                  [39m [90m1.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdifferent actions are independent[39m[90m                                   [39m [90m2.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken expires after ttl[39m[90m                                             [39m [90m1.42s[39m  
+
+  [90mTests:[39m    [32;1m898 passed[39;22m[90m (5906 assertions)[39m
+  [90mDuration:[39m [39m1158.80s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 0  wall_seconds: 1232

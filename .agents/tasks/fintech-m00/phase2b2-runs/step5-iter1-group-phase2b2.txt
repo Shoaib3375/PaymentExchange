@@ -1,0 +1,13 @@
+### HEAD 0483191 | started 2026-12-12T18:41:14.8337789+06:00 | vendor/bin/phpunit --group phase2b2 --display-phpunit-notices
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /app/phpunit.xml
+
+..............................................................    62 / 62 (100%)
+
+Time: 01:59.915, Memory: 115.00 MB
+
+[30;42mOK (62 tests, 830 assertions)[0m
+
+### exit code: 0 | finished 2026-12-12T18:43:45.7046374+06:00

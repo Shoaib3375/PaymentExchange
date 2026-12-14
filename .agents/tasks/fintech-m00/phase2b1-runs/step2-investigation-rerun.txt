@@ -1,0 +1,99 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationApiAccessTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false[39m[90m                                             [39m [90m39.27s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreturns 503 when flag is off even with a valid token[39m[90m                [39m [90m7.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated request is 401[39m[90m                                      [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid service token is 200[39m[90m                                          [39m [90m2.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormal user token is rejected[39m[90m                                       [39m [90m3.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin token without the ability is rejected[39m[90m                         [39m [90m2.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin token with the ability is still rejected[39m[90m                      [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account token with extra abilities is rejected[39m[90m              [39m [90m3.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwildcard token is rejected[39m[90m                                          [39m [90m2.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy internal ability is rejected[39m[90m                                 [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without expiry is rejected[39m[90m                                    [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired token is 401[39m[90m                                                [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstateful session cannot reach the api[39m[90m                               [39m [90m1.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice user with an extra role is rejected[39m[90m                         [39m [90m2.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoked token is 401[39m[90m                                                [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are not routable[39m[90m                                      [39m [90m1.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown query parameter is 422[39m[90m                                      [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlimit above maximum is 422[39m[90m                                          [39m [90m1.35s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationArchitectureTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno route in the investigation group accepts a non get method[39m[90m        [39m [90m1.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation prefix is only declared in routes api[39m[90m                 [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew routes carry the full middleware stack in order[39m[90m                 [39m [90m0.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery route under the prefix requires authentication[39m[90m                [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers never write[39m[90m                               [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe only write of the api is the request audit row[39m[90m                  [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers do not reference guest or financial write[39m[90mΓÇª[39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma read run changes no financial table[39m[90m                               [39m [90m2.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation token is refused on every route outside its api[39m[90m       [39m [90m5.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary user tokens are not affected by the scope guard[39m[90m            [39m [90m2.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationAuditTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful request is audited with identity and hashed params[39m[90m       [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mparams hash ignores key order and differs by value[39m[90m                  [39m [90m0.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailures are audited too[39m[90m                                            [39m [90m2.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mforbidden request is audited with outcome forbidden[39m[90m                 [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit row never contains token or raw query[39m[90m                         [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequests outside the investigation prefix are not audited[39m[90m           [39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit log is append only[39m[90m                                            [39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse is withheld when the audit row cannot be written[39m[90m           [39m [90m1.58s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder creates least privilege user and is idempotent[39m[90m               [39m [90m1.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90missue token mints one read only expiring token[39m[90m                      [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90missued token works against the api[39m[90m                                  [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault expiry comes from configuration[39m[90m                             [39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry outside bounds is refused[39m[90m                                    [39m [90m2.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrotate revokes earlier tokens[39m[90m                                       [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoke command removes all or one token[39m[90m                             [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand refuses a service user that gained privileges[39m[90m               [39m [90m3.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand requires the service account role[39m[90m                           [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken is never written to the log[39m[90m                                   [39m [90m1.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account holds no write permission[39m[90m                           [39m [90m1.60s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationContractTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery endpoint has a schema and list and detail conform[39m[90m             [39m [90m3.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjournal entries conform to the entry schema[39m[90m                         [39m [90m2.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation reference schema is read only and matches the field[39m[90m   [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery schema is closed and carries id correlation and reference[39m[90m     [39m [90m3.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mschemas reject unexpected and wrongly typed fields[39m[90m                  [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mamounts are decimal strings and no float is emitted[39m[90m                 [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno forbidden field name appears in any response[39m[90m                     [39m [90m3.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery resource carries a stable identifier and correlation field[39m[90m    [39m [90m3.04s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationEndpointsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery list returns exactly the non guest rows[39m[90m                       [39m [90m3.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery detail endpoint returns the record and 404 for unknown ids[39m[90m    [39m [90m4.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records are not retrievable by id[39m[90m                             [39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest filters cannot surface guest rows[39m[90m                             [39m [90m4.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjournal detail has entries with decimal string amounts[39m[90m              [39m [90m2.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow detail has steps and events but no payloads[39m[90m                [39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcorrelation filters[39m[90m                                                 [39m [90m2.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mentity filters use opaque ids[39m[90m                                       [39m [90m1.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdate range filter[39m[90m                                                   [39m [90m6.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcursor pagination walks every row once[39m[90m                             [39m [90m11.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case exposes the read only investigation reference[39m[90m  [39m [90m11.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprovider record exposes host and path only[39m[90m                          [39m [90m2.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook evidence is metadata with payload hash[39m[90m                      [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit event exposes keys and hashes not state[39m[90m                       [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno response contains planted pii or secrets[39m[90m                         [39m [90m2.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mids are opaque not internal integers[39m[90m                                [39m [90m2.40s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationPythonClientTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery authorized endpoint is retrievable with the service token[39m[90m     [39m [90m4.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are rejected on every list and detail endpoint[39m[90m        [39m [90m7.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without the ability is rejected on every endpoint[39m[90m             [39m [90m5.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin and user tokens are rejected on every endpoint[39m[90m                [39m [90m4.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off returns 503 on every endpoint and with every token kind[39m[90m    [39m [90m2.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery request produces exactly one audit record[39m[90m                     [39m [90m4.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange records never appear in any response[39m[90m                 [39m [90m4.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinancial tables are unchanged after a full sweep[39m[90m                   [39m [90m8.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limiting returns 429 and is audited[39m[90m                            [39m [90m3.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limit is per token[39m[90m                                             [39m [90m2.39s[39m  
+
+  [90mTests:[39m    [32;1m81 passed[39;22m[90m (2707 assertions)[39m
+  [90mDuration:[39m [39m289.65s[39m
+

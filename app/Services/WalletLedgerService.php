@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Domain\Audit\AuditContext;
+use App\Domain\Audit\FinancialAuditEntry;
+use App\Domain\Audit\FinancialAuditWriter;
 use App\Models\Currency;
 use App\Models\ExchangeRateHistory;
 use App\Models\JournalEntry;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Services\Fintech\AvailableBalanceGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -37,7 +41,7 @@ class WalletLedgerService
     }
 
     /**
-     * @param  array{type: string, amount: string, reference_type?: string, reference_id?: int, note?: string, created_by?: int}  $data
+     * @param  array{type: string, amount: string, reference_type?: string, reference_id?: int, note?: string, created_by?: int, consumes_hold_id?: int}  $data
      */
     public function record(Wallet $wallet, array $data): WalletTransaction
     {
@@ -46,7 +50,8 @@ class WalletLedgerService
             $locked = Wallet::whereKey($wallet->id)->lockForUpdate()->firstOrFail();
 
             $amount = $data['amount'];
-            $newBalance = bcadd((string) $locked->balance, $amount, 8);
+            $balanceBefore = (string) $locked->balance;
+            $newBalance = bcadd($balanceBefore, $amount, 8);
 
             if (bccomp($newBalance, '0', 8) < 0) {
                 throw new InvalidArgumentException('Insufficient wallet balance.');
@@ -54,6 +59,17 @@ class WalletLedgerService
 
             if ($locked->status === 'frozen' && bccomp($amount, '0', 8) < 0) {
                 throw new InvalidArgumentException('Wallet is frozen.');
+            }
+
+            // Phase 2B-2 (O2): a debit may not spend funds reserved by active wallet holds
+            // (no-op while fintech.wallet.holds_enabled is false). Runs on the locked row.
+            if (bccomp($amount, '0', 8) < 0) {
+                app(AvailableBalanceGuard::class)->assertCanDebit(
+                    $locked,
+                    $amount,
+                    isset($data['consumes_hold_id']) ? (int) $data['consumes_hold_id'] : null,
+                    (string) $data['type'],
+                );
             }
 
             $locked->update(['balance' => $newBalance]);
@@ -69,6 +85,11 @@ class WalletLedgerService
                 'created_by'     => $data['created_by'] ?? null,
                 'created_at'     => now(),
             ]);
+
+            // Phase 2B-3 (O6): one financial audit row per wallets.balance movement, in THIS transaction.
+            // Audit off: nothing is written (identical to before). Audit on: a failed audit write throws
+            // AuditUnavailableException and rolls the balance change back (fail-closed).
+            $this->auditMovement($locked, $data, $amount, $balanceBefore, $newBalance, $tx);
 
             // ── Double-entry bridge ──────────────────────────────────────────
             // Emit a balanced journal entry when LedgerService is available.
@@ -109,6 +130,28 @@ class WalletLedgerService
         ]);
     }
 
+    /**
+     * Phase 2B-2 (O2 exemption): debit that consumes the caller's OWN active wallet hold of exactly
+     * this amount (hold-backed withdrawal approval, O4 repair branch A). It is compared against the
+     * total, not the available balance; the caller settles the hold in the same transaction. The hold
+     * is verified under the wallet lock (wallet-kind, active, same wallet and currency, remaining ==
+     * amount); anything else throws and rolls back.
+     */
+    public function debitConsumingHold(Wallet $wallet, string $amount, int $holdId, string $type, ?string $refType = null, ?int $refId = null, ?string $note = null, ?int $createdBy = null): WalletTransaction
+    {
+        $negative = bcsub('0', $this->normalize($amount), 8);
+
+        return $this->record($wallet, [
+            'type'             => $type,
+            'amount'           => $negative,
+            'reference_type'   => $refType,
+            'reference_id'     => $refId,
+            'note'             => $note,
+            'created_by'       => $createdBy,
+            'consumes_hold_id' => $holdId,
+        ]);
+    }
+
     public function adjust(Wallet $wallet, string $amount, int $adminId, ?string $note = null): WalletTransaction
     {
         return $this->record($wallet, [
@@ -120,16 +163,94 @@ class WalletLedgerService
         ]);
     }
 
-    public function freeze(Wallet $wallet): Wallet
+    /**
+     * Phase 2B-3 review R1: one audit stream per wallet and month (wallet:{id}:YYYY-MM). Every writer of this
+     * stream already holds the wallet's row lock, so the writer's advisory lock adds no new lock ordering:
+     * a month-wide stream taken after the row lock deadlocked with multi-wallet transactions (deposit bulk
+     * confirm, exchange buy completion) and serialized unrelated wallets.
+     */
+    public static function auditStreamId(int $walletId): string
     {
-        $wallet->update(['status' => 'frozen']);
+        return 'wallet:'.$walletId.':'.now()->format('Y-m');
+    }
+
+    public function freeze(Wallet $wallet, ?int $actorId = null): Wallet
+    {
+        return $this->setStatus($wallet, 'frozen', 'wallet.frozen', $actorId);
+    }
+
+    public function unfreeze(Wallet $wallet, ?int $actorId = null): Wallet
+    {
+        return $this->setStatus($wallet, 'active', 'wallet.unfrozen', $actorId);
+    }
+
+    /**
+     * Phase 2B-3 (O6): the status change and its audit row commit together on the locked wallet row.
+     * Audit off: the same single update as before (plus the row lock), no audit row.
+     */
+    private function setStatus(Wallet $wallet, string $status, string $action, ?int $actorId): Wallet
+    {
+        DB::transaction(function () use ($wallet, $status, $action, $actorId) {
+            /** @var Wallet $locked */
+            $locked = Wallet::whereKey($wallet->id)->lockForUpdate()->firstOrFail();
+            $before = (string) $locked->status;
+            $locked->update(['status' => $status]);
+
+            if (config('fintech.audit.enabled', false)) {
+                app(FinancialAuditWriter::class)->write(new FinancialAuditEntry(
+                    action:        $action,
+                    entityType:    'wallet',
+                    entityId:      (string) $locked->id,
+                    actorId:       $actorId,
+                    actorType:     $actorId !== null ? 'admin' : 'system',
+                    beforeState:   ['status' => $before],
+                    afterState:    ['status' => $status, 'wallet_id' => (int) $locked->id, 'currency_id' => (int) $locked->currency_id],
+                    requestId:     AuditContext::requestId(),
+                    correlationId: AuditContext::correlationId(),
+                    streamId:      self::auditStreamId((int) $locked->id),
+                ));
+            }
+        });
+
         return $wallet->fresh();
     }
 
-    public function unfreeze(Wallet $wallet): Wallet
+    /**
+     * One audit row per balance movement (wallet.credited / wallet.debited). Ids, decimal-string
+     * amounts and types only; the free-text note is never copied (it may contain personal data).
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function auditMovement(Wallet $locked, array $data, string $amount, string $before, string $after, WalletTransaction $tx): void
     {
-        $wallet->update(['status' => 'active']);
-        return $wallet->fresh();
+        if (! config('fintech.audit.enabled', false)) {
+            return;
+        }
+
+        $actorId = isset($data['created_by']) ? (int) $data['created_by'] : null;
+
+        app(FinancialAuditWriter::class)->write(new FinancialAuditEntry(
+            action:               bccomp($amount, '0', 8) < 0 ? 'wallet.debited' : 'wallet.credited',
+            entityType:           'wallet',
+            entityId:             (string) $locked->id,
+            actorId:              $actorId,
+            actorType:            $actorId !== null ? 'user' : 'system',
+            beforeState:          ['balance' => bcadd($before, '0', 8)],
+            afterState:           [
+                'balance'               => bcadd($after, '0', 8),
+                'amount'                => bcadd($amount, '0', 8),
+                'type'                  => (string) $data['type'],
+                'currency_id'           => (int) $locked->currency_id,
+                'reference_type'        => $data['reference_type'] ?? null,
+                'reference_id'          => isset($data['reference_id']) ? (string) $data['reference_id'] : null,
+                'wallet_transaction_id' => (int) $tx->id,
+                'consumes_hold_id'      => isset($data['consumes_hold_id']) ? (int) $data['consumes_hold_id'] : null,
+            ],
+            requestId:            AuditContext::requestId(),
+            correlationId:        AuditContext::correlationId(),
+            relatedTransactionId: (string) $tx->id,
+            streamId:             self::auditStreamId((int) $locked->id),
+        ));
     }
 
     public function snapshotRate(Currency $currency, string $rate): void

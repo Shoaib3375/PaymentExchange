@@ -1,0 +1,27 @@
+### 2026-12-12T17:36:19.7764236+06:00 test DB check before full-suite run 3
+### databases on db-primary:
+paymentexchange
+postgres
+template0
+template1
+### postmaster start:
+2026-12-12 07:00:07.532686+00
+### paymentexchange_test does not exist (tinker: SQLSTATE[08006] database paymentexchange_test does not exist). Creating it (test DB only) and migrating with the repo's normal setup.
+### CREATE DATABASE paymentexchange_test OWNER dbuser
+CREATE DATABASE
+### APP_ENV=testing DB_DATABASE=paymentexchange_test php artisan migrate:fresh --force
+exit=0
+  2027_05_01_000001_create_guest_document_events_table ......... 105.85ms DONE
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests .. 19.17ms DONE
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  32.19ms DONE
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ...... 266.25ms DONE
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair  7.23ms DONE
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair  35.04ms DONE
+
+
+### migrate:status --pending (test DB)
+
+   INFO  No pending migrations.  
+
+### leftover rows (test DB)
+migrations=116 users=0 wallets=0 balance_holds=0 wallet_holds=0 withdraw_requests=0 exchange_requests=0 reconciliation_cases=0 orders=0 outbox_events=0 currencies=0

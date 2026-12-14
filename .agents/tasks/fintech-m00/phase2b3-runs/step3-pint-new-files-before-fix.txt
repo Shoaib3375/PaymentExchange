@@ -1,0 +1,21 @@
+# Phase 2B-3 step 3 recorded run: pint --test on the new step-3 PHP files and the step-3 files that were pint-clean at HEAD (other touched files already failed pint at HEAD and were not reformatted)
+# started_at_utc: 2026-12-13T09:57:09Z
+# git_head: 6d2bfcef6341cf7951f9e472c4635158edc117dc (working tree may carry the uncommitted step-3 changes until commit)
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app ./vendor/bin/pint --test tests/Feature/Phase2b3/ActivationGatesTest.php tests/Feature/Phase2b3/FollowupsTest.php tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php app/Http/Resources/WalletResource.php app/Console/Concerns/ReportsCheckOutcome.php app/Services/Fintech/AvailableBalanceGuard.php app/Services/Fintech/WithdrawalHoldCoordinator.php app/Console/Commands/Fintech/WithdrawalHoldsRollbackCheckCommand.php app/Console/Commands/Fintech/WithdrawalHoldsStatusCommand.php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php
+# ------------------------------------------------------------------
+
+  .........Γ¿»
+
+  ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Laravel  
+    FAIL   ........................................... 10 files, 1 style issue  
+  Γ¿» .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php fully_quaΓÇª  
+
+# exit_code: 1
+# finished_at_utc: 2026-12-13T09:57:18Z

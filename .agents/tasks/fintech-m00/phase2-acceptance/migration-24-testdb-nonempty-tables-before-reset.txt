@@ -1,0 +1,16 @@
+### psql paymentexchange_test non-empty tables (stats estimate): select relname, n_live_tup from pg_stat_user_tables where n_live_tup>0 order by 1
+         relname         | n_live_tup 
+-------------------------+------------
+ activity_log            |          4
+ currencies              |          1
+ ledger_account_mappings |          8
+ ledger_account_types    |         17
+ migrations              |        116
+ outbox_events           |          4
+ users                   |          2
+ wallet_holds            |          1
+ wallets                 |          1
+ withdraw_requests       |          1
+(10 rows)
+
+

@@ -1,0 +1,12 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration pretend sql is additive and idempotent[39m[90m             [39m [90m7.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker migration applies twice rolls back when clean and reapplies[39m[90m  [39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while a hold backed pending withdrawal exis[39m[90mΓÇª[39m [90m4.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmarker rollback refuses while an active withdrawal hold exists even[39m[90mΓÇª[39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moperation type migration pretend sql and constraint behaviour[39m[90m       [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno new reservation table and balance holds untouched[39m[90m                [39m [90m0.56s[39m  
+
+  [90mTests:[39m    [32;1m6 passed[39;22m[90m (29 assertions)[39m
+  [90mDuration:[39m [39m27.59s[39m
+

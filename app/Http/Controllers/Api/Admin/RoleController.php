@@ -8,6 +8,7 @@ use App\Models\ExchangeRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
@@ -42,17 +43,23 @@ class RoleController extends Controller
             'role' => ['required', 'string', 'exists:roles,name'],
         ]);
 
-        $admin = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'password' => $data['password'],
-            'country' => 'N/A',
-            'is_admin' => true,
-            'status' => 'active',
-        ]);
+        // Phase 2B-3 (O6): the user, the role grant and its permission.role_assigned audit row (written by
+        // RoleChangeAuditListener while audit is on) commit together; an audit failure rolls all back (503).
+        $admin = DB::transaction(function () use ($data) {
+            $admin = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'username' => $data['username'],
+                'password' => $data['password'],
+                'country' => 'N/A',
+                'is_admin' => true,
+                'status' => 'active',
+            ]);
 
-        $admin->assignRole($data['role']);
+            $admin->assignRole($data['role']);
+
+            return $admin;
+        });
 
         return response()->json(['data' => new UserResource($admin)], 201);
     }

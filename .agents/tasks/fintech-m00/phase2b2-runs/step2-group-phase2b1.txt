@@ -1,0 +1,101 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                     [39m [90m4.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ support/ finte[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ commands/ fintech/ holds migrate storage command.php"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ http/ controllers/ admin/ wallet hold repair controller.php"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ exceptions/ fi[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags float use and ignores comments[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldDataMigrationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdry run is the default and writes nothing[39m[90m                          [39m [90m10.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute copies rows verbatim and sums per state match[39m[90m               [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msecond execute is a no op[39m[90m                                           [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute is refused while holds are enabled[39m[90m                          [39m [90m0.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreports a mismatch with exit 1 when a destination row was altered[39m[90m   [39m [90m0.81s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldStorageMappingTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service writes only wallet kind rows in balance holds[39m[90m          [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet hold model never returns legacy rows and vice versa[39m[90m          [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy amounts keep eight decimal semantics after widening[39m[90m          [39m [90m0.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb check constraints reject malformed wallet rows[39m[90m                   [39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy row still requires a ledger account[39m[90m                          [39m [90m1.14s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\HoldTerminalAndRetryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "expired"[39m[90m     [39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "released"[39m[90m    [39m [90m1.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses any update of a terminal row with data set "settled"[39m[90m     [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdb refuses delete truncate and identity change of wallet rows[39m[90m       [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapplication refuses to transition terminal holds[39m[90m                    [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry creates a new attempt and never touches the old[39m[90mΓÇª [39m [90m0.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry after expiry revalidates funds under the wallet lock[39m[90m          [39m [90m1.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msettled reference cannot get a new attempt[39m[90m                          [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery attempt writes audit and outbox with attempt numbers[39m[90m          [39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdatabase allows only one active attempt per reference and unique at[39m[90mΓÇª[39m [90m2.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery phase two migration is registered exists and calls the guard[39m[90mΓÇª [39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma clean database has no violations[39m[90m                                  [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach condition is detected for every registered migration[39m[90m           [39m [90m2.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.46s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe manual hold release down also refuses for dependent operation r[39m[90mΓÇª[39m [90m0.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight reports unsafe then safe and never writes[39m[90m                 [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight warns when newer safe migrations would roll back before a[39m[90mΓÇª[39m [90m1.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight usage and non phase two migrations are reported honestly[39m[90m  [39m [90m0.64s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\RepairWithdrawalHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a debits and settles exactly once[39m[90m                            [39m [90m4.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a rerun is a no op with no second debit event or audit[39m[90m       [39m [90m1.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a wallet balance below the amount is ambiguous not a debit[39m[90m   [39m [90m1.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b reconciles the hold without a second debit and the wallet[39m[90mΓÇª [39m [90m1.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b rerun is idempotent[39m[90m                                        [39m [90m2.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b aborts and rolls back if the balance would move[39m[90m            [39m [90m1.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m2.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database allows only one open case per withdrawal[39m[90m               [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnothing to repair for pending missing rejected without debit and no[39m[90mΓÇª[39m [90m1.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly withdrawal holds are considered never other reference types or[39m[90mΓÇª[39m [90m1.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange holds cannot exist so nothing for repair to touch[39m[90m    [39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch defaults to off and blocks submit execute and the command[39m[90m    [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaker cannot check own request at service and database level[39m[90m        [39m [90m2.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musers without the permission are refused and the seeder grants only[39m[90mΓÇª[39m [90m5.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreason and withdrawal reference are required and must match and pen[39m[90mΓÇª[39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexecute requires an approved request bound to the withdrawal and th[39m[90mΓÇª[39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure after the debit rolls everything back[39m[90m                       [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure while opening the case rolls back case and audit[39m[90m            [39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is dry run by default prints a token and writes nothing[39m[90m     [39m [90m2.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand execute needs token approval and actor and uses distinct ex[39m[90mΓÇª[39m [90m3.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand exit codes for the ambiguous branch[39m[90m                         [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhttp flow maker files checker approves and repair runs once[39m[90m        [39m [90m12.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse hold repair[39m[90m                       [39m [90m6.60s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\StagingRollbackDrillTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1 refused with active hold and operation records and not[39m[90mΓÇª[39m [90m7.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1b a condition only the oldest migration used to check n[39m[90mΓÇª[39m [90m2.36s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 2 after draining the rollback succeeds and reapply resto[39m[90mΓÇª[39m [90m4.06s[39m  
+
+  [90mTests:[39m    [32;1m81 passed[39;22m[90m (632 assertions)[39m
+  [90mDuration:[39m [39m152.89s[39m
+

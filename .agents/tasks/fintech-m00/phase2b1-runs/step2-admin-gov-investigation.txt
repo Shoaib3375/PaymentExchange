@@ -1,0 +1,171 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\WalletHoldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds requires authentication[39m[90m                               [39m [90m57.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns paginated holds[39m[90m                                [39m [90m5.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds returns active holds[39m[90m                                   [39m [90m2.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet holds can filter by state[39m[90m                                    [39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions requires authentication[39m[90m                         [39m [90m2.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet transactions returns paginated list[39m[90m                          [39m [90m1.74s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Admin\FinanceSummaryTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary requires authentication[39m[90m                             [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary returns all required keys[39m[90m                           [39m [90m3.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcustomer liabilities is per asset array[39m[90m                             [39m [90m1.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mall amounts are strings not floats[39m[90m                                  [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfinance summary keeps precision and subtracts active hold once[39m[90m      [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno cross asset summation in customer liabilities[39m[90m                    [39m [90m3.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreserved funds exclude settled portion of partially settled hold[39m[90m    [39m [90m2.20s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Governance\BulkWithdrawalApprovalTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmixed batch is processed independently with exact results[39m[90m           [39m [90m6.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery item failing returns 422 with results[39m[90m                         [39m [90m2.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce off does not require approval request[39m[90m            [39m [90m2.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce on passes with bound approval and blocks amount[39m[90mΓÇª [39m [90m2.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnon numeric amount item fails without write[39m[90m                         [39m [90m1.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mself approval is blocked under enforce in bulk and single[39m[90m           [39m [90m3.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepeat of same bulk request is idempotent[39m[90m                           [39m [90m2.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate ids are deduped and debit once[39m[90m                            [39m [90m2.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit entry per approved item and none for failed[39m[90m                   [39m [90m2.21s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mitems are processed in ascending id order regardless of request ord[39m[90mΓÇª[39m [90m3.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse contract keeps legacy fields and adds structured ones[39m[90m      [39m [90m2.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk reject is independent idempotent and refunds when debited[39m[90m      [39m [90m4.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcontroller has no hold or reservation references[39m[90m                    [39m [90m2.88s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationApiAccessTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag defaults to false[39m[90m                                              [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreturns 503 when flag is off even with a valid token[39m[90m                [39m [90m1.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munauthenticated request is 401[39m[90m                                      [39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mvalid service token is 200[39m[90m                                          [39m [90m2.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnormal user token is rejected[39m[90m                                       [39m [90m2.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin token without the ability is rejected[39m[90m                         [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin token with the ability is still rejected[39m[90m                      [39m [90m2.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account token with extra abilities is rejected[39m[90m              [39m [90m3.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwildcard token is rejected[39m[90m                                          [39m [90m1.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlegacy internal ability is rejected[39m[90m                                 [39m [90m1.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without expiry is rejected[39m[90m                                    [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired token is 401[39m[90m                                                [39m [90m1.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstateful session cannot reach the api[39m[90m                               [39m [90m1.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice user with an extra role is rejected[39m[90m                         [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoked token is 401[39m[90m                                                [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are not routable[39m[90m                                      [39m [90m2.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90munknown query parameter is 422[39m[90m                                      [39m [90m1.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlimit above maximum is 422[39m[90m                                          [39m [90m2.53s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Investigation\InvestigationArchitectureTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno route in the investigation group accepts a non get method[39m[90m        [39m [90m0.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation prefix is only declared in routes api[39m[90m                 [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew routes carry the full middleware stack in order[39m[90m                 [39m [90m0.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery route under the prefix requires authentication[39m[90m                [39m [90m0.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation controllers never write[39m[90m                               [39m [90m0.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe only write of the api is the request audit row[39m[90m                  [39m [90m1.19s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90minvestigation controllers do not reference guest or financial write[39m[90mΓÇª[39m [90m0.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma read run changes no financial table[39m[90m                               [39m [90m4.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation token is refused on every route outside its api[39m[90m       [39m [90m4.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mordinary user tokens are not affected by the scope guard[39m[90m            [39m [90m1.67s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationAuditTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuccessful request is audited with identity and hashed params[39m[90m       [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mparams hash ignores key order and differs by value[39m[90m                  [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailures are audited too[39m[90m                                            [39m [90m3.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mforbidden request is audited with outcome forbidden[39m[90m                 [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit row never contains token or raw query[39m[90m                         [39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequests outside the investigation prefix are not audited[39m[90m           [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit log is append only[39m[90m                                            [39m [90m2.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mresponse is withheld when the audit row cannot be written[39m[90m           [39m [90m1.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mseeder creates least privilege user and is idempotent[39m[90m               [39m [90m1.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90missue token mints one read only expiring token[39m[90m                      [39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90missued token works against the api[39m[90m                                  [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefault expiry comes from configuration[39m[90m                             [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry outside bounds is refused[39m[90m                                    [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrotate revokes earlier tokens[39m[90m                                       [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrevoke command removes all or one token[39m[90m                             [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand refuses a service user that gained privileges[39m[90m               [39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand requires the service account role[39m[90m                           [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken is never written to the log[39m[90m                                   [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mservice account holds no write permission[39m[90m                           [39m [90m2.47s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationContractTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery endpoint has a schema and list and detail conform[39m[90m             [39m [90m2.93s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjournal entries conform to the entry schema[39m[90m                         [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90minvestigation reference schema is read only and matches the field[39m[90m   [39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery schema is closed and carries id correlation and reference[39m[90m     [39m [90m3.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mschemas reject unexpected and wrongly typed fields[39m[90m                  [39m [90m2.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mamounts are decimal strings and no float is emitted[39m[90m                 [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno forbidden field name appears in any response[39m[90m                     [39m [90m2.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery resource carries a stable identifier and correlation field[39m[90m    [39m [90m3.40s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Investigation\InvestigationEndpointsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery list returns exactly the non guest rows[39m[90m                       [39m [90m3.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery detail endpoint returns the record and 404 for unknown ids[39m[90m    [39m [90m4.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records are not retrievable by id[39m[90m                             [39m [90m2.25s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest filters cannot surface guest rows[39m[90m                             [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mjournal detail has entries with decimal string amounts[39m[90m              [39m [90m2.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mworkflow detail has steps and events but no payloads[39m[90m                [39m [90m1.56s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcorrelation filters[39m[90m                                                 [39m [90m2.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mentity filters use opaque ids[39m[90m                                       [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdate range filter[39m[90m                                                   [39m [90m2.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcursor pagination walks every row once[39m[90m                              [39m [90m2.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconciliation case exposes the read only investigation reference[39m[90m   [39m [90m1.87s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprovider record exposes host and path only[39m[90m                          [39m [90m2.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwebhook evidence is metadata with payload hash[39m[90m                      [39m [90m1.70s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit event exposes keys and hashes not state[39m[90m                       [39m [90m1.59s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno response contains planted pii or secrets[39m[90m                         [39m [90m4.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mids are opaque not internal integers[39m[90m                                [39m [90m2.34s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Investigation\InvestigationPythonClientTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery authorized endpoint is retrievable with the service token[39m[90m     [39m [90m3.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwrite methods are rejected on every list and detail endpoint[39m[90m        [39m [90m3.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtoken without the ability is rejected on every endpoint[39m[90m             [39m [90m3.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin and user tokens are rejected on every endpoint[39m[90m                [39m [90m4.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mflag off returns 503 on every endpoint and with every token kind[39m[90m    [39m [90m2.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery request produces exactly one audit record[39m[90m                     [39m [90m3.18s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange records never appear in any response[39m[90m                 [39m [90m3.00s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mfinancial tables are unchanged after a full sweep[39m[90m                   [39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limiting returns 429 and is audited[39m[90m                            [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrate limit is per token[39m[90m                                             [39m [90m2.21s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Investigation\InvestigationArchitectureTest[22m [90m>[39m invesΓÇª   
+[39;1m  Expected: [39;22m[31m<?php\n[39m[39;1m
+  [39;22m[31m\n[39m[39;1m
+  [39;22m[31mdeclare(strict_types=1);\n[39m[39;1m
+  [39;22m[90m... (63 more lines)[39m[39;1m
+
+  Not to contain: [39;22m[32mApp\Services[39m
+
+  at [32mtests/Feature/Investigation/InvestigationArchitectureTest.php[39m:[32m115[39m
+    111Γûò     public function test_investigation_controllers_do_not_reference_guest_or_financial_write_services(): void
+    112Γûò     {
+    113Γûò         foreach (glob(app_path('Http/Controllers/Api/Internal/Investigation/*.php')) as $file) {
+    114Γûò             $src = (string) file_get_contents($file);
+  Γ₧£ 115Γûò             $this->assertStringNotContainsString('App\Services', $src, basename($file));
+    116Γûò             $this->assertStringNotContainsString('LedgerPostingService', $src, basename($file));
+    117Γûò             $this->assertStringNotContainsString('GuestExchange', $src, basename($file));
+    118Γûò         }
+    119Γûò     }
+
+  [33m1   [39m[39;1mtests/Feature/Investigation/InvestigationArchitectureTest.php[39;22m:[39;1m115[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Investigation\InvestigationPythonClientTest[22m [90m>[39m finanΓÇª   
+[39;1m  wallet_holds must be seeded for the check to mean anything
+Failed asserting that 0 is greater than 0.[39;22m
+
+  at [32mtests/Feature/Investigation/InvestigationPythonClientTest.php[39m:[32m184[39m
+    180Γûò         $headers = $this->bearer($this->investigationToken());
+    181Γûò 
+    182Γûò         $before = $this->snapshot();
+    183Γûò         foreach (self::FINANCIAL_TABLES as $table) {
+  Γ₧£ 184Γûò             $this->assertGreaterThan(0, $before[$table][0], "{$table} must be seeded for the check to mean anything");
+    185Γûò         }
+    186Γûò 
+    187Γûò         $this->sweep($headers, $seed);
+    188Γûò         $this->sweep($headers, $seed);
+
+  [33m1   [39m[39;1mtests/Feature/Investigation/InvestigationPythonClientTest.php[39;22m:[39;1m184[39;22m
+
+
+  [90mTests:[39m    [31;1m2 failed[39;22m[90m,[39m[39m [39m[32;1m105 passed[39;22m[90m (2799 assertions)[39m
+  [90mDuration:[39m [39m327.29s[39m
+

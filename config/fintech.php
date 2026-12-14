@@ -43,6 +43,11 @@ return [
             ],
         ],
 
+        // Phase 2B-3: maximum number of withdrawal_ids in one admin bulk-action request. Enforced ONLY
+        // while enforce is true (422 BULK_LIMIT_EXCEEDED before any item runs). With enforce false the
+        // bulk endpoint keeps accepting any size, exactly as before.
+        'bulk_max_items' => (int) env('FINTECH_GOVERNANCE_BULK_MAX_ITEMS', 100),
+
         // Large withdrawal threshold in USD for step-up / maker-checker decisions.
         'large_withdrawal_threshold' => (int) env('FINTECH_GOVERNANCE_LARGE_WITHDRAWAL_THRESHOLD', 10000),
 
@@ -60,6 +65,13 @@ return [
     // profile deletion requests MUST NOT delete financial_audit_entries rows.
     'audit' => [
         'enabled'          => (bool) env('FINTECH_AUDIT_ENABLED', false),
+
+        // Phase 2B-3 (O6) AUDIT_REQUIRED gate. TRUE (default): while any activation flag is on
+        // (fintech.wallet.withdrawal_holds.enabled, fintech.wallet.holds_enabled, fintech.governance.enforce)
+        // and audit.enabled is false, the hold and governance paths refuse with AUDIT_REQUIRED (HTTP 503,
+        // no write) and log one critical line per process. With every activation flag off (today) it has
+        // no effect. See docs/fintech/FINTECH_ENGINEERING_AUDIT_FRAMEWORK.md section 11.
+        'required_for_activation' => (bool) env('FINTECH_AUDIT_REQUIRED_FOR_ACTIVATION', true),
 
         // PROPOSED default: 2555 days (7 years). Legal/owner decision required before
         // changing. Ordinary profile deletion requests MUST NOT delete
@@ -114,6 +126,34 @@ return [
         // INV-GATE-1: holds change available balance; blocked until governance enforced.
         // HoldService refuses to place or modify holds while this is false.
         'holds_enabled' => env('FINTECH_WALLET_HOLDS_ENABLED', false),
+
+        // Phase 2: reserve funds (wallet_holds via HoldService) when a registered user submits a
+        // withdrawal. OFF by default. Requires holds_enabled as well. Governs creation of NEW
+        // holds only; existing hold-backed withdrawals keep settling/releasing while holds_enabled
+        // stays on (drain before turning holds_enabled off, see the activation runbook).
+        'withdrawal_holds' => [
+            'enabled' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED', false),
+            // null = holds never expire automatically. Otherwise minutes until expires_at.
+            'ttl_minutes' => env('FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES') !== null
+                ? (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_TTL_MINUTES')
+                : null,
+            // Expiry monitor: warn this many minutes before a hold on a pending withdrawal expires.
+            'expiry_warn_minutes' => (int) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_EXPIRY_WARN_MINUTES', 60),
+            // Manual release (maker-checker): minimum reason length.
+            'manual_release_min_reason_length' => 10,
+            // Phase 2B-1 (O4): controlled repair of an approved withdrawal that still has an active hold
+            // (fintech:withdrawal-holds-repair and the HOLD_REPAIR approval path). Default OFF; nothing sets it.
+            'repair_enabled' => (bool) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_REPAIR_ENABLED', false),
+            // Phase 2B-3 (canary allow-list): comma-separated wallet ids. Read only while both hold flags
+            // are on. EMPTY (default) = no restriction (every wallet reserves, the pre-2B-3 flag-on
+            // behavior); NON-EMPTY = only the listed wallets reserve at submit, every other wallet takes
+            // the legacy (non-hold) path. Settle/release follow funds_reserved_at and ignore this list.
+            // See docs/fintech/PHASE2-CANARY-PROPOSAL.md (empty-means-all is an open owner decision).
+            'canary_wallet_ids' => array_values(array_filter(array_map(
+                'intval',
+                explode(',', (string) env('FINTECH_WALLET_WITHDRAWAL_HOLDS_CANARY_WALLET_IDS', ''))
+            ), fn (int $id) => $id > 0)),
+        ],
     ],
 
     // Financial reconciliation engine (FE-M08). Shadow-only. No reconciliation

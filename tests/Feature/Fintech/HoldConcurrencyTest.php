@@ -170,7 +170,7 @@ class HoldConcurrencyTest extends TestCase
         $this->assertEquals(1, $failed, 'Exactly one reserve must fail with InsufficientFundsException');
 
         // Verify only one RESERVED hold exists
-        $reservedCount = DB::table('wallet_holds')
+        $reservedCount = \App\Services\Fintech\HoldStore::wallet()
             ->where('wallet_id', $this->walletId)
             ->where('state', WalletHold::STATE_RESERVED)
             ->count();
@@ -312,7 +312,7 @@ class HoldConcurrencyTest extends TestCase
             }
 
             // Remove test data inserted in setUp() (committed above)
-            DB::table('wallet_holds')->where('wallet_id', $this->walletId)->delete();
+            \Tests\Support\HoldFixtureBypass::run(fn () => \App\Services\Fintech\HoldStore::wallet()->where('wallet_id', $this->walletId)->delete());
             DB::table('wallets')->where('id', $this->walletId)->delete();
             DB::table('currencies')->where('id', $this->assetId)->delete();
             DB::table('users')->where('id', $this->userId)->delete();

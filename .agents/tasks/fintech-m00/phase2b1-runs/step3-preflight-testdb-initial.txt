@@ -1,0 +1,15 @@
+Rollback order (migrate:rollback --step=7):
++---+-------------------------------------------------------------------------------+---------------+----------------------------------------------------------------------------+
+| # | migration                                                                     | status        | reasons (counts only)                                                      |
++---+-------------------------------------------------------------------------------+---------------+----------------------------------------------------------------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair           | SAFE          | -                                                                          |
+| 2 | 2027_06_02_000002_extend_approval_requests_operation_type_hold_repair         | SAFE          | -                                                                          |
+| 3 | 2027_06_02_000001_extend_balance_holds_for_wallet_holds                       | SAFE          | -                                                                          |
+| 4 | 2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release | SAFE          | -                                                                          |
+| 5 | 2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests                  | SAFE          | -                                                                          |
+| 6 | 2027_05_01_000001_create_guest_document_events_table                          | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions |
+| 7 | 2027_04_02_000001_extend_guest_review_for_operator_workflow                   | NOT_EVALUATED | not a Phase 2 migration; this command does not know its refusal conditions |
++---+-------------------------------------------------------------------------------+---------------+----------------------------------------------------------------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first (all conditions up front), so the first Phase 2 migration to run refuses before changing anything.
+2 migration(s) are NOT_EVALUATED by this command.
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.

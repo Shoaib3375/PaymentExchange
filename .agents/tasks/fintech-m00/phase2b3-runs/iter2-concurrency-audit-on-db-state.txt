@@ -1,0 +1,15 @@
+# Phase 2B-3 review iteration 2: test DB paymentexchange_test state around iter2-concurrency-dir-audit-on.txt, and the cleanup after it
+# ran in payment-exchange-db-primary (postgres:16-alpine sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6) with psql -U dbuser; no PHP involved, so no php -v
+# 'before' was taken right before the run (2026-12-13T20:33Z); the rest after it finished (21:02Z). Only the test DB was touched.
+# The audit rows are what the harness tests wrote with audit on (their tearDown does not delete audit rows); the 2 activity_log
+# rows are 'created' rows of two worker-created users that a pre-existing test's tearDown does not remove (not audit related).
+before: fae=0 sessions=0
+after run: fae=526 streams=29
+after run: activity_log=2 (user created rows 349,350)
+BEGIN
+SET
+DELETE 526
+DELETE 2
+COMMIT
+after cleanup: fae=0
+after cleanup: activity_log=0

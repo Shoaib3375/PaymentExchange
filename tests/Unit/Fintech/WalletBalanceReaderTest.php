@@ -92,7 +92,7 @@ class WalletBalanceReaderTest extends TestCase
     public function test_available_equals_total_minus_reserved(): void
     {
         // Insert a RESERVED hold for 300 on a wallet with balance 1000
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => DB::table('wallets')->where('id', $this->walletId)->value('user_id'),
             'asset_id'       => $this->assetId,
@@ -100,7 +100,7 @@ class WalletBalanceReaderTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => 'WITHDRAWAL',
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '1',
+            'reference_key'   => '1',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -137,17 +137,18 @@ class WalletBalanceReaderTest extends TestCase
 
         $refCounter = 100;
         foreach ($states as $state => $amount) {
-            DB::table('wallet_holds')->insert([
+            DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
                 'wallet_id'      => $this->walletId,
                 'user_id'        => $userId,
                 'asset_id'       => $this->assetId,
                 'amount'         => $amount,
-                'settled_amount' => in_array($state, [WalletHold::STATE_SETTLED, WalletHold::STATE_PARTIALLY_SETTLED])
-                                    ? '50.000000000000000000'
-                                    : '0.000000000000000000',
+                // Phase 2B-1: a SETTLED hold is fully settled (DB CHECK bh_wallet_settled_coherent).
+                'settled_amount' => $state === WalletHold::STATE_SETTLED
+                                    ? $amount
+                                    : ($state === WalletHold::STATE_PARTIALLY_SETTLED ? '50.000000000000000000' : '0.000000000000000000'),
                 'purpose'        => 'WITHDRAWAL',
                 'reference_type' => 'withdraw_request',
-                'reference_id'   => (string) $refCounter++,
+                'reference_key'   => (string) $refCounter++,
                 'state'          => $state,
                 'expires_at'     => now()->addDays(7),
                 'created_at'     => now(),
@@ -183,7 +184,7 @@ class WalletBalanceReaderTest extends TestCase
 
         $userId = DB::table('wallets')->where('id', $this->walletId)->value('user_id');
 
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $userId,
             'asset_id'       => $this->assetId,
@@ -191,7 +192,7 @@ class WalletBalanceReaderTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => 'WITHDRAWAL',
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '9999',
+            'reference_key'   => '9999',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -221,7 +222,7 @@ class WalletBalanceReaderTest extends TestCase
 
         $userId = DB::table('wallets')->where('id', $this->walletId)->value('user_id');
 
-        DB::table('wallet_holds')->insert([
+        DB::table('balance_holds')->insert(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $userId,
             'asset_id'       => $this->assetId,
@@ -229,7 +230,7 @@ class WalletBalanceReaderTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => 'WITHDRAWAL',
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '8888',
+            'reference_key'   => '8888',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),

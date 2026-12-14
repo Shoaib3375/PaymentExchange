@@ -1,0 +1,17 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan migrate:rollback --step=2 --force
+
+   INFO  Rolling back migrations.  
+
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release  137.96ms DONE
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests . 109.17ms FAIL
+
+In 2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests.php line 44:
+                                                                               
+  Cannot roll back withdraw_requests.funds_reserved_at: 1 pending withdrawal(  
+  s) are hold-backed. Approve or reject them first (run fintech:withdrawal-ho  
+  lds-rollback-check). Dropping the marker later only loses the historical fl  
+  ag on terminal withdrawals.                                                  
+                                                                               
+
+
+### exit code: 1

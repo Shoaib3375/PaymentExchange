@@ -20,7 +20,7 @@ class InvestigationPythonClientTest extends TestCase
     use RefreshDatabase;
 
     /** Ledger and wallet tables that must be byte-identical after any number of read calls. */
-    private const FINANCIAL_TABLES = ['ledger_postings', 'wallets', 'wallet_holds', 'journal_entries'];
+    private const FINANCIAL_TABLES = ['ledger_postings', 'wallets', 'balance_holds', 'journal_entries'];
 
     /** @return array<string, array{int, string}> table => [row count, checksum] */
     private function snapshot(): array

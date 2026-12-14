@@ -106,8 +106,10 @@ Schedule::command('fintech:detect-stuck-outbox')
 
 // FE-M04 — Expire wallet holds whose expires_at has passed.
 // Shadow-only: the command itself guards on fintech.wallet.holds_enabled.
+// --allow-skip (Phase 2B-2, fix 4): the command exits 3 SKIPPED while holds are off; the scheduler
+// runs it on purpose with holds off, so the skip keeps exit 0 here (OD-B2-9).
 // withoutOverlapping(10) prevents overlap if the hold set is large.
-Schedule::command('fintech:expire-holds')
+Schedule::command('fintech:expire-holds --allow-skip')
     ->everyFifteenMinutes()
     ->withoutOverlapping(10)
     ->runInBackground();

@@ -1,0 +1,13 @@
+### HEAD 393ce65 | started 2026-12-12T05:04:46.6865427+06:00 | vendor/bin/phpunit --display-phpunit-notices tests/Feature/Ledger/Concurrency
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+...................................................               51 / 51 (100%)
+
+Time: 22:07.589, Memory: 81.00 MB
+
+[30;42mOK (51 tests, 1058 assertions)[0m
+
+### exit code: 0 | finished 2026-12-12T05:27:05.5235049+06:00

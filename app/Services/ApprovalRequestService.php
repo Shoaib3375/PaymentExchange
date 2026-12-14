@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Domain\Audit\AuditContext;
 use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use App\Domain\Ledger\OutboxTableWriter;
@@ -11,8 +12,10 @@ use App\Models\ApprovalRequest;
 use App\Exceptions\ApprovalBindingException;
 use App\Models\User;
 use App\Models\WithdrawRequest;
+use App\Support\Fintech\AuditActivationGate;
 use Carbon\Carbon;
 use DomainException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -47,27 +50,41 @@ final class ApprovalRequestService
         Carbon $expiresAt,
         bool $requiresStepUp = false,
     ): ApprovalRequest {
+        AuditActivationGate::assertSatisfied('maker_checker');
+
         if ($type === 'LARGE_WITHDRAWAL') {
             $this->assertWithdrawalBinding($payload);
         }
 
-        $request = ApprovalRequest::create([
-            'id'               => (string) Str::uuid(),
-            'operation_type'   => $type,
-            'status'           => 'PENDING',
-            'maker_id'         => $makerId,
-            'payload'          => $payload,
-            'requires_step_up' => $requiresStepUp,
-            'expires_at'       => $expiresAt,
-        ]);
+        // Phase 2B-3 (O6): row, audit and outbox commit together (a savepoint inside a caller's transaction).
+        return DB::transaction(function () use ($type, $makerId, $payload, $expiresAt, $requiresStepUp) {
+            $request = ApprovalRequest::create([
+                'id'               => (string) Str::uuid(),
+                'operation_type'   => $type,
+                'status'           => 'PENDING',
+                'maker_id'         => $makerId,
+                'payload'          => $payload,
+                'requires_step_up' => $requiresStepUp,
+                'expires_at'       => $expiresAt,
+            ]);
 
-        $this->writeAudit('approval_request.submitted', $request, $makerId, [
-            'operation_type' => $type,
-        ]);
+            $this->writeAudit('approval_request.submitted', $request, $makerId, [
+                'operation_type' => $type,
+            ]);
 
-        $this->dispatchOutbox('approval_request.submitted', $request);
+            $this->dispatchOutbox('approval_request.submitted', $request);
 
-        return $request;
+            return $request;
+        });
+    }
+
+    /**
+     * Phase 2B-3: re-read the request under a row lock inside the caller's transaction, so the PENDING
+     * check and the decision see committed state and concurrent decisions serialize.
+     */
+    private function lockRequest(string $requestId): ApprovalRequest
+    {
+        return ApprovalRequest::whereKey($requestId)->lockForUpdate()->firstOrFail();
     }
 
     /**
@@ -81,38 +98,43 @@ final class ApprovalRequestService
         string $reason,
         ?string $stepUpToken = null,
     ): ApprovalRequest {
-        $request = ApprovalRequest::findOrFail($requestId);
+        AuditActivationGate::assertSatisfied('maker_checker');
 
-        $this->assertPending($request);
+        // Phase 2B-3 (O6): status change, callback, audit and outbox commit or roll back together.
+        return DB::transaction(function () use ($requestId, $checkerId, $reason, $stepUpToken) {
+            $request = $this->lockRequest($requestId);
 
-        if ($checkerId === (int) $request->maker_id) {
-            throw new DomainException('Checker cannot be the same as the maker.');
-        }
+            $this->assertPending($request);
 
-        if ($request->requires_step_up && config('fintech.governance.step_up.enabled', false)) {
-            // stepUpToken is treated as sessionId in this context (the checker's session token)
-            $valid = $this->stepUp->validate($checkerId, 'approve-maker-checker', $stepUpToken ?? '');
-            if (! $valid) {
-                throw new DomainException('Step-up authentication required to approve this request.');
+            if ($checkerId === (int) $request->maker_id) {
+                throw new DomainException('Checker cannot be the same as the maker.');
             }
-        }
 
-        $request->update([
-            'status'          => 'APPROVED',
-            'checker_id'      => $checkerId,
-            'decided_at'      => now(),
-            'decision_reason' => $reason,
-        ]);
+            if ($request->requires_step_up && config('fintech.governance.step_up.enabled', false)) {
+                // stepUpToken is treated as sessionId in this context (the checker's session token)
+                $valid = $this->stepUp->validate($checkerId, 'approve-maker-checker', $stepUpToken ?? '');
+                if (! $valid) {
+                    throw new DomainException('Step-up authentication required to approve this request.');
+                }
+            }
 
-        $this->invokeCallback($request);
+            $request->update([
+                'status'          => 'APPROVED',
+                'checker_id'      => $checkerId,
+                'decided_at'      => now(),
+                'decision_reason' => $reason,
+            ]);
 
-        $this->writeAudit('approval_request.approved', $request, $checkerId, [
-            'reason' => $reason,
-        ]);
+            $this->invokeCallback($request);
 
-        $this->dispatchOutbox('approval_request.approved', $request);
+            $this->writeAudit('approval_request.approved', $request, $checkerId, [
+                'reason' => $reason,
+            ]);
 
-        return $request->refresh();
+            $this->dispatchOutbox('approval_request.approved', $request);
+
+            return $request->refresh();
+        });
     }
 
     /**
@@ -123,28 +145,32 @@ final class ApprovalRequestService
         int $checkerId,
         string $reason,
     ): ApprovalRequest {
-        $request = ApprovalRequest::findOrFail($requestId);
+        AuditActivationGate::assertSatisfied('maker_checker');
 
-        $this->assertPending($request);
+        return DB::transaction(function () use ($requestId, $checkerId, $reason) {
+            $request = $this->lockRequest($requestId);
 
-        if ($checkerId === (int) $request->maker_id) {
-            throw new DomainException('Checker cannot be the same as the maker.');
-        }
+            $this->assertPending($request);
 
-        $request->update([
-            'status'          => 'REJECTED',
-            'checker_id'      => $checkerId,
-            'decided_at'      => now(),
-            'decision_reason' => $reason,
-        ]);
+            if ($checkerId === (int) $request->maker_id) {
+                throw new DomainException('Checker cannot be the same as the maker.');
+            }
 
-        $this->writeAudit('approval_request.rejected', $request, $checkerId, [
-            'reason' => $reason,
-        ]);
+            $request->update([
+                'status'          => 'REJECTED',
+                'checker_id'      => $checkerId,
+                'decided_at'      => now(),
+                'decision_reason' => $reason,
+            ]);
 
-        $this->dispatchOutbox('approval_request.rejected', $request);
+            $this->writeAudit('approval_request.rejected', $request, $checkerId, [
+                'reason' => $reason,
+            ]);
 
-        return $request->refresh();
+            $this->dispatchOutbox('approval_request.rejected', $request);
+
+            return $request->refresh();
+        });
     }
 
     /**
@@ -162,32 +188,36 @@ final class ApprovalRequestService
         string $reason,
         ?int $actorId = null,
     ): ApprovalRequest {
-        $request = ApprovalRequest::findOrFail($requestId);
+        AuditActivationGate::assertSatisfied('maker_checker');
 
-        $this->assertPending($request);
+        return DB::transaction(function () use ($requestId, $escalatedToId, $reason, $actorId) {
+            $request = $this->lockRequest($requestId);
 
-        if ($actorId !== null && $actorId === (int) $request->maker_id) {
-            throw new DomainException('Checker cannot be the same as the maker.');
-        }
+            $this->assertPending($request);
 
-        if ((int) $escalatedToId === (int) $request->maker_id) {
-            throw new DomainException('Cannot escalate a request to its own maker.');
-        }
+            if ($actorId !== null && $actorId === (int) $request->maker_id) {
+                throw new DomainException('Checker cannot be the same as the maker.');
+            }
 
-        $request->update([
-            'status'          => 'ESCALATED',
-            'escalated_to_id' => (int) $escalatedToId,
-            'decision_reason' => $reason,
-        ]);
+            if ((int) $escalatedToId === (int) $request->maker_id) {
+                throw new DomainException('Cannot escalate a request to its own maker.');
+            }
 
-        $this->writeAudit('approval_request.escalated', $request, (int) $request->maker_id, [
-            'escalated_to_id' => $escalatedToId,
-            'reason'          => $reason,
-        ]);
+            $request->update([
+                'status'          => 'ESCALATED',
+                'escalated_to_id' => (int) $escalatedToId,
+                'decision_reason' => $reason,
+            ]);
 
-        $this->dispatchOutbox('approval_request.escalated', $request);
+            $this->writeAudit('approval_request.escalated', $request, (int) $request->maker_id, [
+                'escalated_to_id' => $escalatedToId,
+                'reason'          => $reason,
+            ]);
 
-        return $request->refresh();
+            $this->dispatchOutbox('approval_request.escalated', $request);
+
+            return $request->refresh();
+        });
     }
 
     /**
@@ -201,40 +231,50 @@ final class ApprovalRequestService
         int $actorId,
         string $reason,
     ): ApprovalRequest {
+        AuditActivationGate::assertSatisfied('maker_checker');
+
         $actor = User::findOrFail($actorId);
 
         if (! $actor->hasPermissionTo('emergency-override')) {
             throw new DomainException("User {$actorId} does not have the 'emergency-override' permission.");
         }
 
-        $request = ApprovalRequest::findOrFail($requestId);
+        return DB::transaction(function () use ($requestId, $actorId, $reason) {
+            $request = $this->lockRequest($requestId);
 
-        $request->update([
-            'status'             => 'APPROVED',
-            'emergency_override' => true,
-            'override_reason'    => $reason,
-            'checker_id'         => $actorId,
-            'decided_at'         => now(),
-            'decision_reason'    => $reason,
-        ]);
+            // Phase 2B-3 (governance, enforce only): an override decides a PENDING request only. With
+            // enforce off the override keeps today's behavior (no status precondition).
+            if (config('fintech.governance.enforce', false)) {
+                $this->assertPending($request);
+            }
 
-        $this->invokeCallback($request);
+            $request->update([
+                'status'             => 'APPROVED',
+                'emergency_override' => true,
+                'override_reason'    => $reason,
+                'checker_id'         => $actorId,
+                'decided_at'         => now(),
+                'decision_reason'    => $reason,
+            ]);
 
-        // Write CRITICAL severity audit entry.
-        // NOTE: FinancialAuditWriter does not accept a severity parameter. The
-        // CRITICAL nature is encoded in the action string and afterState metadata.
-        $this->writeAudit('approval_request.emergency_override', $request, $actorId, [
-            'severity'        => 'CRITICAL',
-            'override_reason' => $reason,
-        ]);
+            $this->invokeCallback($request);
 
-        $this->dispatchOutbox('approval_request.emergency_override', $request, [
-            'alert'    => 'CRITICAL',
-            'actor_id' => $actorId,
-            'reason'   => $reason,
-        ]);
+            // Write CRITICAL severity audit entry.
+            // NOTE: FinancialAuditWriter does not accept a severity parameter. The
+            // CRITICAL nature is encoded in the action string and afterState metadata.
+            $this->writeAudit('approval_request.emergency_override', $request, $actorId, [
+                'severity'        => 'CRITICAL',
+                'override_reason' => $reason,
+            ]);
 
-        return $request->refresh();
+            $this->dispatchOutbox('approval_request.emergency_override', $request, [
+                'alert'    => 'CRITICAL',
+                'actor_id' => $actorId,
+                'reason'   => $reason,
+            ]);
+
+            return $request->refresh();
+        });
     }
 
     /**
@@ -250,19 +290,32 @@ final class ApprovalRequestService
 
         $count = 0;
 
-        foreach ($stale as $request) {
-            $request->update([
-                'status'     => 'EXPIRED',
-                'decided_at' => now(),
-            ]);
+        foreach ($stale as $stalePending) {
+            // Phase 2B-3 (O6): one transaction per request; re-checked under the row lock so a request
+            // decided meanwhile is not expired.
+            $expired = DB::transaction(function () use ($stalePending): bool {
+                $request = $this->lockRequest((string) $stalePending->id);
+                if ($request->status !== 'PENDING') {
+                    return false;
+                }
 
-            $this->writeAudit('approval_request.expired', $request, (int) $request->maker_id, [
-                'expired_at' => now()->toIso8601String(),
-            ]);
+                $request->update([
+                    'status'     => 'EXPIRED',
+                    'decided_at' => now(),
+                ]);
 
-            $this->dispatchOutbox('approval_request.expired', $request);
+                $this->writeAudit('approval_request.expired', $request, (int) $request->maker_id, [
+                    'expired_at' => now()->toIso8601String(),
+                ]);
 
-            $count++;
+                $this->dispatchOutbox('approval_request.expired', $request);
+
+                return true;
+            });
+
+            if ($expired) {
+                $count++;
+            }
         }
 
         return $count;
@@ -367,6 +420,8 @@ final class ApprovalRequestService
                 'operation_type' => $request->operation_type,
                 'status'         => $request->status,
             ], $afterState),
+            requestId:     AuditContext::requestId(),
+            correlationId: AuditContext::correlationId(),
             streamId:    'governance:' . now()->format('Y-m'),
         ));
     }

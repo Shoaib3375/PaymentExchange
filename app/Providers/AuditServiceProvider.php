@@ -17,6 +17,8 @@ use App\Models\WithdrawRequest;
 use App\Services\Governance\PermissionHistoryHealth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Events\PermissionAttachedEvent;
+use Spatie\Permission\Events\PermissionDetachedEvent;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
 
@@ -62,6 +64,15 @@ class AuditServiceProvider extends ServiceProvider
         Event::listen(
             RoleDetachedEvent::class,
             [RoleChangeAuditListener::class, 'handleRoleDetached'],
+        );
+        // Phase 2B-3 (O6): direct permission grant / revoke (permission.granted / permission.revoked).
+        Event::listen(
+            PermissionAttachedEvent::class,
+            [RoleChangeAuditListener::class, 'handlePermissionAttached'],
+        );
+        Event::listen(
+            PermissionDetachedEvent::class,
+            [RoleChangeAuditListener::class, 'handlePermissionDetached'],
         );
 
         // ── FE-M09a: Permission change history (permission_changes table) ─────

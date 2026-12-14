@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Models\WalletHold;
+use App\Services\Fintech\HoldStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -27,10 +29,16 @@ use Illuminate\Support\Facades\Log;
  * config('fintech.ledger.reference_types') with an optional status column
  * and terminal states configured below. Unknown reference_types are logged
  * as UNKNOWN_REFERENCE_TYPE and counted as suspect.
+ *
+ * REQUIRED operational check (Phase 2B-2, fix 4): exit 0 PASSED (0 suspects), 1 FAILED (at least one
+ * suspect hold; OD-B2-6, previously exit 0), 3 SKIPPED (holds disabled; never 0 unless --allow-skip).
  */
 class DetectOrphanHoldsCommand extends Command
 {
-    protected $signature = 'fintech:detect-orphan-holds';
+    use ReportsCheckOutcome;
+
+    protected $signature = 'fintech:detect-orphan-holds
+                            {--allow-skip : Exit 0 instead of 3 when the check is skipped (only for callers that run it with holds off on purpose)}';
 
     protected $description = 'Detect wallet holds whose source reference no longer exists or is in a terminal state (FE-M04). Read-only.';
 
@@ -51,13 +59,12 @@ class DetectOrphanHoldsCommand extends Command
 
     public function handle(): int
     {
-        // Guard: when the holds feature is disabled, querying wallet_holds would
+        // Guard: when the holds feature is disabled, querying balance_holds would
         // return zero results, which is indistinguishable from a healthy active
         // system with no orphaned holds. Emit an explicit message so operators
-        // know the check was skipped, not passed. Consistent with ExpireHoldsCommand.
+        // know the check was skipped, not passed: SKIPPED (exit 3), never PASSED.
         if (! config('fintech.wallet.holds_enabled', false)) {
-            $this->warn('fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false). Skipping orphan detection.');
-            return 0;
+            return $this->skipped('fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false); orphan detection was not executed.');
         }
 
         $count = 0;
@@ -108,6 +115,14 @@ class DetectOrphanHoldsCommand extends Command
                     ) {
                         $suspect = true;
                         $reason  = 'reference_in_terminal_state:' . $row->{$mapping['status_column']};
+                    } elseif (
+                        $refType === 'withdraw_request'
+                        && in_array($row->status, ['approved', 'processing'], true)
+                    ) {
+                        // Phase 2: an approved withdrawal's hold must already be SETTLED. An ACTIVE hold
+                        // here means the funds are encumbered although the debit already happened.
+                        $suspect = true;
+                        $reason  = 'withdrawal_' . $row->status . '_hold_still_active';
                     }
 
                     if ($suspect) {
@@ -127,8 +142,30 @@ class DetectOrphanHoldsCommand extends Command
                 }
             });
 
+        // Phase 2: more than one ACTIVE attempt (terminal attempts are history) for the same withdrawal. The UNIQUE constraint only
+        // covers one wallet/asset, so this catches cross-wallet or cross-asset duplicates. Report only.
+        $duplicates = HoldStore::wallet()
+            ->select('reference_key as reference_id', DB::raw('COUNT(*) AS holds'))
+            ->where('reference_type', 'withdraw_request')
+            ->where('purpose', WalletHold::PURPOSE_WITHDRAWAL)
+            ->whereIn('state', WalletHold::ACTIVE_STATES)
+            ->groupBy('reference_key')
+            ->havingRaw('COUNT(*) > 1')
+            ->get();
+        foreach ($duplicates as $dup) {
+            Log::warning('fintech:detect-orphan-holds: duplicate holds for one withdrawal.', [
+                'reference_type' => 'withdraw_request',
+                'reference_id'   => $dup->reference_id,
+                'holds'          => (int) $dup->holds,
+                'reason'         => 'duplicate_holds_for_withdrawal',
+            ]);
+            $count++;
+        }
+
         $this->info("Orphan detection complete. Found {$count} suspect holds.");
 
-        return 0;
+        return $count > 0
+            ? $this->failed("{$count} suspect hold(s); see the warning log lines (report only, nothing was changed).")
+            : $this->passed('no suspect holds.');
     }
 }

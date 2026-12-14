@@ -1,0 +1,84 @@
+Dev database command outcomes (app container env, DB_DATABASE=paymentexchange, all flags OFF). Run 2026-12-12T18:32:08.3118648+06:00. Read-only: expire-holds and reconcile skip before touching data. stdout+stderr captured.
+
+$ php artisan fintech:wallet-integrity-check
+SKIPPED: fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false); the invariant check was not executed.
+OUTCOME: SKIPPED (exit 3). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.
+EXIT=3
+
+$ php artisan fintech:wallet-integrity-check --allow-skip
+SKIPPED: fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false); the invariant check was not executed.
+OUTCOME: SKIPPED (allowed by --allow-skip, exit 0). Nothing was executed.
+EXIT=0
+
+$ php artisan fintech:detect-orphan-holds
+SKIPPED: fintech:detect-orphan-holds: holds are disabled (fintech.wallet.holds_enabled = false); orphan detection was not executed.
+OUTCOME: SKIPPED (exit 3). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.
+EXIT=3
+
+$ php artisan fintech:withdrawal-holds-rollback-check
+No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.
+OUTCOME: PASSED - no active withdrawal hold.
+EXIT=0
+
+$ php artisan fintech:migration-rollback-preflight --steps=1
+Rollback order (migrate:rollback --step=1):
++---+---------------------------------------------------------------------+--------+-----------------------+
+| # | migration                                                           | status | reasons (counts only) |
++---+---------------------------------------------------------------------+--------+-----------------------+
+| 1 | 2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair | SAFE   | -                     |
++---+---------------------------------------------------------------------+--------+-----------------------+
+A multi-step rollback commits migration by migration and can partially apply. Every Phase 2 down() calls the shared PhaseTwoRollbackGuard first; the common conditions (active holds, hold operation records, hold-backed pending withdrawals, repair cases) are checked by every Phase 2 migration, so they refuse at the first Phase 2 migration to run. Migration-specific conditions are checked only by their own migration.
+OVERALL: SAFE (no registered Phase 2 refusal condition is violated). Nothing was changed.
+OUTCOME: PASSED - 1 Phase 2 migration(s) SAFE.
+EXIT=0
+
+$ php artisan fintech:wallet-ledger-compare
+SKIPPED: fintech:wallet-ledger-compare: no wallet could be compared with the ledger (no wallet exists); nothing was verified.
+OUTCOME: SKIPPED (exit 3). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.
+Database: paymentexchange   ledger enabled: no   source of truth: operational wallets.balance   corrections: none
+Wallets: 0   compared: 0   MATCH: 0   DRIFT: 0   NOT_COMPARABLE: 0   cases opened: 0
+{"message":"fintech.wallet_ledger_compare","context":{"database":"paymentexchange","ledger_enabled":false,"wallets":0,"compared":0,"matched":0,"drift":0,"not_comparable":0,"not_comparable_reasons":[],"cases_opened":0,"corrections":"none","exit":3},"level":200,"level_name":"INFO","channel":"local","datetime":"2026-12-12T12:33:44.939989+00:00","extra":{}}
+EXIT=3
+
+$ php artisan fintech:wallet-ledger-compare --json
+{
+    "outcome": "skipped",
+    "skip_reason": "fintech:wallet-ledger-compare: no wallet could be compared with the ledger (no wallet exists); nothing was verified.",
+    "allow_skip": false,
+    "database": "paymentexchange",
+    "ledger_enabled": false,
+    "source_of_truth": "operational wallets.balance (fintech.ledger.authoritative = false)",
+    "wallets": 0,
+    "compared": 0,
+    "matched": 0,
+    "drift": 0,
+    "not_comparable": 0,
+    "not_comparable_reasons": [],
+    "cases_opened": 0,
+    "corrections": "none",
+    "results": []
+}
+{"message":"fintech.wallet_ledger_compare","context":{"database":"paymentexchange","ledger_enabled":false,"wallets":0,"compared":0,"matched":0,"drift":0,"not_comparable":0,"not_comparable_reasons":[],"cases_opened":0,"corrections":"none","exit":3},"level":200,"level_name":"INFO","channel":"local","datetime":"2026-12-12T12:33:59.837057+00:00","extra":{}}
+EXIT=3
+
+$ php artisan fintech:wallet-ledger-compare --allow-skip
+SKIPPED: fintech:wallet-ledger-compare: no wallet could be compared with the ledger (no wallet exists); nothing was verified.
+OUTCOME: SKIPPED (allowed by --allow-skip, exit 0). Nothing was executed.
+Database: paymentexchange   ledger enabled: no   source of truth: operational wallets.balance   corrections: none
+Wallets: 0   compared: 0   MATCH: 0   DRIFT: 0   NOT_COMPARABLE: 0   cases opened: 0
+{"message":"fintech.wallet_ledger_compare","context":{"database":"paymentexchange","ledger_enabled":false,"wallets":0,"compared":0,"matched":0,"drift":0,"not_comparable":0,"not_comparable_reasons":[],"cases_opened":0,"corrections":"none","exit":0},"level":200,"level_name":"INFO","channel":"local","datetime":"2026-12-12T12:34:14.217992+00:00","extra":{}}
+EXIT=0
+
+$ php artisan fintech:wallet-ledger-compare --wallet=abc
+USAGE: --wallet must be a positive integer wallet id.
+EXIT=2
+
+$ php artisan fintech:expire-holds --dry-run
+SKIPPED: fintech:expire-holds: holds are disabled (fintech.wallet.holds_enabled = false); no hold was examined or expired.
+OUTCOME: SKIPPED (exit 3). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.
+EXIT=3
+
+$ php artisan fintech:reconcile WALLET_BALANCE --dry-run
+SKIPPED: Reconciliation is disabled. Set FINTECH_RECONCILIATION_ENABLED=true to enable. No reconciliation was run.
+OUTCOME: SKIPPED (exit 3). Nothing was executed; pass --allow-skip only if running it with the feature off is intended.
+EXIT=3

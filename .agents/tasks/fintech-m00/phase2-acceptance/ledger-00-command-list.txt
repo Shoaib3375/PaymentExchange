@@ -1,0 +1,54 @@
+### php artisan list fintech
+Laravel Framework 13.30.1
+
+Usage:
+  command [options] [arguments]
+
+Options:
+  -h, --help            Display help for the given command. When no command is given display help for the list command
+      --silent          Do not output any message
+  -q, --quiet           Only errors are displayed. All other output is suppressed
+  -V, --version         Display this application version
+      --ansi|--no-ansi  Force (or disable --no-ansi) ANSI output
+  -n, --no-interaction  Do not ask any interactive question
+      --env[=ENV]       The environment the command should run under
+  -v|vv|vvv, --verbose  Increase the verbosity of messages: 1 for normal output, 2 for more verbose output and 3 for debug
+
+Available commands for the "fintech" namespace:
+  fintech:access-review                    Report users with elevated roles ΓÇö read-only governance review (FE-M09b).
+  fintech:assets-backfill-plan             FE-M01: dry-run report of the asset registry backfill (no writes, no apply mode)
+  fintech:audit-verify                     Verify the cryptographic hash chain of a financial_audit_entries stream.
+  fintech:compliance-integrations-status   Read-only status of the configurable compliance integrations (informational).
+  fintech:custody-untagged-accounts        List custody accounts of multi-network assets without a valid network tag (read-only).
+  fintech:detect-orphan-holds              Detect wallet holds whose source reference no longer exists or is in a terminal state (FE-M04). Read-only.
+  fintech:detect-stuck-outbox              Detect (and optionally reset) outbox events stuck in PUBLISHING status.
+  fintech:expire-approval-requests         Expire pending approval requests that have passed their expiry timestamp (FE-M09b).
+  fintech:expire-holds                     Expire wallet holds whose expiry date has passed (FE-M04).
+  fintech:guest-documents-encrypt          Plan (dry-run) or execute per-file encryption of legacy identity documents.
+  fintech:guest-documents-inventory        Read-only, PII-free inventory of stored legacy identity documents (counts only).
+  fintech:guest-documents-purge            Dry-run (default) or execute deletion of expired legacy identity document files.
+  fintech:guest-legacy-exchange-readiness  Read-only readiness gate for retiring the legacy guest/exchange create endpoint (exit 1 until READY).
+  fintech:guest-manual-review-readiness    Read-only readiness checklist for enabling guest manual review (exit 1 until every item is PASS).
+  fintech:guest-manual-review-report       Read-only report of guest orders in manual review (no deposit address).
+  fintech:guest-manual-review-sla          List guest manual-review cases at risk of or past SLA (read-only; optional breach events).
+  fintech:guest-reconcile                  Detect guest-order reconciliation exceptions and open cases (no automatic correction).
+  fintech:guest-reconciliation-report      Read-only report of guest-order reconciliation cases, aging and uncovered exceptions.
+  fintech:guest-review-audit-verify        Read-only: verify the guest manual-review audit hash chain (exit 1 if broken).
+  fintech:investigation-issue-token        Issue a read-only Sanctum token (ability service:investigation:read) for the AGIO investigation service
+  fintech:investigation-revoke-tokens      Revoke the Sanctum tokens of the AGIO investigation service identity
+  fintech:ledger-shadow-compare            FE-M02: dry-run comparison of wallet balances and the v2 ledger (no writes, no apply mode)
+  fintech:ledger-trial-balance             FE-M02: read-only trial balance per asset and ledger integrity checks (no writes, no corrections)
+  fintech:monitoring-report                Read-only report of shadow risk monitoring cases and triggered rules.
+  fintech:monitoring-self-check            Read-only self-check of the shadow risk monitoring configuration.
+  fintech:outbox-status                    Report outbox event queue health (read-only). Exits 1 when thresholds are exceeded.
+  fintech:permission-history-check         Verify permission_changes history is wired (flag + listener registration). Exit 1 on problem.
+  fintech:reconcile                        Run the FE-M08 reconciliation engine for a given type and period (shadow-only).
+  fintech:reconciliation-status            Show reconciliation engine status (open cases, aging, outstanding amounts). Read-only (FE-M08).
+  fintech:recover-workflows                Re-enqueue stale RUNNING financial workflows (FE-M05).
+  fintech:replay-outbox                    Replay PUBLISHED or DEAD outbox events by inserting new PENDING rows (dry-run by default; use --confirm to replay)
+  fintech:wallet-integrity-check           Verify wallet hold invariants (INV-HOLD-1..3). Read-only (FE-M04).
+  fintech:withdrawal-holds-expiry-monitor  Alert on withdrawal holds nearing expiry and expired holds on pending withdrawals (Phase 2). No financial action.
+  fintech:withdrawal-holds-rollback-check  Exit 1 while active withdrawal holds exist; lists the permitted resolution per withdrawal (Phase 2). Read-only.
+  fintech:withdrawal-holds-status          Report hold-backed vs legacy withdrawals, active withdrawal holds and orphans (Phase 2). Read-only.
+  fintech:workflow-status                  Show a summary of financial_workflows grouped by state and type (read-only, FE-M05).
+### exit code: 0

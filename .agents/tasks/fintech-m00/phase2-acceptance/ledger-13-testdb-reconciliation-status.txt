@@ -1,0 +1,32 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:reconciliation-status
+
+Reconciliation Status
+=====================
+Feature flag:        DISABLED (FINTECH_RECONCILIATION_ENABLED=false)
+
+[SHADOW MODE: flag is OFF. Data shown is from existing DB rows only.]
+Last completed run:  None
+Dead-man status:     OVERDUE ΓÇö no completed run in 25 hours!
+
+Open cases:          0  (0 critical, 0 high, 0 medium, 0 low)
++----------+------------+
+| Severity | Open Cases |
++----------+------------+
+| CRITICAL | 0          |
+| HIGH     | 0          |
+| MEDIUM   | 0          |
+| LOW      | 0          |
+| TOTAL    | 0          |
++----------+------------+
+
++----------------+-------+
+| Aging Bucket   | Count |
++----------------+-------+
+| Open > 1 day   | 0     |
+| Open > 7 days  | 0     |
+| Open > 30 days | 0     |
++----------------+-------+
+
+[SHADOW MODE: flag is OFF. These results are from existing DB rows.]
+
+### exit code: 0

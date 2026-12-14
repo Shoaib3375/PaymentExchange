@@ -1,0 +1,9 @@
+### psql paymentexchange_test non-empty tables after reset: select relname, n_live_tup from pg_stat_user_tables where n_live_tup>0 order by 1
+         relname         | n_live_tup 
+-------------------------+------------
+ ledger_account_mappings |          8
+ ledger_account_types    |         17
+ migrations              |        113
+(3 rows)
+
+

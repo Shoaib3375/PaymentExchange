@@ -1,0 +1,48 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\AuditorRolePermissionsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role has only view permissions[39m[90m                              [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor has at least one permission[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\AuditorRoleTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role exists in seeder[39m[90m                                       [39m [90m0.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery auditor permission is a view permission[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor role contains no write or modify permissions[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mauditor does not hold all permissions sentinel[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msuper admin uses all sentinel[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscan list covers the known guest files[39m[90m                              [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest files do not reference governance stepup hold workflow ledger[39m[90mΓÇª[39m [90m0.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner detects forbidden references and ignores comments and plain strings[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\HoldSingleWriterTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90monly allow listed files in app write hold state[39m[90m                     [39m [90m2.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mallow list entries exist and are justified[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags every write shape and ignores reads and comments[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner would catch a new offender file[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\NoDirectBalanceUpdateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags known violations and ignores comments[39m[90m                 [39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code does not write ledger tables or balances outside the froze[39m[90mΓÇª[39m [90m2.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the ledger domain references the posting service[39m[90m               [39m [90m2.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger domain is isolated from holds wallet models and guest exchan[39m[90mΓÇª[39m [90m2.51s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe two commands are read only and do not use the posting service[39m[90m   [39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90magio is never an authoritative actor[39m[90m                                [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\Phase2b1NoFloatMoneyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ services/ fint[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ support/ fintech/ phase two rollback guard.php"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ commands/ fintech/ migration rollback preflight command.php"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ console/ comma[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ http/ controll[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "app/ exceptions/ fintech/ hold repair exception.php"[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mno float money in phase2b1 files with data set "database/migrations[39m[90mΓÇª[39m [90m0.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags float use and ignores comments[39m
+
+  [90mTests:[39m    [32;1m32 passed[39;22m[90m (149 assertions)[39m
+  [90mDuration:[39m [39m17.22s[39m
+

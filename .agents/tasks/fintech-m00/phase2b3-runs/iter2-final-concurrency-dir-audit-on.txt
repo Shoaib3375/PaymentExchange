@@ -1,0 +1,92 @@
+# Phase 2B-3 review iteration 2 recorded run: FINTECH_AUDIT_ENABLED=true (inherited by the worker processes): tests/Feature/Ledger/Concurrency by path on committed HEAD
+# started_at_utc: 2026-12-13T22:39:43Z
+# git_head: 5899fd59c5ddc4cbb49261698a53090952036112
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec -e FINTECH_AUDIT_ENABLED=true payment-exchange-app php artisan test tests/Feature/Ledger/Concurrency
+# ------------------------------------------------------------------
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mmulti wallet transaction and an adjust of its second wallet do not[39m[90mΓÇª[39m [90m58.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90maudit on movements on unrelated wallets do not wait for each other[39m[90m [39m [90m22.79s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\BulkWithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo bulk requests for same withdrawals debit each exactly once[39m[90m     [39m [90m17.80s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbulk and single approve of same withdrawal debit exactly once[39m[90m      [39m [90m19.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping bulk requests exceeding balance never go negative[39m[90m      [39m [90m17.56s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\ConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo concurrent debits of one account never overdraw[39m[90m                [39m [90m14.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mlock order prevents deadlock when journals touch accounts in oppos[39m[90mΓÇª[39m [90m26.68s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mduplicate idempotency key from two workers replays one post[39m[90m        [39m [90m27.78s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\GuestManualReviewConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo approvers racing approve exactly once[39m[90m                          [39m [90m13.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove and reject racing serialize to a consistent state[39m[90m          [39m [90m20.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo recorders racing record once and close the reconciliation case[39m[90mΓÇª[39m [90m16.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msod holds under racing requests from the recommender[39m[90m               [39m [90m18.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\Phase2b1ConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mparallel submits that exactly fit reserve exactly the balance[39m[90m      [39m [90m34.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove racing reject has one winner and one terminal hold event[39m[90m   [39m [90m35.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo repairs racing on branch a debit and settle exactly once[39m[90m       [39m [90m21.23s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo repairs racing on branch b reconcile once and never touch the[39m[90mΓÇª [39m [90m11.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo repairs racing on branch c open exactly one case and change no[39m[90mΓÇª[39m [90m35.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mretry racing expiry never reactivates a terminal hold and keeps at[39m[90mΓÇª[39m [90m27.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent retries after expiry create exactly one new attempt[39m[90m     [39m [90m38.15s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\Phase2b1CrashTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m91.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m41.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m58.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch a is atomic when the worker dies or fails with data[39m[90mΓÇª [39m [90m40.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch b is atomic when killed after the settle[39m[90m             [39m [90m28.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrepair branch c is atomic when killed after the case insert[39m[90m        [39m [90m32.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma retry attempt is atomic when killed after the reserve[39m[90m            [39m [90m30.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry is atomic when killed after the state update[39m[90m                [39m [90m28.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\Phase2b2ConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo debits racing on reserved funds never both pass[39m[90m                [39m [90m17.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin adjust racing withdrawal submit has exactly one winner[39m[90m       [39m [90m11.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange debit racing withdrawal settle both fit and settle exactl[39m[90mΓÇª[39m [90m17.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mparallel ledger compare runs open exactly one drift case[39m[90m           [39m [90m22.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange debit racing withdrawal settle cannot spend the settling[39m[90mΓÇª [39m [90m27.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalApprovalConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approvals of same withdrawal debit exactly once[39m[90m         [39m [90m18.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mconcurrent approve and reject serialize to a consistent state[39m[90m      [39m [90m22.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90moverlapping approvals exceeding balance never go negative[39m[90m          [39m [90m18.46s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mparallel submits reserve only what fits and never go negative[39m[90m      [39m [90m19.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmany parallel submits of small amounts cap at the balance[39m[90m          [39m [90m44.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit racing with approve never oversells the wallet[39m[90m              [39m [90m17.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit racing with reject ends consistent whichever wins[39m[90m           [39m [90m12.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo approvers racing on one hold backed withdrawal settle and debi[39m[90mΓÇª[39m [90m17.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject racing with approve has a single winner and consistent fina[39m[90mΓÇª[39m [90m13.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mracing bulk rejects release each hold exactly once[39m[90m                 [39m [90m18.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mracing bulk approves settle each hold exactly once[39m[90m                 [39m [90m16.83s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\WithdrawalHoldsCrashTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m14.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m15.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m15.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90msubmit is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m28.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m72.43s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "kil[39m[90mΓÇª[39m [90m55.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m64.72s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove is atomic when the worker dies or fails with data set "thr[39m[90mΓÇª[39m [90m51.10s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "kill[39m[90mΓÇª[39m [90m34.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreject is atomic when the worker dies or fails with data set "thro[39m[90mΓÇª[39m [90m62.73s[39m  
+
+  [90mTests:[39m    [32;1m53 passed[39;22m[90m (1074 assertions)[39m
+  [90mDuration:[39m [39m1576.10s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 0
+# finished_at_utc: 2026-12-13T23:06:14Z

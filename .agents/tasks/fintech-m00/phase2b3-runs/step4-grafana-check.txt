@@ -1,0 +1,14 @@
+# Grafana live check (read-only) at 2026-12-13T16:01:45Z
+# GET http://localhost:3001/api/health
+error: The request was canceled due to the configured HttpClient.Timeout of 5 seconds elapsing.
+# docker ps -a (all containers; no grafana/loki/prometheus container exists):
+payment-exchange-frontend Up 6 hours
+agio-investigation-investigation-api-1 Exited (255) 25 hours ago
+agio-investigation-investigation-database-1 Exited (255) 25 hours ago
+payment-exchange-app Up 6 hours
+payment-exchange-db-replica-2 Up 6 hours (healthy)
+payment-exchange-db-replica-1 Up 6 hours (healthy)
+payment-exchange-redis Up 6 hours (healthy)
+payment-exchange-db-primary Up 6 hours (healthy)
+payment-exchange-rabbitmq Up 6 hours (healthy)
+payment-exchange-mailpit Up 6 hours (healthy)

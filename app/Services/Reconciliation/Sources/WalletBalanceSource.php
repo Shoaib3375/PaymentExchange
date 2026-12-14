@@ -33,9 +33,10 @@ final class WalletBalanceSource implements ReconciliationSourceInterface
         try {
             $query = DB::table('wallets as w')
                 ->join('currencies as c', 'c.id', '=', 'w.currency_id')
-                ->leftJoin('wallet_holds as wh', function ($join) use ($range) {
+                ->leftJoin('balance_holds as wh', function ($join) use ($range) {
                     $join->on('wh.wallet_id', '=', 'w.id')
-                        ->whereIn('wh.state', ['active', 'pending'])
+                        ->where('wh.hold_kind', 'wallet')
+                        ->whereIn('wh.state', ['PENDING', 'RESERVED', 'PARTIALLY_SETTLED'])
                         ->where('wh.created_at', '<', $range->to);
                 })
                 ->select([
@@ -47,7 +48,7 @@ final class WalletBalanceSource implements ReconciliationSourceInterface
                     'w.pending_balance',
                     'w.status',
                     'c.code as asset_code',
-                    DB::raw("COALESCE(SUM(wh.amount::numeric), '0') as holds_sum"),
+                    DB::raw("COALESCE(SUM(wh.amount::numeric - wh.settled_amount::numeric), '0') as holds_sum"),
                 ])
                 ->whereNotNull('w.user_id')   // exclude guest wallets
                 ->groupBy('w.id', 'w.user_id', 'w.currency_id', 'w.balance', 'w.frozen_balance', 'w.pending_balance', 'w.status', 'c.code')

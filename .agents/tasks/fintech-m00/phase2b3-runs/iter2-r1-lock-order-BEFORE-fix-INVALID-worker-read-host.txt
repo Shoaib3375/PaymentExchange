@@ -1,0 +1,59 @@
+# Phase 2B-3 review iteration 2 recorded run: R1 lock-order test against the UNFIXED month-wide wallet stream (expected to fail: demonstrates the finding)
+# started_at_utc: 2026-12-13T17:25:02Z
+# git_head: b2c2dd6bd87d68ef34e5bde20cff5612eca52bc5
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php
+# ------------------------------------------------------------------
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mmulti wallet transaction and an adjust of its second wallet do not[39m[90mΓÇª[39m [90m30.88s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90maudit on movements on unrelated wallets do not wait for each other[39m[90m [39m [90m14.03s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[22m [90m>[39m multiΓÇª   
+[39;1m  adjust: [{"status":200,"elapsed_ms":3850},{"status":0,"exception":"Illuminate\\Database\\QueryException","code":"0","sqlstate":"0","message":"Database hosts array is empty. (Connection: pgsql, Host: , Port: 5432, Database: paymentexchange_test, SQL: select * from \"users\" where \"users\".\"id\" = 1633 limit 1)"}]
+Failed asserting that 0 is identical to 200.[39;22m
+
+  at [32mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39m:[32m157[39m
+    153Γûò             ['action' => 'adjust', 'wallet_id' => $b->id, 'amount' => '-5', 'delay_ms' => 500],
+    154Γûò         ]);
+    155Γûò 
+    156Γûò         $this->assertSame(200, $results[0]['status'], 'multi-wallet transaction: '.json_encode($results));
+  Γ₧£ 157Γûò         $this->assertSame(200, $results[1]['status'], 'adjust: '.json_encode($results));
+    158Γûò         $this->assertSame('110.00000000', $this->balance(0));
+    159Γûò         $this->assertSame('105.00000000', $this->balance(1));
+    160Γûò 
+    161Γûò         $this->assertSame([WalletLedgerService::auditStreamId((int) $a->id)], $this->streamsOf(0));
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39;22m:[39;1m157[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[22m [90m>[39m auditΓÇª   
+[39;1m  [{"status":200,"elapsed_ms":3782},{"status":500,"elapsed_ms":425,"exception":"Illuminate\\Database\\QueryException","code":"0","sqlstate":"0","message":"Database hosts array is empty. (Connection: pgsql, Host: , Port: 5432, Database: paymentexchange_test, SQL: select * from \"wallets\" where \"wallets\".\"id\" = 468 limit 1)"}]
+Failed asserting that 500 is identical to 200.[39;22m
+
+  at [32mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39m:[32m182[39m
+    178Γûò             ['action' => 'credit', 'wallet_id' => $c->id, 'amount' => '1', 'delay_ms' => 500],
+    179Γûò         ]);
+    180Γûò 
+    181Γûò         $this->assertSame(200, $results[0]['status'], json_encode($results));
+  Γ₧£ 182Γûò         $this->assertSame(200, $results[1]['status'], json_encode($results));
+    183Γûò         $this->assertLessThan(1000, $results[1]['elapsed_ms'], 'the unrelated credit waited for the other transaction: '.json_encode($results));
+    184Γûò         $this->assertSame('101.00000000', $this->balance(2));
+    185Γûò         $this->assertSame([WalletLedgerService::auditStreamId((int) $c->id)], $this->streamsOf(2));
+    186Γûò         $this->assertChainIntact(WalletLedgerService::auditStreamId((int) $c->id));
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39;22m:[39;1m182[39;22m
+
+
+  [90mTests:[39m    [31;1m2 failed[39;22m[90m (8 assertions)[39m
+  [90mDuration:[39m [39m75.22s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 1
+# finished_at_utc: 2026-12-13T17:26:50Z

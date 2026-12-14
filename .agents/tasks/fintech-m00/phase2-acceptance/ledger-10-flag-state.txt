@@ -1,0 +1,3 @@
+### timeout 60 php artisan tinker --execute="echo json_encode([config(\"fintech.wallet.holds_enabled\"),config(\"fintech.wallet.withdrawal_holds.enabled\"),config(\"fintech.reconciliation.enabled\"),config(\"fintech.governance.enforce\"),config(\"fintech.audit.enabled\"),config(\"fintech.ledger.enabled\")]);"
+[false,false,false,false,false,false]
+### exit code: 0

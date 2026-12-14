@@ -1,0 +1,225 @@
+# INVALID / PARTIAL TRANSCRIPT - NOT USED AS EVIDENCE.
+# The first emergency-stop drill attempt kept running after the agent tool call returned; the agent deleted this
+# file (and the drill state file) mid-run believing the run had failed, so the header (php -v, image id) and steps
+# 0a-1 are missing. The steps below did run against paymentexchange_test. The test DB was then restored from the
+# pre-drill dump and the drill was repeated from the start: see drill-emergency-stop.txt.
+
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4BKCAP0PG0F76C7C3WC52","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","db_reads":9,"db_writes":4,"db_primary_queries":0,"db_replica_queries":13,"db_replica_hosts":["replica"],"db_total_time_ms":79.38,"http_method":"POST","http_path":"api/v1/withdrawal/withdraw","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:00:53.090227+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4BKCAP0PG0F76C7C3WC52","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:00:53.204091+00:00","extra":{}}
+HTTP POST /api/v1/withdrawal/withdraw -> 201
+  body: {"success":true,"message":"Withdrawal request submitted successfully","withdraw_request":{"reference":"WTH-6B1DC41021698","currency":"DRLB45","amount":"50.00000000","fee_amount":"0.00000000","net_amount":"50.00000000","status":"pending","created_at":"2026-12-12T22:00:48.000000Z"}}
+  -> withdrawal_id=125 hold_reserved=absent
+after submit: wallet_id=123 balance=1000.00000000 reserved=300.00000000 available=700.00000000 debits=0
+  withdrawal_id=123 status=pending amount=100.00000000 hold_backed=yes holds=[#41:RESERVED]
+  withdrawal_id=124 status=pending amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=pending amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## 2a VERIFY: status
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-status'
+Withdrawal holds status (read-only)
+holds_enabled=true withdrawal_holds.enabled=false
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 2       | 0        | 0          | 0         | 0        |
+| legacy      | 1       | 0        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=2
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+# exit_code: 0
+
+## 2b VERIFY: rollback-check must exit 1 while holds are active
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-rollback-check'
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+2 active withdrawal hold(s) must be resolved before disabling holds:
+withdrawal_id=123 hold_id=41 withdrawal_status=pending resolution=approve OR reject (reject releases the hold)
+withdrawal_id=124 hold_id=42 withdrawal_status=pending resolution=approve OR reject (reject releases the hold)
+OUTCOME: FAILED - 2 active withdrawal hold(s); do not disable holds yet.
+{"message":"fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=FAILED","context":{"summary":"2 active withdrawal hold(s); do not disable holds yet."},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:02:15.274264+00:00","extra":{}}
+# exit_code: 1
+
+## X1 WRONG ORDER (simulated operator mistake): master switch off with active holds; approve w1 must be 409 HOLD_SERVICE_DISABLED and write nothing
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php approve w1'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"fintech.hold.service_disabled action=approve","context":{"request_id":"req_01M9P4F19PRBZ0PJ59MFFMPJDF","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","hold_id":41,"withdrawal_id":123,"code":"HOLD_SERVICE_DISABLED"},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:02:40.557230+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4F19PRBZ0PJ59MFFMPJDF","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":8,"db_writes":0,"db_primary_queries":0,"db_replica_queries":8,"db_replica_hosts":["replica"],"db_total_time_ms":55.14,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/123/approve","http_status":409},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:02:42.643302+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4F19PRBZ0PJ59MFFMPJDF","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:02:42.668886+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/123/approve -> 409
+  body: {"success":false,"code":"HOLD_SERVICE_DISABLED","message":"Wallet holds are disabled while this withdrawal has an active hold. Re-enable holds and finish the drain."}
+after approve: wallet_id=123 balance=1000.00000000 reserved=300.00000000 available=700.00000000 debits=0
+  withdrawal_id=123 status=pending amount=100.00000000 hold_backed=yes holds=[#41:RESERVED]
+  withdrawal_id=124 status=pending amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=pending amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## X2 WRONG ORDER: reject w2 with master off must be 409 HOLD_SERVICE_DISABLED
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php reject w2'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=false fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"fintech.hold.service_disabled action=reject","context":{"request_id":"req_01M9P4G1ZCNPYJGE1HHJ6DPV2R","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","hold_id":42,"withdrawal_id":"124","code":"HOLD_SERVICE_DISABLED"},"level":300,"level_name":"WARNING","channel":"staging","datetime":"2026-12-12T22:03:12.155738+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4G1ZCNPYJGE1HHJ6DPV2R","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":4,"db_writes":0,"db_primary_queries":0,"db_replica_queries":4,"db_replica_hosts":["replica"],"db_total_time_ms":21.75,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/124/reject","http_status":409},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:03:13.117130+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4G1ZCNPYJGE1HHJ6DPV2R","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:03:13.130996+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/124/reject -> 409
+  body: {"success":false,"code":"HOLD_SERVICE_DISABLED","message":"Wallet holds are disabled while this withdrawal has an active hold. Re-enable holds and finish the drain."}
+after reject: wallet_id=123 balance=1000.00000000 reserved=300.00000000 available=700.00000000 debits=0
+  withdrawal_id=123 status=pending amount=100.00000000 hold_backed=yes holds=[#41:RESERVED]
+  withdrawal_id=124 status=pending amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=pending amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## X3 WRONG ORDER: status with master off logs fintech.holds.active_while_disabled
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-status'
+Withdrawal holds status (read-only)
+holds_enabled=false withdrawal_holds.enabled=false
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 2       | 0        | 0          | 0         | 0        |
+| legacy      | 1       | 0        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=2
+{"message":"fintech.holds.active_while_disabled count=2","context":{"source":"fintech:withdrawal-holds-status"},"level":500,"level_name":"CRITICAL","channel":"staging","datetime":"2026-12-12T22:03:53.705865+00:00","extra":{}}
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+# exit_code: 0
+
+## 3a DRAIN (master back on, withdrawal flag stays off): approve w1 settles its hold once
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php approve w1'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"WalletLedgerService: failed to emit journal entry for wallet 123: Posting would make account [USER-376-CCY245-CUSTOMER-ASSET] negative. Current balance: 0.00000000, change: -100.00000000","context":{"request_id":"req_01M9P4J497FS2DRHMSMB5FFP9N","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:04:21.646128+00:00","extra":{}}
+{"message":"fintech.hold.lifecycle event=settled","context":{"request_id":"req_01M9P4J497FS2DRHMSMB5FFP9N","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","hold_id":41,"wallet_id":123,"asset_id":245,"amount":"100.000000000000000000","state":"SETTLED","reference_type":"withdraw_request","reference_id":"123"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:04:22.117362+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4J497FS2DRHMSMB5FFP9N","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":30,"db_writes":14,"db_primary_queries":0,"db_replica_queries":44,"db_replica_hosts":["replica"],"db_total_time_ms":120.58,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/123/approve","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:04:23.053454+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4J497FS2DRHMSMB5FFP9N","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:04:23.067232+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/123/approve -> 200
+  body: {"success":true,"message":"Withdrawal approved successfully. Funds have been debited from user wallet.","withdrawal":{"id":123,"reference":"WTH-6B1DC3D9B2178","user_id":376,"currency_id":245,"amount":"100.00000000","fee_amount":"0.00000000","net_amount":"100.00000000","withdrawal_address":"[redacted]","withdrawal_details":"[redacted]","note":null,"status":"approved","admin_notes":"phase2b3 drill","transaction_hash":null,"approved_by":377,"approved_at":"2026-12-12T22:04:21.000000Z","processed_by":null,"processed_at":null,"created_at":"2026-12-12T21:59:53.000000Z","updated_at":"2026-12-12T22:04:21.000000Z","rejected_by":null,"rejected_at":null,"reviewed_by":null,"funds_reserved_at":"2026-12-12T21:59:53.000000Z","currency":{"id":245,"code":"DRLB45","name":"[redacted]"},"user":{"id":376,"name":"[redacted]","email":"[redacted]"}}}
+after approve: wallet_id=123 balance=900.00000000 reserved=200.00000000 available=700.00000000 debits=1
+  withdrawal_id=123 status=approved amount=100.00000000 hold_backed=yes holds=[#41:SETTLED]
+  withdrawal_id=124 status=pending amount=200.00000000 hold_backed=yes holds=[#42:RESERVED]
+  withdrawal_id=125 status=pending amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## 3b DRAIN: reject w2 releases its hold once
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php reject w2'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"fintech.hold.lifecycle event=released","context":{"request_id":"req_01M9P4K2K4RFD0N06H2Z7VF03F","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","hold_id":42,"wallet_id":123,"asset_id":245,"amount":"200.000000000000000000","state":"RELEASED","reference_type":"withdraw_request","reference_id":"124"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:04:54.025246+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4K2K4RFD0N06H2Z7VF03F","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":17,"db_writes":7,"db_primary_queries":0,"db_replica_queries":24,"db_replica_hosts":["replica"],"db_total_time_ms":56.55,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/124/reject","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:04:55.813688+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4K2K4RFD0N06H2Z7VF03F","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:04:55.821172+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/124/reject -> 200
+  body: {"success":true,"message":"Withdrawal rejected successfully","withdrawal":{"id":124,"reference":"WTH-6B1DC3DAA380F","user_id":376,"currency_id":245,"amount":"200.00000000","fee_amount":"0.00000000","net_amount":"200.00000000","withdrawal_address":"[redacted]","withdrawal_details":"[redacted]","note":null,"status":"rejected","admin_notes":"phase2b3 drill","transaction_hash":null,"approved_by":null,"approved_at":null,"processed_by":null,"processed_at":null,"created_at":"2026-12-12T21:59:54.000000Z","updated_at":"2026-12-12T22:04:53.000000Z","rejected_by":377,"rejected_at":"2026-12-12T22:04:53.000000Z","reviewed_by":null,"funds_reserved_at":"2026-12-12T21:59:54.000000Z","currency":{"id":245,"code":"DRLB45","name":"[redacted]"},"user":{"id":376,"name":"[redacted]","email":"[redacted]"}}}
+after reject: wallet_id=123 balance=900.00000000 reserved=0.00000000 available=900.00000000 debits=1
+  withdrawal_id=123 status=approved amount=100.00000000 hold_backed=yes holds=[#41:SETTLED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=pending amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## 3c DRAIN: approve w3 (legacy, submitted after the stop) debits once without a hold
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php approve w3'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"WalletLedgerService: failed to emit journal entry for wallet 123: Posting would make account [USER-376-CCY245-CUSTOMER-ASSET] negative. Current balance: 0.00000000, change: -50.00000000","context":{"request_id":"req_01M9P4MRCGVN6H5V50ADW5XWP3","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":400,"level_name":"ERROR","channel":"staging","datetime":"2026-12-12T22:05:56.165985+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4MRCGVN6H5V50ADW5XWP3","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":24,"db_writes":8,"db_primary_queries":0,"db_replica_queries":32,"db_replica_hosts":["replica"],"db_total_time_ms":79.33,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/125/approve","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:06:00.856388+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4MRCGVN6H5V50ADW5XWP3","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:06:00.880578+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/125/approve -> 200
+  body: {"success":true,"message":"Withdrawal approved successfully. Funds have been debited from user wallet.","withdrawal":{"id":125,"reference":"WTH-6B1DC41021698","user_id":376,"currency_id":245,"amount":"50.00000000","fee_amount":"0.00000000","net_amount":"50.00000000","withdrawal_address":"[redacted]","withdrawal_details":"[redacted]","note":null,"status":"approved","admin_notes":"phase2b3 drill","transaction_hash":null,"approved_by":377,"approved_at":"2026-12-12T22:05:56.000000Z","processed_by":null,"processed_at":null,"created_at":"2026-12-12T22:00:48.000000Z","updated_at":"2026-12-12T22:05:56.000000Z","rejected_by":null,"rejected_at":null,"reviewed_by":null,"funds_reserved_at":null,"currency":{"id":245,"code":"DRLB45","name":"[redacted]"},"user":{"id":376,"name":"[redacted]","email":"[redacted]"}}}
+after approve: wallet_id=123 balance=850.00000000 reserved=0.00000000 available=850.00000000 debits=2
+  withdrawal_id=123 status=approved amount=100.00000000 hold_backed=yes holds=[#41:SETTLED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=approved amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## 3d repeat approve w1 is idempotent (already_approved, no second debit)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php approve w1'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=false fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4Q1HCKXNCSN4J23X01BDN","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica","db_reads":4,"db_writes":0,"db_primary_queries":0,"db_replica_queries":4,"db_replica_hosts":["replica"],"db_total_time_ms":9.38,"http_method":"POST","http_path":"api/v1/admin/withdraw-requests/123/approve","http_status":200},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:07:08.544976+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4Q1HCKXNCSN4J23X01BDN","service":"exchange-api","environment":"staging","release":"","user_id":377,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:07:08.626933+00:00","extra":{}}
+HTTP POST /api/v1/admin/withdraw-requests/123/approve -> 200
+  body: {"success":true,"already_approved":true,"message":"Withdrawal was already approved. No further action taken.","withdrawal":{"id":123,"reference":"WTH-6B1DC3D9B2178","user_id":376,"currency_id":245,"amount":"100.00000000","fee_amount":"0.00000000","net_amount":"100.00000000","withdrawal_address":"[redacted]","withdrawal_details":"[redacted]","note":null,"status":"approved","admin_notes":"phase2b3 drill","transaction_hash":null,"approved_by":377,"approved_at":"2026-12-12T22:04:21.000000Z","processed_by":null,"processed_at":null,"created_at":"2026-12-12T21:59:53.000000Z","updated_at":"2026-12-12T22:04:21.000000Z","rejected_by":null,"rejected_at":null,"reviewed_by":null,"funds_reserved_at":"2026-12-12T21:59:53.000000Z","user":{"id":376,"name":"[redacted]","email":"[redacted]"},"currency":{"id":245,"code":"DRLB45","name":"[redacted]"}}}
+after approve: wallet_id=123 balance=850.00000000 reserved=0.00000000 available=850.00000000 debits=2
+  withdrawal_id=123 status=approved amount=100.00000000 hold_backed=yes holds=[#41:SETTLED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=approved amount=50.00000000 hold_backed=no holds=[]
+# exit_code: 0
+
+## 4a VERIFY: rollback-check exit 0 (hard precondition for the master switch)
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-rollback-check'
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.
+OUTCOME: PASSED - no active withdrawal hold.
+{"message":"fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=PASSED","context":{"summary":"no active withdrawal hold."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:07:42.356826+00:00","extra":{}}
+# exit_code: 0
+
+## 4b VERIFY: wallet integrity check
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:wallet-integrity-check'
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
+fintech:wallet-integrity-check complete. Pairs checked: 1. Violations: 0.
+OUTCOME: PASSED - no violations in 1 wallet/asset pair(s).
+{"message":"fintech.check.outcome command=fintech:wallet-integrity-check outcome=PASSED","context":{"summary":"no violations in 1 wallet/asset pair(s)."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:08:15.848040+00:00","extra":{}}
+# exit_code: 0
+
+## 4c VERIFY: orphan holds
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:detect-orphan-holds'
+Orphan detection complete. Found 0 suspect holds.
+OUTCOME: PASSED - no suspect holds.
+{"message":"fintech.check.outcome command=fintech:detect-orphan-holds outcome=PASSED","context":{"summary":"no suspect holds."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:08:48.411055+00:00","extra":{}}
+# exit_code: 0
+
+## 5 master switch off (safe now): status and rollback-check
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=false FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=false payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-status && php artisan fintech:withdrawal-holds-rollback-check'
+Withdrawal holds status (read-only)
+holds_enabled=false withdrawal_holds.enabled=false
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 0       | 1        | 0          | 0         | 1        |
+| legacy      | 0       | 1        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=0
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+AUDIT_REQUIRED gate: NOT_APPLICABLE (no activation flag on; the gate was not evaluated)
+No active withdrawal holds. Safe to set fintech.wallet.holds_enabled=false.
+OUTCOME: PASSED - no active withdrawal hold.
+{"message":"fintech.check.outcome command=fintech:withdrawal-holds-rollback-check outcome=PASSED","context":{"summary":"no active withdrawal hold."},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:09:35.318458+00:00","extra":{}}
+# exit_code: 0
+
+## 6 RESUME: both flags on again; a new submit reserves
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=true payment-exchange-app sh -c 'php .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/drill.php submit 20.00000000'
+# process: app_env=staging db=paymentexchange_test read_hosts=db fintech.wallet.holds_enabled=true fintech.wallet.withdrawal_holds.enabled=true fintech.wallet.withdrawal_holds.repair_enabled=false fintech.audit.enabled=true fintech.governance.enforce=false fintech.ledger.enabled=false
+{"message":"fintech.hold.lifecycle event=reserved","context":{"request_id":"req_01M9P4X1XR90A9E4DZS32NJ8VJ","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","hold_id":43,"wallet_id":123,"asset_id":245,"amount":"20.00000000","state":"RESERVED","reference_type":"withdraw_request","reference_id":"126"},"level":200,"level_name":"INFO","channel":"staging","datetime":"2026-12-12T22:10:22.121362+00:00","extra":{}}
+{"message":"db.request_summary","context":{"request_id":"req_01M9P4X1XR90A9E4DZS32NJ8VJ","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica","db_reads":20,"db_writes":8,"db_primary_queries":0,"db_replica_queries":28,"db_replica_hosts":["replica"],"db_total_time_ms":68.72,"http_method":"POST","http_path":"api/v1/withdrawal/withdraw","http_status":201},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:10:24.309558+00:00","extra":{}}
+{"message":"DbReplicaLogger: accumulatePrometheusCounter failed ΓÇö Class \"App\\Http\\Middleware\\CacheService\" not found","context":{"request_id":"req_01M9P4X1XR90A9E4DZS32NJ8VJ","service":"exchange-api","environment":"staging","release":"","user_id":376,"db_host":"replica","db_role":"replica"},"level":100,"level_name":"DEBUG","channel":"staging","datetime":"2026-12-12T22:10:24.332056+00:00","extra":{}}
+HTTP POST /api/v1/withdrawal/withdraw -> 201
+  body: {"success":true,"message":"Withdrawal request submitted successfully","withdraw_request":{"reference":"WTH-6B1DC64B56324","currency":"DRLB45","amount":"20.00000000","fee_amount":"0.00000000","net_amount":"20.00000000","status":"pending","created_at":"2026-12-12T22:10:19.000000Z"},"hold_reserved":true}
+  -> withdrawal_id=126 hold_reserved=true
+after submit: wallet_id=123 balance=850.00000000 reserved=20.00000000 available=830.00000000 debits=2
+  withdrawal_id=123 status=approved amount=100.00000000 hold_backed=yes holds=[#41:SETTLED]
+  withdrawal_id=124 status=rejected amount=200.00000000 hold_backed=yes holds=[#42:RELEASED]
+  withdrawal_id=125 status=approved amount=50.00000000 hold_backed=no holds=[]
+  withdrawal_id=126 status=pending amount=20.00000000 hold_backed=yes holds=[#43:RESERVED]
+# exit_code: 0
+
+## 6b status after resume
+$ docker exec <base env> FINTECH_WALLET_HOLDS_ENABLED=true FINTECH_WALLET_WITHDRAWAL_HOLDS_ENABLED=true payment-exchange-app sh -c 'php artisan fintech:withdrawal-holds-status'
+Withdrawal holds status (read-only)
+holds_enabled=true withdrawal_holds.enabled=true
+AUDIT_REQUIRED gate: PASSED (fintech.audit.enabled is true)
++-------------+---------+----------+------------+-----------+----------+
+| population  | pending | approved | processing | completed | rejected |
++-------------+---------+----------+------------+-----------+----------+
+| hold_backed | 1       | 1        | 0          | 0         | 1        |
+| legacy      | 0       | 1        | 0          | 0         | 0        |
++-------------+---------+----------+------------+-----------+----------+
+active_withdrawal_holds=1
+expired_holds_on_pending_withdrawals=0
+orphan_active_holds=0
+hold_backed_without_hold=0
+# exit_code: 0
+
+# segment finished_at_utc: 2026-12-12T22:11:10Z

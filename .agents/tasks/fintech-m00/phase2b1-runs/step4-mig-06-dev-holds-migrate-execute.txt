@@ -1,0 +1,8 @@
+### [dev DB (container env, DB_DATABASE=paymentexchange)] php artisan fintech:holds-migrate-storage --execute
+mode=EXECUTE source_rows=0 to_copy=0 already_migrated=0
++-------+-------+------------+-------------+-------+------------+-------------+--------+
+| state | src_n | src_amount | src_settled | dst_n | dst_amount | dst_settled | result |
++-------+-------+------------+-------------+-------+------------+-------------+--------+
+Verified: per-state counts and sums are equal.
+
+### exit code: 0

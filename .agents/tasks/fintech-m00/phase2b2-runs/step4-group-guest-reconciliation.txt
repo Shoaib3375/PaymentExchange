@@ -1,0 +1,14 @@
+### HEAD 393ce65 | started 2026-12-12T05:32:33.0561801+06:00 | vendor/bin/phpunit --group guest-reconciliation
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+........................................[33;1mN[0m...                      44 / 44 (100%)
+
+Time: 00:50.577, Memory: 101.00 MB
+
+[30;43mOK, but there were issues![0m
+[30;43mTests: 44[0m[30;43m, Assertions: 180[0m[30;43m, PHPUnit Notices: 1[0m[30;43m.[0m
+
+### exit code: 0 | finished 2026-12-12T05:33:37.3876018+06:00

@@ -1,0 +1,3 @@
+mode=DRY-RUN (nothing is written)
+decision=NONE reason=withdrawal_not_found withdrawal_id=1
+SKIPPED: withdrawal hold repair is disabled (fintech.wallet.withdrawal_holds.repair_enabled=false). Nothing was checked and nothing was changed.

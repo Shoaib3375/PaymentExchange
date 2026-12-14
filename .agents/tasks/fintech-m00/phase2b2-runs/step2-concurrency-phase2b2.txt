@@ -1,0 +1,10 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\Concurrency\Phase2b2ConcurrencyTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mtwo debits racing on reserved funds never both pass[39m[90m                [39m [90m35.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin adjust racing withdrawal submit has exactly one winner[39m[90m       [39m [90m15.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange debit racing withdrawal settle both fit and settle exactl[39m[90mΓÇª[39m [90m15.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexchange debit racing withdrawal settle cannot spend the settling[39m[90mΓÇª [39m [90m20.31s[39m  
+
+  [90mTests:[39m    [32;1m4 passed[39;22m[90m (83 assertions)[39m
+  [90mDuration:[39m [39m98.13s[39m
+

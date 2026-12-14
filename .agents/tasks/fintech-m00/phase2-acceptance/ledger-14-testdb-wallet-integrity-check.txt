@@ -1,0 +1,4 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:wallet-integrity-check
+fintech:wallet-integrity-check: holds are disabled (fintech.wallet.holds_enabled = false). Skipping invariant check.
+
+### exit code: 0

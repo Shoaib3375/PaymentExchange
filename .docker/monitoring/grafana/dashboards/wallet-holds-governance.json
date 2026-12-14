@@ -1,0 +1,132 @@
+{
+  "uid": "paymentexchange-wallet-holds",
+  "title": "PaymentExchange — Wallet Holds and Governance",
+  "description": "Phase 2B-3 activation-gate dashboard. Loki only: every panel matches a structured log message emitted by the app (promtail forwards only the Monolog message as the line body). No hold, audit or governance metric is exported to Prometheus, so there are no Prometheus panels. Check-command panels show data only for runs made by the in-container scheduler; runs started with docker exec do not reach Loki.",
+  "tags": ["paymentexchange", "fintech", "wallet-holds", "governance", "phase2"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": { "from": "now-24h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "links": [
+    { "title": "Full stack", "type": "link", "url": "/d/paymentexchange-full", "icon": "dashboard" }
+  ],
+  "panels": [
+    {
+      "type": "row", "id": 1, "title": "Fail-closed audit and activation gates", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "panels": []
+    },
+    {
+      "type": "stat", "id": 2, "title": "AUDIT_UNAVAILABLE (financial operations refused, time range)",
+      "description": "Log message prefix fintech.audit.unavailable (FinancialAuditWriter). Any value above 0 means a money operation was rolled back because its audit row could not be written.",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech.audit.unavailable\" [$__interval]))" } ]
+    },
+    {
+      "type": "stat", "id": 3, "title": "AUDIT_REQUIRED refusals (time range)",
+      "description": "Log message prefix fintech.audit.required_refused (AuditActivationGate, once per process). An activation flag is on while fintech.audit.enabled is false.",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech.audit.required_refused\" [$__interval]))" } ]
+    },
+    {
+      "type": "stat", "id": 4, "title": "HOLD_SERVICE_DISABLED refusals (time range)",
+      "description": "Log message prefix fintech.hold.service_disabled (WithdrawalHoldCoordinator): approve/reject of a withdrawal with an active hold while fintech.wallet.holds_enabled is false (409).",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 1 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech.hold.service_disabled\" [$__interval]))" } ]
+    },
+    {
+      "type": "stat", "id": 5, "title": "Active holds while master switch off (reports, time range)",
+      "description": "Log message prefix fintech.holds.active_while_disabled (withdrawal-holds-status and withdrawal-holds-rollback-check). Reserved funds are not protected by the spending guard while the master switch is off.",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 1 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech.holds.active_while_disabled\" [$__interval]))" } ]
+    },
+    {
+      "type": "row", "id": 10, "title": "Withdrawal holds", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 }, "panels": []
+    },
+    {
+      "type": "timeseries", "id": 11, "title": "Hold lifecycle events by type",
+      "description": "Log message fintech.hold.lifecycle event=<reserved|settled|settled_reconciled|partially_settled|released|expired> (HoldService, logged after the outermost transaction commits).",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "legendFormat": "{{event}}", "expr": "sum by (event) (count_over_time({service=\"exchange-api\"} |= \"fintech.hold.lifecycle\" | regexp \"fintech\\\\.hold\\\\.lifecycle event=(?P<event>[a-z_]+)\" [$__interval]))" } ]
+    },
+    {
+      "type": "timeseries", "id": 12, "title": "Available-balance guard refusals",
+      "description": "Log message fintech.available_balance_guard.refused (AvailableBalanceGuard: debits refused because they would spend reserved funds; includes the legacy-approval pre-check since Phase 2B-3).",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "single", "sort": "none" } },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "legendFormat": "refusals", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech.available_balance_guard.refused\" [$__interval]))" } ]
+    },
+    {
+      "type": "stat", "id": 13, "title": "Expired holds on pending withdrawals (alerts, time range)",
+      "description": "Log message fintech:withdrawal-holds-expiry-monitor: expired_on_pending_withdrawal (once per hold per 24h). The expiry monitor is not scheduled today; the panel shows data only after the owner schedules it.",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 15 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech:withdrawal-holds-expiry-monitor: expired_on_pending_withdrawal\" [$__interval]))" } ]
+    },
+    {
+      "type": "stat", "id": 14, "title": "Holds approaching expiry (alerts, time range)",
+      "description": "Log message fintech:withdrawal-holds-expiry-monitor: approaching_expiry.",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 15 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech:withdrawal-holds-expiry-monitor: approaching_expiry\" [$__interval]))" } ]
+    },
+    {
+      "type": "stat", "id": 15, "title": "Wallet-ledger DRIFT (wallets reported, time range)",
+      "description": "Log message fintech.wallet_ledger_drift (WalletLedgerComparator, one line per drifting wallet). fintech:wallet-ledger-compare is SKIPPED while the ledger is disabled and is not scheduled today.",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 15 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "sum(count_over_time({service=\"exchange-api\"} |= \"fintech.wallet_ledger_drift\" [$__interval]))" } ]
+    },
+    {
+      "type": "row", "id": 20, "title": "Check commands (scheduler runs only)", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 20 }, "panels": []
+    },
+    {
+      "type": "timeseries", "id": 21, "title": "Check outcomes by command and outcome",
+      "description": "Log message fintech.check.outcome command=<name> outcome=<PASSED|FAILED|SKIPPED> (ReportsCheckOutcome: wallet-integrity-check, detect-orphan-holds, withdrawal-holds-rollback-check, migration-rollback-preflight, wallet-ledger-compare, expire-holds and the other convention commands).",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 21 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["sum"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } }, "overrides": [
+        { "matcher": { "id": "byRegexp", "options": ".*FAILED.*" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] },
+        { "matcher": { "id": "byRegexp", "options": ".*SKIPPED.*" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "yellow" } } ] }
+      ] },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "legendFormat": "{{command}} {{outcome}}", "expr": "sum by (command, outcome) (count_over_time({service=\"exchange-api\"} |= \"fintech.check.outcome\" | regexp \"command=(?P<command>\\\\S+) outcome=(?P<outcome>[A-Z]+)\" [$__interval]))" } ]
+    },
+    {
+      "type": "logs", "id": 30, "title": "Wallet holds, audit and governance log lines",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 29 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "loki" }, "queryType": "range", "expr": "{service=\"exchange-api\"} |~ \"fintech\\\\.(hold\\\\.|holds\\\\.|audit\\\\.|available_balance_guard|check\\\\.outcome|wallet_ledger_drift)|fintech:withdrawal-holds-expiry-monitor\"" } ]
+    }
+  ]
+}

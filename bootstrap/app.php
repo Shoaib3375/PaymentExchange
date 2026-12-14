@@ -50,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'ability'                      => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
             'investigation.enabled'        => \App\Http\Middleware\Investigation\EnsureInvestigationEnabled::class,
             'investigation.identity'       => \App\Http\Middleware\Investigation\EnsureInvestigationServiceIdentity::class,
+            // Phase 2B-3: per-action permission, enforced ONLY while fintech.governance.enforce is true.
+            'governed.can'                 => \App\Http\Middleware\RequirePermissionWhenGoverned::class,
         ]);
 
         // FE-M11.1: audit every request under /api/internal/investigation/v1/* (global so that
@@ -79,4 +81,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Phase 2B-3 (O6): fail-closed audit and the AUDIT_REQUIRED activation gate. Stable codes, HTTP 503.
+        $exceptions->render(function (\App\Exceptions\Fintech\AuditUnavailableException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage(), 'code' => $e::CODE], 503);
+            }
+        });
+        $exceptions->render(function (\App\Exceptions\Fintech\AuditRequiredException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage(), 'code' => $e::CODE], 503);
+            }
+        });
     })->create();

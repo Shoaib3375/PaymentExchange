@@ -1,0 +1,20 @@
+### HEAD 393ce65 | started 2026-12-12T06:00:53.5080144+06:00 | vendor/bin/phpunit --testdox tests/Feature/Ledger/Concurrency/Phase2b2ConcurrencyTest.php
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.26
+Configuration: /app/phpunit.xml
+
+.....                                                               5 / 5 (100%)
+
+Time: 01:10.839, Memory: 73.00 MB
+
+[4mPhase2b2Concurrency (Tests\Feature\Ledger\Concurrency\Phase2b2Concurrency)[0m
+[32m Γ£ö [0mTwo debits racing on reserved funds never both pass
+[32m Γ£ö [0mAdmin adjust racing withdrawal submit has exactly one winner
+[32m Γ£ö [0mExchange debit racing withdrawal settle both fit and settle exactly once
+[32m Γ£ö [0mParallel ledger compare runs open exactly one drift case
+[32m Γ£ö [0mExchange debit racing withdrawal settle cannot spend the settling reservation
+
+[30;42mOK (5 tests, 103 assertions)[0m
+
+### exit code: 0 | finished 2026-12-12T06:02:27.7444843+06:00

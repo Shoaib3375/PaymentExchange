@@ -1,0 +1,56 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan migrate --pretend --force
+
+   INFO  Running migrations.  
+
+  2027_06_01_000001_add_funds_reserved_at_to_withdraw_requests ...............  
+  Γçé ALTER TABLE withdraw_requests ADD COLUMN IF NOT EXISTS funds_reserved_at timestamptz NULL  
+  Γçé CREATE INDEX IF NOT EXISTS withdraw_requests_funds_reserved_pending_idx ON withdraw_requests (funds_reserved_at) WHERE funds_reserved_at IS NOT NULL AND status = 'pending'  
+  2027_06_01_000002_extend_approval_requests_operation_type_manual_hold_release   
+  Γçé ALTER TABLE approval_requests DROP CONSTRAINT IF EXISTS approval_requests_operation_type_check  
+  Γçé ALTER TABLE approval_requests ADD CONSTRAINT approval_requests_operation_type_check CHECK (operation_type::text = ANY (ARRAY['LARGE_WITHDRAWAL'::character varying, 'MANUAL_WALLET_ADJUSTMENT'::character varying, 'LEDGER_CORRECTION'::character varying, 'TREASURY_TRANSFER'::character varying, 'COLD_WALLET_MOVEMENT'::character varying, 'FEE_CHANGE'::character varying, 'RATE_OVERRIDE'::character varying, 'WITHDRAWAL_LIMIT_CHANGE'::character varying, 'PROVIDER_CONFIG_CHANGE'::character varying, 'MANUAL_HOLD_RELEASE'::character varying]::text[]))  
+  2027_06_02_000001_extend_balance_holds_for_wallet_holds ....................  
+  Γçé ALTER TABLE balance_holds ALTER COLUMN ledger_account_id DROP NOT NULL  
+  Γçé ALTER TABLE balance_holds ALTER COLUMN amount TYPE numeric(40,18)  
+  Γçé ALTER TABLE balance_holds ADD COLUMN IF NOT EXISTS hold_kind varchar(20) NOT NULL DEFAULT 'ledger_account', ADD COLUMN IF NOT EXISTS wallet_id bigint NULL, ADD COLUMN IF NOT EXISTS user_id bigint NULL, ADD COLUMN IF NOT EXISTS asset_id bigint NULL, ADD COLUMN IF NOT EXISTS purpose varchar(30) NULL, ADD COLUMN IF NOT EXISTS reference_key varchar(100) NULL, ADD COLUMN IF NOT EXISTS settled_amount numeric(40,18) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS state varchar(20) NULL, ADD COLUMN IF NOT EXISTS expires_at timestamp NULL, ADD COLUMN IF NOT EXISTS settled_at timestamp NULL, ADD COLUMN IF NOT EXISTS released_reason varchar(255) NULL, ADD COLUMN IF NOT EXISTS actor_id bigint NULL, ADD COLUMN IF NOT EXISTS metadata jsonb NULL, ADD COLUMN IF NOT EXISTS attempt smallint NOT NULL DEFAULT 1, ADD COLUMN IF NOT EXISTS source_wallet_hold_id bigint NULL  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_fk FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE RESTRICT  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_asset_fk FOREIGN KEY (asset_id) REFERENCES currencies(id) ON DELETE RESTRICT  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_actor_fk FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_kind_values CHECK (hold_kind IN ('ledger_account','wallet')) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_kind_values  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_legacy_requires_account CHECK (hold_kind <> 'ledger_account' OR ledger_account_id IS NOT NULL) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_legacy_requires_account  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_required CHECK (hold_kind <> 'wallet' OR (wallet_id IS NOT NULL AND user_id IS NOT NULL AND asset_id IS NOT NULL AND purpose IS NOT NULL AND reference_type IS NOT NULL AND reference_key IS NOT NULL AND state IS NOT NULL AND ledger_account_id IS NULL)) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_required  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_state_values CHECK (hold_kind <> 'wallet' OR state IN ('PENDING','RESERVED','PARTIALLY_SETTLED','SETTLED','RELEASED','EXPIRED','DISPUTED')) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_state_values  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_purpose_values CHECK (hold_kind <> 'wallet' OR purpose IN ('WITHDRAWAL','EXCHANGE','FEE','TRANSFER','MANUAL')) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_purpose_values  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_amount_positive CHECK (hold_kind <> 'wallet' OR amount > 0) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_amount_positive  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_settled_bounds CHECK (hold_kind <> 'wallet' OR (settled_amount >= 0 AND settled_amount <= amount)) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_settled_bounds  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_settled_coherent CHECK (hold_kind <> 'wallet' OR state <> 'SETTLED' OR settled_amount = amount) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_settled_coherent  
+  Γçé ALTER TABLE balance_holds ADD CONSTRAINT bh_wallet_attempt_positive CHECK (attempt >= 1) NOT VALID  
+  Γçé ALTER TABLE balance_holds VALIDATE CONSTRAINT bh_wallet_attempt_positive  
+  Γçé CREATE UNIQUE INDEX bh_wallet_unique_attempt ON balance_holds (wallet_id, asset_id, reference_type, reference_key, purpose, attempt) WHERE hold_kind = 'wallet'  
+  Γçé CREATE UNIQUE INDEX bh_wallet_one_active_per_ref ON balance_holds (wallet_id, asset_id, reference_type, reference_key, purpose) WHERE hold_kind = 'wallet' AND state IN ('PENDING','RESERVED','PARTIALLY_SETTLED','DISPUTED')  
+  Γçé CREATE INDEX bh_wallet_asset_state ON balance_holds (wallet_id, asset_id, state) WHERE hold_kind = 'wallet'  
+  Γçé CREATE INDEX bh_wallet_reference ON balance_holds (reference_type, reference_key) WHERE hold_kind = 'wallet'  
+  Γçé CREATE INDEX bh_wallet_expiry ON balance_holds (expires_at, state) WHERE hold_kind = 'wallet' AND state IN ('PENDING','RESERVED','PARTIALLY_SETTLED')  
+  Γçé CREATE UNIQUE INDEX bh_source_wallet_hold ON balance_holds (source_wallet_hold_id) WHERE source_wallet_hold_id IS NOT NULL  
+  Γçé CREATE OR REPLACE FUNCTION balance_holds_wallet_guard() RETURNS trigger AS $$ BEGIN IF TG_OP = 'DELETE' THEN IF OLD.hold_kind = 'wallet' THEN RAISE EXCEPTION 'balance_holds: wallet-kind holds are never deleted (hold %)', OLD.id USING ERRCODE = '23000'; END IF; RETURN OLD; END IF; IF TG_OP = 'UPDATE' THEN IF OLD.hold_kind IS DISTINCT FROM NEW.hold_kind THEN RAISE EXCEPTION 'balance_holds: hold_kind is immutable (hold %)', OLD.id USING ERRCODE = '23000'; END IF; IF OLD.hold_kind = 'wallet' THEN IF OLD.state IN ('SETTLED','RELEASED','EXPIRED') THEN RAISE EXCEPTION 'balance_holds: hold % is in terminal state % and cannot change', OLD.id, OLD.state USING ERRCODE = '23000'; END IF; IF (OLD.wallet_id, OLD.user_id, OLD.asset_id, OLD.amount, OLD.purpose, OLD.reference_type, OLD.reference_key, OLD.attempt) IS DISTINCT FROM (NEW.wallet_id, NEW.user_id, NEW.asset_id, NEW.amount, NEW.purpose, NEW.reference_type, NEW.reference_key, NEW.attempt) THEN RAISE EXCEPTION 'balance_holds: identity columns of hold % are immutable', OLD.id USING ERRCODE = '23000'; END IF; END IF; END IF; IF NEW.hold_kind = 'wallet' THEN IF NEW.reason IS NULL THEN NEW.reason := 'wallet_hold:' || COALESCE(NEW.purpose, ''); END IF; NEW.status := CASE NEW.state WHEN 'SETTLED' THEN 'consumed' WHEN 'RELEASED' THEN 'released' WHEN 'EXPIRED' THEN 'released' ELSE 'active' END; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql  
+  Γçé CREATE TRIGGER balance_holds_wallet_guard_row BEFORE INSERT OR UPDATE OR DELETE ON balance_holds FOR EACH ROW EXECUTE FUNCTION balance_holds_wallet_guard()  
+  Γçé CREATE OR REPLACE FUNCTION balance_holds_no_truncate() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'balance_holds: TRUNCATE is not allowed' USING ERRCODE = '23000'; END; $$ LANGUAGE plpgsql  
+  Γçé CREATE TRIGGER balance_holds_no_truncate BEFORE TRUNCATE ON balance_holds FOR EACH STATEMENT EXECUTE FUNCTION balance_holds_no_truncate()  
+  2027_06_02_000002_extend_approval_requests_operation_type_hold_repair ......  
+  Γçé ALTER TABLE approval_requests DROP CONSTRAINT IF EXISTS approval_requests_operation_type_check  
+  Γçé ALTER TABLE approval_requests ADD CONSTRAINT approval_requests_operation_type_check CHECK (operation_type::text = ANY (ARRAY['LARGE_WITHDRAWAL'::character varying, 'MANUAL_WALLET_ADJUSTMENT'::character varying, 'LEDGER_CORRECTION'::character varying, 'TREASURY_TRANSFER'::character varying, 'COLD_WALLET_MOVEMENT'::character varying, 'FEE_CHANGE'::character varying, 'RATE_OVERRIDE'::character varying, 'WITHDRAWAL_LIMIT_CHANGE'::character varying, 'PROVIDER_CONFIG_CHANGE'::character varying, 'MANUAL_HOLD_RELEASE'::character varying, 'HOLD_REPAIR'::character varying]::text[]))  
+  2027_06_02_000003_extend_reconciliation_cases_case_type_hold_repair ........  
+  Γçé ALTER TABLE reconciliation_cases DROP CONSTRAINT IF EXISTS reconciliation_cases_case_type_check  
+  Γçé ALTER TABLE reconciliation_cases ADD CONSTRAINT reconciliation_cases_case_type_check CHECK (case_type::text = ANY(ARRAY['payout_missing', 'payout_amount_mismatch', 'payout_address_mismatch', 'payout_network_mismatch', 'provider_status_mismatch', 'deposit_mismatch', 'duplicate_deposit', 'settlement_pending_too_long', 'provider_api_error', 'provider_hold', 'unknown_provider_state', 'refund_required', 'wallet_ledger_drift', 'hold_reserved_mismatch', 'trial_balance_break', 'duplicate_posting', 'duplicate_provider_execution', 'duplicate_tx_hash', 'missing_journal', 'orphan_journal', 'outbox_parity_break', 'rounding_residual', 'external_statement_break', 'agio_finding', 'MISSING_INTERNAL', 'MISSING_EXTERNAL', 'AMOUNT_MISMATCH', 'ASSET_MISMATCH', 'STATUS_MISMATCH', 'DUPLICATE_DETECTED', 'DELAYED_SETTLEMENT', 'UNMATCHED_DEPOSIT', 'FEE_DISCREPANCY', 'guest_deposit_not_progressed', 'guest_completed_without_payout', 'guest_payout_unverified', 'guest_payout_without_order', 'guest_order_stalled', 'guest_manual_review_stale', 'hold_repair_ambiguous']::text[]))  
+  Γçé CREATE UNIQUE INDEX IF NOT EXISTS rec_cases_hold_repair_open_unique ON reconciliation_cases (case_type, internal_ref) WHERE case_type = 'hold_repair_ambiguous' AND internal_ref IS NOT NULL AND status IN ('open','investigating','action_required','awaiting_provider','awaiting_approval','escalated')  
+
+
+### exit code: 0

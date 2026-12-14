@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Audit;
 
+use App\Exceptions\Fintech\AuditUnavailableException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use LogicException;
+use Throwable;
 
 /**
  * The ONLY writer of financial_audit_entries.
@@ -59,20 +61,44 @@ final class FinancialAuditWriter
             return 0;
         }
 
+        // Phase 2B-3 (O6, fail-closed): with audit on, a write that cannot happen aborts the caller.
+        // A non-pgsql connection used to skip silently (fail-open); it now throws AUDIT_UNAVAILABLE.
         if (DB::getDriverName() !== 'pgsql') {
-            Log::warning('FinancialAuditWriter: only pgsql is supported; skipping write.');
-            return 0;
+            throw $this->unavailable($entry->action, new LogicException('FinancialAuditWriter supports only pgsql.'));
         }
 
         $writeCallback = function () use ($entry): int {
             return $this->doWrite($entry);
         };
 
-        if (DB::transactionLevel() === 0) {
-            return DB::transaction($writeCallback);
-        }
+        // Any failure (SQL error, lock failure, constraint) is wrapped and rethrown, never retried or
+        // continued: inside PostgreSQL a failed statement aborts the surrounding transaction, so the
+        // only safe reaction is to let the caller's transaction roll back.
+        try {
+            if (DB::transactionLevel() === 0) {
+                return DB::transaction($writeCallback);
+            }
 
-        return $writeCallback();
+            return $writeCallback();
+        } catch (AuditUnavailableException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw $this->unavailable($entry->action, $e);
+        }
+    }
+
+    /**
+     * Structured, PII-free critical log line (the monitoring alert matches the prefix
+     * "fintech.audit.unavailable") plus the exception the caller must let propagate.
+     */
+    private function unavailable(string $action, Throwable $previous): AuditUnavailableException
+    {
+        Log::critical('fintech.audit.unavailable action='.$action, [
+            'action' => $action,
+            'error_class' => $previous::class,
+        ]);
+
+        return new AuditUnavailableException($action, $previous);
     }
 
     /**
@@ -95,7 +121,8 @@ final class FinancialAuditWriter
             return 0;
         }
 
-        $result = DB::selectOne(<<<'SQL'
+        try {
+            $result = DB::selectOne(<<<'SQL'
 INSERT INTO audit_pii_details
     (audit_entry_id, subject_type, subject_id, pii_key, pii_value_encrypted, created_at)
 VALUES
@@ -103,6 +130,9 @@ VALUES
 ON CONFLICT (audit_entry_id, subject_type, subject_id, pii_key) DO NOTHING
 RETURNING id
 SQL, [$auditEntryId, $subjectType, $subjectId, $piiKey, $piiValuePlaceholder]);
+        } catch (Throwable $e) {
+            throw $this->unavailable('audit_pii_detail', $e);
+        }
 
         return $result ? (int) $result->id : 0;
     }

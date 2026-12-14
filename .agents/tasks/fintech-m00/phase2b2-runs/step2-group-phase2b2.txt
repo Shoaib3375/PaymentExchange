@@ -1,0 +1,40 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\AvailableBalanceGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 negative adjust that spends reserved funds is refused with a st[39m[90mΓÇª[39m [90m14.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 negative adjust within available succeeds and leaves available a[39m[90mΓÇª[39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 existing errors keep their precedence and messages with holds on[39m[90m [39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md1 holds off ignores leftover active holds exactly as today[39m[90m         [39m [90m1.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 sell that spends reserved funds is refused in the existing shape[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 refusal ends in the same state as todays insufficient funds path[39m[90m [39m [90m2.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 sell within available succeeds[39m[90m                                   [39m [90m1.22s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md2 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 buy completion that spends reserved funds is refused and the req[39m[90mΓÇª[39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 refusal matches todays insufficient funds end state[39m[90m              [39m [90m1.62s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 buy completion within available succeeds[39m[90m                         [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md3 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m2.08s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 legacy approval that spends reserved funds is refused with code[39m[90mΓÇª [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 bulk legacy approval reports the code per item and isolates the[39m[90mΓÇª [39m [90m1.44s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 legacy approval within available succeeds[39m[90m                        [39m [90m1.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md4 holds off characterization is unchanged and reads no holds[39m[90m       [39m [90m1.12s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md5 hold backed approval consumes its own hold even when available i[39m[90mΓÇª[39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90md6 repair branch a is exempt and settles while another hold reserve[39m[90mΓÇª[39m [90m2.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdebit consuming hold refuses a missing foreign terminal or mismatch[39m[90mΓÇª[39m [90m2.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguard exception is an invalid argument with decimal figures and no[39m[90mΓÇª [39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguard shortfall is null while holds are off[39m[90m                         [39m [90m1.03s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\WalletBalanceFieldsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery wallet endpoint returns the three keys identical to balance w[39m[90mΓÇª[39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery wallet endpoint reports available as total minus reserved whi[39m[90mΓÇª[39m [90m1.58s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90madmin write responses carry the standard fields[39m[90m                     [39m [90m1.78s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mtotal is the operational balance even when the ledger is enabled[39m[90m    [39m [90m0.90s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma newly created wallet reports zero strings[39m[90m                         [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies available balance is byte identical to the ol[39m[90mΓÇª[39m [90m1.47s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies available balance means total minus reserved[39m[90mΓÇª [39m [90m2.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies without a wallet report zero everywhere[39m[90m       [39m [90m1.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal currencies issues no hold query while holds are off and[39m[90mΓÇª [39m [90m1.73s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreader view and batch view agree[39m[90m                                    [39m [90m1.36s[39m  
+
+  [90mTests:[39m    [32;1m32 passed[39;22m[90m (576 assertions)[39m
+  [90mDuration:[39m [39m77.71s[39m
+

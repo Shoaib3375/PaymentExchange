@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Fintech;
 
+use App\Console\Concerns\ReportsCheckOutcome;
 use App\Exceptions\ReconciliationDisabledException;
 use App\Services\ReconciliationService;
 use Illuminate\Console\Command;
@@ -22,15 +23,20 @@ use Illuminate\Support\Carbon;
  * Exits:
  *   0  — run completed with zero breaks
  *   1  — run completed with breaks found
- *   2  — run itself failed (exception / reconciliation disabled)
+ *   2  — run itself failed (exception, unknown type)
+ *   3  — SKIPPED: reconciliation is disabled (Phase 2B-2, fix 4; previously 2, the same code as a
+ *        failed run). --allow-skip turns 3 into 0.
  */
 class ReconcileCommand extends Command
 {
+    use ReportsCheckOutcome;
+
     protected $signature = 'fintech:reconcile
                             {type : Reconciliation run type (WALLET_BALANCE, BLOCKCHAIN_DEPOSIT, etc.)}
                             {--from= : Period start (ISO datetime; default: yesterday midnight)}
                             {--to=   : Period end   (ISO datetime; default: today midnight)}
-                            {--dry-run : Fetch sources but write nothing to DB}';
+                            {--dry-run : Fetch sources but write nothing to DB}
+                            {--allow-skip : Exit 0 instead of 3 when skipped because reconciliation is disabled}';
 
     protected $description = 'Run the FE-M08 reconciliation engine for a given type and period (shadow-only).';
 
@@ -51,8 +57,7 @@ class ReconcileCommand extends Command
     public function handle(): int
     {
         if (! config('fintech.reconciliation.enabled', false)) {
-            $this->error('Reconciliation is disabled. Set FINTECH_RECONCILIATION_ENABLED=true to enable.');
-            return 2;
+            return $this->skipped('Reconciliation is disabled. Set FINTECH_RECONCILIATION_ENABLED=true to enable. No reconciliation was run.');
         }
 
         $type = strtoupper($this->argument('type'));

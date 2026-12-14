@@ -12,6 +12,7 @@ use App\Exceptions\Fintech\HoldsDisabledException;
 use App\Exceptions\Fintech\InsufficientFundsException;
 use App\Exceptions\Fintech\InvalidHoldTransitionException;
 use App\Models\WalletHold;
+use App\Support\Fintech\AuditActivationGate;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,7 +21,8 @@ use Illuminate\Support\Str;
 /**
  * HoldService — FE-M04 (shadow-only)
  *
- * The ONLY writer of wallet_holds rows for M04 operations.
+ * The ONLY application-level writer of wallet-kind rows (hold_kind = 'wallet') of balance_holds
+ * (Phase 2B-1, O1; wallet_holds is deprecated).
  * Direct WalletHold::create() calls outside this class are forbidden
  * (enforced by architecture tests).
  *
@@ -64,7 +66,7 @@ final class HoldService
      *
      * Lock order inside the transaction:
      *   1. wallets row (SELECT FOR UPDATE)
-     *   2. wallet_holds insert (new row; no prior lock needed)
+     *   2. balance_holds row (latest attempt FOR UPDATE, or a new insert)
      *
      * @param  int         $walletId
      * @param  int         $userId
@@ -113,23 +115,36 @@ final class HoldService
                 throw new \RuntimeException("HoldService::reserve: wallet #{$walletId} not found.");
             }
 
-            // ── Idempotency: return existing non-terminal hold for same reference ──
-            // This read is intentionally placed AFTER the wallet row lock so that
-            // two concurrent reserve() calls for the same (wallet, reference) tuple
-            // are serialised by the lock. Without the lock, both callers could read
-            // "no existing hold", pass the available-balance check independently,
-            // and each insert a new row — creating a double reservation (F-01).
+            // ── Idempotency / O3 attempts ──
+            // Read the LATEST attempt for this reference AFTER the wallet row lock so concurrent
+            // reserve() calls for the same (wallet, reference) are serialised (F-01).
+            //  - latest attempt active            -> return it (idempotent)
+            //  - latest attempt EXPIRED/RELEASED  -> terminal; never touched, a NEW row with attempt+1 is created
+            //  - latest attempt SETTLED/DISPUTED  -> refuse (funds already consumed / under dispute)
             $existing = WalletHold::where('wallet_id', $walletId)
                 ->where('asset_id', $assetId)
-                ->where('reference_type', $referenceType)
-                ->where('reference_id', $referenceId)
+                ->reference($referenceType, $referenceId)
                 ->where('purpose', $purpose)
+                ->orderByDesc('attempt')
+                ->lockForUpdate()
                 ->first();
 
-            if ($existing !== null && ! $existing->isTerminal()) {
-                return $existing;
+            $attempt = 1;
+            $previousHoldId = null;
+            if ($existing !== null) {
+                if (! $existing->isTerminal()) {
+                    return $existing;
+                }
+                if (! in_array($existing->state, [WalletHold::STATE_EXPIRED, WalletHold::STATE_RELEASED], true)) {
+                    throw new InvalidHoldTransitionException(sprintf(
+                        'HoldService::reserve: latest attempt #%d for this reference is %s; no new attempt is allowed.',
+                        $existing->id,
+                        $existing->state,
+                    ));
+                }
+                $attempt = ((int) $existing->attempt) + 1;
+                $previousHoldId = (int) $existing->id;
             }
-
             // 2. Compute available balance (wallet lock already held)
             $balance = $this->balanceReader->getBalance($walletId, $assetId);
 
@@ -155,6 +170,7 @@ final class HoldService
                 'purpose'        => $purpose,
                 'reference_type' => $referenceType,
                 'reference_id'   => $referenceId,
+                'attempt'        => $attempt,
                 'state'          => WalletHold::STATE_RESERVED,
                 'expires_at'     => $expiresAt,
                 'actor_id'       => $actorId ?: null,
@@ -162,7 +178,7 @@ final class HoldService
             ]);
 
             // 5. Outbox event
-            $this->writeOutbox('hold.reserved', $hold, $correlationId);
+            $this->writeOutbox('hold.reserved', $hold, $correlationId, $previousHoldId);
 
             // 6. Audit entry
             $this->writeAudit(
@@ -172,6 +188,7 @@ final class HoldService
                 afterState: WalletHold::STATE_RESERVED,
                 actorId: $actorId,
                 correlationId: $correlationId,
+                previousHoldId: $previousHoldId,
             );
 
             return $hold;
@@ -280,9 +297,30 @@ final class HoldService
      */
     public function fullSettle(int $holdId, int $actorId, string $correlationId): WalletHold
     {
+        return $this->settleFully($holdId, $actorId, $correlationId, null);
+    }
+
+    /**
+     * Phase 2B-1 (O4 branch B): fully settle a hold WITHOUT any wallet write because the debit
+     * already exists. Identical hold transition to fullSettle(); the hold metadata records the
+     * debit reference that was verified (reconciled_debit_ref). The caller (RepairWithdrawalHold)
+     * proves and asserts that the wallet balance is unchanged.
+     *
+     * @param  string  $debitReference  e.g. "wallet_transaction:123"
+     *
+     * @throws HoldsDisabledException
+     * @throws InvalidHoldTransitionException
+     */
+    public function settleReconciled(int $holdId, string $debitReference, int $actorId, string $correlationId): WalletHold
+    {
+        return $this->settleFully($holdId, $actorId, $correlationId, $debitReference);
+    }
+
+    private function settleFully(int $holdId, int $actorId, string $correlationId, ?string $reconciledDebitRef): WalletHold
+    {
         $this->assertHoldsEnabled();
 
-        return DB::transaction(function () use ($holdId, $actorId, $correlationId) {
+        return DB::transaction(function () use ($holdId, $actorId, $correlationId, $reconciledDebitRef) {
             // Load hold (un-locked) to get wallet_id for the wallet lock.
             // Safety: unlocked read is safe here — wallet_id is immutable after
             // creation, and the RESTRICT FK prevents hold deletion while active.
@@ -302,12 +340,15 @@ final class HoldService
             $hold->settled_amount = (string) $hold->amount;
             $hold->state          = WalletHold::STATE_SETTLED;
             $hold->settled_at     = now();
+            if ($reconciledDebitRef !== null) {
+                $hold->metadata = array_merge((array) ($hold->metadata ?? []), ['reconciled_debit_ref' => $reconciledDebitRef]);
+            }
             $hold->save();
 
             $this->writeOutbox('hold.settled', $hold, $correlationId);
 
             $this->writeAudit(
-                action: 'hold.settled',
+                action: $reconciledDebitRef !== null ? 'hold.settled_reconciled' : 'hold.settled',
                 hold: $hold,
                 beforeState: $beforeState,
                 afterState: WalletHold::STATE_SETTLED,
@@ -435,6 +476,32 @@ final class HoldService
         if (! config('fintech.wallet.holds_enabled', false)) {
             throw new HoldsDisabledException();
         }
+
+        // Phase 2B-3 (O6): holds on while audit is off -> AUDIT_REQUIRED before any hold write.
+        AuditActivationGate::assertSatisfied('hold_service');
+    }
+
+    /**
+     * Phase 2B-3 (D2 monitoring): one structured line per hold transition, emitted only after the
+     * outermost transaction commits (a rolled-back transition logs nothing). The event name is in the
+     * message body because promtail forwards only the message to Loki. No PII: ids, state, amount.
+     */
+    private function logLifecycle(string $action, WalletHold $hold, string $afterState): void
+    {
+        $event = str_starts_with($action, 'hold.') ? substr($action, 5) : $action;
+        $context = [
+            'hold_id' => (int) $hold->id,
+            'wallet_id' => (int) $hold->wallet_id,
+            'asset_id' => (int) $hold->asset_id,
+            'amount' => (string) $hold->amount,
+            'state' => $afterState,
+            'reference_type' => (string) $hold->reference_type,
+            'reference_id' => (string) $hold->reference_id,
+        ];
+
+        DB::afterCommit(static function () use ($event, $context): void {
+            Log::info('fintech.hold.lifecycle event='.$event, $context);
+        });
     }
 
     private function assertNotGuestExchange(string $referenceType): void
@@ -480,7 +547,7 @@ final class HoldService
      *     container misconfiguration fails loudly rather than silently dropping
      *     financial outbox events.
      */
-    private function writeOutbox(string $eventType, WalletHold $hold, string $correlationId): void
+    private function writeOutbox(string $eventType, WalletHold $hold, string $correlationId, ?int $previousHoldId = null): void
     {
         if ($this->outbox === null) {
             if (app()->environment('testing') || ! config('fintech.ledger.enabled', false)) {
@@ -512,6 +579,8 @@ final class HoldService
                 'state'          => $hold->state,
                 'reference_type' => $hold->reference_type,
                 'reference_id'   => $hold->reference_id,
+                'attempt'        => (int) $hold->attempt,
+                'previous_hold_id' => $previousHoldId,
                 'correlation_id' => $correlationId,
             ],
             correlationId: $correlationId,
@@ -537,7 +606,10 @@ final class HoldService
         string    $afterState,
         int       $actorId,
         string    $correlationId,
+        ?int      $previousHoldId = null,
     ): void {
+        $this->logLifecycle($action, $hold, $afterState);
+
         if ($this->audit === null) {
             if (app()->environment('testing') || ! config('fintech.audit.enabled', false)) {
                 Log::debug('HoldService: audit writer not injected; skipping audit entry (test environment).', [
@@ -564,7 +636,7 @@ final class HoldService
             actorId:       $actorId ?: null,
             actorType:     $actorId ? 'user' : 'system',
             beforeState:   $beforeState !== null ? ['state' => $beforeState] : null,
-            afterState:    ['state' => $afterState],
+            afterState:    ['state' => $afterState, 'attempt' => (int) $hold->attempt, 'previous_hold_id' => $previousHoldId],
             correlationId: $correlationId,
         ));
     }

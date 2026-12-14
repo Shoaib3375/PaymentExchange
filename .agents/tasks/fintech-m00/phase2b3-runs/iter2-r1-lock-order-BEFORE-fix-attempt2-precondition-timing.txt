@@ -1,0 +1,59 @@
+# Phase 2B-3 review iteration 2 recorded run: R1 lock-order test against the UNFIXED month-wide wallet stream (expected to fail: demonstrates the finding)
+# started_at_utc: 2026-12-13T19:35:43Z
+# git_head: b2c2dd6bd87d68ef34e5bde20cff5612eca52bc5
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test tests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php
+# ------------------------------------------------------------------
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[39m
+  [31;1mΓ¿»[39;22m[90m [39m[90mmulti wallet transaction and an adjust of its second wallet do not[39m[90mΓÇª[39m [90m40.35s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90maudit on movements on unrelated wallets do not wait for each other[39m[90m [39m [90m26.08s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[22m [90m>[39m multiΓÇª   
+[39;1m  T1 must hold A before T2 starts: [{"status":500,"elapsed_ms":9842,"first_done_ms":2596,"exception":"Illuminate\\Database\\DeadlockException","code":"0","sqlstate":"40P01","message":"SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected\nDETAIL:  Process 55505 waits for ShareLock on transaction 235973; blocked by process 55515.\nProcess 55515 waits for ExclusiveLock on advisory lock [64138,0,630836450,1]; blocked by process 55505.\nHINT:  See server log for query details."},{"status":200,"elapsed_ms":8139,"body":{"wallet":{"id":476,"currency":"RBE0B075EA","currency_id":1593,"balance":"95.00000000","frozen_balance":"0.00000000","pending_balance":"0.00000000","status":"active","total_balance":"95.00000000","reserved_balance":"0.00000000","available_balance":"95.00000000"},"transaction":{"id":209,"type":"adjustment","amount":"-5.00000000","balance_after":"95.00000000","reference_type":"admin_adjustment","reference_id":null,"note":"r1 lock order","created_at":"2026-12-13T19:37:49.000000Z"}}}]
+Failed asserting that 2596 is less than 1500.[39;22m
+
+  at [32mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39m:[32m155[39m
+    151Γûò         $results = $this->race([
+    152Γûò             ['action' => 'two_wallet_credit', 'first_wallet_id' => $a->id, 'second_wallet_id' => $b->id, 'amount' => '10', 'pause_ms' => 6000],
+    153Γûò             ['action' => 'adjust', 'wallet_id' => $b->id, 'amount' => '-5', 'delay_ms' => 1500],
+    154Γûò         ]);
+  Γ₧£ 155Γûò         $this->assertLessThan(1500, $results[0]['first_done_ms'] ?? PHP_INT_MAX, 'T1 must hold A before T2 starts: '.json_encode($results));
+    156Γûò 
+    157Γûò         $this->assertSame(200, $results[0]['status'], 'multi-wallet transaction: '.json_encode($results));
+    158Γûò         $this->assertSame(200, $results[1]['status'], 'adjust: '.json_encode($results));
+    159Γûò         $this->assertSame('110.00000000', $this->balance(0));
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39;22m:[39;1m155[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Ledger\Concurrency\AuditStreamLockOrderTest[22m [90m>[39m auditΓÇª   
+[39;1m  the unrelated credit waited for the other transaction: [{"status":200,"elapsed_ms":7481,"first_done_ms":1396},{"status":200,"elapsed_ms":6124}]
+Failed asserting that 6124 is less than 3000.[39;22m
+
+  at [32mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39m:[32m185[39m
+    181Γûò 
+    182Γûò         $this->assertSame(200, $results[0]['status'], json_encode($results));
+    183Γûò         $this->assertSame(200, $results[1]['status'], json_encode($results));
+    184Γûò         $this->assertLessThan(1500, $results[0]['first_done_ms'] ?? PHP_INT_MAX, 'T1 must hold A before the credit starts: '.json_encode($results));
+  Γ₧£ 185Γûò         $this->assertLessThan(3000, $results[1]['elapsed_ms'], 'the unrelated credit waited for the other transaction: '.json_encode($results));
+    186Γûò         $this->assertSame('101.00000000', $this->balance(2));
+    187Γûò         $this->assertSame([WalletLedgerService::auditStreamId((int) $c->id)], $this->streamsOf(2));
+    188Γûò         $this->assertChainIntact(WalletLedgerService::auditStreamId((int) $c->id));
+    189Γûò     }
+
+  [33m1   [39m[39;1mtests/Feature/Ledger/Concurrency/AuditStreamLockOrderTest.php[39;22m:[39;1m185[39;22m
+
+
+  [90mTests:[39m    [31;1m2 failed[39;22m[90m (9 assertions)[39m
+  [90mDuration:[39m [39m93.54s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 1
+# finished_at_utc: 2026-12-13T19:38:23Z

@@ -1,0 +1,3 @@
+### timeout 60 php artisan fintech:withdrawal-holds-expiry-monitor
+Expiry monitor complete. New alerts: 0. (alert only, no financial action)
+### exit code: 0

@@ -1,0 +1,5 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php artisan fintech:withdrawal-holds-rollback-check
+1 active withdrawal hold(s) must be resolved before disabling holds:
+withdrawal_id=183 hold_id=167 withdrawal_status=pending resolution=approve OR reject (reject releases the hold)
+
+### exit code: 1

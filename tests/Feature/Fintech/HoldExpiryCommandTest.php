@@ -89,7 +89,7 @@ class HoldExpiryCommandTest extends TestCase
     public function test_command_expires_overdue_reserved_hold(): void
     {
         // Create a hold with expires_at 5 minutes in the past
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -97,7 +97,7 @@ class HoldExpiryCommandTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '10001',
+            'reference_key'   => '10001',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->subMinutes(5),
             'created_at'     => now()->subMinutes(10),
@@ -120,7 +120,7 @@ class HoldExpiryCommandTest extends TestCase
 
     public function test_command_writes_outbox_event_on_expiry(): void
     {
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -128,7 +128,7 @@ class HoldExpiryCommandTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '10002',
+            'reference_key'   => '10002',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->subMinutes(3),
             'created_at'     => now()->subMinutes(8),
@@ -155,7 +155,7 @@ class HoldExpiryCommandTest extends TestCase
 
     public function test_command_is_idempotent_on_second_run(): void
     {
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $this->walletId,
             'user_id'        => $this->userId,
             'asset_id'       => $this->assetId,
@@ -163,7 +163,7 @@ class HoldExpiryCommandTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '10003',
+            'reference_key'   => '10003',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->subMinutes(2),
             'created_at'     => now()->subMinutes(7),
@@ -180,7 +180,7 @@ class HoldExpiryCommandTest extends TestCase
             'Hold should remain EXPIRED on second run (idempotent)');
 
         // Exactly one EXPIRED hold exists for this holdId
-        $count = DB::table('wallet_holds')
+        $count = \App\Services\Fintech\HoldStore::wallet()
             ->where('id', $holdId)
             ->where('state', WalletHold::STATE_EXPIRED)
             ->count();

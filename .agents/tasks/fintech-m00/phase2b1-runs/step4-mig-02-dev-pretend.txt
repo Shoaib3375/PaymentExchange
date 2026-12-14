@@ -1,0 +1,6 @@
+### [dev DB (container env, DB_DATABASE=paymentexchange)] php artisan migrate --pretend
+
+   INFO  Nothing to migrate.  
+
+
+### exit code: 0

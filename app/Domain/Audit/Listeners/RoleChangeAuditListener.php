@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Audit\Listeners;
 
+use App\Domain\Audit\AuditContext;
 use App\Domain\Audit\FinancialAuditEntry;
 use App\Domain\Audit\FinancialAuditWriter;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Spatie\Permission\Events\PermissionAttachedEvent;
+use Spatie\Permission\Events\PermissionDetachedEvent;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
 
@@ -49,8 +52,8 @@ final class RoleChangeAuditListener
             actorType:     Auth::id() !== null ? User::class : 'System',
             afterState:    ['roles_or_ids' => $this->normaliseRolesOrIds($event->rolesOrIds)],
             sourceIp:      request()->ip(),
-            requestId:     request()->header('X-Request-ID'),
-            correlationId: request()->header('X-Correlation-ID'),
+            requestId:     AuditContext::requestId(),
+            correlationId: AuditContext::correlationId(),
             streamId:      'permission:' . now()->format('Y-m'),
         ));
     }
@@ -70,8 +73,42 @@ final class RoleChangeAuditListener
             actorType:     Auth::id() !== null ? User::class : 'System',
             beforeState:   ['roles_or_ids' => $this->normaliseRolesOrIds($event->rolesOrIds)],
             sourceIp:      request()->ip(),
-            requestId:     request()->header('X-Request-ID'),
-            correlationId: request()->header('X-Correlation-ID'),
+            requestId:     AuditContext::requestId(),
+            correlationId: AuditContext::correlationId(),
+            streamId:      'permission:' . now()->format('Y-m'),
+        ));
+    }
+
+    /**
+     * Phase 2B-3 (O6): direct permission grant. Runs synchronously inside the caller's transaction, so with
+     * audit on a failed write rolls the grant back (fail-closed).
+     */
+    public function handlePermissionAttached(PermissionAttachedEvent $event): void
+    {
+        $this->writePermissionChange('permission.granted', $event->model, $event->permissionsOrIds, false);
+    }
+
+    /** Phase 2B-3 (O6): direct permission revocation. */
+    public function handlePermissionDetached(PermissionDetachedEvent $event): void
+    {
+        $this->writePermissionChange('permission.revoked', $event->model, $event->permissionsOrIds, true);
+    }
+
+    private function writePermissionChange(string $action, mixed $model, mixed $permissionsOrIds, bool $revoked): void
+    {
+        $state = ['permissions_or_ids' => $this->normaliseRolesOrIds($permissionsOrIds)];
+
+        $this->writer->write(new FinancialAuditEntry(
+            action:        $action,
+            entityType:    $model instanceof User ? User::class : $model::class,
+            entityId:      (string) $model->getKey(),
+            actorId:       Auth::id(),
+            actorType:     Auth::id() !== null ? User::class : 'System',
+            beforeState:   $revoked ? $state : null,
+            afterState:    $revoked ? null : $state,
+            sourceIp:      request()->ip(),
+            requestId:     AuditContext::requestId(),
+            correlationId: AuditContext::correlationId(),
             streamId:      'permission:' . now()->format('Y-m'),
         ));
     }

@@ -1,0 +1,56 @@
+=== 03-hotfix :: php artisan test tests/Feature/Hotfix
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupATest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 100"[39m[90m          [39m [90m11.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 1000"[39m[90m          [39m [90m0.65s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 10"[39m[90m            [39m [90m0.75s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "integer 250"[39m[90m           [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "zero"[39m[90m                  [39m [90m0.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "fraction 100.50"[39m[90m       [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "padded 100.0..0"[39m[90m       [39m [90m0.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 debit removes exact amount with data set "fraction 250.50"[39m[90m       [39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh1 sell exchange debits full amount and reject refunds exactly[39m[90m      [39m [90m5.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh2 currency without source rate keeps previous rate[39m[90m                 [39m [90m1.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh4 referenced currency is not deleted[39m[90m                               [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh4 unreferenced currency is deleted[39m[90m                                 [39m [90m0.46s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupBTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh3 valid signatures accepted including leading prefix charset[39m[90m       [39m [90m3.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh3 altered or wrong signatures rejected[39m[90m                             [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.34s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.40s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 tatum unsigned accepted only in local or testing with data set "[39m[90mΓÇª[39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.79s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.26s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 sandbox provider unsigned accepted only in local or testing with[39m[90mΓÇª[39m [90m0.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh5 non sandbox provider without secret is rejected everywhere[39m[90m       [39m [90m0.85s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Hotfix\HotfixGroupCTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 double approve of stale instances debits once[39m[90m                    [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 double deposit confirm credits once[39m[90m                              [39m [90m0.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 deposit confirm then stale reject is refused[39m[90m                     [39m [90m1.54s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 approve then stale rejects refund exactly once[39m[90m                   [39m [90m1.45s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 complete and mark processing recheck status on locked row[39m[90m        [39m [90m0.86s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 bulk withdraw failing item does not abort others[39m[90m                 [39m [90m1.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh7 request row is locked before status check[39m[90m                        [39m [90m0.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 user activity log has no credentials or contact data[39m[90m             [39m [90m0.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 withdraw and deposit logs have no address details or notes[39m[90m       [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh8 read endpoint masks credentials and addresses in existing rows[39m[90m   [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 success marks published without consuming an attempt[39m[90m             [39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 failure increments attempts and records error[39m[90m                    [39m [90m0.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 mixed ack nack marks only acked rows[39m[90m                             [39m [90m0.38s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 second run does not republish published rows[39m[90m                     [39m [90m0.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 broker down consumes no attempt[39m[90m                                  [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 selection uses skip locked[39m[90m                                       [39m [90m0.28s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mh9 rows at cap alert once and stay queryable[39m[90m                        [39m [90m0.57s[39m  
+
+  [90mTests:[39m    [32;1m44 passed[39;22m[90m (1331 assertions)[39m
+  [90mDuration:[39m [39m62.62s[39m
+
+

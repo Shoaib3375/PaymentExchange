@@ -93,7 +93,7 @@ class InvariantEnforcementTest extends TestCase
         // ── Direct insert bypassing HoldService ───────────────────────────────
         // The DB accepts this insert — no trigger prevents it. This is by design.
         // HoldService is an application-level guard, not a DB-level constraint.
-        $holdId = DB::table('wallet_holds')->insertGetId([
+        $holdId = DB::table('balance_holds')->insertGetId(['hold_kind' => 'wallet', 
             'wallet_id'      => $walletId,
             'user_id'        => $userId,
             'asset_id'       => $assetId,
@@ -101,7 +101,7 @@ class InvariantEnforcementTest extends TestCase
             'settled_amount' => '0.000000000000000000',
             'purpose'        => WalletHold::PURPOSE_WITHDRAWAL,
             'reference_type' => 'withdraw_request',
-            'reference_id'   => '99991',
+            'reference_key'   => '99991',
             'state'          => WalletHold::STATE_RESERVED,
             'expires_at'     => now()->addDays(7),
             'created_at'     => now(),
@@ -109,13 +109,13 @@ class InvariantEnforcementTest extends TestCase
         ]);
 
         // The hold was inserted successfully — no DB error
-        $this->assertDatabaseHas('wallet_holds', ['id' => $holdId]);
+        $this->assertDatabaseHas('balance_holds', ['id' => $holdId]);
 
         // ── Simulate a mutation (updated_at > created_at) ─────────────────────
         // The integrity check specifically looks for holds where updated_at != created_at.
         // Sleep 1 second to ensure the timestamps differ
         sleep(1);
-        DB::table('wallet_holds')->where('id', $holdId)->update([
+        \App\Services\Fintech\HoldStore::wallet()->where('id', $holdId)->update([
             'state'      => WalletHold::STATE_RESERVED,
             'updated_at' => now()->addSecond(),
         ]);

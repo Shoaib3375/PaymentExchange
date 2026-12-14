@@ -1,0 +1,9 @@
+### HEAD 393ce65 | started 2026-12-12T06:00:36.4252442+06:00 | vendor/bin/pint --test app/Console/Commands/Fintech/WalletLedgerCompareCommand.php app/Console/Concerns/ReportsCheckOutcome.php app/Exceptions/Fintech/InsufficientAvailableBalanceException.php app/Http/Resources/Concerns/PresentsWalletBalances.php app/Services/Fintech/AvailableBalanceGuard.php app/Services/Fintech/WalletLedgerComparator.php tests/Feature/Ledger/Concurrency/Phase2b2ConcurrencyTest.php tests/Feature/Phase2b2/AvailableBalanceGuardTest.php tests/Feature/Phase2b2/CommandOutcomeTest.php tests/Feature/Phase2b2/GuestHoldIsolationTest.php tests/Feature/Phase2b2/WalletBalanceFieldsTest.php tests/Feature/Phase2b2/WalletLedgerCompareTest.php tests/Support/phase2b2_worker.php
+
+  .............
+
+  ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Laravel  
+    PASS   .......................................................... 13 files  
+
+
+### exit code: 0 | finished 2026-12-12T06:00:48.0048041+06:00

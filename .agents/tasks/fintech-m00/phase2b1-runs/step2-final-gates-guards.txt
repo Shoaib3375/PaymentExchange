@@ -1,0 +1,30 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Ledger\LedgerGatesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe flags default to off[39m[90m                                           [39m [90m12.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery operation refuses to run while disabled[39m[90m                       [39m [90m3.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mauthoritative mode is refused until governance exists[39m[90m               [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe service has no hold or reservation api and never touches holds[39m[90m  [39m [90m0.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mposting does not change balance holds[39m[90m                               [39m [90m0.87s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\NoDirectBalanceUpdateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner flags known violations and ignores comments[39m[90m                 [39m [90m0.31s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnew code does not write ledger tables or balances outside the froz[39m[90mΓÇª[39m [90m13.14s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90monly the ledger domain references the posting service[39m[90m              [39m [90m13.35s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mledger domain is isolated from holds wallet models and guest excha[39m[90mΓÇª[39m [90m14.71s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe two commands are read only and do not use the posting service[39m[90m   [39m [90m0.04s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90magio is never an authoritative actor[39m[90m                                [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\Architecture\GuestFilesDoNotReferenceGovernanceTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mscan list covers the known guest files[39m[90m                              [39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest files do not reference governance stepup hold workflow ledger[39m[90mΓÇª[39m [90m0.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mscanner detects forbidden references and ignores comments and plain strings[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GuestExchange\GuestWalletHardeningIsolationTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow creates no wallet rows and never calls hold service with[39m[90mΓÇª[39m [90m8.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow behaves identically with holds on and off[39m[90m                [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest flow succeeds with each fintech flag on individually[39m[90m          [39m [90m3.61s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest records never appear in the investigation api[39m[90m                 [39m [90m9.66s[39m  
+
+  [90mTests:[39m    [32;1m18 passed[39;22m[90m (190 assertions)[39m
+  [90mDuration:[39m [39m102.38s[39m
+

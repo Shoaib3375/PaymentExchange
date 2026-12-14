@@ -1,0 +1,361 @@
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\Phase2b1\RepairWithdrawalHoldTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a debits and settles exactly once[39m[90m                           [39m [90m24.23s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch a rerun is a no op with no second debit event or audit[39m[90m       [39m [90m2.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch a wallet balance below the amount is ambiguous not a debit[39m[90m   [39m [90m1.83s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b reconciles the hold without a second debit and the wallet[39m[90mΓÇª [39m [90m1.84s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b rerun is idempotent[39m[90m                                        [39m [90m1.63s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mbranch b aborts and rolls back if the balance would move[39m[90m            [39m [90m2.34s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m2.21s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.80s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m2.14s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.69s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.79s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mbranch c opens one case and changes nothing financial with data set[39m[90mΓÇª[39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe database allows only one open case per withdrawal[39m[90m               [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnothing to repair for pending missing rejected without debit and no[39m[90mΓÇª[39m [90m2.21s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90monly withdrawal holds are considered never other reference types or[39m[90mΓÇª[39m [90m1.24s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mguest exchange holds cannot exist so nothing for repair to touch[39m[90m    [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mswitch defaults to off and blocks submit execute and the command[39m[90m    [39m [90m2.89s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mmaker cannot check own request at service and database level[39m[90m        [39m [90m1.92s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90musers without the permission are refused and the seeder grants only[39m[90mΓÇª[39m [90m4.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreason and withdrawal reference are required and must match and pen[39m[90mΓÇª[39m [90m2.08s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mexecute requires an approved request bound to the withdrawal and th[39m[90mΓÇª[39m [90m1.81s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mfailure after the debit rolls everything back[39m[90m                       [39m [90m2.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mfailure while opening the case rolls back case and audit[39m[90m            [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand is dry run by default prints a token and writes nothing[39m[90m     [39m [90m2.13s[39m  
+  [31;1mΓ¿»[39;22m[90m [39m[90mcommand execute needs token approval and actor and uses distinct ex[39m[90mΓÇª[39m [90m2.03s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommand exit codes for the ambiguous branch[39m[90m                         [39m [90m1.66s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhttp flow maker files checker approves and repair runs once[39m[90m         [39m [90m2.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgeneric approval endpoints refuse hold repair[39m[90m                       [39m [90m1.79s[39m  
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch a rerunΓÇª    
+[39;1m  Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '400.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 1,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #5567 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #6014 ([39m[39;1m
+  [39;22m[32m             'id' => 187,[39m[39;1m
+  [39;22m[32m             'state' => 'SETTLED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '100.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m173[39m
+    169Γûò         $second = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    170Γûò 
+    171Γûò         $this->assertSame('NOTHING_TO_DO', $second['outcome']);
+    172Γûò         $this->assertSame($counts, $this->rowCounts(), 'a re-run writes no transaction, outbox, audit or hold row');
+  Γ₧£ 173Γûò         $this->assertSame($money, $this->money($wallet, $w));
+    174Γûò         $this->assertSame('400.00000000', $this->walletBalanceOf($wallet));
+    175Γûò         $this->assertSame(1, $this->debits($wallet));
+    176Γûò     }
+    177Γûò
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m173[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch c opensΓÇª    
+[39;1m  branch C makes no financial change
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #5700 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #4609 ([39m[39;1m
+  [39;22m[32m             'id' => 192,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m311[39m
+    307Γûò 
+    308Γûò         $r = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    309Γûò 
+    310Γûò         $this->assertSame('CASE_CREATED', $r['outcome']);
+  Γ₧£ 311Γûò         $this->assertSame($money, $this->money($wallet, $w), 'branch C makes no financial change');
+    312Γûò         $this->assertSame($txCount, DB::table('wallet_transactions')->count());
+    313Γûò         $this->assertSame($outboxHold, DB::table('outbox_events')->where('event_type', 'like', 'hold.%')->count(), 'no hold event');
+    314Γûò         $cases = ReconciliationCase::where('case_type', 'hold_repair_ambiguous')->where('internal_ref', 'withdraw_request:'.$w->id)->get();
+    315Γûò         $this->assertCount(1, $cases);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m311[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch c opensΓÇª    
+[39;1m  branch C makes no financial change
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '300.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 2,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #7009 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #7441 ([39m[39;1m
+  [39;22m[32m             'id' => 193,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m311[39m
+    307Γûò 
+    308Γûò         $r = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    309Γûò 
+    310Γûò         $this->assertSame('CASE_CREATED', $r['outcome']);
+  Γ₧£ 311Γûò         $this->assertSame($money, $this->money($wallet, $w), 'branch C makes no financial change');
+    312Γûò         $this->assertSame($txCount, DB::table('wallet_transactions')->count());
+    313Γûò         $this->assertSame($outboxHold, DB::table('outbox_events')->where('event_type', 'like', 'hold.%')->count(), 'no hold event');
+    314Γûò         $cases = ReconciliationCase::where('case_type', 'hold_repair_ambiguous')->where('internal_ref', 'withdraw_request:'.$w->id)->get();
+    315Γûò         $this->assertCount(1, $cases);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m311[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch c opensΓÇª    
+[39;1m  branch C makes no financial change
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '400.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 1,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #4894 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #7920 ([39m[39;1m
+  [39;22m[32m             'id' => 194,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m311[39m
+    307Γûò 
+    308Γûò         $r = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    309Γûò 
+    310Γûò         $this->assertSame('CASE_CREATED', $r['outcome']);
+  Γ₧£ 311Γûò         $this->assertSame($money, $this->money($wallet, $w), 'branch C makes no financial change');
+    312Γûò         $this->assertSame($txCount, DB::table('wallet_transactions')->count());
+    313Γûò         $this->assertSame($outboxHold, DB::table('outbox_events')->where('event_type', 'like', 'hold.%')->count(), 'no hold event');
+    314Γûò         $cases = ReconciliationCase::where('case_type', 'hold_repair_ambiguous')->where('internal_ref', 'withdraw_request:'.$w->id)->get();
+    315Γûò         $this->assertCount(1, $cases);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m311[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch c opensΓÇª    
+[39;1m  branch C makes no financial change
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '410.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 1,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #7661 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #4165 ([39m[39;1m
+  [39;22m[32m             'id' => 195,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m311[39m
+    307Γûò 
+    308Γûò         $r = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    309Γûò 
+    310Γûò         $this->assertSame('CASE_CREATED', $r['outcome']);
+  Γ₧£ 311Γûò         $this->assertSame($money, $this->money($wallet, $w), 'branch C makes no financial change');
+    312Γûò         $this->assertSame($txCount, DB::table('wallet_transactions')->count());
+    313Γûò         $this->assertSame($outboxHold, DB::table('outbox_events')->where('event_type', 'like', 'hold.%')->count(), 'no hold event');
+    314Γûò         $cases = ReconciliationCase::where('case_type', 'hold_repair_ambiguous')->where('internal_ref', 'withdraw_request:'.$w->id)->get();
+    315Γûò         $this->assertCount(1, $cases);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m311[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch c opensΓÇª    
+[39;1m  branch C makes no financial change
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #6691 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #2247 ([39m[39;1m
+  [39;22m[32m             'id' => 196,[39m[39;1m
+  [39;22m[32m             'state' => 'PARTIALLY_SETTLED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '40.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m311[39m
+    307Γûò 
+    308Γûò         $r = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    309Γûò 
+    310Γûò         $this->assertSame('CASE_CREATED', $r['outcome']);
+  Γ₧£ 311Γûò         $this->assertSame($money, $this->money($wallet, $w), 'branch C makes no financial change');
+    312Γûò         $this->assertSame($txCount, DB::table('wallet_transactions')->count());
+    313Γûò         $this->assertSame($outboxHold, DB::table('outbox_events')->where('event_type', 'like', 'hold.%')->count(), 'no hold event');
+    314Γûò         $cases = ReconciliationCase::where('case_type', 'hold_repair_ambiguous')->where('internal_ref', 'withdraw_request:'.$w->id)->get();
+    315Γûò         $this->assertCount(1, $cases);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m311[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m branch c opensΓÇª    
+[39;1m  branch C makes no financial change
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '50.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #7190 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #6034 ([39m[39;1m
+  [39;22m[32m             'id' => 197,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m311[39m
+    307Γûò 
+    308Γûò         $r = $this->service()->executeApproved($approvalId, $w->id, $token, $this->checker->id);
+    309Γûò 
+    310Γûò         $this->assertSame('CASE_CREATED', $r['outcome']);
+  Γ₧£ 311Γûò         $this->assertSame($money, $this->money($wallet, $w), 'branch C makes no financial change');
+    312Γûò         $this->assertSame($txCount, DB::table('wallet_transactions')->count());
+    313Γûò         $this->assertSame($outboxHold, DB::table('outbox_events')->where('event_type', 'like', 'hold.%')->count(), 'no hold event');
+    314Γûò         $cases = ReconciliationCase::where('case_type', 'hold_repair_ambiguous')->where('internal_ref', 'withdraw_request:'.$w->id)->get();
+    315Γûò         $this->assertCount(1, $cases);
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m311[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m only withdrawalΓÇª   
+[39;1m  Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #6505 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #3324 ([39m[39;1m
+  [39;22m[32m             'id' => 200,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m[32m             'amount' => '20.000000000000000000',[39m[39;1m
+  [39;22m[32m         ),[39m[39;1m
+  [39;22m[31m-        1 => stdClass Object #4971 ([39m[39;1m
+  [39;22m[32m+        1 => stdClass Object #6021 ([39m[39;1m
+  [39;22m[32m             'id' => 201,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m389[39m
+    385Γûò 
+    386Γûò         $plan = $this->service()->plan($legacy->id);
+    387Γûò         $this->assertSame('NONE', $plan['decision']);
+    388Γûò         $this->assertSame('no_active_hold', $plan['reason']);
+  Γ₧£ 389Γûò         $this->assertSame($before, $this->money($wallet, $legacy));
+    390Γûò     }
+    391Γûò 
+    392Γûò     public function test_guest_exchange_holds_cannot_exist_so_nothing_for_repair_to_touch(): void
+    393Γûò     {
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m389[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m maker cannot chΓÇª   
+[39;1m  Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #3431 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #1686 ([39m[39;1m
+  [39;22m[32m             'id' => 203,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m440[39m
+    436Γûò         } catch (DomainException $e) {
+    437Γûò             $this->assertStringContainsString('Checker cannot be the same as the maker', $e->getMessage());
+    438Γûò         }
+    439Γûò         $this->assertSame('PENDING', ApprovalRequest::find($req->id)->status);
+  Γ₧£ 440Γûò         $this->assertSame($money, $this->money($wallet, $w));
+    441Γûò 
+    442Γûò         $this->expectException(QueryException::class);
+    443Γûò         DB::transaction(fn () => DB::table('approval_requests')->where('id', $req->id)->update(['checker_id' => $this->maker->id, 'status' => 'APPROVED']));
+    444Γûò     }
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m440[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m execute requireΓÇª   
+[39;1m  every refusal left the money untouched
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #7423 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #3590 ([39m[39;1m
+  [39;22m[32m             'id' => 206,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m515[39m
+    511Γûò         app(ApprovalRequestService::class)->approve((string) $req->id, $this->checker->id, 'Evidence reviewed and confirmed');
+    512Γûò         $this->assertSame('approval_mismatch', $codeOf(fn () => $this->service()->executeApproved((string) $req->id, $w->id + 1, $token, $this->checker->id)));
+    513Γûò         $this->assertSame('stale_evidence', $codeOf(fn () => $this->service()->executeApproved((string) $req->id, $w->id, 'deadbeef', $this->checker->id)));
+    514Γûò         $this->assertSame('approval_not_found', $codeOf(fn () => $this->service()->executeApproved('00000000-0000-0000-0000-000000000000', $w->id, $token, $this->checker->id)));
+  Γ₧£ 515Γûò         $this->assertSame($money, $this->money($wallet, $w), 'every refusal left the money untouched');
+    516Γûò 
+    517Γûò         // Evidence changes after approval -> the approved token no longer matches -> refused, nothing written.
+    518Γûò         $this->addDebit($wallet, $w);
+    519Γûò         $this->assertSame('stale_evidence', $codeOf(fn () => $this->service()->executeApproved((string) $req->id, $w->id, $token, $this->checker->id)));
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m515[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m failure after tΓÇª   
+[39;1m  debit and settle both rolled back
+Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #7015 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #4113 ([39m[39;1m
+  [39;22m[32m             'id' => 207,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m547[39m
+    543Γûò             $this->assertSame('injected failure after the debit', $e->getMessage());
+    544Γûò         }
+    545Γûò         self::$failOn = false;
+    546Γûò 
+  Γ₧£ 547Γûò         $this->assertSame($money, $this->money($wallet, $w), 'debit and settle both rolled back');
+    548Γûò         $this->assertSame($counts, $this->rowCounts());
+    549Γûò         $this->assertSame('500.00000000', $this->walletBalanceOf($wallet));
+    550Γûò         $this->assertSame('RESERVED', $this->holdOf($w)->state);
+    551Γûò
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m547[39;22m
+
+  [31mΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\Phase2b1\RepairWithdrawalHoldTest[22m [90m>[39m command executeΓÇª   
+[39;1m  Failed asserting that two arrays are identical.
+  [39;22m[32m     'balance' => '500.00000000',[39m[39;1m
+  [39;22m[32m     'tx' => 0,[39m[39;1m
+  [39;22m[32m     'holds' => Array &1 [[39m[39;1m
+  [39;22m[31m-        0 => stdClass Object #5360 ([39m[39;1m
+  [39;22m[32m+        0 => stdClass Object #4778 ([39m[39;1m
+  [39;22m[32m             'id' => 210,[39m[39;1m
+  [39;22m[32m             'state' => 'RESERVED',[39m[39;1m
+  [39;22m[32m             'settled_amount' => '0.000000000000000000',[39m[39;1m
+  [39;22m
+
+  at [32mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39m:[32m615[39m
+    611Γûò         $this->assertSame(2, $cmd(['--confirm' => $token, '--approval' => $approvalId]), 'no actor');
+    612Γûò         $this->assertSame(1, $cmd(['--confirm' => $token, '--approval' => $approvalId, '--actor' => (string) $this->defaultAdmin()->id]), 'actor lacks the permission');
+    613Γûò         $this->assertSame(1, $cmd(['--confirm' => 'wrongtoken', '--approval' => $approvalId, '--actor' => (string) $this->checker->id]), 'stale token');
+    614Γûò         $this->assertSame(1, $cmd(['--confirm' => $token, '--approval' => '00000000-0000-0000-0000-000000000000', '--actor' => (string) $this->checker->id]), 'unknown approval');
+  Γ₧£ 615Γûò         $this->assertSame($money, $this->money($wallet, $w));
+    616Γûò 
+    617Γûò         $this->assertSame(0, $cmd(['--confirm' => $token, '--approval' => $approvalId, '--actor' => (string) $this->checker->id]), Artisan::output());
+    618Γûò         $this->assertSame('400.00000000', $this->walletBalanceOf($wallet));
+    619Γûò         $this->assertSame(3, $cmd(['--confirm' => $token, '--approval' => $approvalId, '--actor' => (string) $this->checker->id]), 're-run is NOTHING_TO_DO');
+
+  [33m1   [39m[39;1mtests/Feature/Phase2b1/RepairWithdrawalHoldTest.php[39;22m:[39;1m615[39;22m
+
+
+  [90mTests:[39m    [31;1m12 failed[39;22m[90m,[39m[39m [39m[32;1m16 passed[39;22m[90m (175 assertions)[39m
+  [90mDuration:[39m [39m99.78s[39m
+

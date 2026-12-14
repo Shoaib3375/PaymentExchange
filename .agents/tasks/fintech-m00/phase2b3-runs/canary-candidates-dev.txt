@@ -1,0 +1,21 @@
+# Phase 2B-3 D.1 canary candidate listing, READ-ONLY, DEV database 'paymentexchange' (primary, SELECT only)
+# started_at_utc: 2026-12-12T22:15:36Z
+# git_head: 6d2bfcef6341cf7951f9e472c4635158edc117dc
+# app container_image_id (not used by this query; psql runs in payment-exchange-db-primary): sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# db image: postgres:16-alpine sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+# query: .agents/tasks/fintech-m00/phase2b3-runs/drill-scripts/canary-candidates.sql
+# NOTE: the dev DB is tiny local test data; this shows the mechanism, not a real candidate pool.
+# ------------------------------------------------------------------
+ wallet_id | owner_id | owner_is_staff | currency | balance | wallet_status | owner_funded_currencies | pending_legacy_withdrawals | open_reconciliation_cases | meets_hard_criteria 
+-----------+----------+----------------+----------+---------+---------------+-------------------------+----------------------------+---------------------------+---------------------
+(0 rows)
+
+             t             | count 
+---------------------------+-------
+ users                     |     5
+ wallets                   |     0
+ pending withdrawals       |     0
+ open reconciliation cases |     0
+(4 rows)
+
+# exit_code: 0

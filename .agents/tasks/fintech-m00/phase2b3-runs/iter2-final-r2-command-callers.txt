@@ -1,0 +1,106 @@
+# Phase 2B-3 review iteration 2 recorded run: R2 decision A on committed HEAD: the 7 test files that call rollback-check or migration-preflight (DISABLED exit 1, NOT_APPLICABLE unchanged, integrity-check exit unchanged), audit at its default
+# started_at_utc: 2026-12-13T22:23:51Z
+# git_head: 5899fd59c5ddc4cbb49261698a53090952036112
+# container_image_id: sha256:e55e6f7ee78e5fe6184c75b4bb50c7d88a35f395bed0a4116c4e519eaa2a6ebf
+# php -v:
+PHP 8.4.28 (cli) (built: Nov 24 2026 04:23:39) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+# command: docker exec payment-exchange-app php artisan test tests/Feature/Phase2b1/PhaseTwoRollbackGuardTest.php tests/Feature/Phase2b1/StagingRollbackDrillTest.php tests/Feature/Phase2b2/CommandOutcomeTest.php tests/Feature/Phase2b3/ActivationGatesTest.php tests/Feature/Phase2b3/AuditRequiredGateTest.php tests/Feature/Phase2b3/RecoveryMatrixGapsTest.php tests/Feature/WithdrawalHolds/WithdrawalHoldCommandsTest.php
+# ------------------------------------------------------------------
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\PhaseTwoRollbackGuardTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery phase two migration is registered exists and calls the guard[39m[90mΓÇª[39m [90m14.29s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma clean database has no violations[39m[90m                                  [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90meach condition is detected for every registered migration[39m[90m           [39m [90m3.77s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.76s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.15s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.17s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m0.96s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdown refuses with an active hold before changing anything with data[39m[90mΓÇª[39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mthe manual hold release down also refuses for dependent operation r[39m[90mΓÇª[39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight reports unsafe then safe and never writes[39m[90m                 [39m [90m4.57s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight warns when newer safe migrations would roll back before a[39m[90mΓÇª[39m [90m1.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight usage and non phase two migrations are reported honestly[39m[90m  [39m [90m0.99s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b1\StagingRollbackDrillTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1 refused with active hold and operation records and not[39m[90mΓÇª[39m [90m2.60s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 1b a condition only the oldest migration used to check n[39m[90mΓÇª[39m [90m1.39s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdrill step 2 after draining the rollback succeeds and reapply resto[39m[90mΓÇª[39m [90m2.64s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b2\CommandOutcomeTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check is skipped with exit 3 when holds are off and never[39m[90mΓÇª [39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check is skipped with exit 3 when holds are off and never[39m[90mΓÇª [39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check passes with exit 0 when it ran clean with data set "[39m[90mΓÇª[39m [90m9.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrequired check passes with exit 0 when it ran clean with data set "[39m[90mΓÇª[39m [90m2.55s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwallet integrity check fails with exit 1 on a violation[39m[90m             [39m [90m1.99s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdetect orphan holds fails with exit 1 when suspects are found[39m[90m       [39m [90m1.74s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check passes fails and points approved withdrawals at the[39m[90mΓÇª [39m [90m2.91s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check is skipped when the wallet hold storage columns do n[39m[90mΓÇª[39m [90m2.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmanual release refusal for an approved withdrawal points at the rep[39m[90mΓÇª[39m [90m2.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight is skipped when nothing would be evaluated[39m[90m                [39m [90m1.67s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpreflight passes with an outcome line when phase two migrations are[39m[90mΓÇª[39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpire holds skips with exit 3 and the schedule passes allow skip[39m[90m   [39m [90m2.05s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreconcile disabled is skipped with exit 3 distinct from a failed ru[39m[90mΓÇª[39m [90m1.64s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mevery required check declares allow skip[39m[90m                            [39m [90m1.33s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\ActivationGatesTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanary list restricts reservation to the listed wallets[39m[90m             [39m [90m3.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanary list accepts the env style comma string[39m[90m                      [39m [90m2.09s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mempty canary list means no restriction[39m[90m                              [39m [90m2.41s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcanary list has no effect while the flags are off[39m[90m                   [39m [90m1.85s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwithdrawal flag off stops new reservations while existing holds sta[39m[90mΓÇª[39m [90m2.95s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmaster switch off with active holds refuses with 409 hold service d[39m[90mΓÇª[39m [90m1.89s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdocumented stop verify drain resume sequence end to end[39m[90m             [39m [90m2.19s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mmonitoring log lines are emitted for the dashboard and alerts[39m[90m       [39m [90m1.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma rolled back hold transition logs no lifecycle line[39m[90m                [39m [90m0.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mpassed check writes one outcome line[39m[90m                                [39m [90m0.94s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mnothing in this group changes the default flags[39m[90m                     [39m [90m0.93s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\AuditRequiredGateTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mall activation flags off means the gate never applies[39m[90m               [39m [90m1.20s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold backed submit refuses with audit required and writes nothing[39m[90m   [39m [90m0.97s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mhold service refuses every write before touching the database[39m[90m       [39m [90m0.82s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgovernance enforce with audit off refuses the admin money routes[39m[90m    [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mwith audit on the gate is satisfied[39m[90m                                 [39m [90m1.06s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcritical line is logged once per process[39m[90m                            [39m [90m1.01s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreadiness commands report the gate as failed with exit 1[39m[90m            [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mreadiness commands report not applicable and keep their exit with a[39m[90mΓÇª[39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate disabled fails the rollback check and the migration preflight[39m[90mΓÇª [39m [90m1.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mgate not applicable keeps the exit of both commands for either gate[39m[90mΓÇª[39m [90m1.02s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90menforce does not read or set the reservation flags[39m[90m                  [39m [90m0.92s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Phase2b3\RecoveryMatrixGapsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90ma second active hold for one withdrawal is refused by the database[39m[90m  [39m [90m1.37s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mapprove of a pending withdrawal with a partially settled hold write[39m[90mΓÇª[39m [90m1.69s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprocessing and completed withdrawals with an active hold are repair[39m[90mΓÇª[39m [90m1.98s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mprocessing and completed withdrawals with an active hold are repair[39m[90mΓÇª[39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90ma disputed hold is refused by manual release and blocks only the sc[39m[90mΓÇª[39m [90m2.66s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\WithdrawalHolds\WithdrawalHoldCommandsTest[39m
+  [32;1mΓ£ô[39;22m[90m [39m[90mclean state passes the integrity check[39m[90m                              [39m [90m2.07s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a active hold on an approved withdrawal is detected[39m[90m          [39m [90m2.49s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect a double debit is detected[39m[90m                                   [39m [90m1.81s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect b settled hold without a debit is detected[39m[90m                   [39m [90m1.32s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect c debit without hold consumption is detected[39m[90m                 [39m [90m1.50s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect d active hold on a rejected withdrawal is detected[39m[90m           [39m [90m1.88s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect e hold without a withdrawal is detected[39m[90m                      [39m [90m2.16s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect f duplicate holds for one withdrawal are detected[39m[90m            [39m [90m1.53s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mdefect g negative available is detected[39m[90m                             [39m [90m1.52s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90morphan command detects each defect and never corrects[39m[90m               [39m [90m2.30s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mstatus command reports two populations without pii[39m[90m                  [39m [90m1.13s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mrollback check exits 1 while active holds exist and lists resolutio[39m[90mΓÇª[39m [90m1.33s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpiry monitor alerts once per hold and takes no financial action[39m[90m   [39m [90m1.42s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mexpired pending holds are reported by the status command[39m[90m            [39m [90m1.00s[39m  
+  [32;1mΓ£ô[39;22m[90m [39m[90mcommands exist and the expiry monitor is not scheduled[39m[90m              [39m [90m1.25s[39m  
+
+  [90mTests:[39m    [32;1m73 passed[39;22m[90m (584 assertions)[39m
+  [90mDuration:[39m [39m159.90s[39m
+
+# ------------------------------------------------------------------
+# exit_code: 0
+# finished_at_utc: 2026-12-13T22:26:51Z

@@ -66,6 +66,8 @@ class ReconciliationCase extends Model
     // ── Severity ──────────────────────────────────────────────────────────────
 
     public const SEVERITY_LOW      = 'low';
+    // Withdrawal hold repair case type (migration 2027_06_02_000003).
+    public const TYPE_HOLD_REPAIR_AMBIGUOUS = 'hold_repair_ambiguous';
     public const SEVERITY_MEDIUM   = 'medium';
     public const SEVERITY_HIGH     = 'high';
     public const SEVERITY_CRITICAL = 'critical';

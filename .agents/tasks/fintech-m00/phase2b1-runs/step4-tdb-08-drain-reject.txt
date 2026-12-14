@@ -1,0 +1,7 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php .agents/tasks/fintech-m00/phase2b1-runs/migration-demo.php cleanup
+withdrawal 213: reject http=200
+withdrawal 213 status=rejected hold id=256 state=RELEASED wallet balance=100.00000000
+withdrawal 214: reject http=200
+withdrawal 214 status=rejected hold id=257 state=RELEASED wallet balance=100.00000000
+
+### exit code: 0

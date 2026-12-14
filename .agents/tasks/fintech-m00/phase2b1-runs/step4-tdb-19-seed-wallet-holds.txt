@@ -1,0 +1,4 @@
+### [APP_ENV=testing DB_DATABASE=paymentexchange_test] php .agents/tasks/fintech-m00/phase2b1-runs/migration-demo.php seed-wallet-holds
+seeded wallet_holds rows=4 total wallet_holds=4
+
+### exit code: 0
