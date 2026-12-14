@@ -24,9 +24,9 @@ const CATEGORIES: { value: CategoryFilter; label: string }[] = [
 ]
 
 const STEPS: { n: 1 | 2 | 3; label: string }[] = [
-    { n: 1, label: 'Amount' },
-    { n: 2, label: 'Payment' },
-    { n: 3, label: 'Proof' },
+    { n: 1, label: 'Pair & amount' },
+    { n: 2, label: 'Payment details' },
+    { n: 3, label: 'Proof & submit' },
 ]
 
 // ── Known networks ────────────────────────────────────────────────────────────
@@ -89,26 +89,53 @@ function parseWalletFields(raw: unknown): WalletField[] {
     return []
 }
 
-// Currency avatar with React-state image fallback (no direct DOM mutation)
-function CurrencyAvatar({ currency, size = 24 }: { currency: Currency; size?: number }) {
+function calculateLocalRate(from: Currency, to: Currency): number {
+    const fromRate = parseFloat(String(from.rate_to_base))
+    const toRate = parseFloat(String(to.rate_to_base))
+    if (!fromRate || !toRate) return NaN
+    return fromRate / toRate
+}
+
+function formatRate(n: number): string {
+    return n >= 1 ? n.toFixed(4) : Number(n.toPrecision(4)).toString()
+}
+
+function formatReserve(reserve: unknown): string | null {
+    const n = parseFloat(String(reserve))
+    if (!Number.isFinite(n) || n <= 0) return null
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatLimit(n: number): string {
+    return n.toLocaleString('en-US', { maximumFractionDigits: 8 })
+}
+
+// Currency avatar with React-state image fallback (no direct DOM mutation).
+// Falls back to an initials badge when there is no image or it fails to load.
+function CurrencyAvatar({ currency, size = 32 }: { currency: Currency; size?: number }) {
     const [imgFailed, setImgFailed] = useState(false)
     const showImg = currency.image_path && !imgFailed
+    const symbol = (currency.symbol ?? '').trim()
+    const initials = symbol.length >= 1 && symbol.length <= 2 ? symbol : currency.code.slice(0, 2)
     return (
         <span
-            className="rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 overflow-hidden"
-            style={{ width: size, height: size, background: showImg ? 'transparent' : '#1B323F' }}
+            aria-hidden="true"
+            className={`rounded-full flex items-center justify-center font-mono font-semibold shrink-0 overflow-hidden ${
+                showImg ? '' : 'bg-ink2 border border-paper/10 text-paper/80'
+            } ${size >= 28 ? 'text-[11px]' : 'text-[9px]'}`}
+            style={{ width: size, height: size }}
         >
-      {showImg ? (
-          <img
-              src={getCurrencyImage(currency) ?? ''}
-              alt=""
-              className="w-full h-full object-cover"
-              onError={() => setImgFailed(true)}
-          />
-      ) : (
-          currency.symbol
-      )}
-    </span>
+            {showImg ? (
+                <img
+                    src={getCurrencyImage(currency) ?? ''}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    onError={() => setImgFailed(true)}
+                />
+            ) : (
+                initials
+            )}
+        </span>
     )
 }
 
@@ -120,17 +147,17 @@ function CategoryPills({
     onChange: (c: CategoryFilter) => void
 }) {
     return (
-        <div className="flex gap-1 flex-wrap" role="group" aria-label="Filter by currency type">
+        <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filter by currency type">
             {CATEGORIES.map((cat) => (
                 <button
                     key={cat.value}
                     type="button"
                     onClick={() => onChange(cat.value)}
                     aria-pressed={value === cat.value}
-                    className={`text-[10px] font-mono px-2.5 py-1 rounded border transition-colors ${
+                    className={`text-[11px] font-mono px-3 min-h-11 lg:min-h-8 rounded border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
                         value === cat.value
                             ? 'bg-gold text-ink border-gold'
-                            : 'bg-ink2 text-paper/50 border-paper/10 hover:border-paper/30'
+                            : 'bg-ink2 text-paper/60 border-paper/10 hover:border-paper/30'
                     }`}
                 >
                     {cat.label}
@@ -159,8 +186,8 @@ function NetworkPills({
       <button
         type="button"
         onClick={() => scrollNets('l')}
-        className="shrink-0 w-6 h-6 rounded-full bg-ink2 flex items-center justify-center text-paper/50 hover:text-paper transition-colors"
-        aria-label="Scroll left"
+        className="shrink-0 w-11 h-11 lg:w-8 lg:h-8 rounded-full bg-ink2 flex items-center justify-center text-paper/50 hover:text-paper transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        aria-label="Scroll networks left"
       >
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
@@ -174,10 +201,11 @@ function NetworkPills({
             key={n.key}
             type="button"
             onClick={() => onChange(n.key)}
-            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors whitespace-nowrap ${
+            aria-pressed={value === n.key}
+            className={`shrink-0 px-3 min-h-11 lg:min-h-8 rounded-full text-[11px] font-semibold border transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
               value === n.key
                 ? 'bg-[#1B323F] text-emerald border-emerald/50'
-                : 'bg-transparent text-paper/40 border-paper/10 hover:border-paper/25 hover:text-paper/70'
+                : 'bg-transparent text-paper/50 border-paper/10 hover:border-paper/25 hover:text-paper/70'
             }`}
           >
             {n.label}
@@ -187,8 +215,8 @@ function NetworkPills({
       <button
         type="button"
         onClick={() => scrollNets('r')}
-        className="shrink-0 w-6 h-6 rounded-full bg-ink2 flex items-center justify-center text-paper/50 hover:text-paper transition-colors"
-        aria-label="Scroll right"
+        className="shrink-0 w-11 h-11 lg:w-8 lg:h-8 rounded-full bg-ink2 flex items-center justify-center text-paper/50 hover:text-paper transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        aria-label="Scroll networks right"
       >
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
       </button>
@@ -196,46 +224,230 @@ function NetworkPills({
   )
 }
 
-// Numbered step progress — a real sequence, so numbering carries meaning here.
+// Numbered step progress. A real sequence, so numbering carries meaning here.
 function StepProgress({ current }: { current: 1 | 2 | 3 }) {
+    const currentLabel = STEPS.find((s) => s.n === current)?.label
     return (
-        <div className="flex items-center gap-2 mb-6" aria-label={`Step ${current} of 3`}>
-            {STEPS.map((s, i) => {
-                const state = s.n < current ? 'done' : s.n === current ? 'active' : 'upcoming'
-                return (
-                    <div key={s.n} className="flex items-center flex-1 last:flex-none">
-                        <div className="flex items-center gap-2">
-              <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono shrink-0 transition-colors ${
-                      state === 'done'
-                          ? 'bg-emerald text-white'
-                          : state === 'active'
-                              ? 'bg-gold text-ink'
-                              : 'bg-ink2 text-paper/40'
-                  }`}
-              >
-                {state === 'done' ? (
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                        <path d="M20 6L9 17l-5-5" />
-                    </svg>
-                ) : (
-                    s.n
-                )}
-              </span>
+        <div className="mb-6">
+            <ol aria-label="Progress" className="flex items-center gap-2">
+                {STEPS.map((s, i) => {
+                    const state = s.n < current ? 'done' : s.n === current ? 'active' : 'upcoming'
+                    return (
+                        <li
+                            key={s.n}
+                            aria-current={state === 'active' ? 'step' : undefined}
+                            className={`flex items-center ${i < STEPS.length - 1 ? 'flex-1' : ''}`}
+                        >
                             <span
-                                className={`text-xs font-medium hidden sm:inline ${
-                                    state === 'upcoming' ? 'text-ink/50' : 'text-ink/80'
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-mono shrink-0 transition-colors ${
+                                    state === 'done'
+                                        ? 'bg-emerald text-white'
+                                        : state === 'active'
+                                            ? 'bg-gold text-ink'
+                                            : 'bg-ink2 text-paper/50'
                                 }`}
                             >
-                {s.label}
-              </span>
-                        </div>
-                        {i < STEPS.length - 1 && (
-                            <div className={`h-px flex-1 mx-3 ${s.n < current ? 'bg-emerald/50' : 'bg-paper/10'}`} />
-                        )}
-                    </div>
-                )
-            })}
+                                {state === 'done' ? (
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+                                        <path d="M20 6L9 17l-5-5" />
+                                    </svg>
+                                ) : (
+                                    s.n
+                                )}
+                            </span>
+                            <span
+                                className={`ml-2 text-xs font-medium hidden sm:inline whitespace-nowrap ${
+                                    state === 'active' ? 'text-paper' : state === 'done' ? 'text-paper/70' : 'text-paper/40'
+                                }`}
+                            >
+                                {s.label}
+                                <span className="sr-only">
+                                    {state === 'done' ? ' (completed)' : state === 'active' ? ' (current step)' : ''}
+                                </span>
+                            </span>
+                            {i < STEPS.length - 1 && (
+                                <span aria-hidden="true" className={`h-px flex-1 mx-3 ${s.n < current ? 'bg-emerald/50' : 'bg-paper/10'}`} />
+                            )}
+                        </li>
+                    )
+                })}
+            </ol>
+            <p className="sm:hidden mt-2 text-[11px] font-mono uppercase tracking-wide text-paper/60">
+                Step {current} of 3 · {currentLabel}
+            </p>
+        </div>
+    )
+}
+
+function SearchBox({
+    value,
+    onChange,
+    label,
+}: {
+    value: string
+    onChange: (v: string) => void
+    label: string
+}) {
+    return (
+        <div className="relative">
+            <svg
+                width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-paper/40 pointer-events-none"
+                aria-hidden="true"
+            >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.3-4.3" />
+            </svg>
+            <input
+                type="text"
+                placeholder="Search currency"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape' && value) { e.preventDefault(); onChange('') } }}
+                aria-label={label}
+                className="w-full min-h-11 bg-ink2 rounded-md pl-9 pr-11 text-sm text-paper outline-none focus-visible:ring-2 focus-visible:ring-gold placeholder:text-paper/30"
+            />
+            {value && (
+                <button
+                    type="button"
+                    onClick={() => onChange('')}
+                    aria-label="Clear search"
+                    className="absolute right-0 top-0 w-11 h-11 flex items-center justify-center text-paper/50 hover:text-paper rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            )}
+        </div>
+    )
+}
+
+function CheckBadge() {
+    return (
+        <span className="w-5 h-5 rounded-full bg-gold text-ink flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5">
+                <path d="M20 6L9 17l-5-5" />
+            </svg>
+        </span>
+    )
+}
+
+const ROW_BASE =
+    'w-full min-h-[56px] flex items-center gap-3 px-3 py-2 rounded-md border transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-inset'
+const ROW_SELECTED = 'bg-gold/15 border-gold/60'
+const ROW_IDLE = 'border-transparent hover:bg-ink2'
+
+function SendCurrencyRow({
+    currency,
+    isSelected,
+    onSelect,
+}: {
+    currency: Currency
+    isSelected: boolean
+    onSelect: () => void
+}) {
+    return (
+        <button
+            type="button"
+            data-side="send"
+            onClick={onSelect}
+            aria-pressed={isSelected}
+            aria-label={`Send ${currency.name} (${currency.code})`}
+            className={`${ROW_BASE} ${isSelected ? ROW_SELECTED : ROW_IDLE}`}
+        >
+            <CurrencyAvatar currency={currency} />
+            <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-paper truncate">{currency.name}</p>
+                <p className="text-xs text-paper/50 font-mono">{currency.code}</p>
+            </div>
+            {isSelected && <CheckBadge />}
+        </button>
+    )
+}
+
+function ReceiveCurrencyRow({
+    currency,
+    fromCurr,
+    isSelected,
+    onSelect,
+}: {
+    currency: Currency
+    fromCurr?: Currency
+    isSelected: boolean
+    onSelect: () => void
+}) {
+    let rateText: string | null = null
+    let rateKnown = false
+    if (fromCurr && currency.id !== fromCurr.id) {
+        const localRate = calculateLocalRate(fromCurr, currency)
+        rateKnown = Number.isFinite(localRate) && localRate > 0
+        rateText = rateKnown ? formatRate(localRate) : 'Rate on request'
+    }
+    const reserve = formatReserve(currency.reserve)
+    const label = `Receive ${currency.name} (${currency.code})${
+        rateText ? `, rate ${rateKnown ? `${rateText} ${currency.code}` : 'on request'}` : ''
+    }, ${reserve ? `reserve ${reserve}` : 'reserve on request'}`
+    return (
+        <button
+            type="button"
+            data-side="receive"
+            onClick={onSelect}
+            aria-pressed={isSelected}
+            aria-label={label}
+            className={`${ROW_BASE} ${isSelected ? ROW_SELECTED : ROW_IDLE}`}
+        >
+            <CurrencyAvatar currency={currency} />
+            {/* Stacks rate/reserve under the name on narrow screens */}
+            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
+                <div className="min-w-0">
+                    <p className="text-sm font-medium text-paper truncate">{currency.name}</p>
+                    <p className="text-xs text-paper/50 font-mono truncate">{currency.code}</p>
+                </div>
+                <div className="min-w-0 sm:text-right sm:shrink-0 sm:max-w-[55%]">
+                    {rateText && (
+                        <p className={`text-xs font-mono truncate ${rateKnown ? 'text-paper/90' : 'text-paper/40'}`}>
+                            {rateKnown ? `${rateText} ${currency.code}` : rateText}
+                        </p>
+                    )}
+                    <p className="text-[11px] font-mono text-paper/50 truncate">
+                        {reserve ? `Reserve ${reserve}` : 'Reserve on request'}
+                    </p>
+                </div>
+            </div>
+            {isSelected && <CheckBadge />}
+        </button>
+    )
+}
+
+function ListSkeleton() {
+    return (
+        <div className="grid gap-4 lg:grid-cols-2" aria-busy="true" aria-label="Loading currencies">
+            {[0, 1].map((i) => (
+                <div key={i} className="bg-ink2/40 border border-paper/10 rounded-xl p-4 space-y-2">
+                    <div className="h-4 w-24 rounded bg-ink2/60 animate-pulse mb-3" />
+                    {[0, 1, 2, 3, 4].map((j) => (
+                        <div key={j} className="h-14 rounded-md bg-ink2/60 animate-pulse" />
+                    ))}
+                </div>
+            ))}
+        </div>
+    )
+}
+
+function NoResults({ query, onReset }: { query: string; onReset: () => void }) {
+    return (
+        <div className="text-center py-8">
+            <p className="text-xs text-paper/60">
+                {query.trim() ? <>No currency matches &ldquo;{query.trim()}&rdquo;</> : 'No currencies match your filters'}
+            </p>
+            <button
+                type="button"
+                onClick={onReset}
+                className="mt-2 min-h-11 px-3 text-xs text-gold underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+                Clear search
+            </button>
         </div>
     )
 }
@@ -281,7 +493,8 @@ function CopyableWalletId({ value }: { value: string }) {
 // --- main component ------------------------------------------------------
 
 export default function AuthenticatedExchangeWizard({ currencies: currenciesProp, compact = false }: Props) {
-    const pageWrap = compact ? '' : 'min-h-screen bg-paper p-4 sm:p-6'
+    const pageWrap = compact ? '' : 'py-2'
+    const shell = 'w-full bg-ink border border-paper/10 rounded-2xl'
     const qc = useQueryClient()
 
     const { data: currenciesRaw, isLoading: currenciesLoading } = useQuery<Currency[]>({
@@ -333,13 +546,6 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
 
     const fromCurr = activeCurrencies.find((c) => c.code === fromCode)
     const toCurr = activeCurrencies.find((c) => c.code === toCode)
-
-    const calculateLocalRate = (from: Currency, to: Currency): number => {
-        const fromRate = parseFloat(String(from.rate_to_base))
-        const toRate = parseFloat(String(to.rate_to_base))
-        if (!fromRate || !toRate) return NaN
-        return fromRate / toRate
-    }
 
     // Debounce the amount before it drives the priced (fee-inclusive) API call.
     const debouncedAmount = useDebounced(amount, 350)
@@ -507,103 +713,13 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
         return v
     }
 
-    // --- row components ---
-
-    const SendCurrencyRow = ({
-                                 currency,
-                                 isSelected,
-                                 onSelect,
-                             }: {
-        currency: Currency
-        isSelected: boolean
-        onSelect: () => void
-    }) => (
-        <button
-            type="button"
-            onClick={onSelect}
-            aria-pressed={isSelected}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors text-left ${
-                isSelected ? 'bg-gold/20 border border-gold/30' : 'hover:bg-ink2 border border-transparent'
-            }`}
-        >
-            <CurrencyAvatar currency={currency} />
-            <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-paper">{currency.name}</p>
-                <p className="text-xs text-paper/50">{currency.code}</p>
-            </div>
-            {isSelected && (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gold shrink-0">
-                    <path d="M20 6L9 17l-5-5" />
-                </svg>
-            )}
-        </button>
-    )
-
-    const ReceiveCurrencyRow = ({
-                                    currency,
-                                    isSelected,
-                                    onSelect,
-                                }: {
-        currency: Currency
-        isSelected: boolean
-        onSelect: () => void
-    }) => {
-        let rate = '—'
-        let reserve = '—'
-        if (fromCurr && currency.id !== fromCurr.id) {
-            const localRate = calculateLocalRate(fromCurr, currency)
-            rate = Number.isFinite(localRate) ? `1 ${fromCurr.code} → ${localRate.toFixed(8)} ${currency.code}` : 'rate unavailable'
-        }
-        if (currency.reserve) {
-            reserve = parseFloat(String(currency.reserve)).toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-            })
-        }
-        return (
-            <button
-                type="button"
-                onClick={onSelect}
-                aria-pressed={isSelected}
-                className={`w-full px-3 py-2.5 rounded-md transition-colors text-left ${
-                    isSelected ? 'bg-gold/20 border border-gold/30' : 'hover:bg-ink2 border border-transparent'
-                }`}
-            >
-                <div className="grid grid-cols-[220px_1fr_140px] gap-4 items-center">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <CurrencyAvatar currency={currency} />
-                        <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-paper truncate">{currency.name}</p>
-                            <p className="text-xs text-paper/50">{currency.code}</p>
-                        </div>
-                        {isSelected && (
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gold shrink-0">
-                                <path d="M20 6L9 17l-5-5" />
-                            </svg>
-                        )}
-                    </div>
-                    <div className="hidden sm:block text-left min-w-0">
-                        <p className="text-xs font-mono text-paper/80 truncate">{rate}</p>
-                    </div>
-                    <div className="text-right whitespace-nowrap">
-                        <p className="text-xs font-mono text-paper/70">{reserve} {currency.code}</p>
-                    </div>
-                </div>
-            </button>
-        )
-    }
-
     // --- loading / empty guards ---
 
     if (currenciesLoading && activeCurrencies.length === 0) {
         return (
-            <div className={`${pageWrap} flex items-center justify-center`}>
-                <div className="flex items-center gap-3 text-paper/50 text-sm">
-                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Loading currencies…
+            <div className={pageWrap}>
+                <div className={`${shell} p-4 sm:p-6`}>
+                    <ListSkeleton />
                 </div>
             </div>
         )
@@ -611,10 +727,12 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
 
     if (!currenciesLoading && activeCurrencies.length === 0) {
         return (
-            <div className={`${pageWrap} flex items-center justify-center`}>
-                <div className="text-center max-w-sm">
-                    <p className="text-paper text-sm font-medium">No currencies available</p>
-                    <p className="text-paper/50 text-xs mt-1">Check back once currencies are enabled for exchange.</p>
+            <div className={pageWrap}>
+                <div className={`${shell} p-8 flex items-center justify-center`}>
+                    <div className="text-center max-w-sm">
+                        <p className="text-paper text-sm font-medium">No currencies available</p>
+                        <p className="text-paper/50 text-xs mt-1">Check back once currencies are enabled for exchange.</p>
+                    </div>
                 </div>
             </div>
         )
@@ -622,26 +740,53 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
 
     // STEP 1
     if (step === 1) {
+        const resetSend = () => { setSendSearch(''); setSendCategory('all'); setSendNetwork('all') }
+        const resetReceive = () => { setReceiveSearch(''); setReceiveCategory('all'); setReceiveNetwork('all') }
+
+        let hint = ''
+        let hintIsError = false
+        if (!fromCurr) hint = 'Choose a currency to send'
+        else if (!toCurr) hint = 'Choose a currency to receive'
+        else if (!amountValid && !isTyping) hint = 'Enter an amount'
+        else if (calcLoading || isTyping) hint = 'Calculating…'
+        else if (calcError) {
+            hint = "Couldn't calculate this rate right now. Check the amount or try again in a moment."
+            hintIsError = true
+        }
+
+        const localRate = fromCurr && toCurr ? calculateLocalRate(fromCurr, toCurr) : NaN
+        const calcRate = calc ? Number(calc.rate) : NaN
+        const summaryRate = Number.isFinite(calcRate) && calcRate > 0
+            ? formatRate(calcRate)
+            : Number.isFinite(localRate) && localRate > 0
+                ? formatRate(localRate)
+                : null
+        const toReserve = toCurr ? formatReserve(toCurr.reserve) : null
+        const minBuy = fromCurr ? parseFloat(String(fromCurr.min_buy)) : NaN
+        const maxBuy = fromCurr ? parseFloat(String(fromCurr.max_buy)) : NaN
+        const hasLimits = Number.isFinite(minBuy) && Number.isFinite(maxBuy) && minBuy > 0 && maxBuy > 0
+
         return (
             <div className={pageWrap}>
-                <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
+                <div className={`${shell} px-4 sm:px-6 pt-4 sm:pt-6 pb-0`}>
                     <div className="mb-6">
-                        <div className="flex items-center gap-2 mb-1">
-                            <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Authenticated Exchange</p>
-                            <span className="inline-flex items-center gap-1 bg-ink text-paper/60 border border-paper/10 px-2 py-0.5 rounded-full text-[10px] font-mono">
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                            <p className="text-paper/50 font-mono text-[11px] tracking-[0.1em] uppercase">Classic Exchange</p>
+                            <span className="inline-flex items-center gap-1 bg-ink2 text-paper/60 border border-paper/10 px-2 py-0.5 rounded-full text-[10px] font-mono">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald/70" />
                                 System: classic
                             </span>
                         </div>
-                        <p className="text-ink text-lg font-medium mt-1">Quick currency conversion with secure payment</p>
+                        <h2 className="text-paper text-lg font-medium">Manual exchange, verified by our team</h2>
+                        <p className="text-paper/60 text-sm mt-1">Pay, upload proof, and an admin processes it, usually within 24 hours.</p>
                     </div>
 
                     <StepProgress current={1} />
 
-                    <div className="grid md:grid-cols-[380px_1fr] gap-6 mb-6">
-                        {/* LEFT: You Send */}
-                        <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
-                            <p className="text-paper text-sm font-medium mb-3">You send</p>
+                    <div className="grid gap-3 lg:gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] mb-6">
+                        {/* You Send */}
+                        <section aria-labelledby="classic-send-heading" className="bg-ink border border-paper/10 rounded-xl p-4 min-w-0">
+                            <h3 id="classic-send-heading" className="text-paper text-sm font-medium mb-3">You send</h3>
                             <div className="mb-3">
                                 <CategoryPills value={sendCategory} onChange={setSendCategory} />
                             </div>
@@ -650,22 +795,15 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                                     <NetworkPills value={sendNetwork} onChange={setSendNetwork} networks={availableNetworks} />
                                 </div>
                             )}
-                            <div className="mb-4">
-                                <input
-                                    type="text"
-                                    placeholder="Search currency"
-                                    value={sendSearch}
-                                    onChange={(e) => setSendSearch(e.target.value)}
-                                    aria-label="Search currencies to send"
-                                    className="w-full bg-ink2 rounded-md px-3 py-2 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
-                                />
+                            <div className="mb-3">
+                                <SearchBox value={sendSearch} onChange={setSendSearch} label="Search currencies to send" />
                             </div>
                             <div className="px-3 pb-2 mb-1 border-b border-paper/10">
-                                <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Currency</p>
+                                <p className="text-[10px] uppercase tracking-wide text-paper/50 font-mono">Currency</p>
                             </div>
-                            <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
+                            <div className="space-y-1.5 scrollbar-dark max-h-72 lg:max-h-[26rem] overflow-y-auto overscroll-contain pr-1">
                                 {sendCurrencies.length === 0 ? (
-                                    <p className="text-xs text-paper/50 text-center py-8">No currencies match your search</p>
+                                    <NoResults query={sendSearch} onReset={resetSend} />
                                 ) : (
                                     sendCurrencies.map((curr) => (
                                         <SendCurrencyRow
@@ -679,26 +817,27 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                                         />
                                     ))
                                 )}
+                                <div aria-hidden="true" className="sticky bottom-0 h-6 bg-gradient-to-t from-ink to-transparent pointer-events-none" />
                             </div>
-                        </div>
+                        </section>
 
-                        {/* RIGHT: You Receive */}
-                        <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
-                            <div className="flex items-center justify-between mb-3">
-                                <p className="text-paper text-sm font-medium">You receive</p>
-                                {fromCode && toCode && (
-                                    <button
-                                        type="button"
-                                        onClick={swapCurrencies}
-                                        aria-label="Swap send and receive currencies"
-                                        className="w-8 h-8 rounded-md bg-ink2 flex items-center justify-center text-paper/50 hover:text-gold hover:bg-ink2/70 transition-colors"
-                                    >
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M7 4v13M7 4L3 8m4-4l4 4M17 20V7m0 13l4-4m-4 4l-4-4" />
-                                        </svg>
-                                    </button>
-                                )}
-                            </div>
+                        {/* Swap */}
+                        <button
+                            type="button"
+                            onClick={swapCurrencies}
+                            disabled={!fromCode || !toCode}
+                            aria-label="Swap send and receive currencies"
+                            title={!fromCode || !toCode ? 'Choose both currencies to swap' : 'Swap send and receive currencies'}
+                            className="justify-self-center self-center w-11 h-11 rounded-full bg-ink2 border border-paper/10 flex items-center justify-center text-paper/70 hover:text-gold hover:border-gold/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-paper/70 disabled:hover:border-paper/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                                <path d="M7 4v13M7 4L3 8m4-4l4 4M17 20V7m0 13l4-4m-4 4l-4-4" />
+                            </svg>
+                        </button>
+
+                        {/* You Receive */}
+                        <section aria-labelledby="classic-receive-heading" className="bg-ink border border-paper/10 rounded-xl p-4 min-w-0">
+                            <h3 id="classic-receive-heading" className="text-paper text-sm font-medium mb-3">You receive</h3>
                             <div className="mb-3">
                                 <CategoryPills value={receiveCategory} onChange={setReceiveCategory} />
                             </div>
@@ -707,102 +846,130 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                                     <NetworkPills value={receiveNetwork} onChange={setReceiveNetwork} networks={availableNetworks} />
                                 </div>
                             )}
-                            <div className="mb-4">
-                                <input
-                                    type="text"
-                                    placeholder="Search currency"
-                                    value={receiveSearch}
-                                    onChange={(e) => setReceiveSearch(e.target.value)}
-                                    aria-label="Search currencies to receive"
-                                    className="w-full bg-ink2 rounded-md px-3 py-2 text-sm text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
-                                />
+                            <div className="mb-3">
+                                <SearchBox value={receiveSearch} onChange={setReceiveSearch} label="Search currencies to receive" />
                             </div>
-                            {fromCode && (
-                                <div className="grid grid-cols-[220px_1fr_140px] gap-4 px-3 pb-2 mb-1 border-b border-paper/10">
-                                    <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Currency</p>
-                                    <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold">Rate</p>
-                                    <p className="text-[10px] uppercase tracking-wide text-paper/40 font-semibold text-right">Reserve</p>
-                                </div>
-                            )}
-                            <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
+                            <div className="flex items-center justify-between px-3 pb-2 mb-1 border-b border-paper/10">
+                                <p className="text-[10px] uppercase tracking-wide text-paper/50 font-mono">Currency</p>
+                                <p className="text-[10px] uppercase tracking-wide text-paper/50 font-mono text-right">
+                                    {fromCurr ? `Rate per 1 ${fromCurr.code}` : 'Rate'}
+                                </p>
+                            </div>
+                            <div className="space-y-1.5 scrollbar-dark max-h-72 lg:max-h-[26rem] overflow-y-auto overscroll-contain pr-1">
                                 {receiveCurrencies.length === 0 ? (
-                                    <p className="text-xs text-paper/50 text-center py-8">No currencies match your search</p>
+                                    <NoResults query={receiveSearch} onReset={resetReceive} />
                                 ) : (
                                     receiveCurrencies.map((curr) => (
                                         <ReceiveCurrencyRow
                                             key={curr.code}
                                             currency={curr}
+                                            fromCurr={fromCurr}
                                             isSelected={toCode === curr.code}
                                             onSelect={() => setToCode(curr.code)}
                                         />
                                     ))
                                 )}
+                                <div aria-hidden="true" className="sticky bottom-0 h-6 bg-gradient-to-t from-ink to-transparent pointer-events-none" />
                             </div>
-                        </div>
+                        </section>
                     </div>
 
-                    {/* Amount */}
-                    {fromCode && toCode && (
-                        <div className="bg-ink rounded-xl p-6 shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)]">
-                            <div className="grid grid-cols-2 gap-4 mb-3">
-                                <div>
-                                    <label htmlFor="amount-send" className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">
-                                        Amount to send
-                                    </label>
+                    {/* Amount and pair summary */}
+                    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 pt-4 border-t border-paper/10">
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-3">
+                            <div>
+                                <label htmlFor="amount-send" className="text-paper/60 font-mono text-[11px] uppercase tracking-wide block mb-1.5">
+                                    Amount to send
+                                </label>
+                                <input
+                                    id="amount-send"
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={amount}
+                                    onChange={(e) => setAmount(sanitizeAmount(e.target.value))}
+                                    disabled={!toCurr}
+                                    placeholder={toCurr ? '0.00' : 'Select a pair'}
+                                    className="w-full min-h-11 bg-ink2 rounded-md px-3 py-3 text-sm font-mono text-paper outline-none focus-visible:ring-2 focus-visible:ring-gold placeholder:text-paper/30 disabled:opacity-60 disabled:cursor-not-allowed"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="amount-receive" className="text-paper/60 font-mono text-[11px] uppercase tracking-wide block mb-1.5">
+                                    You&apos;ll receive
+                                </label>
+                                <div className="relative">
                                     <input
-                                        id="amount-send"
+                                        id="amount-receive"
                                         type="text"
-                                        inputMode="decimal"
-                                        value={amount}
-                                        onChange={(e) => setAmount(sanitizeAmount(e.target.value))}
-                                        placeholder="0.00"
-                                        className="w-full bg-ink2 rounded-md px-3 py-2.5 text-sm font-mono text-paper outline-none focus:ring-1 focus:ring-gold placeholder:text-paper/30"
+                                        readOnly
+                                        value={calcLoading || isTyping ? '' : receiveAmount ?? ''}
+                                        placeholder={calcLoading || isTyping ? 'Calculating…' : '0.00'}
+                                        className="w-full min-h-11 bg-ink2/60 rounded-md px-3 py-3 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
                                     />
-                                </div>
-                                <div>
-                                    <label htmlFor="amount-receive" className="text-paper/50 text-[11px] uppercase tracking-wide block mb-1.5">
-                                        You'll receive
-                                    </label>
-                                    <div className="relative">
-                                        <input
-                                            id="amount-receive"
-                                            type="text"
-                                            readOnly
-                                            value={calcLoading || isTyping ? '' : receiveAmount ?? ''}
-                                            placeholder={calcLoading || isTyping ? 'Calculating…' : '0.00'}
-                                            className="w-full bg-ink2/60 rounded-md px-3 py-2.5 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
-                                        />
-                                        {(calcLoading || isTyping) && amountValid && (
-                                            <svg className="animate-spin h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-paper/30" viewBox="0 0 24 24">
-                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                            </svg>
-                                        )}
-                                    </div>
+                                    {(calcLoading || isTyping) && amountValid && (
+                                        <svg className="animate-spin h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-paper/30" viewBox="0 0 24 24" aria-hidden="true">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                        </svg>
+                                    )}
                                 </div>
                             </div>
-
-                            {calcError && amountValid && (
-                                <p className="text-brick text-[11px] font-mono mb-4">
-                                    Couldn't calculate this rate right now. Check the amount or try again in a moment.
-                                </p>
-                            )}
-
-                            {calc && !calcLoading && !isTyping && (
-                                <p className="text-paper/40 text-[11px] font-mono mb-6">
-                                    Rate: 1 {fromCurr?.code} ≈ {Number(calc.rate).toFixed(6)} {toCurr?.code} · Fee: {calc.fee} {fromCurr?.code} ({calc.fee_pct}%)
-                                </p>
-                            )}
-
-                            <button
-                                disabled={!canProceedStep1}
-                                onClick={() => setStep(2)}
-                                className="w-full bg-gold text-ink font-semibold text-sm py-3 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                                Continue
-                            </button>
                         </div>
-                    )}
+
+                        {fromCurr && toCurr && (
+                            <div className="mb-3 rounded-md border border-paper/10 bg-ink2/40 px-3 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Selected pair summary">
+                                <div className="flex items-center gap-2 font-mono text-sm text-paper">
+                                    <CurrencyAvatar currency={fromCurr} size={24} />
+                                    {fromCurr.code}
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-paper/40" aria-hidden="true">
+                                        <path d="M5 12h14M13 6l6 6-6 6" />
+                                    </svg>
+                                    <CurrencyAvatar currency={toCurr} size={24} />
+                                    {toCurr.code}
+                                </div>
+                                <p className="text-[11px] font-mono text-paper/60">
+                                    <span className="text-paper/40 uppercase">Rate </span>
+                                    {summaryRate ? `1 ${fromCurr.code} ≈ ${summaryRate} ${toCurr.code}` : 'Rate on request'}
+                                </p>
+                                <p className="text-[11px] font-mono text-paper/60">
+                                    <span className="text-paper/40 uppercase">Reserve </span>
+                                    {toReserve ? `${toReserve} ${toCurr.code}` : 'on request'}
+                                </p>
+                                {hasLimits && (
+                                    <p className="text-[11px] font-mono text-paper/60">
+                                        <span className="text-paper/40 uppercase">Limits </span>
+                                        {formatLimit(minBuy)} – {formatLimit(maxBuy)} {fromCurr.code}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
+                        {calc && !calcLoading && !isTyping && (
+                            <p className="text-paper/50 text-[11px] font-mono mb-3">
+                                Rate: 1 {fromCurr?.code} ≈ {Number(calc.rate).toFixed(6)} {toCurr?.code} · Fee: {calc.fee} {fromCurr?.code} ({calc.fee_pct}%)
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Hint and Continue stay pinned to the viewport bottom while scrolling the lists */}
+                    <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-3 pb-4 sm:pb-6 bg-ink border-t border-paper/10 rounded-b-2xl">
+                        <p
+                            id="classic-continue-hint"
+                            aria-live="polite"
+                            className={`min-h-[1rem] mb-2 text-[11px] font-mono ${hintIsError ? 'text-brick' : 'text-paper/60'}`}
+                        >
+                            {hint}
+                        </p>
+
+                        <button
+                            type="button"
+                            disabled={!canProceedStep1}
+                            onClick={() => setStep(2)}
+                            aria-describedby="classic-continue-hint"
+                            className="w-full min-h-11 bg-gold text-ink font-semibold text-sm py-3 rounded-md hover:bg-goldDark hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                        >
+                            Continue
+                        </button>
+                    </div>
                 </div>
             </div>
         )
@@ -812,16 +979,15 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     if (step === 2) {
         return (
             <div className={pageWrap}>
-                <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
+                <div className={`${shell} p-4 sm:p-6`}>
                     <StepProgress current={2} />
-                    <div className="bg-ink rounded-xl shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)] flex flex-col max-h-[calc(100vh-140px)]">
+                    <div className="bg-ink border border-paper/10 rounded-xl flex flex-col max-h-[calc(100vh-200px)]">
                         <div className="p-6 overflow-y-auto flex-1">
                             <div className="flex items-center justify-between mb-5">
                                 <div>
-                                    <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Exchange order</p>
-                                    <p className="text-ink text-sm font-medium mt-0.5">Review and send payment</p>
+                                    <p className="text-paper/50 font-mono text-[11px] tracking-[0.1em] uppercase">Exchange order</p>
+                                    <p className="text-paper text-sm font-medium mt-0.5">Review and send payment</p>
                                 </div>
-                                <span className="text-gold text-xs font-mono">Step 2 / 3</span>
                             </div>
 
                             <div className="bg-ink2/60 rounded-md p-4 mb-6">
@@ -892,7 +1058,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                                             </div>
                                         )}
                                         <p className="text-xs text-paper/40 leading-relaxed pt-2 border-t border-paper/10">
-                                            ⓘ Double-check these details — payments sent to the wrong address can't be recovered.
+                                            ⓘ Double-check these details — payments sent to the wrong address can&apos;t be recovered.
                                         </p>
                                     </div>
                                 </div>
@@ -924,16 +1090,15 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     if (step === 3) {
         return (
             <div className={pageWrap}>
-                <div className="max-w-6xl mx-auto">{/* Centered with max-width */}
+                <div className={`${shell} p-4 sm:p-6`}>
                     <StepProgress current={3} />
-                    <div className="bg-ink rounded-xl shadow-[0_20px_60px_-20px_rgba(18,33,43,0.5)] flex flex-col max-h-[calc(100vh-140px)]">
+                    <div className="bg-ink border border-paper/10 rounded-xl flex flex-col max-h-[calc(100vh-200px)]">
                         <div className="p-6 overflow-y-auto flex-1">
                             <div className="flex items-center justify-between mb-5">
                                 <div>
-                                    <p className="text-ink/60 text-xs tracking-[0.1em] uppercase">Exchange proof</p>
-                                    <p className="text-ink text-sm font-medium mt-0.5">Upload your payment proof</p>
+                                    <p className="text-paper/50 font-mono text-[11px] tracking-[0.1em] uppercase">Exchange proof</p>
+                                    <p className="text-paper text-sm font-medium mt-0.5">Upload your payment proof</p>
                                 </div>
-                                <span className="text-gold text-xs font-mono">Step 3 / 3</span>
                             </div>
 
                             <div className="space-y-6">
@@ -1094,8 +1259,8 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     if (step === 'done') {
         return (
             <div className={pageWrap}>
-                <div className="max-w-4xl mx-auto">{/* Centered with smaller max-width for done screen */}
-                    <div className="bg-ink rounded-xl shadow-lg px-8 py-16 text-center">
+                <div className="w-full">
+                    <div className="bg-ink border border-paper/10 rounded-2xl px-8 py-16 text-center">
             <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald/20 mb-6 animate-[popIn_0.4s_ease]">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F7A5C" strokeWidth="2">
                 <path d="M20 6L9 17l-5-5" />
@@ -1103,7 +1268,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
             </span>
                         <h2 className="text-paper text-2xl font-semibold mb-3">Exchange submitted successfully</h2>
                         <p className="text-paper/60 text-base max-w-sm mx-auto mb-8">
-                            We've received your exchange request. An admin will verify your payment and process it within 24 hours.
+                            We&apos;ve received your exchange request. An admin will verify your payment and process it within 24 hours.
                         </p>
 
                         {submittedSummary && (

@@ -85,30 +85,30 @@ function LoggedInWizard({
   return (
     <div
       className={`mx-auto w-full space-y-3 py-4 transition-all duration-300 ${
-        isWide ? 'max-w-6xl' : 'max-w-2xl'
+        isWide ? 'max-w-6xl' : tab === 'classic' ? 'max-w-5xl' : 'max-w-2xl'
       }`}
     >
       {/* Greeting bar */}
       <div className="flex items-center justify-between bg-ink2/80 border border-paper/10 rounded-xl px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-7 h-7 rounded-full bg-gold flex items-center justify-center text-ink text-xs font-bold shrink-0">
             {user.name?.[0]?.toUpperCase() ?? 'U'}
           </div>
-          <div className="leading-tight">
-            <p className="text-paper text-xs font-semibold">{user.name}</p>
-            <p className="text-paper/40 text-[10px]">{user.email}</p>
+          <div className="leading-tight min-w-0">
+            <p className="text-paper text-xs font-semibold truncate">{user.name}</p>
+            <p className="text-paper/40 text-[10px] hidden sm:block truncate">{user.email}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/orders"
-            className="text-[11px] font-mono text-paper/50 hover:text-paper px-2 py-1 border border-paper/10 rounded hover:border-paper/30 transition-colors"
+            className="whitespace-nowrap text-[11px] font-mono text-paper/50 hover:text-paper px-2 py-1 border border-paper/10 rounded hover:border-paper/30 transition-colors"
           >
             My Orders
           </Link>
           <Link
             href="/dashboard"
-            className="text-[11px] font-semibold bg-gold text-ink px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+            className="whitespace-nowrap text-[11px] font-semibold bg-gold text-ink px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
           >
             Dashboard →
           </Link>

@@ -161,16 +161,19 @@ function ExchangePageInner() {
   const classicCurrencies = currencies.filter(c => c.source === 'classic' || !c.source)
   const liveCurrencies    = currencies.filter(c => c.source === 'live')
 
+  // Classic tab: header, tabs and wizard share one container width.
+  const width = tab === 'classic' ? 'max-w-5xl' : null
+
   return (
     <div className="px-4 py-6 space-y-6">
       {/* Page header */}
-      <div className="max-w-4xl mx-auto">
+      <div className={`${width ?? 'max-w-4xl'} mx-auto`}>
         <h1 className="text-xl font-semibold text-paper">Exchange</h1>
         <p className="text-sm text-paper/40 mt-0.5">Convert between digital assets instantly</p>
       </div>
 
       {/* Tab bar */}
-      <div className="max-w-4xl mx-auto">
+      <div className={`${width ?? 'max-w-4xl'} mx-auto`}>
         <div className="flex gap-1 bg-ink2 rounded-xl p-1" role="tablist">
           {TABS.map((t) => (
             <button
@@ -197,11 +200,9 @@ function ExchangePageInner() {
       </div>
 
       {/* Tab content */}
-      <div className={
-        tab === 'exchange' && wizardStep === 'quote'
-          ? 'max-w-7xl mx-auto'
-          : 'max-w-2xl mx-auto'
-      }>
+      <div className={`${
+        width ?? (tab === 'exchange' && wizardStep === 'quote' ? 'max-w-7xl' : 'max-w-2xl')
+      } mx-auto`}>
         {tab === 'exchange' && (
           currenciesLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
