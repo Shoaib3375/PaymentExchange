@@ -23,7 +23,7 @@ class ExchangeRequestResource extends JsonResource
             'receiving_wallet' => $this->receiving_wallet_data,
             'proof_path' => $this->proof_path,
             'proof_url' => $this->proof_path
-                ? url('/api/v1/admin/files/local/'.base64_encode($this->proof_path))
+                ? '/api/v1/admin/files/local/'.base64_encode($this->proof_path)
                 : null,
             'transaction_ref' => $this->transaction_reference,
             'remarks' => $this->remarks,
@@ -44,10 +44,10 @@ class ExchangeRequestResource extends JsonResource
                         'wants_account' => $g->wants_account,
                         'status' => $g->status,
                         'id_document_url' => $g->id_document_path
-                            ? url('/api/v1/admin/files/local/'.base64_encode($g->id_document_path))
+                            ? '/api/v1/admin/files/local/'.base64_encode($g->id_document_path)
                             : null,
                         'payment_proof_url' => $g->payment_proof_path
-                            ? url('/api/v1/admin/files/local/'.base64_encode($g->payment_proof_path))
+                            ? '/api/v1/admin/files/local/'.base64_encode($g->payment_proof_path)
                             : null,
                     ];
                 }

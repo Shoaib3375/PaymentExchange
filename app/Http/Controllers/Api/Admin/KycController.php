@@ -63,10 +63,10 @@ class KycController extends Controller
             'amount'         => $g->amount,
             'submitted_at'   => $g->created_at,
             'id_document_url' => $g->id_document_path
-                ? url('/api/v1/admin/files/local/' . base64_encode($g->id_document_path))
+                ? '/api/v1/admin/files/local/' . base64_encode($g->id_document_path)
                 : null,
             'payment_proof_url' => $g->payment_proof_path
-                ? url('/api/v1/admin/files/local/' . base64_encode($g->payment_proof_path))
+                ? '/api/v1/admin/files/local/' . base64_encode($g->payment_proof_path)
                 : null,
         ]);
 
