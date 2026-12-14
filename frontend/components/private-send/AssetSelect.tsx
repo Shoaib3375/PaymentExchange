@@ -105,11 +105,11 @@ export function AssetSelect({ assets, value, onChange, disabled, labelledBy }: P
         aria-label={labelledBy ? undefined : 'Asset and network'}
         onClick={() => (open ? close(false) : openList())}
         onKeyDown={onKey}
-        className="flex items-center gap-2 min-h-[44px] pl-2 pr-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex items-center gap-2 min-h-[44px] pl-1.5 pr-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold"
       >
         <AssetBadge asset={current.asset} />
         <span className="text-left leading-tight">
-          <span className="block font-mono font-bold text-sm text-[#F3F6F4]">{current.asset}</span>
+          <span className="block font-body font-bold text-sm text-[#F3F6F4]">{current.asset}</span>
           <span className="block text-[10px] font-mono text-[#8FA3AD]">{networkLabel(current.network)}</span>
         </span>
         <span aria-hidden="true" className="text-[#8FA3AD] text-xs">▾</span>

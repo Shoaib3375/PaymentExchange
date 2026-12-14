@@ -20,16 +20,16 @@ export function FeeBreakdown({ quote }: Props) {
     <section aria-label="Fee breakdown" className="rounded-xl bg-[#0B1319]/80 border border-gold/10 p-3 space-y-2">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
         <dt className="text-[#8FA3AD]">Recipient gets</dt>
-        <dd data-testid="ps-receive" className="text-right font-mono">{trimDecimal(quote.receive_amount)} {quote.asset}</dd>
+        <dd data-testid="ps-receive" className="text-right font-semibold font-tab">{trimDecimal(quote.receive_amount)} {quote.asset}</dd>
         <dt className="text-[#8FA3AD]">You send</dt>
-        <dd data-testid="ps-deposit" className="text-right font-mono">{trimDecimal(quote.deposit_amount)} {quote.asset}</dd>
+        <dd data-testid="ps-deposit" className="text-right font-semibold font-tab">{trimDecimal(quote.deposit_amount)} {quote.asset}</dd>
         <dt className="text-[#8FA3AD]">Fee</dt>
-        <dd data-testid="ps-fee" className="text-right font-mono">
+        <dd data-testid="ps-fee" className="text-right font-semibold font-tab">
           {trimDecimal(fee.amount)} {quote.asset} ({trimDecimal(fee.percent)}%){' '}
           <span data-testid="ps-fee-level" className={`ml-1 inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${level.cls}`}>{level.text}</span>
         </dd>
         <dt className="text-[#8FA3AD]">Network</dt>
-        <dd className="text-right font-mono">{networkLabel(quote.network)} ({quote.network})</dd>
+        <dd className="text-right font-semibold font-tab">{networkLabel(quote.network)} ({quote.network})</dd>
       </dl>
       <p className="text-[11px] font-mono text-[#8FA3AD]">
         Warning at {trimDecimal(fee.warn_threshold_percent)}%, blocked at {trimDecimal(fee.block_threshold_percent)}%.

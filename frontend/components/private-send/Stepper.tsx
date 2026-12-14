@@ -32,7 +32,6 @@ export function Stepper({ step }: { step: 1 | 2 | 3 }) {
           )
         })}
       </ol>
-      <p className="mt-2 text-[11px] font-mono text-[#8FA3AD] sm:sr-only">Step {step} of 3</p>
     </div>
   )
 }

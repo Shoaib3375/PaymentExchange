@@ -50,7 +50,7 @@ export function TransferStatusView({ transfer }: Props) {
         <section aria-label="Recipient" className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display font-bold text-base">{LABEL_RECIPIENT}</h2>
-            <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F3F6F4]">Recipient: receives funds</span>
+            <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F3F6F4]">Recipient: receives funds</span>
           </div>
           <p className="text-sm">
             Recipient gets <span className="font-mono font-bold">{trimDecimal(transfer.receive_amount)} {transfer.asset}</span>{' '}

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BRAND_PARTS } from './ui'
+import { BRAND_PARTS } from './theme'
 
 /** Slim public frame: dark ink page, the same logo tile as the site header, one centered column. */
 export function PrivateSendShell({ children }: { children: React.ReactNode }) {

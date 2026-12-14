@@ -44,7 +44,7 @@ export function AmountStep({ assets, session, quoteTtl, headingRef, onContinue }
 
       <div>
         <label htmlFor="ps-amount" className={LABEL}>{LABEL_RECIPIENT_GETS}</label>
-        <div className={`${FIELD} !p-2 !pl-4 flex items-center gap-2 ${amountInvalid ? '!border-brick/70' : ''}`}>
+        <div className={`${FIELD} !p-2 !pl-4 flex items-center gap-2 focus-within:!border-gold/70 focus-within:ring-2 focus-within:ring-gold/40 ${amountInvalid ? '!border-brick/70' : ''}`}>
           <input
             id="ps-amount"
             inputMode="decimal"
@@ -54,7 +54,7 @@ export function AmountStep({ assets, session, quoteTtl, headingRef, onContinue }
             autoComplete="off"
             aria-invalid={amountInvalid}
             aria-describedby="ps-amount-hint ps-amount-error"
-            className="min-w-0 flex-1 bg-transparent font-mono text-2xl text-[#F3F6F4] placeholder:text-[#7F93A6] outline-none"
+            className="min-w-0 flex-1 bg-transparent font-body font-semibold font-tab text-3xl text-[#F3F6F4] placeholder:text-[#7F93A6] !outline-none focus-visible:!outline-none"
           />
           <AssetSelect assets={assets} value={session.pick} onChange={session.choose} />
         </div>
@@ -67,17 +67,17 @@ export function AmountStep({ assets, session, quoteTtl, headingRef, onContinue }
       <div>
         <label htmlFor="ps-send-amount" className={LABEL}>{LABEL_YOU_SEND}</label>
         <div className={`${FIELD} !p-2 !pl-4 flex items-center gap-2 !bg-[#0B1319]`}>
-          <output id="ps-send-amount" aria-live="polite" data-testid="ps-send-amount" className="min-w-0 flex-1 font-mono text-2xl truncate">
+          <output id="ps-send-amount" aria-live="polite" data-testid="ps-send-amount" className="min-w-0 flex-1 font-body font-semibold font-tab text-3xl truncate">
             {status === 'loading' ? (
               <span aria-label="Getting quote" className="block h-7 w-32 rounded bg-white/10 motion-safe:animate-pulse" />
             ) : quote && (status === 'ready' || status === 'expired') ? (
               <span className={status === 'expired' ? 'text-[#7F93A6] line-through' : ''}>{trimDecimal(quote.deposit_amount)}</span>
             ) : (
-              <span className="text-[#7F93A6] text-base">Enter an amount</span>
+              <span className="text-[#7F93A6] text-base font-normal">Enter an amount</span>
             )}
           </output>
           {selected && (
-            <span className="shrink-0 px-3 min-h-[44px] flex items-center font-mono font-bold text-sm text-[#F3F6F4]">
+            <span className="shrink-0 px-3 min-h-[44px] flex items-center rounded-full bg-white/5 border border-white/10 font-body font-bold text-sm text-[#F3F6F4]">
               {selected.asset}
               <span className="ml-2 text-[10px] font-normal text-[#8FA3AD]">{networkLabel(selected.network)}</span>
             </span>
