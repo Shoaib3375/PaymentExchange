@@ -20,6 +20,7 @@
 
 import { useEffect, useRef, useCallback } from 'react'
 import { OrderApi } from '../api'
+import { API_BASE } from '../api/base'
 import type { Order } from '../types'
 
 const MAX_RECONNECTS = 5
@@ -59,8 +60,6 @@ export function useOrderSSE({
   const statusRef       = useRef<SSEStatus>('closed')
   const mountedRef      = useRef(true)
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
-
   const cleanup = useCallback(() => {
     if (reconnectTimer.current) {
       clearTimeout(reconnectTimer.current)
@@ -93,7 +92,7 @@ export function useOrderSSE({
 
     statusRef.current = reconnectCount.current === 0 ? 'connecting' : 'reconnecting'
 
-    const url = `${baseUrl}/orders/${orderId}/stream?stream_token=${encodeURIComponent(streamToken)}`
+    const url = `${API_BASE}/orders/${orderId}/stream?stream_token=${encodeURIComponent(streamToken)}`
     const es = new EventSource(url, { withCredentials: false })
     esRef.current = es
 
@@ -153,7 +152,7 @@ export function useOrderSSE({
       }
       // readyState === CONNECTING means browser is already retrying — let it.
     }
-  }, [orderId, baseUrl, onUpdate, onTerminal, onConfirmations, cleanup]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orderId, onUpdate, onTerminal, onConfirmations, cleanup]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const scheduleReconnect = useCallback(() => {
     if (!mountedRef.current) return

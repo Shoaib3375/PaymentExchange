@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { API_BASE } from '@/lib/api/base'
 import { getToken as getAuthToken } from '@/lib/api/http'
 
 /**
@@ -6,7 +7,7 @@ import { getToken as getAuthToken } from '@/lib/api/http'
  * a provider outage must be shown inside the widget. This instance never navigates.
  */
 export const psHttp = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  baseURL: API_BASE,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
   withCredentials: true,
 })

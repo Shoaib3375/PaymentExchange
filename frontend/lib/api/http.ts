@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { API_BASE } from '@/lib/api/base'
 
 const TOKEN_KEY = 'auth_token'
 
@@ -50,7 +51,7 @@ export function getToken(): string | null {
 }
 
 export const http = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  baseURL: API_BASE,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
   // Send the HttpOnly auth_token cookie on every request automatically.
   withCredentials: true,

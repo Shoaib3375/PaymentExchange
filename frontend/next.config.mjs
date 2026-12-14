@@ -50,6 +50,17 @@ const nextConfig = {
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**' }],
   },
+  // Proxy backend calls through Next so the browser only sees same-origin paths.
+  // BACKEND_URL is server-only (never NEXT_PUBLIC_). It is baked into the routes
+  // manifest at `next build` and read at start for `next dev`, so set it for both.
+  // Array rewrites run after filesystem routes, so app/api/admin-file keeps working.
+  async rewrites() {
+    const backend = (process.env.BACKEND_URL || 'http://localhost:8000').replace(/\/$/, '')
+    return [
+      { source: '/api/:path*', destination: `${backend}/api/:path*` },
+      { source: '/storage/:path*', destination: `${backend}/storage/:path*` },
+    ]
+  },
 }
 
 // Wrap with Sentry only when SENTRY_AUTH_TOKEN is available (CI/production builds).

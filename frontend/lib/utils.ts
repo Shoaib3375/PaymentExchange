@@ -15,22 +15,13 @@ export function debounce<T extends (...args: any[]) => any>(
   }
 }
 
-export function getBackendUrl(): string {
-  if (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_BASE_URL) {
-    return process.env.NEXT_PUBLIC_API_BASE_URL.replace('/api/v1', '')
-  }
-  return 'http://localhost:8000'
-}
-
 export function getStorageUrl(path: string): string {
   if (!path) return ''
-  const baseUrl = getBackendUrl()
-  return `${baseUrl}/storage/${path}`
+  return `/storage/${path}`
 }
 
 export function getCurrencyImageUrl(currencyId: number): string {
-  const baseUrl = getBackendUrl()
-  return `${baseUrl}/api/v1/currencies/${currencyId}/image`
+  return `/api/v1/currencies/${currencyId}/image`
 }
 
 /**
@@ -57,7 +48,7 @@ export function getCurrencyImage(currency: { id: number; image_path?: string | n
 
   // Local storage path — serve directly via Nginx /storage/ alias
   const normalised = path.startsWith('currencies/') ? path : `currencies/${path.replace(/^.*[\\/]/, '')}`
-  return `${getBackendUrl().replace('/api/v1', '')}/storage/${normalised}`
+  return `/storage/${normalised}`
 }
 
 /** Display ticker for a currency: native coins (ETH-ERC20) show as "ETH"; others keep their full code. */

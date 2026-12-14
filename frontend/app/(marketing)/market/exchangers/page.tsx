@@ -13,7 +13,7 @@ export const metadata = {
 }
 
 async function getExchangersComparison(): Promise<ExchangersComparisonResponse> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/market/exchangers?sell=BTC&buy=ETH&amount=0.1`, {
       next: { revalidate: 60 },

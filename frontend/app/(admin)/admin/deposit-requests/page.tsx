@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { API_BASE } from '@/lib/api/base'
 import { createPortal } from 'react-dom'
 import { AdminDepositApi } from '@/lib/api/admin'
 
@@ -102,7 +103,7 @@ export default function AdminDepositRequestsPage() {
 
   async function loadProof(deposit: Deposit) {
     if (!deposit.proof_document) return
-    const url = `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/files/local/${btoa(deposit.proof_document)}`
+    const url = `${API_BASE}/admin/files/local/${btoa(deposit.proof_document)}`
     const token = localStorage.getItem('auth_token')
     try {
       const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })

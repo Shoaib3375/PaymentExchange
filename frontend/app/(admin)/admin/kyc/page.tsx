@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { API_BASE } from '@/lib/api/base'
 import { createPortal } from 'react-dom'
 import { AdminKycApi } from '@/lib/api/admin'
 import StatusStamp from '@/components/shared/StatusStamp'
@@ -130,7 +131,7 @@ function UserKycTab() {
 
   useEffect(() => {
     if (!selected?.file_path) { setFileUrl(null); return }
-    const url = `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/files/local/${btoa(selected.file_path)}`
+    const url = `${API_BASE}/admin/files/local/${btoa(selected.file_path)}`
     fetchViaProxy(url).then(setFileUrl)
     return () => { setFileUrl(null) }
   }, [selected?.file_path])
