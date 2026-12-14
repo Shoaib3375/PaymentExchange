@@ -1,4 +1,4 @@
-import { compareDecimal, formatCountdown, isTerminal, mayShowPayIn, refetchIntervalFor, secondsUntil, stateLabel, trimDecimal } from '@/lib/privateSend/format'
+import { announceAt, assetAddressCode, compareDecimal, formatCountdown, groupAddress, networkLabel, validateReceiveAmount, isTerminal, mayShowPayIn, refetchIntervalFor, secondsUntil, stateLabel, trimDecimal } from '@/lib/privateSend/format'
 import { STATE_LABELS, STATE_MESSAGES } from '@/lib/privateSend/copy'
 import { TRANSFER_STATES } from '@/lib/privateSend/types'
 
@@ -69,5 +69,29 @@ describe('mayShowPayIn', () => {
       expect(mayShowPayIn(s)).toBe(false)
     }
     expect(mayShowPayIn('awaiting_deposit')).toBe(true)
+  })
+})
+
+describe('Private Send input helpers', () => {
+  const usdt = { asset: 'USDT', min_receive: '5.00000000', max_receive: '100000' }
+  it('validates the receive amount locally', () => {
+    expect(validateReceiveAmount('100', usdt)).toBeNull()
+    expect(validateReceiveAmount('4.99', usdt)).toBe('The minimum is 5 USDT.')
+    expect(validateReceiveAmount('100001', usdt)).toBe('The maximum is 100000 USDT.')
+    expect(validateReceiveAmount('1.123456789', usdt)).toMatch(/at most 8 decimal places/)
+    expect(validateReceiveAmount('', usdt)).toMatch(/positive amount/)
+    expect(validateReceiveAmount('007', usdt)).toMatch(/positive amount/)
+    expect(validateReceiveAmount('5', undefined)).toBe('Choose an asset.')
+  })
+  it('names networks and builds the address-check code', () => {
+    expect(networkLabel('TRX')).toBe('Tron')
+    expect(networkLabel('ABC')).toBe('ABC')
+    expect(assetAddressCode('BTC', 'BTC')).toBe('BTC')
+    expect(assetAddressCode('ETH', 'ETH')).toBe('ETH')
+    expect(assetAddressCode('USDT', 'TRX')).toBe('USDT-TRX')
+  })
+  it('groups an address for display and announces the countdown at set moments only', () => {
+    expect(groupAddress('ABCDEFGHIJ')).toBe('ABCD EFGH IJ')
+    expect([61, 60, 45, 30, 10, 5, 0].filter(announceAt)).toEqual([60, 30, 10, 0])
   })
 })

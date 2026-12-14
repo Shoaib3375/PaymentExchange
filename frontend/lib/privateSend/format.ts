@@ -77,3 +77,43 @@ export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
   if (x === y) return 0
   return x > y ? 1 : -1
 }
+
+const AMOUNT_RE = /^(0|[1-9]\d{0,17})(\.\d{1,8})?$/
+
+/** Local amount check before a quote is requested. Returns a customer-safe message or null. */
+export function validateReceiveAmount(amount: string, asset: { asset: string; min_receive: string; max_receive: string } | undefined): string | null {
+  if (!asset) return 'Choose an asset.'
+  if (!AMOUNT_RE.test(amount)) return 'Enter a positive amount with at most 8 decimal places.'
+  if (compareDecimal(amount, asset.min_receive) < 0) return `The minimum is ${trimDecimal(asset.min_receive)} ${asset.asset}.`
+  if (compareDecimal(amount, asset.max_receive) > 0) return `The maximum is ${trimDecimal(asset.max_receive)} ${asset.asset}.`
+  return null
+}
+
+const NETWORK_NAMES: Record<string, string> = {
+  TRX: 'Tron',
+  ETH: 'Ethereum',
+  SOL: 'Solana',
+  BTC: 'Bitcoin',
+  TON: 'TON',
+  XLM: 'Stellar',
+  XRP: 'XRP Ledger',
+}
+
+export function networkLabel(network: string): string {
+  return NETWORK_NAMES[network] ?? network
+}
+
+/** Code for the shared address check: the coin alone when it is native, else COIN-NETWORK. */
+export function assetAddressCode(asset: string, network: string): string {
+  return asset === network ? asset : `${asset}-${network}`
+}
+
+/** Display only: groups an address in blocks of four so it is easier to compare by eye. */
+export function groupAddress(address: string): string {
+  return address.replace(/(.{4})/g, '$1 ').trim()
+}
+
+/** The countdown is announced to screen readers only at these moments. */
+export function announceAt(secondsLeft: number): boolean {
+  return secondsLeft === 60 || secondsLeft === 30 || secondsLeft === 10 || secondsLeft === 0
+}

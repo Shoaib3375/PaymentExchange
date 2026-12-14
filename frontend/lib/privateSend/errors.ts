@@ -25,6 +25,7 @@ const MESSAGES: Record<string, string> = {
   NOT_FOUND: 'We could not find that. Check the link and try again.',
 }
 
+export const NETWORK_ERROR = 'We could not confirm the request. Check your connection and try again.'
 export const GENERIC_ERROR = 'Something went wrong. Please try again.'
 
 export function messageFor(e: unknown): string {
@@ -33,6 +34,7 @@ export function messageFor(e: unknown): string {
   const status = apiStatus(e)
   if (status === 404) return MESSAGES.PRIVATE_SEND_UNAVAILABLE
   if (status === 429) return 'Too many requests. Wait a moment and try again.'
+  if (isNetworkError(e)) return NETWORK_ERROR
   return GENERIC_ERROR
 }
 
@@ -41,4 +43,52 @@ export function isUnavailable(e: unknown): boolean {
   const status = apiStatus(e)
   const code = apiError(e)?.code
   return status === 404 || code === 'PRIVATE_SEND_UNAVAILABLE' || code === 'PRIVATE_SEND_DISABLED'
+}
+
+export type ErrorKind =
+  | 'unavailable'
+  | 'provider_down'
+  | 'rate_limited'
+  | 'quote_stale'
+  | 'recipient_invalid'
+  | 'memo_required'
+  | 'guests_disabled'
+  | 'blocked_region'
+  | 'network'
+  | 'generic'
+
+/** True when the request got no response at all (offline, dropped connection, timeout). */
+export function isNetworkError(e: unknown): boolean {
+  const r = e as { response?: unknown; isAxiosError?: boolean; request?: unknown; code?: string }
+  return !r?.response && Boolean(r?.isAxiosError || r?.request || r?.code)
+}
+
+/** Groups the stable API codes into the few cases the UI reacts to differently. */
+export function errorKind(e: unknown): ErrorKind {
+  const code = apiError(e)?.code
+  const status = apiStatus(e)
+  switch (code) {
+    case 'PRIVATE_SEND_UNAVAILABLE':
+    case 'PRIVATE_SEND_DISABLED':
+      return 'unavailable'
+    case 'PRIVATE_SEND_PROVIDER_UNAVAILABLE':
+      return 'provider_down'
+    case 'PRIVATE_SEND_QUOTE_EXPIRED':
+    case 'PRIVATE_SEND_QUOTE_ALREADY_USED':
+    case 'PRIVATE_SEND_QUOTE_MODE_MISMATCH':
+    case 'PRIVATE_SEND_CREATE_REFUSED':
+      return 'quote_stale'
+    case 'PRIVATE_SEND_RECIPIENT_INVALID':
+      return 'recipient_invalid'
+    case 'PRIVATE_SEND_MEMO_REQUIRED':
+      return 'memo_required'
+    case 'PRIVATE_SEND_GUESTS_DISABLED':
+      return 'guests_disabled'
+    case 'JURISDICTION_BLOCKED':
+      return 'blocked_region'
+  }
+  if (status === 404) return 'unavailable'
+  if (status === 429) return 'rate_limited'
+  if (isNetworkError(e)) return 'network'
+  return 'generic'
 }
