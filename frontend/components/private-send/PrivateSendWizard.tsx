@@ -1,189 +1,177 @@
 'use client'
-
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { PAGE_INTRO, UNAVAILABLE } from '@/lib/privateSend/copy'
-import { apiError } from '@/lib/privateSend/api'
-import { isUnavailable, messageFor } from '@/lib/privateSend/errors'
-import { compareDecimal } from '@/lib/privateSend/format'
-import { usePsAssets, usePsCreateTransfer, usePsQuote } from '@/lib/privateSend/hooks'
+import { PAGE_TITLE, PAUSED, PROVIDER_DOWN, UNAVAILABLE } from '@/lib/privateSend/copy'
+import { errorKind, isUnavailable, messageFor, type ErrorKind } from '@/lib/privateSend/errors'
+import { usePsAssets, usePsCreateTransfer } from '@/lib/privateSend/hooks'
 import { getToken, saveToken } from '@/lib/privateSend/tokenStore'
-import type { PsFee, PsQuote } from '@/lib/privateSend/types'
-import { FeeBreakdown } from './FeeBreakdown'
+import { useQuoteSession } from '@/lib/privateSend/useQuoteSession'
+import { AmountStep } from './AmountStep'
+import { ConfirmStep } from './ConfirmStep'
+import { HowItWorks } from './HowItWorks'
 import { PrivacyNotice } from './PrivacyNotice'
-import { RecipientStep } from './RecipientStep'
+import { EMPTY_RECIPIENT, RecipientStep, type RecipientValues } from './RecipientStep'
+import { Stepper } from './Stepper'
+import { CARD, HEADING, Notice, PILL } from './ui'
 
-type Step = 'quote' | 'fee' | 'recipient'
+type Step = 1 | 2 | 3
 
-const AMOUNT_RE = /^(0|[1-9]\d{0,17})(\.\d{1,8})?$/
-
-/** quote -> fee breakdown -> recipient -> transfer page. The server decides everything; this only collects input. */
+/** One compact widget: amount, recipient, confirm. The server decides everything; this only collects input. */
 export function PrivateSendWizard() {
   const router = useRouter()
   const assets = usePsAssets()
-  const quoteM = usePsQuote()
   const createM = usePsCreateTransfer()
-
-  const [step, setStep] = useState<Step>('quote')
-  const [pick, setPick] = useState(0)
-  const [amount, setAmount] = useState('')
-  const [quote, setQuote] = useState<PsQuote | null>(null)
-  const [ackFee, setAckFee] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [blockedFee, setBlockedFee] = useState<PsFee | null>(null)
-
   const list = useMemo(() => assets.data?.data ?? [], [assets.data])
-  const selected = list[pick]
+  const session = useQuoteSession(list)
 
-  if (assets.isLoading) return <p role="status" className="text-sm text-[#8FA3AD]">Loading…</p>
-  if (assets.isError || !assets.data) {
-    return (
-      <p role="alert" data-testid="ps-unavailable" className="text-sm">
-        {isUnavailable(assets.error) ? UNAVAILABLE : messageFor(assets.error)}
-      </p>
-    )
-  }
-  if (!assets.data.meta.create_enabled) {
-    return <p role="alert" data-testid="ps-paused" className="text-sm">Private send is paused. Try again later.</p>
-  }
+  const [step, setStep] = useState<Step>(1)
+  const [values, setValues] = useState<RecipientValues>(EMPTY_RECIPIENT)
+  const [createError, setCreateError] = useState<{ message: string; kind: ErrorKind } | null>(null)
+  const [recipientError, setRecipientError] = useState<string | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const first = useRef(true)
 
-  function amountProblem(): string | null {
-    if (!selected) return 'Choose an asset.'
-    if (!AMOUNT_RE.test(amount)) return 'Enter a positive amount with at most 8 decimal places.'
-    if (compareDecimal(amount, selected.min_receive) < 0) return `The minimum is ${selected.min_receive} ${selected.asset}.`
-    if (compareDecimal(amount, selected.max_receive) > 0) return `The maximum is ${selected.max_receive} ${selected.asset}.`
-    return null
-  }
-
-  function getQuote(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setBlockedFee(null)
-    const problem = amountProblem()
-    if (problem) {
-      setError(problem)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
       return
     }
-    quoteM.mutate(
-      { asset: selected.asset, network: selected.network, receive_amount: amount },
-      {
-        onSuccess: (q) => {
-          if (q.access_token) saveToken(q.id, q.access_token)
-          setQuote(q)
-          setAckFee(false)
-          setStep('fee')
-        },
-        onError: (err) => {
-          setError(messageFor(err))
-          const body = apiError(err)
-          if (body?.code === 'PRIVATE_SEND_FEE_TOO_HIGH' && body.fee) setBlockedFee(body.fee)
-        },
-      },
+    heading.current?.focus()
+  }, [step])
+
+  let body: React.ReactNode
+  if (assets.isLoading) {
+    body = (
+      <div role="status" aria-label="Loading" className="space-y-3">
+        <div className="h-6 w-40 rounded bg-white/10 motion-safe:animate-pulse" />
+        <div className="h-16 rounded-xl bg-white/10 motion-safe:animate-pulse" />
+        <div className="h-16 rounded-xl bg-white/10 motion-safe:animate-pulse" />
+      </div>
     )
-  }
-
-  function createTransfer(values: Parameters<React.ComponentProps<typeof RecipientStep>['onSubmit']>[0]) {
-    if (!quote) return
-    setError(null)
-    createM.mutate(
-      {
-        body: { quote_id: quote.id, ...values, acknowledge_fee: ackFee },
-        guestToken: getToken(quote.id),
-      },
-      {
-        onSuccess: (t) => {
-          const token = getToken(quote.id)
-          if (token) saveToken(t.id, token)
-          router.push(`/private-send/${t.id}`)
-        },
-        onError: (err) => {
-          setError(messageFor(err))
-          const code = apiError(err)?.code
-          if (code === 'PRIVATE_SEND_QUOTE_EXPIRED' || code === 'PRIVATE_SEND_QUOTE_ALREADY_USED' || code === 'PRIVATE_SEND_CREATE_REFUSED') {
-            setStep('quote')
-          }
-        },
-      },
-    )
-  }
-
-  return (
-    <div className="space-y-6">
-      <p className="text-sm text-[#8FA3AD]">{PAGE_INTRO}</p>
-
-      {step === 'quote' && (
-        <form onSubmit={getQuote} className="space-y-4" noValidate aria-label="Quote">
-          <div>
-            <label htmlFor="ps-asset" className="block text-xs text-[#8FA3AD] mb-1">Asset and network</label>
-            <select
-              id="ps-asset"
-              value={pick}
-              onChange={(e) => setPick(Number(e.target.value))}
-              className="w-full rounded-md bg-[#0B1319] border border-white/10 px-3 py-2 text-sm"
-            >
-              {list.map((a, i) => (
-                <option key={`${a.asset}-${a.network}`} value={i}>
-                  {a.display_name} ({a.asset} on {a.network})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ps-amount" className="block text-xs text-[#8FA3AD] mb-1">Amount the recipient receives</label>
-            <input
-              id="ps-amount"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.trim())}
-              placeholder={selected ? `min ${selected.min_receive}` : ''}
-              autoComplete="off"
-              className="w-full rounded-md bg-[#0B1319] border border-white/10 px-3 py-2 font-mono text-sm"
-            />
-          </div>
-          {error && <p role="alert" data-testid="ps-quote-error" className="text-sm text-brick">{error}</p>}
-          {blockedFee && (
-            <p data-testid="ps-blocked-fee" className="text-xs font-mono text-[#8FA3AD]">
-              Fee would be {blockedFee.amount} ({blockedFee.percent}%). The limit is {blockedFee.block_threshold_percent}%.
-            </p>
-          )}
-          {error === 'Sign in to use private send.' && (
-            <Link href="/auth" className="text-sm text-gold underline">Sign in</Link>
-          )}
-          <button
-            type="submit"
-            disabled={quoteM.isPending}
-            className="px-4 py-2 rounded-md bg-gold text-ink text-sm font-semibold disabled:opacity-40"
-          >
-            {quoteM.isPending ? 'Getting quote…' : 'Get quote'}
-          </button>
-        </form>
-      )}
-
-      {step === 'fee' && quote && (
-        <FeeBreakdown
-          quote={quote}
-          onBack={() => setStep('quote')}
-          onContinue={(acknowledged) => {
-            setAckFee(acknowledged)
-            setStep('recipient')
-          }}
+  } else if (assets.isError || !assets.data) {
+    if (errorKind(assets.error) === 'provider_down') {
+      body = (
+        <Notice tone="warn" role="alert" testId="ps-provider-down">
+          <p>{PROVIDER_DOWN}</p>
+          <button type="button" onClick={() => assets.refetch()} className="mt-2 text-gold underline">Try again</button>
+        </Notice>
+      )
+    } else {
+      body = (
+        <Notice tone="warn" role="alert" testId="ps-unavailable">
+          {isUnavailable(assets.error) ? UNAVAILABLE : messageFor(assets.error)}
+        </Notice>
+      )
+    }
+  } else if (!assets.data.meta.create_enabled) {
+    body = <Notice tone="warn" role="alert" testId="ps-paused">{PAUSED}</Notice>
+  } else {
+    const { quote, selected } = session
+    const meta = assets.data.meta
+    if (step === 1 || !quote || !selected) {
+      body = (
+        <AmountStep
+          assets={list}
+          session={session}
+          quoteTtl={meta.quote_ttl_seconds}
+          headingRef={heading}
+          onContinue={() => setStep(2)}
         />
-      )}
-
-      {step === 'recipient' && quote && selected && (
+      )
+    } else if (step === 2) {
+      body = (
         <RecipientStep
           asset={quote.asset}
           network={quote.network}
-          memo={list.find((a) => a.asset === quote.asset && a.network === quote.network)?.memo ?? 'none'}
-          submitting={createM.isPending}
-          error={error}
-          onBack={() => setStep('fee')}
-          onSubmit={createTransfer}
+          receiveAmount={quote.receive_amount}
+          memo={selected.memo}
+          values={values}
+          serverError={recipientError}
+          headingRef={heading}
+          onChange={(v) => {
+            setValues(v)
+            setRecipientError(null)
+          }}
+          onBack={() => setStep(1)}
+          onNext={() => {
+            setCreateError(null)
+            setStep(3)
+          }}
         />
-      )}
+      )
+    } else {
+      body = (
+        <ConfirmStep
+          quote={quote}
+          status={session.status}
+          secondsLeft={session.secondsLeft}
+          quoteTtl={meta.quote_ttl_seconds}
+          values={values}
+          submitting={createM.isPending}
+          error={createError}
+          headingRef={heading}
+          onRefresh={() => {
+            setCreateError(null)
+            session.refresh()
+          }}
+          onBack={() => setStep(2)}
+          onConfirm={(acknowledgeFee) => {
+            setCreateError(null)
+            const guestToken = getToken(quote.id)
+            createM.mutate(
+              {
+                body: {
+                  quote_id: quote.id,
+                  recipient_address: values.address.trim(),
+                  recipient_extra_id: selected.memo === 'none' || values.memo.trim() === '' ? null : values.memo.trim(),
+                  refund_address: values.refund.trim() === '' ? null : values.refund.trim(),
+                  refund_extra_id: values.refund.trim() === '' || values.refundMemo.trim() === '' ? null : values.refundMemo.trim(),
+                  acknowledge_fee: acknowledgeFee,
+                  acknowledge_terms: true,
+                },
+                guestToken,
+              },
+              {
+                onSuccess: (t) => {
+                  if (guestToken) saveToken(t.id, guestToken)
+                  router.push(`/private-send/${t.id}`)
+                },
+                onError: (err) => {
+                  const kind = errorKind(err)
+                  if (kind === 'recipient_invalid' || kind === 'memo_required') {
+                    setRecipientError(messageFor(err))
+                    setStep(2)
+                    return
+                  }
+                  setCreateError({ message: messageFor(err), kind })
+                },
+              },
+            )
+          }}
+        />
+      )
+    }
+  }
 
-      <PrivacyNotice />
-    </div>
+  const stepNumber: Step = session.quote && step > 1 ? step : 1
+  return (
+    <>
+      <div className={CARD}>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h1 className={`${HEADING} text-2xl`}>{PAGE_TITLE}</h1>
+          <span className={PILL}>Private routing</span>
+        </div>
+        {assets.data?.meta.create_enabled && <div className="mb-5"><Stepper step={stepNumber} /></div>}
+        {body}
+      </div>
+      <HowItWorks />
+      <div className="mt-6 space-y-3">
+        <PrivacyNotice />
+        <p className="text-xs text-[#8FA3AD]">
+          Signed in? <Link href="/private-send/history" className="text-gold underline">View your transfers</Link>
+        </p>
+      </div>
+    </>
   )
 }

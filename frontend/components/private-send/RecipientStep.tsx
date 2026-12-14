@@ -1,133 +1,144 @@
 'use client'
-
-import { useState } from 'react'
-import { TERMS_LABEL } from '@/lib/privateSend/copy'
+import { useRef, type Ref } from 'react'
+import { validateAddress } from '@/lib/address'
+import { assetAddressCode, networkLabel, trimDecimal } from '@/lib/privateSend/format'
 import type { MemoRule } from '@/lib/privateSend/types'
+import { BTN_GHOST, BTN_PRIMARY, FIELD, HEADING, LABEL, NET_CHIP } from './ui'
+import { useState } from 'react'
 
 export interface RecipientValues {
-  recipient_address: string
-  recipient_extra_id: string | null
-  refund_address: string | null
-  refund_extra_id: string | null
-  acknowledge_terms: true
+  address: string
+  memo: string
+  refund: string
+  refundMemo: string
 }
+
+export const EMPTY_RECIPIENT: RecipientValues = { address: '', memo: '', refund: '', refundMemo: '' }
 
 interface Props {
   asset: string
   network: string
+  receiveAmount: string
   memo: MemoRule
-  submitting?: boolean
-  /** A server error to show (already customer-safe: it never contains the address). */
-  error?: string | null
-  onSubmit: (values: RecipientValues) => void
-  onBack?: () => void
+  values: RecipientValues
+  /** Customer-safe message from the server about the address or memo, shown under the field. */
+  serverError?: string | null
+  headingRef: Ref<HTMLHeadingElement>
+  onChange: (next: RecipientValues) => void
+  onBack: () => void
+  onNext: () => void
 }
 
-/** Recipient address, memo (when the network uses one), optional refund address and the terms box. */
-export function RecipientStep({ asset, network, memo, submitting, error, onSubmit, onBack }: Props) {
-  const [address, setAddress] = useState('')
-  const [extra, setExtra] = useState('')
-  const [refund, setRefund] = useState('')
-  const [refundExtra, setRefundExtra] = useState('')
-  const [terms, setTerms] = useState(false)
+/** The address problem for the recipient or refund field, or null. */
+export function addressProblem(asset: string, network: string, address: string): string | null {
+  const a = address.trim()
+  if (a === '') return 'Enter the recipient address.'
+  return validateAddress(assetAddressCode(asset, network), a, networkLabel(network))
+}
+
+/** Step 2: recipient address, memo when the network uses one, optional refund address. */
+export function RecipientStep({ asset, network, receiveAmount, memo, values, serverError, headingRef, onChange, onBack, onNext }: Props) {
+  const addressRef = useRef<HTMLInputElement>(null)
+  const memoRef = useRef<HTMLInputElement>(null)
+  const refundRef = useRef<HTMLInputElement>(null)
   const [touched, setTouched] = useState(false)
 
-  const memoMissing = memo === 'required' && extra.trim() === ''
-  const addressMissing = address.trim() === ''
-  const valid = !addressMissing && !memoMissing && terms
+  const addrErr = addressProblem(asset, network, values.address)
+  const memoErr = memo === 'required' && values.memo.trim() === '' ? 'This network needs a memo or tag.' : null
+  const refundErr =
+    values.refund.trim() !== '' ? validateAddress(assetAddressCode(asset, network), values.refund.trim(), networkLabel(network)) : null
+  const showAddr = (touched && addrErr) || serverError ? (serverError && !touched ? serverError : addrErr ?? serverError) : null
 
-  function submit(e: React.FormEvent) {
+  function set(patch: Partial<RecipientValues>) {
+    onChange({ ...values, ...patch })
+  }
+  function next(e: React.FormEvent) {
     e.preventDefault()
     setTouched(true)
-    if (!valid || submitting) return
-    onSubmit({
-      recipient_address: address.trim(),
-      recipient_extra_id: memo === 'none' || extra.trim() === '' ? null : extra.trim(),
-      refund_address: refund.trim() === '' ? null : refund.trim(),
-      refund_extra_id: refund.trim() === '' || refundExtra.trim() === '' ? null : refundExtra.trim(),
-      acknowledge_terms: true,
-    })
+    if (addrErr) return addressRef.current?.focus()
+    if (memoErr) return memoRef.current?.focus()
+    if (refundErr) return refundRef.current?.focus()
+    onNext()
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate aria-label="Recipient">
+    <form noValidate onSubmit={next} aria-labelledby="ps-step-title" className="space-y-4">
       <div>
-        <label htmlFor="ps-recipient" className="block text-xs text-[#8FA3AD] mb-1">Recipient {asset} address ({network})</label>
+        <h2 id="ps-step-title" ref={headingRef} tabIndex={-1} className={`${HEADING} text-lg outline-none`}>Step 2 of 3: Recipient</h2>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm" data-testid="ps-summary">
+          <span className="text-[#8FA3AD]">Recipient gets</span>
+          <span className="font-mono font-bold">{trimDecimal(receiveAmount)} {asset}</span>
+          <span className={NET_CHIP}>{networkLabel(network)} ({network})</span>
+        </p>
+      </div>
+
+      <div>
+        <label htmlFor="ps-recipient" className={LABEL}>Recipient {asset} address ({network})</label>
         <input
           id="ps-recipient"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          ref={addressRef}
+          value={values.address}
+          onChange={(e) => set({ address: e.target.value })}
+          onBlur={() => values.address !== '' && setTouched(true)}
           autoComplete="off"
           spellCheck={false}
-          className="w-full rounded-md bg-[#0B1319] border border-white/10 px-3 py-2 font-mono text-sm"
+          aria-invalid={Boolean(showAddr)}
+          aria-describedby="ps-recipient-help ps-recipient-err"
+          className={`${FIELD} font-mono text-sm`}
         />
-        {touched && addressMissing && <p role="alert" className="text-xs text-brick mt-1">Enter the recipient address.</p>}
+        <p id="ps-recipient-help" className="mt-1.5 text-[11px] text-[#8FA3AD]">Only a {asset} address on {networkLabel(network)} works here.</p>
+        <p id="ps-recipient-err" role={showAddr ? 'alert' : undefined} className="mt-1 text-sm text-[#FF7B72]">{showAddr}</p>
       </div>
 
       {memo !== 'none' && (
         <div>
-          <label htmlFor="ps-memo" className="block text-xs text-[#8FA3AD] mb-1">
-            Memo or tag {memo === 'required' ? '(required)' : '(optional)'}
-          </label>
+          <label htmlFor="ps-memo" className={LABEL}>Memo or tag ({memo === 'required' ? 'required' : 'optional'})</label>
           <input
             id="ps-memo"
-            value={extra}
-            onChange={(e) => setExtra(e.target.value)}
+            ref={memoRef}
+            value={values.memo}
+            onChange={(e) => set({ memo: e.target.value })}
             autoComplete="off"
-            className="w-full rounded-md bg-[#0B1319] border border-white/10 px-3 py-2 font-mono text-sm"
+            aria-invalid={touched && Boolean(memoErr)}
+            aria-describedby="ps-memo-err"
+            className={`${FIELD} font-mono text-sm`}
           />
-          {touched && memoMissing && <p role="alert" className="text-xs text-brick mt-1">This network needs a memo or tag.</p>}
+          <p id="ps-memo-err" role={touched && memoErr ? 'alert' : undefined} className="mt-1 text-sm text-[#FF7B72]">{touched ? memoErr : ''}</p>
         </div>
       )}
 
-      <details className="text-sm">
-        <summary className="cursor-pointer text-[#8FA3AD]">Refund address (optional)</summary>
-        <div className="space-y-2 mt-2">
-          <label htmlFor="ps-refund" className="block text-xs text-[#8FA3AD]">Refund {asset} address</label>
-          <input
-            id="ps-refund"
-            value={refund}
-            onChange={(e) => setRefund(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            className="w-full rounded-md bg-[#0B1319] border border-white/10 px-3 py-2 font-mono text-sm"
-          />
+      <details className="text-sm group">
+        <summary className="cursor-pointer min-h-[44px] flex items-center text-[#8FA3AD] hover:text-[#F3F6F4] focus-visible:ring-2 focus-visible:ring-gold rounded-lg">
+          Refund address (optional)
+        </summary>
+        <div className="space-y-3 mt-2">
+          <div>
+            <label htmlFor="ps-refund" className={LABEL}>Refund {asset} address</label>
+            <input
+              id="ps-refund"
+              ref={refundRef}
+              value={values.refund}
+              onChange={(e) => set({ refund: e.target.value })}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={touched && Boolean(refundErr)}
+              aria-describedby="ps-refund-err"
+              className={`${FIELD} font-mono text-sm`}
+            />
+            <p id="ps-refund-err" role={touched && refundErr ? 'alert' : undefined} className="mt-1 text-sm text-[#FF7B72]">{touched ? refundErr : ''}</p>
+          </div>
           {memo !== 'none' && (
-            <>
-              <label htmlFor="ps-refund-memo" className="block text-xs text-[#8FA3AD]">Refund memo or tag</label>
-              <input
-                id="ps-refund-memo"
-                value={refundExtra}
-                onChange={(e) => setRefundExtra(e.target.value)}
-                autoComplete="off"
-                className="w-full rounded-md bg-[#0B1319] border border-white/10 px-3 py-2 font-mono text-sm"
-              />
-            </>
+            <div>
+              <label htmlFor="ps-refund-memo" className={LABEL}>Refund memo or tag</label>
+              <input id="ps-refund-memo" value={values.refundMemo} onChange={(e) => set({ refundMemo: e.target.value })} autoComplete="off" className={`${FIELD} font-mono text-sm`} />
+            </div>
           )}
         </div>
       </details>
 
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-        <span>{TERMS_LABEL}</span>
-      </label>
-      {touched && !terms && <p role="alert" className="text-xs text-brick">Confirm the statement above to continue.</p>}
-
-      {error && <p role="alert" data-testid="ps-recipient-error" className="text-sm text-brick">{error}</p>}
-
-      <div className="flex gap-2">
-        {onBack && (
-          <button type="button" onClick={onBack} className="px-4 py-2 rounded-md border border-white/10 text-sm">
-            Back
-          </button>
-        )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="px-4 py-2 rounded-md bg-gold text-ink text-sm font-semibold disabled:opacity-40"
-        >
-          {submitting ? 'Creating…' : 'Create transfer'}
-        </button>
+      <div className="flex gap-3">
+        <button type="button" onClick={onBack} className={BTN_GHOST}>Back</button>
+        <button type="submit" className={BTN_PRIMARY}>Continue</button>
       </div>
     </form>
   )

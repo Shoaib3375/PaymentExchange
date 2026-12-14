@@ -6,8 +6,6 @@
 export const PRIVACY_NOTICE = 'Private routing reduces on-chain linkability. It does not guarantee anonymity.'
 
 export const PAGE_TITLE = 'Send privately'
-export const PAGE_INTRO =
-  'Send crypto to another address through a private transfer. The recipient receives the exact amount you choose. You see the full fee before you confirm.'
 
 export const UNAVAILABLE = 'Private send is not available right now.'
 export const GUESTS_DISABLED = 'Sign in to use private send.'
@@ -18,7 +16,6 @@ export const CREATE_UNKNOWN_BODY = 'We could not confirm the transfer. Do not se
 export const PROVIDER_REVIEW_BODY = 'Provider verification is in progress. Contact support if this takes long.'
 
 export const SEND_EXACT = 'Send exactly this amount, on this network only. Funds sent on another network can be lost.'
-export const REGION_ADVISORY = 'Region checks are advisory. Availability can change.'
 
 export const STATE_LABELS: Record<string, string> = {
   create_requested: 'Creating your transfer',
