@@ -165,7 +165,9 @@ function ExchangePageInner() {
   const width = tab === 'classic' ? 'max-w-5xl' : null
 
   return (
-    <div className="px-4 py-6 space-y-6">
+    // The (app) layout body is light (bg-paper); this page is built for a dark
+    // surface, so bleed an ink background over the layout's <main> padding.
+    <div className="-mx-4 sm:-mx-6 lg:-mx-8 -my-6 px-4 sm:px-6 lg:px-8 py-6 min-h-[calc(100vh-4rem)] bg-ink text-paper space-y-6">
       {/* Page header */}
       <div className={`${width ?? 'max-w-4xl'} mx-auto`}>
         <h1 className="text-xl font-semibold text-paper">Exchange</h1>
