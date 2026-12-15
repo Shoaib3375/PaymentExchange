@@ -96,6 +96,26 @@ function calculateLocalRate(from: Currency, to: Currency): number {
     return fromRate / toRate
 }
 
+/**
+ * Instant client-side preview of FeeCalculator::calculate() for type "buy"
+ * (no volume tier): rate = from/to * (1 - from.percent_decrease_for_buy%),
+ * fee = amount * from.buy_percent_charge% + from.buy_fixed_charge,
+ * receive = (amount - fee) * rate. Shown only until the server answers;
+ * the server result is authoritative (it may use conversion_rate, which the
+ * currencies API does not expose).
+ */
+function estimateReceive(from: Currency, to: Currency, amountStr: string): number | null {
+    const amount = parseFloat(amountStr)
+    const baseRate = calculateLocalRate(from, to)
+    if (!(amount > 0) || !Number.isFinite(baseRate) || baseRate <= 0) return null
+    const decrease = parseFloat(String(from.percent_decrease_for_buy)) || 0
+    const pct = parseFloat(String(from.buy_percent_charge)) || 0
+    const fixed = parseFloat(String(from.buy_fixed_charge)) || 0
+    const net = amount - (amount * pct / 100 + fixed)
+    if (net <= 0) return null
+    return net * baseRate * (1 - decrease / 100)
+}
+
 function formatRate(n: number): string {
     return n >= 1 ? n.toFixed(4) : Number(n.toPrecision(4)).toString()
 }
@@ -548,29 +568,50 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
     const toCurr = activeCurrencies.find((c) => c.code === toCode)
 
     // Debounce the amount before it drives the priced (fee-inclusive) API call.
-    const debouncedAmount = useDebounced(amount, 350)
+    const debouncedAmount = useDebounced(amount, 250)
     const amountValid = !!debouncedAmount && parseFloat(debouncedAmount) > 0
 
     const {
         data: calc,
         isFetching: calcLoading,
         isError: calcError,
+        isPlaceholderData: calcIsStale,
+        refetch: refetchCalc,
     } = useQuery({
         queryKey: ['calc', fromCurr?.id, toCurr?.id, debouncedAmount],
-        queryFn: () =>
+        // The signal aborts the in-flight request when the amount/pair changes.
+        queryFn: ({ signal }) =>
             ExchangeApi.calculate({
                 type: 'buy',
                 from_currency_id: fromCurr!.id,
                 to_currency_id: toCurr!.id,
                 amount: debouncedAmount,
-            }).then((r) => r.data),
+            }, signal).then((r) => r.data),
         enabled: !!fromCurr && !!toCurr && amountValid,
-        retry: 1,
+        // Keep the last result on screen while the next amount is priced.
+        placeholderData: (prev, prevQuery) =>
+            prevQuery?.queryKey[1] === fromCurr?.id && prevQuery?.queryKey[2] === toCurr?.id ? prev : undefined,
+        staleTime: 30_000,
+        // A 422 (e.g. amount below fees) won't change on retry; only retry transport/5xx errors.
+        retry: (count, err: any) => count < 1 && !(err?.response?.status >= 400 && err?.response?.status < 500),
     })
 
     const toDecimals = toCurr?.decimal_places ?? 2
-    const receiveAmount = calc?.you_receive ? parseFloat(String(calc.you_receive)).toFixed(toDecimals) : null
     const isTyping = amount !== debouncedAmount
+    const calcConfirmed = !!calc && !calcLoading && !isTyping && !calcIsStale
+    const estimate = fromCurr && toCurr ? estimateReceive(fromCurr, toCurr, amount) : null
+    let receiveAmount: string | null = null
+    let receiveState: 'confirmed' | 'estimate' | 'stale' | 'empty' = 'empty'
+    if (calcConfirmed && calc?.you_receive) {
+        receiveAmount = parseFloat(String(calc.you_receive)).toFixed(toDecimals)
+        receiveState = 'confirmed'
+    } else if (estimate !== null && !calcError) {
+        receiveAmount = estimate.toFixed(toDecimals)
+        receiveState = 'estimate'
+    } else if (calc?.you_receive && (calcLoading || isTyping)) {
+        receiveAmount = parseFloat(String(calc.you_receive)).toFixed(toDecimals)
+        receiveState = 'stale'
+    }
 
     const MAX_FILE_MB = 10
     const ACCEPTED_MIME = ['image/', 'application/pdf']
@@ -674,7 +715,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
             ? !walletFieldsForTo.some((f) => f.required && !receiveWallet[f.name]?.trim())
             : !!receiveWallet.wallet?.trim()
 
-    const canProceedStep1 = !!fromCurr && !!toCurr && amountValid && !!calc && !calcLoading && !isTyping
+    const canProceedStep1 = !!fromCurr && !!toCurr && amountValid && calcConfirmed
     const canSubmit = !!proofFile && !fileError && !submit.isPending
 
     const resetAll = () => {
@@ -748,7 +789,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
         if (!fromCurr) hint = 'Choose a currency to send'
         else if (!toCurr) hint = 'Choose a currency to receive'
         else if (!amountValid && !isTyping) hint = 'Enter an amount'
-        else if (calcLoading || isTyping) hint = 'Calculating…'
+        else if (calcLoading || isTyping) hint = receiveState === 'estimate' ? 'Estimated. Confirming exact amount…' : 'Calculating…'
         else if (calcError) {
             hint = "Couldn't calculate this rate right now. Check the amount or try again in a moment."
             hintIsError = true
@@ -901,11 +942,13 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                                         id="amount-receive"
                                         type="text"
                                         readOnly
-                                        value={calcLoading || isTyping ? '' : receiveAmount ?? ''}
+                                        value={receiveAmount ? (receiveState === 'confirmed' ? receiveAmount : `≈ ${receiveAmount}`) : ''}
                                         placeholder={calcLoading || isTyping ? 'Calculating…' : '0.00'}
-                                        className="w-full min-h-11 bg-ink2/60 rounded-md px-3 py-3 text-sm font-mono text-gold outline-none cursor-default placeholder:text-paper/30"
+                                        data-state={receiveState}
+                                        aria-busy={receiveState !== 'confirmed' && (calcLoading || isTyping)}
+                                        className={`w-full min-h-11 bg-ink2/60 rounded-md pl-3 pr-9 py-3 text-sm font-mono outline-none cursor-default placeholder:text-paper/30 transition-colors ${receiveState === 'confirmed' ? 'text-gold' : 'text-paper/60'}`}
                                     />
-                                    {(calcLoading || isTyping) && amountValid && (
+                                    {(calcLoading || isTyping) && !!amount && (
                                         <svg className="animate-spin h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-paper/30" viewBox="0 0 24 24" aria-hidden="true">
                                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -943,7 +986,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                             </div>
                         )}
 
-                        {calc && !calcLoading && !isTyping && (
+                        {calcConfirmed && (
                             <p className="text-paper/50 text-[11px] font-mono mb-3">
                                 Rate: 1 {fromCurr?.code} ≈ {Number(calc.rate).toFixed(6)} {toCurr?.code} · Fee: {calc.fee} {fromCurr?.code} ({calc.fee_pct}%)
                             </p>
@@ -958,6 +1001,15 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                             className={`min-h-[1rem] mb-2 text-[11px] font-mono ${hintIsError ? 'text-brick' : 'text-paper/60'}`}
                         >
                             {hint}
+                            {hintIsError && (
+                                <button
+                                    type="button"
+                                    onClick={() => refetchCalc()}
+                                    className="ml-2 underline underline-offset-2 text-paper/80 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded-sm"
+                                >
+                                    Retry
+                                </button>
+                            )}
                         </p>
 
                         <button

@@ -210,6 +210,8 @@ services:
     volumes:
       - ./:/app
       - app_storage:/app/storage
+      # Dev perf: stop OPcache re-statting every PHP file over the bind mount (see file).
+      - ./.docker/php/dev-bindmount.ini:/usr/local/etc/php/conf.d/zz-dev-bindmount.ini:ro
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:
