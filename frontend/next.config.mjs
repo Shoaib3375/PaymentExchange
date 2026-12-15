@@ -50,6 +50,12 @@ const nextConfig = {
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**' }],
   },
+  // Docker Desktop on Windows does not forward file events from the bind mount,
+  // so poll in dev to keep hot reload working.
+  webpack(config, { dev }) {
+    if (dev) config.watchOptions = { ...config.watchOptions, poll: 1000, aggregateTimeout: 300 }
+    return config
+  },
   // Proxy backend calls through Next so the browser only sees same-origin paths.
   // BACKEND_URL is server-only (never NEXT_PUBLIC_). It is baked into the routes
   // manifest at `next build` and read at start for `next dev`, so set it for both.

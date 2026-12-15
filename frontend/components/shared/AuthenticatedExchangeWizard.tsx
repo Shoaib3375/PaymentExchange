@@ -121,7 +121,7 @@ function CurrencyAvatar({ currency, size = 32 }: { currency: Currency; size?: nu
         <span
             aria-hidden="true"
             className={`rounded-full flex items-center justify-center font-mono font-semibold shrink-0 overflow-hidden ${
-                showImg ? '' : 'bg-ink2 border border-paper/10 text-paper/80'
+                showImg ? 'bg-paper ring-1 ring-paper/20' : 'bg-ink2 border border-paper/10 text-paper/80'
             } ${size >= 28 ? 'text-[11px]' : 'text-[9px]'}`}
             style={{ width: size, height: size }}
         >

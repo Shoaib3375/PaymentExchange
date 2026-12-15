@@ -34,14 +34,14 @@ function ExchangeTabBar({
         role="tab"
         aria-selected={tab === 'live'}
         onClick={() => onChange('live')}
-        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-all ${
           tab === 'live'
             ? 'bg-ink text-paper shadow-sm'
             : 'text-paper/50 hover:text-paper/80'
         }`}
       >
         Live Exchange
-        <span className="text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">
+        <span className="hidden min-[420px]:inline text-[9px] font-mono bg-gold/20 text-gold px-1.5 py-0.5 rounded-full">
           Live
         </span>
       </button>
@@ -50,14 +50,14 @@ function ExchangeTabBar({
         role="tab"
         aria-selected={tab === 'classic'}
         onClick={() => onChange('classic')}
-        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-all ${
           tab === 'classic'
             ? 'bg-ink text-paper shadow-sm'
             : 'text-paper/50 hover:text-paper/80'
         }`}
       >
         Classic Exchange
-        <span className="text-[9px] font-mono bg-white/10 text-paper/50 px-1.5 py-0.5 rounded-full">
+        <span className="hidden min-[420px]:inline text-[9px] font-mono bg-white/10 text-paper/50 px-1.5 py-0.5 rounded-full">
           Manual
         </span>
       </button>
