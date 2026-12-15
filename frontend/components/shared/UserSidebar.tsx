@@ -24,7 +24,7 @@ const ACCOUNT_NAV = [
   { href: '/settings', label: 'Settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.5 19.6a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 008.5 4.4a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg> },
 ]
 
-export default function UserSidebar() {
+export default function UserSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname()
   const { data: notifications } = useNotifications()
   const logout = useLogout()
@@ -35,6 +35,7 @@ export default function UserSidebar() {
     return (
       <Link
         href={href}
+        onClick={onClose}
         className={`flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors ${active ? 'bg-ink2 text-white border-l-2 border-gold' : 'hover:bg-ink2 hover:text-white'}`}
       >
         {icon}
@@ -50,7 +51,7 @@ export default function UserSidebar() {
   }
 
   return (
-    <aside id="sidebar" className="fixed lg:sticky top-16 lg:top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink text-paper/80 flex flex-col overflow-y-auto">
+    <aside id="sidebar" className={`fixed lg:sticky top-16 lg:top-16 left-0 z-20 w-64 h-[calc(100vh-4rem)] bg-ink text-paper/80 flex flex-col overflow-y-auto${open ? ' open' : ''}`}>
       <nav className="flex-1 py-5 px-3 space-y-0.5 font-body text-sm">
         <p className="px-3 text-[10px] tracking-[0.15em] text-paper/40 uppercase mb-2">Main</p>
         {NAV.map((n) => <NavLink key={n.href} {...n} />)}
@@ -59,7 +60,7 @@ export default function UserSidebar() {
       </nav>
       <div className="p-3 border-t border-ink2">
         <button
-          onClick={() => logout.mutate()}
+          onClick={() => { onClose(); logout.mutate() }}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-paper/70 hover:bg-ink2 hover:text-white transition-colors"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>

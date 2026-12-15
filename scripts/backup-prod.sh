@@ -14,6 +14,8 @@ trap 'rm -f "$TMP"' EXIT
 fail() { echo "$(date '+%F %T') backup FAILED: $*" >&2; exit 1; }
 
 # pipefail makes a failed pg_dump fail the whole pipeline. -T: no TTY under cron.
+# Single quotes are intentional: the variables must expand inside the db container.
+# shellcheck disable=SC2016
 "${COMPOSE[@]}" exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | gzip > "$TMP" \
     || fail "pg_dump or gzip returned an error"
 gzip -t "$TMP" || fail "dump is not a valid gzip file"
