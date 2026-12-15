@@ -38,3 +38,6 @@ backup*.sql
 *.sqlite-wal
 *.sqlite-shm
 backups/
+
+# Local tool installs inside agent task folders
+.agents/**/node_modules/
