@@ -41,7 +41,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div>
       <UserTopbar onMenuClick={() => setSidebarOpen((o) => !o)} />
       <div className="flex">
-        <UserSidebar />
+        <UserSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         {sidebarOpen && (
           <div
             className="fixed inset-0 bg-black/40 z-10 lg:hidden"
