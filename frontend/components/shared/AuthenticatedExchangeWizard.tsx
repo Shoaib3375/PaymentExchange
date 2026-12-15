@@ -819,7 +819,7 @@ export default function AuthenticatedExchangeWizard({ currencies: currenciesProp
                             </span>
                         </div>
                         <h2 className="text-paper text-lg font-medium">Manual exchange, verified by our team</h2>
-                        <p className="text-paper/60 text-sm mt-1">Pay, upload proof, and an admin processes it, usually within 24 hours.</p>
+                        <p className="text-paper/60 text-sm mt-1">Pay, upload proof, and an admin processes it, usually within 30 Minute.</p>
                     </div>
 
                     <StepProgress current={1} />
