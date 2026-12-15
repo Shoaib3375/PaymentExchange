@@ -56,7 +56,7 @@ class OrderStreamController
             $this->stream($order);
         }, 200, [
             'Content-Type'                     => 'text/event-stream',
-            'Cache-Control'                    => 'no-cache',
+            'Cache-Control'                    => 'no-cache, no-transform',
             'X-Accel-Buffering'                => 'no',   // disable nginx buffering
             'Connection'                       => 'keep-alive',
             'Access-Control-Allow-Origin'      => $request->header('Origin', '*'),

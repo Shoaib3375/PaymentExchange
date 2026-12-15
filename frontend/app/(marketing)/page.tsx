@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 }
 
 async function getPartners(): Promise<PartnerProvider[]> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/partners`, {
       next: { revalidate: 60 },
@@ -39,7 +39,7 @@ async function getPartners(): Promise<PartnerProvider[]> {
 }
 
 async function getCurrencies(): Promise<Currency[]> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/currencies`, {
       // No Next.js data cache — Laravel already caches this response.
@@ -58,7 +58,7 @@ async function getCurrencies(): Promise<Currency[]> {
 }
 
 async function getPopularPairs(): Promise<ExchangePair[]> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/exchange-pairs/popular`, {
       next: { revalidate: 300 },

@@ -333,13 +333,13 @@ class TwoFactorController extends Controller
      *
      * Cookie attributes:
      *   HttpOnly  — not accessible via JS / document.cookie
-     *   Secure    — HTTPS-only in production
+     *   Secure    — HTTPS-only in production (SESSION_SECURE_COOKIE overrides)
      *   SameSite=Lax — blocks CSRF from cross-site origins
      *   max-age=30d — matches Sanctum personal access token lifetime
      */
     private function buildTokenResponse(User $user, string $token, int $status = 200): JsonResponse
     {
-        $secure = app()->isProduction();
+        $secure = config('session.secure') ?? app()->isProduction();
         $maxAge = 60 * 60 * 24 * 30; // 30 days in seconds
 
         $cookie = cookie(

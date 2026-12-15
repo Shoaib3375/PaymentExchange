@@ -1,0 +1,239 @@
+name: CD
+
+# Builds the production images on GitHub, pushes them to GHCR and deploys them to the VPS.
+# Triggered after the "CI" workflow succeeded on main, or manually (manual runs skip the CI gate).
+# Setup, secrets and the self-hosted runner switch are explained in CICD.md.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+env:
+  APP_DIR: ${{ vars.APP_DIR || '/opt/paymentexchange' }}
+
+jobs:
+  build:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      owner: ${{ steps.meta.outputs.owner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref }}
+          fetch-depth: 1
+
+      - name: Resolve commit and owner
+        id: meta
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_APP_URL" ]; then
+            echo "::error::Repository variable NEXT_PUBLIC_APP_URL is not set (see CICD.md)."
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image labels
+        id: labels
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange
+
+      - name: Build and push app
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          target: app
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-app:${{ steps.meta.outputs.sha }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-app:latest
+          labels: ${{ steps.labels.outputs.labels }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+
+      - name: Build and push web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          target: web
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-web:${{ steps.meta.outputs.sha }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-web:latest
+          labels: ${{ steps.labels.outputs.labels }}
+          cache-from: |
+            type=gha,scope=web
+            type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile.prod
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-frontend:${{ steps.meta.outputs.sha }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-frontend:latest
+          labels: ${{ steps.labels.outputs.labels }}
+          build-args: |
+            BACKEND_URL=${{ vars.BACKEND_URL || 'http://web:8080' }}
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_APP_ENV=${{ vars.NEXT_PUBLIC_APP_ENV || 'production' }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.meta.outputs.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    name: Deploy to production
+    needs: build
+    # Default: GitHub-hosted runner + SSH. For a self-hosted runner on the VPS set the repository
+    # variables DEPLOY_TRANSPORT=local and DEPLOY_RUNNER=["self-hosted","linux","x64","paymentexchange"].
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    environment:
+      name: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_TRANSPORT: ${{ vars.DEPLOY_TRANSPORT || 'ssh' }}
+      SHA: ${{ needs.build.outputs.sha }}
+      OWNER: ${{ needs.build.outputs.owner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          fetch-depth: 1
+
+      - name: Prepare transport
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if ! [[ "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ ]]; then
+            echo "::error::APP_DIR must be an absolute path without spaces or quotes."
+            exit 1
+          fi
+          remote="$RUNNER_TEMP/remote.sh"
+          if [ "$DEPLOY_TRANSPORT" = "local" ]; then
+            printf '#!/usr/bin/env bash\nexec bash -c "$*"\n' > "$remote"
+          elif [ "$DEPLOY_TRANSPORT" = "ssh" ]; then
+            for name in SSH_HOST SSH_PORT SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+              if [ -z "${!name}" ]; then
+                echo "::error::Secret $name is not set (see CICD.md)."
+                exit 1
+              fi
+            done
+            if ! [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || ! [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+              echo "::error::SSH_PORT must be a number and SSH_USER a plain user name."
+              exit 1
+            fi
+            install -m 700 -d "$HOME/.ssh"
+            ( umask 077
+              printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/pe_deploy"
+              printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/pe_known_hosts" )
+            {
+              echo '#!/usr/bin/env bash'
+              printf 'exec ssh -p %q -i %q -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=%q -o IdentitiesOnly=yes -o ServerAliveInterval=30 %q "$@"\n' \
+                "$SSH_PORT" "$HOME/.ssh/pe_deploy" "$HOME/.ssh/pe_known_hosts" "$SSH_USER@$SSH_HOST"
+            } > "$remote"
+          else
+            echo "::error::DEPLOY_TRANSPORT must be ssh or local."
+            exit 1
+          fi
+          chmod 700 "$remote"
+
+      # git archive + tar only adds/overwrites files. Nothing is deleted, and .env.production and
+      # backups/ are not in the allowlist, so they are never touched.
+      - name: Sync deploy files
+        run: |
+          git archive --format=tar HEAD -- \
+            docker-compose.prod.yml docker-compose.prod.ip.yml \
+            .docker/nginx/prod .docker/php/www.conf .docker/php/www-ip.conf .docker/rabbitmq \
+            scripts/_prod-env.sh scripts/deploy-prod.sh scripts/backup-prod.sh \
+            scripts/rollback-prod.sh scripts/cd-remote-deploy.sh \
+            .env.production.example .env.production.ip.example \
+            DEPLOY_ALMALINUX.md DEPLOY_IP_ONLY.md CICD.md \
+            | "$RUNNER_TEMP/remote.sh" "mkdir -p '$APP_DIR' && tar -xf - -C '$APP_DIR' --no-same-owner"
+          "$RUNNER_TEMP/remote.sh" "chmod +x '$APP_DIR'/scripts/*.sh && test -f '$APP_DIR/.env.production'" \
+            || { echo "::error::Sync failed or $APP_DIR/.env.production is missing (see CICD.md)."; exit 1; }
+
+      - name: Deploy
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | "$RUNNER_TEMP/remote.sh" \
+            "cd '$APP_DIR' && scripts/cd-remote-deploy.sh '$SHA' '$OWNER' '$ACTOR'"
+
+      - name: Verify health
+        id: verify
+        run: |
+          "$RUNNER_TEMP/remote.sh" "cd '$APP_DIR' && scripts/cd-remote-deploy.sh --verify"
+
+      - name: Roll back after failed verification
+        if: failure() && steps.verify.conclusion == 'failure'
+        run: |
+          "$RUNNER_TEMP/remote.sh" "cd '$APP_DIR' && scripts/cd-remote-deploy.sh --logs" || true
+          "$RUNNER_TEMP/remote.sh" "cd '$APP_DIR' && scripts/rollback-prod.sh"
+
+      - name: Cleanup and summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          rm -f "$HOME/.ssh/pe_deploy" "$HOME/.ssh/pe_known_hosts" "$RUNNER_TEMP/remote.sh"
+          {
+            echo "### Production deploy"
+            echo "- Commit: \`$SHA\`"
+            echo "- Result: $JOB_STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"

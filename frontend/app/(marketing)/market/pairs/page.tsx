@@ -13,7 +13,7 @@ export const metadata = {
 }
 
 async function getMarketOverview(): Promise<MarketOverview | null> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/market/overview`, { next: { revalidate: 60 } })
     if (!res.ok) return null
@@ -25,7 +25,7 @@ async function getMarketOverview(): Promise<MarketOverview | null> {
 }
 
 async function getMarketPairs(): Promise<MarketPair[]> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/market/pairs`, { next: { revalidate: 60 } })
     if (!res.ok) return []

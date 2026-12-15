@@ -1,8 +1,8 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
+import { API_BASE } from '@/lib/api/base'
 
 const CHECK_INTERVAL_MS = 15_000 // re-check every 15s
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
 
 export default function MaintenancePage() {
   const [checking, setChecking] = useState(false)
@@ -11,7 +11,7 @@ export default function MaintenancePage() {
   const check = useCallback(async () => {
     setChecking(true)
     try {
-      const res = await fetch(`${API_BASE}/v1/status`, { cache: 'no-store' })
+      const res = await fetch(`${API_BASE}/status`, { cache: 'no-store' })
       if (res.ok) {
         // Backend is back up — go to dashboard
         window.location.href = '/dashboard'

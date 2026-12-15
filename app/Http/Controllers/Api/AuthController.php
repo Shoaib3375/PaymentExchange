@@ -282,13 +282,14 @@ class AuthController extends Controller
      *
      * Cookie attributes:
      *   HttpOnly  — not accessible via document.cookie or JS
-     *   Secure    — only sent over HTTPS (omitted in local HTTP dev)
+     *   Secure    — only sent over HTTPS (omitted in local HTTP dev;
+     *               SESSION_SECURE_COOKIE=false overrides it, for IP-only HTTP deploys)
      *   SameSite=Lax — sent on same-site navigations, blocks CSRF from cross-site
      *   max-age=30d — matches Sanctum personal access token lifetime
      */
     private function tokenResponse(User $user, string $token, int $status = 200): JsonResponse
     {
-        $secure   = app()->isProduction();
+        $secure   = config('session.secure') ?? app()->isProduction();
         $maxAge   = 60 * 60 * 24 * 30; // 30 days
 
         $cookie = cookie(

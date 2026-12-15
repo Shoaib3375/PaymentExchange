@@ -9,7 +9,7 @@ interface PageProps {
 }
 
 async function getProviderProfile(identifier: string): Promise<ProviderProfile | null> {
-  const base = process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://app:8000/api/v1'
+  const base = process.env.API_BASE_URL_INTERNAL ?? 'http://app:8000/api/v1'
   try {
     const res = await fetch(`${base}/market/exchangers/${identifier}`, {
       next: { revalidate: 60 },
