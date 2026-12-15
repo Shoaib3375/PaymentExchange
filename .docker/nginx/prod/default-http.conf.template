@@ -1,0 +1,25 @@
+# HTTP-only config for the first deploy (no domain or certificate yet).
+server {
+    listen 80 default_server;
+    server_name _;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    include /etc/nginx/snippets/backend-routes.inc;
+    include /etc/nginx/snippets/frontend-routes.inc;
+}
+
+# Internal only: used by Next.js for server-side API calls (BACKEND_URL / API_BASE_URL_INTERNAL).
+# Port 8080 is never published by docker-compose.prod.yml.
+server {
+    listen 8080;
+    server_name _;
+
+    include /etc/nginx/snippets/backend-routes.inc;
+}
