@@ -1,5 +1,7 @@
 # Deploying PaymentExchange on an AlmaLinux VPS (Docker Compose)
 
+No domain, server IP only? Use DEPLOY_IP_ONLY.md instead (HTTP on one port, low memory, coexists with CyberPanel).
+
 Target: one AlmaLinux 8 or 9 VPS running everything in containers: Nginx, Next.js, PHP-FPM, Horizon (queue worker), scheduler, PostgreSQL 16, Redis, RabbitMQ.
 
 Files used: `docker-compose.prod.yml`, `Dockerfile.prod`, `frontend/Dockerfile.prod`, `.docker/nginx/prod/*`, `.env.production` (from `.env.production.example`), `scripts/deploy-prod.sh`.
@@ -185,14 +187,15 @@ If the site is behind Cloudflare, use Cloudflare's origin certificate or Full (s
 
 ## 9. Backups
 
-Nightly Postgres dump, kept 14 days. Create `/etc/cron.d/paymentexchange-backup` as root:
-
+Nightly Postgres dump, kept 14 days, through `scripts/backup-prod.sh`. The script writes to a temp file, checks it (`gzip -t`, minimum size), moves it to `backups/nightly-YYYY-MM-DD.sql.gz` only on success, and prunes old files only after that. A failed dump exits non-zero, leaves no partial file and keeps the older backups. Create `/etc/cron.d/paymentexchange-backup` as root:
 ```bash
+sudo touch /var/log/paymentexchange-backup.log
+sudo chown deploy /var/log/paymentexchange-backup.log
 sudo tee /etc/cron.d/paymentexchange-backup >/dev/null <<'EOF'
-15 2 * * * deploy cd /opt/paymentexchange && mkdir -p backups && docker compose -f docker-compose.prod.yml --env-file .env.production exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | gzip > backups/nightly-$(date +\%F).sql.gz && find backups -name 'nightly-*.sql.gz' -mtime +14 -delete
+15 2 * * * deploy /opt/paymentexchange/scripts/backup-prod.sh >> /var/log/paymentexchange-backup.log 2>&1
 EOF
 ```
-
+Run it once by hand (`/opt/paymentexchange/scripts/backup-prod.sh`) and check the log line. Failed runs print `backup FAILED: ...` to the log, so grep it or alert on it. `BACKUP_KEEP_DAYS=14` is the default retention. For logrotate, add a `/etc/logrotate.d/paymentexchange-backup` entry for the log file (weekly, rotate 4, compress, missingok).
 Also:
 
 - Copy `backups/` to storage outside the server (object storage, another host) with `rsync` or `rclone`. Backups on the same disk do not survive disk loss.

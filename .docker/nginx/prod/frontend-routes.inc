@@ -2,7 +2,8 @@
 location / {
     proxy_pass http://frontend:3000;
     proxy_http_version 1.1;
-    proxy_set_header Host $host;
+    # $http_host keeps :8088 in IP mode; identical to $host on 80/443.
+    proxy_set_header Host $http_host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;

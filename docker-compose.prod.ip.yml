@@ -1,0 +1,67 @@
+# IP-only, HTTP-only override of docker-compose.prod.yml (no domain, no TLS, low memory).
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.prod.ip.yml --env-file .env.production up -d
+#
+# Normally run through scripts/deploy-prod.sh, which adds this file when .env.production
+# contains DEPLOY_MODE=ip. See DEPLOY_IP_ONLY.md. Needs Docker Compose >= 2.24 (!override tag).
+#
+# - web publishes only ${HTTP_PORT:-8088} -> 80 (all interfaces). No 443, no host
+#   /etc/letsencrypt or /var/www/certbot mounts, so CyberPanel files are never touched.
+# - No other service publishes a host port.
+# - Memory limits and settings sized for a 3.6 GB VPS that also runs CyberPanel.
+services:
+  web:
+    ports: !override
+      - "${HTTP_PORT:-8088}:80"
+    volumes: !override
+      - ./.docker/nginx/prod/nginx.conf:/etc/nginx/nginx.conf:ro,Z
+      # Always the HTTP template in this mode (NGINX_TEMPLATE is ignored).
+      - ./.docker/nginx/prod/default-http.conf.template:/etc/nginx/templates/default.conf.template:ro,Z
+      - ./.docker/nginx/prod/backend-routes.inc:/etc/nginx/snippets/backend-routes.inc:ro,Z
+      - ./.docker/nginx/prod/frontend-routes.inc:/etc/nginx/snippets/frontend-routes.inc:ro,Z
+      - app_storage:/app/storage:ro
+    mem_limit: 64m
+  db:
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - wal_buffers=4MB
+      - -c
+      - max_wal_size=512MB
+    mem_limit: 512m
+  redis:
+    # Same as the base command, with --maxmemory 128mb. noeviction stays: queue data lives here.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env.production}", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    mem_limit: 192m
+  rabbitmq:
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 1:1"
+    volumes:
+      - ./.docker/rabbitmq/low-memory.conf:/etc/rabbitmq/conf.d/20-low-memory.conf:ro,Z
+    mem_limit: 384m
+  app:
+    volumes:
+      - ./.docker/php/www-ip.conf:/usr/local/etc/php-fpm.d/www.conf:ro,Z
+    mem_limit: 512m
+  horizon:
+    # Measured about 460 MB with 5 workers on an empty database, so 512m was too tight.
+    mem_limit: 640m
+  scheduler:
+    mem_limit: 256m
+  frontend:
+    build:
+      args:
+        NODE_BUILD_MEMORY_MB: ${NODE_BUILD_MEMORY_MB:-1536}
+    environment:
+      NODE_OPTIONS: --max-old-space-size=256
+    mem_limit: 384m
