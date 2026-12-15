@@ -1,0 +1,88 @@
+name: CI
+
+# Build validation only (scripts, compose files, Docker builds). No phpunit/jest yet, see CICD.md.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell-scripts:
+    name: shell-scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n
+        run: |
+          for f in scripts/*.sh; do
+            bash -n "$f"
+          done
+      - name: shellcheck
+        run: |
+          shellcheck -x scripts/_prod-env.sh scripts/deploy-prod.sh scripts/backup-prod.sh \
+            scripts/rollback-prod.sh scripts/cd-remote-deploy.sh
+
+  compose-config:
+    name: compose-config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # The compose files read .env.production through env_file, so provide the example as a stand-in.
+      - name: Domain mode
+        run: |
+          cp .env.production.example .env.production
+          docker compose -f docker-compose.prod.yml --env-file .env.production config -q
+      - name: IP mode
+        run: |
+          cp .env.production.ip.example .env.production
+          docker compose -f docker-compose.prod.yml -f docker-compose.prod.ip.yml --env-file .env.production config -q
+
+  docker-build:
+    name: docker-build (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: app
+            context: .
+            file: Dockerfile.prod
+            target: app
+          - name: web
+            context: .
+            file: Dockerfile.prod
+            target: web
+          - name: frontend
+            context: ./frontend
+            file: frontend/Dockerfile.prod
+            target: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.name }} (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          push: false
+          platforms: linux/amd64
+          build-args: |
+            ${{ matrix.name == 'frontend' && 'NEXT_PUBLIC_APP_URL=http://localhost' || '' }}
+            ${{ matrix.name == 'frontend' && 'BACKEND_URL=http://web:8080' || '' }}
+          cache-from: |
+            type=gha,scope=${{ matrix.name }}
+            type=gha,scope=app
+          cache-to: ${{ github.event.pull_request.head.repo.fork != true && format('type=gha,mode=max,scope={0}', matrix.name) || '' }}
