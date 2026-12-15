@@ -11,7 +11,6 @@ use App\Jobs\SyncChangeNowCurrencies;
 use App\Jobs\SyncExchangePairs;
 use App\Jobs\SyncProviderStatuses;
 use App\Jobs\RunSwapReconciliation;
-use App\Jobs\SyncFixedFloatCurrencies;
 use App\Jobs\DetectStuckSwaps;
 use App\Jobs\Blockchain\ScanPendingBlockchainDeposits;
 use App\Jobs\Blockchain\ReconcileBlockchainDeposits;
@@ -36,8 +35,9 @@ Schedule::job(new ReconcileWalletBalances)->dailyAt('00:00')->withoutOverlapping
 // Sync ChangeNOW currency catalogue every 6 hours
 Schedule::job(new SyncChangeNowCurrencies)->everySixHours();
 
-// Sync FixedFloat currency catalogue every 6 hours
-Schedule::job(new SyncFixedFloatCurrencies)->everySixHours();
+// FixedFloat currency catalogue sync is intentionally not scheduled: FixedFloat is used for
+// quotes/swaps on existing currencies only, and its catalogue adds duplicate network variants.
+// Run it by hand if ever needed: php artisan fixedfloat:sync-currencies
 
 // Probe provider pair availability daily at 03:00 (low-traffic window)
 // withoutOverlapping(70) — job can run up to 70 min; prevents double-dispatch on container restart
