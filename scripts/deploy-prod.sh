@@ -66,9 +66,12 @@ for svc in db redis rabbitmq; do
 done
 echo "==> Pre-migration database backup"
 mkdir -p backups
+# Single quotes are intentional: the variables must expand inside the db container.
+# shellcheck disable=SC2016
 TABLES="$("${COMPOSE[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from information_schema.tables where table_schema = current_schema()"')"
 if [ "${TABLES:-0}" -gt 0 ]; then
     BACKUP="backups/pre-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
+    # shellcheck disable=SC2016
     "${COMPOSE[@]}" exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | gzip > "$BACKUP"
     chmod 600 "$BACKUP"
     echo "Saved $BACKUP"
