@@ -2,9 +2,9 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { LABEL_PAYIN, LABEL_QR, MEMO_NOT_IN_QR, SEND_EXACT } from '@/lib/privateSend/copy'
 import { formatCountdown, networkLabel } from '@/lib/privateSend/format'
-import { useCountdown } from '@/lib/privateSend/hooks'
+import { useCountdown, usePsAssetImage } from '@/lib/privateSend/hooks'
 import type { PsPayIn } from '@/lib/privateSend/types'
-import { AssetBadge, CopyButton } from './ui'
+import { AssetIcon, CopyButton } from './ui'
 
 interface Props {
   payin: PsPayIn
@@ -18,6 +18,7 @@ interface Props {
  */
 export function PayInInstructions({ payin, deadline }: Props) {
   const left = useCountdown(deadline)
+  const imageUrl = usePsAssetImage(payin.asset, payin.network)
   const network = `${networkLabel(payin.network)} (${payin.network})`
   const address = (payin.address ?? '').trim()
   return (
@@ -27,7 +28,7 @@ export function PayInInstructions({ payin, deadline }: Props) {
         <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-gold text-ink text-[10px] font-mono font-bold uppercase tracking-wider">Pay-in: send here</span>
       </div>
       <p className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2">
-        <AssetBadge asset={payin.asset} />
+        <AssetIcon asset={payin.asset} imageUrl={imageUrl} />
         <span className="font-mono font-bold text-lg">{payin.asset}</span>
         <span className="text-sm text-[#8FA3AD]">on</span>
         <span data-testid="ps-payin-network" className="font-mono font-bold text-lg">{network}</span>

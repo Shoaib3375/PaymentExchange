@@ -1,5 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
 import { TransferStatusView } from '@/components/private-send/TransferStatusView'
+import { assetsWrapper } from './fixtures'
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: assetsWrapper() })
 import { PRIVACY_NOTICE } from '@/lib/privateSend/copy'
 import { TRANSFER_STATES, type PsTransfer, type TransferState } from '@/lib/privateSend/types'
 
@@ -131,5 +134,9 @@ describe('TransferStatusView', () => {
   it('announces the status in a live region', () => {
     render(<TransferStatusView transfer={transfer('processing')} />)
     expect(screen.getByRole('status')).toHaveTextContent('Processing')
+  })
+  it('shows the coin image next to what the recipient gets', () => {
+    render(<TransferStatusView transfer={transfer('processing')} />)
+    expect(screen.getByLabelText('Recipient').querySelector('img')).toHaveAttribute('src', '/storage/currencies/cn_usdt_trc20.svg')
   })
 })

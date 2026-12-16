@@ -22,6 +22,17 @@ export function usePsAssets() {
   })
 }
 
+/** Coin image for an asset and network, read from the shared assets query (same key, no extra request once loaded). */
+export function usePsAssetImage(asset: string | undefined, network: string | undefined): string | null {
+  return usePsAssetImages()(asset, network)
+}
+
+/** Lookup for many rows (lists): (asset, network) => image URL or null. */
+export function usePsAssetImages(): (asset: string | undefined, network: string | undefined) => string | null {
+  const { data } = usePsAssets()
+  return (asset, network) => data?.data.find((a) => a.asset === asset && a.network === network)?.image_url ?? null
+}
+
 export function usePsQuote() {
   return useMutation({ mutationFn: (body: PsQuoteRequest) => PrivateSendApi.quote(body) })
 }

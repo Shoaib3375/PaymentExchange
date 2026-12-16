@@ -2,12 +2,13 @@
 import Link from 'next/link'
 import { CREATE_UNKNOWN_BODY, CREATE_UNKNOWN_TITLE, LABEL_RECIPIENT, STATE_LABELS, STATE_MESSAGES } from '@/lib/privateSend/copy'
 import { networkLabel, trimDecimal } from '@/lib/privateSend/format'
+import { usePsAssetImage } from '@/lib/privateSend/hooks'
 import type { PsTransfer } from '@/lib/privateSend/types'
 import { PayInInstructions } from './PayInInstructions'
 import { PrivacyNotice } from './PrivacyNotice'
 import { StatePill } from './StatePill'
 import { TransferTimeline } from './TransferTimeline'
-import { CARD, HEADING, NET_CHIP, Notice } from './ui'
+import { CARD, HEADING, InlineAssetIcon, NET_CHIP, Notice } from './ui'
 
 interface Props {
   transfer: PsTransfer
@@ -20,6 +21,7 @@ interface Props {
  */
 export function TransferStatusView({ transfer }: Props) {
   const { state } = transfer
+  const imageUrl = usePsAssetImage(transfer.asset, transfer.network)
   const unknown = state === 'create_unknown'
   const message = transfer.message ?? STATE_MESSAGES[state] ?? null
   const label = STATE_LABELS[state] ?? state
@@ -53,7 +55,7 @@ export function TransferStatusView({ transfer }: Props) {
             <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F3F6F4]">Recipient: receives funds</span>
           </div>
           <p className="text-sm">
-            Recipient gets <span className="font-mono font-bold">{trimDecimal(transfer.receive_amount)} {transfer.asset}</span>{' '}
+            Recipient gets <span className="font-mono font-bold"><InlineAssetIcon asset={transfer.asset} imageUrl={imageUrl} />{trimDecimal(transfer.receive_amount)} {transfer.asset}</span>{' '}
             <span className={NET_CHIP}>{networkLabel(transfer.network)} ({transfer.network})</span>
           </p>
           <p className="text-sm font-mono text-[#8FA3AD]">to address ending …{transfer.recipient.last4}</p>

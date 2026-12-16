@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import { ConfirmStep } from '@/components/private-send/ConfirmStep'
 import { EMPTY_RECIPIENT } from '@/components/private-send/RecipientStep'
 import type { QuoteStatus } from '@/lib/privateSend/useQuoteSession'
-import { FEE_OK, quote, RECIPIENT } from './fixtures'
+import { assetsWrapper, FEE_OK, quote, RECIPIENT } from './fixtures'
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: assetsWrapper() })
 
 function setup(over: Partial<React.ComponentProps<typeof ConfirmStep>> = {}) {
   const props: React.ComponentProps<typeof ConfirmStep> = {

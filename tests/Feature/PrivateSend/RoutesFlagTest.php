@@ -61,6 +61,7 @@ class RoutesFlagTest extends TestCase
         $this->assertContains('USDT/TRX', $codes);
         $this->assertNotContains('XMR/XMR', $codes);
         $this->assertStringNotContainsString('address_regex', $res->getContent());
+        $this->assertArrayHasKey('image_url', $res->json('data.0'));
         $res->assertJsonPath('meta.mode', 'mock')->assertJsonPath('meta.guests_enabled', false);
     }
 }

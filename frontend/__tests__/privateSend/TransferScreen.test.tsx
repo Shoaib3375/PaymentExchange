@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const getTransfer = jest.fn()
 jest.mock('@/lib/privateSend/api', () => {
   const actual = jest.requireActual('@/lib/privateSend/api')
-  return { ...actual, PrivateSendApi: { getTransfer: (...a: unknown[]) => getTransfer(...a) } }
+  return { ...actual, PrivateSendApi: { assets: () => Promise.resolve(jest.requireActual('./fixtures').ASSETS), getTransfer: (...a: unknown[]) => getTransfer(...a) } }
 })
 
 import { TransferScreen } from '@/components/private-send/TransferScreen'

@@ -22,6 +22,7 @@ class AssetResource extends JsonResource
             'min_receive' => (string) $row['min_receive'],
             'max_receive' => (string) $row['max_receive'],
             'memo' => (string) $row['memo'],
+            'image_url' => isset($row['image_url']) ? (string) $row['image_url'] : null,
         ];
     }
 }

@@ -63,4 +63,24 @@ describe('AssetSelect', () => {
     fireEvent.click(screen.getAllByRole('option')[1])
     expect(onPick).toHaveBeenCalledWith(1)
   })
+
+  it('shows the coin image on the button and in the list, and the letter badge when there is none', () => {
+    render(<Harness />)
+    const button = screen.getByRole('button', { name: 'Asset and network' })
+    expect(button.querySelector('img')).toHaveAttribute('src', '/storage/currencies/cn_usdt_trc20.svg')
+    fireEvent.click(button)
+    const [usdt, xrp] = screen.getAllByRole('option')
+    expect(usdt.querySelector('img')).toHaveAttribute('src', '/storage/currencies/cn_usdt_trc20.svg')
+    expect(xrp.querySelector('img')).toBeNull()
+    expect(xrp).toHaveTextContent(/^X/)
+  })
+
+  it('swaps a broken image for the letter badge', () => {
+    render(<Harness />)
+    const button = screen.getByRole('button', { name: 'Asset and network' })
+    const img = button.querySelector('img') as HTMLImageElement
+    fireEvent.error(img)
+    expect(button.querySelector('img')).toBeNull()
+    expect(button).toHaveTextContent(/^U/)
+  })
 })

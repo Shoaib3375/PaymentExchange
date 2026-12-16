@@ -3,12 +3,14 @@ import Link from 'next/link'
 import { Skeleton } from '@/components/shared/Skeleton'
 import { messageFor } from '@/lib/privateSend/errors'
 import { networkLabel, trimDecimal } from '@/lib/privateSend/format'
-import { usePsTransfers } from '@/lib/privateSend/hooks'
+import { usePsAssetImages, usePsTransfers } from '@/lib/privateSend/hooks'
 import { StatePill } from './StatePill'
+import { InlineAssetIcon } from './ui'
 
 /** The signed-in user's transfers, newest first, in the light app theme. */
 export function HistoryList() {
   const list = usePsTransfers()
+  const imageFor = usePsAssetImages()
   const rows = list.data?.pages.flatMap((p) => p.data) ?? []
 
   if (list.isLoading) {
@@ -33,7 +35,7 @@ export function HistoryList() {
         {rows.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
             <span className="min-w-0">
-              <span className="block font-mono font-medium text-ink">{trimDecimal(t.receive_amount)} {t.asset} <span className="text-muted font-normal">on {networkLabel(t.network)} ({t.network})</span></span>
+              <span className="block font-mono font-medium text-ink"><InlineAssetIcon asset={t.asset} imageUrl={imageFor(t.asset, t.network)} />{trimDecimal(t.receive_amount)} {t.asset} <span className="text-muted font-normal">on {networkLabel(t.network)} ({t.network})</span></span>
               <span className="block text-xs font-mono text-muted">to …{t.recipient.last4}{t.created_at ? ` · ${new Date(t.created_at).toLocaleDateString()}` : ''}</span>
             </span>
             <span className="flex items-center gap-3">
