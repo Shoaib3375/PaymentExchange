@@ -187,4 +187,23 @@ return [
         'TRX' => ['code' => 'TRX-TRC20', 'network' => 'Tron'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Ticker pairs (GET /api/v1/market/ticker)
+    |--------------------------------------------------------------------------
+    | Ordered display pairs. Codes resolve through Currency::resolveActiveByCode,
+    | so ETH maps to ETH-ERC20 via native_coin_aliases. Rate = usd(base) / usd(quote)
+    | from currencies.rate_to_base. A pair whose currency is missing, inactive or
+    | unpriced is skipped; no value is ever invented.
+    */
+    'ticker_pairs' => [
+        ['base' => 'USD', 'quote' => 'EUR'],
+        ['base' => 'GBP', 'quote' => 'USD'],
+        ['base' => 'USD', 'quote' => 'JPY'],
+        ['base' => 'BTC', 'quote' => 'USD'],
+        ['base' => 'ETH', 'quote' => 'USD'],
+        ['base' => 'EUR', 'quote' => 'GBP'],
+        ['base' => 'USD', 'quote' => 'AED'],
+    ],
+
 ];

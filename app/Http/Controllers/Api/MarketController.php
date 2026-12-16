@@ -47,6 +47,15 @@ class MarketController
     }
 
     /**
+     * GET /v1/market/ticker
+     * Live ticker pairs from our own currency rates with 24h change (null when no history baseline).
+     */
+    public function ticker(\App\Services\MarketTickerService $svc): JsonResponse
+    {
+        return response()->json($svc->getTicker())->header('Cache-Control', 'public, max-age=30');
+    }
+
+    /**
      * GET /v1/market/exchangers
      * Side-by-side comparison across all active providers for benchmark pair & amount.
      */

@@ -25,6 +25,15 @@ export interface WalletField {
   required: boolean;
   placeholder?: string;
 }
+export interface TickerItem {
+  pair: string
+  base: string
+  quote: string
+  rate: string
+  change_24h: number | null
+  updated_at: string | null
+}
+
 export interface Currency {
   id: number;
   code: string; name: string; symbol: string; type: 'fiat' | 'crypto' | 'stablecoin';

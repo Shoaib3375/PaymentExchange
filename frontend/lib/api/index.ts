@@ -219,6 +219,7 @@ export const MarketApi = {
   overview: () => http.get('/market/overview'),
   coins: (period?: string) => http.get('/market/coins', { params: { period } }),
   pairs: () => http.get('/market/pairs'),
+  ticker: () => http.get('/market/ticker'),
   exchangers: (params?: { sell?: string; buy?: string; amount?: number }) => http.get('/market/exchangers', { params }),
   exchangerProfile: (identifier: string) => http.get(`/market/exchangers/${identifier}`),
   reviews: (identifier: string, rating?: number) => http.get(`/market/exchangers/${identifier}/reviews`, { params: { rating } }),
