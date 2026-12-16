@@ -12,7 +12,7 @@ use ReflectionClassConstant;
  * wildcard fallback, see PrivateSendJurisdictionPolicy).
  *
  * Operator decision: Private Send is open to every country except the jurisdictions the platform already blocks
- * for all products (JurisdictionSeeder: CU, IR, KP, SY, RU). Those get an explicit deny row.
+ * for all products (JurisdictionSeeder: CU, IR, KP, SY, RU). Those get an explicit deny row. No KYC is required.
  *
  * Idempotent (updateOrCreate). Creating these rows does NOT enable Private Send: the master flag, the production
  * readiness checklist (live mode, real sanctions screening driver, compliance attestation, keys) still apply.
@@ -42,7 +42,7 @@ class PrivateSendJurisdictionSeeder extends Seeder
                 ],
                 [
                     'allowed'                => ! $blocked,
-                    'kyc_level_required'     => $blocked ? 0 : 1,
+                    'kyc_level_required'     => 0, // operator decision: Private Send needs no KYC (ChangeNOW private transfers are account-less)
                     'daily_limit'            => $blocked ? null : '5000.00',
                     'monthly_limit'          => $blocked ? null : '25000.00',
                     'per_transaction_limit'  => $blocked ? null : '5000.00',
