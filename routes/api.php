@@ -114,6 +114,7 @@ Route::prefix('v1')->middleware(['throttle:api'])->group(function () {
             Route::get('market/overview', [MarketController::class, 'overview']);
             Route::get('market/coins', [MarketController::class, 'coins']);
             Route::get('market/pairs', [MarketController::class, 'pairs']);
+            Route::get('market/ticker', [MarketController::class, 'ticker']);
             Route::get('market/exchangers', [MarketController::class, 'exchangers']);
             Route::get('market/exchangers/{identifier}', [MarketController::class, 'exchangerProfile']);
             Route::get('market/exchangers/{identifier}/reviews', [MarketReviewController::class, 'index']);

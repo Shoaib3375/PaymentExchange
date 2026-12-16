@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Currency;
+use App\Models\ExchangeRateHistory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -83,15 +84,18 @@ class ExchangeRateService
                 continue;
             }
 
+            // Read the previous rate before update(): afterwards getOriginal() equals the new value.
+            $oldRate = (float) $currency->rate_to_base;
+
             $currency->update([
                 'rate_to_base'    => $newRate,
                 'conversion_rate' => $newRate,
             ]);
 
-            // Only snapshot when rate actually changed by more than dust (0.001%)
-            $oldRate = (string) $currency->getOriginal('rate_to_base');
-            $changed = bccomp($oldRate, '0', 8) === 0
-                || bcdiv(abs((float)$newRate - (float)$oldRate), (float)$oldRate + PHP_FLOAT_EPSILON > 0 ? (float)$oldRate : 1, 10) > '0.00001';
+            // Snapshot when the rate changed by more than dust (0.001%), or no history exists yet
+            $changed = $oldRate <= 0
+                || abs((float) $newRate - $oldRate) / $oldRate > 0.00001
+                || ! ExchangeRateHistory::where('currency_id', $currency->id)->exists();
 
             if ($changed) {
                 $this->ledger->snapshotRate($currency, $newRate);

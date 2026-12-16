@@ -5,9 +5,10 @@ import { toast } from 'sonner'
 import {
   WalletApi, ExchangeApi, CurrencyApi, PaymentMethodApi,
   KycApi, SupportTicketApi, NotificationApi, ProfileApi, AuthApi, SubscriptionApi, PublicSettingApi,
-  FundingApi, WithdrawalApi, ReferralApi
+  FundingApi, WithdrawalApi, ReferralApi, MarketApi
 } from '../api'
 import type {
+  TickerItem,
   ExchangeFilters, ExchangeCreatePayload, TicketPayload,
   ProfilePayload, PasswordPayload, SubscriptionOrderPayload,
   WithdrawPayload,
@@ -71,6 +72,17 @@ export function useCurrencies() {
   })
 }
 
+// Live ticker: polls every 60 s; React Query keeps the last good data if a refetch fails.
+export function useMarketTicker() {
+  return useQuery({
+    queryKey: ['market-ticker'],
+    queryFn: () => MarketApi.ticker().then((r) => (r.data?.data ?? []) as TickerItem[]),
+    staleTime: 55_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    retry: 1,
+  })
+}
 export function useFeeTiers() {
   return useQuery({
     queryKey: ['fee-tiers'],

@@ -1,0 +1,16 @@
+
+PASS API returns pairs 
+PASS dashboard: BTC / USD matches API USD / EUR 0.9297 Γû╝ 0.12% GBP / USD 1.2648 Γû╝ 0.08% USD / JPY 155.96 Γû╝ 0.31% BTC / USD 42,482 Γû▓ 1.84% ETH / USD 1,363 Γû╝ 0.
+PASS dashboard: BTC arrow + pct shown 
+PASS dashboard: USD / AED has rate and no arrow/pct (null change) 
+PASS dashboard: no old hardcoded values 
+PASS periodic refresh: >=2 ticker requests, ~60s apart, no navigation {"n":2,"gap":64344}
+PASS failure: refetch attempted and failed failedReqs=4
+PASS failure: last good data kept 
+PASS auth: BTC / USD matches API USD / EUR 0.9297 GBP / USD 1.2648 USD / JPY 155.96 BTC / USD 42,482 ETH / USD 1,363 EUR / GBP 0.8504 USD / AED 3.6726 US
+PASS auth: no old hardcoded values 
+PASS failure at start (dashboard): no ticker rendered 
+PASS failure at start (dashboard): no hardcoded values 
+PASS failure at start (auth): no ticker rendered 
+ALL PASS
+

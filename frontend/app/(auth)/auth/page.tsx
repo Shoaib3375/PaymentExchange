@@ -7,6 +7,8 @@ import Link from 'next/link'
 import { AuthApi } from '@/lib/api'
 import { setToken } from '@/lib/api/http'
 import { TwoFactorApi } from '@/lib/api/twoFactor'
+import { useMarketTicker } from '@/lib/hooks'
+import { formatTickerRate, tickerChange } from '@/lib/ticker'
 
 type View = 'login' | 'register' | '2fa' | 'forgot-email' | 'forgot-otp' | 'forgot-reset' | 'forgot-done' | 'verify-email'
 
@@ -24,6 +26,7 @@ const STRENGTH_LABELS = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong']
 export default function AuthPage() {
   const router = useRouter()
   const qc = useQueryClient()
+  const { data: tickerData } = useMarketTicker()
   const [view, setView] = useState<View>('login')
   const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email')
   const [loginId, setLoginId] = useState('')
@@ -127,17 +130,19 @@ export default function AuthPage() {
           ))}
         </div>
       </div>
-      <div className="relative z-10 bg-ink2 overflow-hidden rounded-lg -mx-2 sm:mx-0">
-        <div className="ticker-track py-2.5">
-          {[0, 1].map((i) => (
-            <div key={i} className="flex items-center">
-              {[['USD / EUR','0.9241','text-emerald'],['GBP / USD','1.2718','text-brick'],['BTC / USD','64,120','text-emerald'],['USD / JPY','157.42','text-emerald'],['USD / AED','3.6725','text-gold']].map(([p,r,c]) => (
-                <span key={p} className="tick">{p} <b className={c}>{r}</b></span>
-              ))}
-            </div>
-          ))}
+      {tickerData && tickerData.length > 0 && (
+        <div className="relative z-10 bg-ink2 overflow-hidden rounded-lg -mx-2 sm:mx-0">
+          <div className="ticker-track py-2.5">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex items-center">
+                {tickerData.map((t) => (
+                  <span key={t.pair} className="tick">{t.pair} <b className={tickerChange(t.change_24h)?.color}>{formatTickerRate(t.rate)}</b></span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 
