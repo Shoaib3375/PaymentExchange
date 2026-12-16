@@ -21,7 +21,7 @@ class MarketTickerTest extends TestCase
     {
         return Currency::factory()->create([
             'code' => $code, 'type' => $type, 'status' => $status,
-            'rate_to_base' => $rate, 'conversion_rate' => $rate,
+            'rate_to_base' => $rate, 'conversion_rate' => $rate, 'rate_updated_at' => now(),
         ]);
     }
 
@@ -111,6 +111,20 @@ class MarketTickerTest extends TestCase
         $this->assertNull($this->pair($json, 'BTC / USD')['change_24h']);
     }
 
+    public function test_stale_or_never_refreshed_rates_are_skipped(): void
+    {
+        $this->cur('EUR', '1.25000000');
+        $gbp = $this->cur('GBP', '1.00000000');
+        $gbp->forceFill(['rate_updated_at' => now()->subHours(3)])->save();
+        $jpy = $this->cur('JPY', '1.00000000');
+        $jpy->forceFill(['rate_updated_at' => null])->save();
+
+        $json = $this->getJson('/api/v1/market/ticker')->assertOk()->json();
+
+        $this->assertNotNull($this->pair($json, 'USD / EUR'));
+        $this->assertNull($this->pair($json, 'GBP / USD'));
+        $this->assertNull($this->pair($json, 'USD / JPY'));
+    }
     public function test_response_is_cached_for_the_ttl(): void
     {
         $eur = $this->cur('EUR', '1.25000000');

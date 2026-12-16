@@ -196,6 +196,9 @@ return [
     | from currencies.rate_to_base. A pair whose currency is missing, inactive or
     | unpriced is skipped; no value is ever invented.
     */
+    // A currency whose rate_to_base was not refreshed within this many minutes is treated as stale
+    // and its ticker pairs are skipped (never show placeholder or outdated numbers as live).
+    'ticker_max_age_minutes' => (int) env('TICKER_MAX_AGE_MINUTES', 30),
     'ticker_pairs' => [
         ['base' => 'USD', 'quote' => 'EUR'],
         ['base' => 'GBP', 'quote' => 'USD'],
