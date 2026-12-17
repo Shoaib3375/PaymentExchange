@@ -59,8 +59,13 @@ jobs:
             latest|main|master|production|prod|stable)
               echo "::error::Refusing to publish the protected tag '$TAG'."; exit 1 ;;
           esac
+          # The frontend bakes the public URL in at build time, so it is only built when the repository
+          # variable exists. The two backend images do not need it and are always built.
           if [ -z "$NEXT_PUBLIC_APP_URL" ]; then
-            echo "::error::Repository variable NEXT_PUBLIC_APP_URL is not set (see CICD.md)."; exit 1
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Repository variable NEXT_PUBLIC_APP_URL is not set: the frontend image is SKIPPED (app and web are still published). Set it under Settings > Secrets and variables > Actions > Variables, then re-run."
+          else
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -107,6 +112,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=snap-web
 
       - name: Build and push frontend
+        if: steps.meta.outputs.frontend == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
@@ -131,12 +137,19 @@ jobs:
           OWNER: ${{ steps.meta.outputs.owner }}
           TAG: ${{ steps.meta.outputs.tag }}
           SHA: ${{ steps.meta.outputs.sha }}
+          FRONTEND: ${{ steps.meta.outputs.frontend }}
         run: |
           {
             echo "### Published images (no deploy, :latest untouched)"
             echo "Commit: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
-          for name in app web frontend; do
+          names="app web"
+          if [ "$FRONTEND" = "true" ]; then
+            names="app web frontend"
+          else
+            echo "- **frontend: NOT published** (repository variable NEXT_PUBLIC_APP_URL is not set)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          for name in $names; do
             ref="ghcr.io/${OWNER}/paymentexchange-${name}:${TAG}"
             docker buildx imagetools inspect "$ref" > /dev/null
             echo "- \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
