@@ -29,6 +29,8 @@ export interface PsAsset {
   min_receive: string
   max_receive: string
   memo: MemoRule
+  /** Display-ready coin image URL (full URL or /storage/currencies/...), null when the exchange has none. */
+  image_url: string | null
 }
 
 export interface PsAssetsResponse {

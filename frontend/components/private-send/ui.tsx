@@ -75,3 +75,29 @@ export function AssetBadge({ asset, size = 28 }: { asset: string; size?: number 
     </span>
   )
 }
+
+/** Coin image from the assets API; the letter badge when there is no image or it fails to load. */
+export function AssetIcon({ asset, imageUrl, size = 28 }: { asset: string; imageUrl?: string | null; size?: number }) {
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [imageUrl])
+  if (!imageUrl || failed) return <AssetBadge asset={asset} size={size} />
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="ps-asset-img"
+      style={{ width: size, height: size }}
+      className="inline-flex items-center justify-center rounded-full overflow-hidden bg-paper ring-1 ring-paper/20 shrink-0"
+    >
+      <img src={imageUrl} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+    </span>
+  )
+}
+
+/** A small icon placed inline before an asset ticker in text. */
+export function InlineAssetIcon({ asset, imageUrl }: { asset: string; imageUrl?: string | null }) {
+  return (
+    <span className="inline-flex align-middle mr-1.5 -mt-0.5">
+      <AssetIcon asset={asset} imageUrl={imageUrl} size={18} />
+    </span>
+  )
+}

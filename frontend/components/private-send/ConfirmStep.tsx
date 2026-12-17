@@ -3,12 +3,13 @@ import { useEffect, useRef, useState, type Ref } from 'react'
 import { FEE_ACK_LABEL, TERMS_LABEL } from '@/lib/privateSend/copy'
 import type { ErrorKind } from '@/lib/privateSend/errors'
 import { groupAddress, networkLabel, trimDecimal } from '@/lib/privateSend/format'
+import { usePsAssetImage } from '@/lib/privateSend/hooks'
 import type { QuoteStatus } from '@/lib/privateSend/useQuoteSession'
 import type { PsQuote } from '@/lib/privateSend/types'
 import { FeeBreakdown } from './FeeBreakdown'
 import { QuoteTimer } from './QuoteTimer'
 import type { RecipientValues } from './RecipientStep'
-import { BTN_GHOST, BTN_PRIMARY, HEADING, NET_CHIP, Notice } from './ui'
+import { BTN_GHOST, BTN_PRIMARY, HEADING, InlineAssetIcon, NET_CHIP, Notice } from './ui'
 
 interface Props {
   quote: PsQuote
@@ -36,6 +37,7 @@ function Row({ label, children, testId }: { label: string; children: React.React
 /** Step 3: review everything, tick the boxes, confirm. The quote must be fresh. */
 export function ConfirmStep({ quote, status, secondsLeft, quoteTtl, values, submitting, error, headingRef, onRefresh, onBack, onConfirm }: Props) {
   const [terms, setTerms] = useState(false)
+  const imageUrl = usePsAssetImage(quote.asset, quote.network)
   const [ackFee, setAckFee] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
@@ -81,7 +83,7 @@ export function ConfirmStep({ quote, status, secondsLeft, quoteTtl, values, subm
 
       <dl className="rounded-xl bg-[#0B1319]/80 border border-gold/10 px-3">
         <Row label="Recipient gets" testId="ps-confirm-receive">
-          {trimDecimal(quote.receive_amount)} {quote.asset} <span className={NET_CHIP}>{networkLabel(quote.network)} ({quote.network})</span>
+          <InlineAssetIcon asset={quote.asset} imageUrl={imageUrl} />{trimDecimal(quote.receive_amount)} {quote.asset} <span className={NET_CHIP}>{networkLabel(quote.network)} ({quote.network})</span>
         </Row>
         <Row label={`Recipient address (where ${quote.asset} on ${networkLabel(quote.network)} is delivered)`} testId="ps-confirm-address">
           {groupAddress(values.address.trim())}

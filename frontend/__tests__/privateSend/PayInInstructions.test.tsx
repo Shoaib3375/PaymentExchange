@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, act } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen, act } from '@testing-library/react'
 import { PayInInstructions } from '@/components/private-send/PayInInstructions'
-import { PAYIN, PAYIN_ADDRESS } from './fixtures'
+import { ASSETS, assetsWrapper, PAYIN, PAYIN_ADDRESS } from './fixtures'
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: assetsWrapper() })
 
 describe('PayInInstructions', () => {
   it('labels the block as the pay-in and shows asset, network, exact amount and address', () => {
@@ -58,5 +60,15 @@ describe('PayInInstructions', () => {
   it('shows no memo warning without a memo', () => {
     render(<PayInInstructions payin={PAYIN} />)
     expect(screen.queryByTestId('ps-payin-memo-warning')).toBeNull()
+  })
+
+  it('shows the coin image from the assets list for the pay-in asset', () => {
+    const { container } = render(<PayInInstructions payin={PAYIN} />)
+    expect(container.querySelector('img')).toHaveAttribute('src', ASSETS.data[0].image_url)
+  })
+
+  it('falls back to the letter badge when the asset has no image', () => {
+    const { container } = render(<PayInInstructions payin={{ ...PAYIN, asset: 'XRP', network: 'XRP' }} />)
+    expect(container.querySelector('img')).toBeNull()
   })
 })

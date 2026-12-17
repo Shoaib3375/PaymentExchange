@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const listTransfers = jest.fn()
 jest.mock('@/lib/privateSend/api', () => {
   const actual = jest.requireActual('@/lib/privateSend/api')
-  return { ...actual, PrivateSendApi: { listTransfers: (...a: unknown[]) => listTransfers(...a) } }
+  return { ...actual, PrivateSendApi: { assets: () => Promise.resolve(jest.requireActual('./fixtures').ASSETS), listTransfers: (...a: unknown[]) => listTransfers(...a) } }
 })
 
 import { HistoryList } from '@/components/private-send/HistoryList'
@@ -12,7 +12,7 @@ import { transfer } from './fixtures'
 
 function view() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  return render(
     <QueryClientProvider client={qc}>
       <HistoryList />
     </QueryClientProvider>,
@@ -35,6 +35,12 @@ describe('HistoryList', () => {
     expect((await screen.findAllByText(/…\s*LSaa/)).length).toBeGreaterThan(0)
     expect(screen.getByText('Completed')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+  })
+
+  it('shows the coin image of the row asset', async () => {
+    listTransfers.mockResolvedValue({ data: [transfer('completed')], next_cursor: null })
+    const { container } = view()
+    await waitFor(() => expect(container.querySelector('li img')).toHaveAttribute('src', '/storage/currencies/cn_usdt_trc20.svg'))
   })
 
   it('loads the next page with the cursor', async () => {

@@ -62,6 +62,11 @@ class MarketTickerService
             if (bccomp($now, '0', self::SCALE) <= 0) {
                 continue;
             }
+            // Skip stale or never-refreshed rates (e.g. placeholder 1.0 from a catalogue import).
+            $maxAge = (int) config('exchange.ticker_max_age_minutes', 30);
+            if ($maxAge > 0 && ($currency->rate_updated_at === null || $currency->rate_updated_at->lt(now()->subMinutes($maxAge)))) {
+                continue;
+            }
             $then = ExchangeRateHistory::where('currency_id', $currency->id)
                 ->whereBetween('recorded_at', [now()->subHours(48), now()->subHours(24)])
                 ->orderByDesc('recorded_at')

@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { networkLabel } from '@/lib/privateSend/format'
 import type { PsAsset } from '@/lib/privateSend/types'
-import { AssetBadge, NET_CHIP } from './ui'
+import { AssetIcon, NET_CHIP } from './ui'
 
 interface Props {
   assets: PsAsset[]
@@ -107,7 +107,7 @@ export function AssetSelect({ assets, value, onChange, disabled, labelledBy }: P
         onKeyDown={onKey}
         className="flex items-center gap-2 min-h-[44px] pl-1.5 pr-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold"
       >
-        <AssetBadge asset={current.asset} />
+        <AssetIcon asset={current.asset} imageUrl={current.image_url} />
         <span className="text-left leading-tight">
           <span className="block font-body font-bold text-sm text-[#F3F6F4]">{current.asset}</span>
           <span className="block text-[10px] font-mono text-[#8FA3AD]">{networkLabel(current.network)}</span>
@@ -133,7 +133,7 @@ export function AssetSelect({ assets, value, onChange, disabled, labelledBy }: P
               onClick={() => choose(i)}
               className={`flex items-center gap-2 px-2 py-2 rounded-lg cursor-pointer ${i === active ? 'bg-white/10 ring-1 ring-gold/60' : ''}`}
             >
-              <AssetBadge asset={a.asset} size={24} />
+              <AssetIcon asset={a.asset} imageUrl={a.image_url} size={24} />
               <span className="flex-1 min-w-0">
                 <span className="block text-sm text-[#F3F6F4] truncate">{a.display_name}</span>
                 <span className="block text-[10px] font-mono text-[#8FA3AD]">{a.asset}</span>

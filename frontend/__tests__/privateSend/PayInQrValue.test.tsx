@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
 import { PayInInstructions } from '@/components/private-send/PayInInstructions'
 import { TransferStatusView } from '@/components/private-send/TransferStatusView'
 import type { PsTransfer } from '@/lib/privateSend/types'
-import { PAYIN, PAYIN_ADDRESS, RECIPIENT, transfer } from './fixtures'
+import { assetsWrapper, PAYIN, PAYIN_ADDRESS, RECIPIENT, transfer } from './fixtures'
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: assetsWrapper() })
 
 // Stub the QR renderer so the encoded value can be read back. The real component is covered in PayInInstructions.test.tsx.
 jest.mock('qrcode.react', () => ({

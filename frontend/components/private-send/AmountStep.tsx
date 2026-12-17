@@ -8,7 +8,7 @@ import type { PsAsset } from '@/lib/privateSend/types'
 import { AssetSelect } from './AssetSelect'
 import { FeeBreakdown } from './FeeBreakdown'
 import { QuoteTimer } from './QuoteTimer'
-import { BTN_PRIMARY, FIELD, HEADING, LABEL, Notice } from './ui'
+import { BTN_PRIMARY, FIELD, HEADING, InlineAssetIcon, LABEL, Notice } from './ui'
 
 type Session = ReturnType<typeof useQuoteSession>
 
@@ -78,6 +78,7 @@ export function AmountStep({ assets, session, quoteTtl, headingRef, onContinue }
           </output>
           {selected && (
             <span className="shrink-0 px-3 min-h-[44px] flex items-center rounded-full bg-white/5 border border-white/10 font-body font-bold text-sm text-[#F3F6F4]">
+              <InlineAssetIcon asset={selected.asset} imageUrl={selected.image_url} />
               {selected.asset}
               <span className="ml-2 text-[10px] font-normal text-[#8FA3AD]">{networkLabel(selected.network)}</span>
             </span>
