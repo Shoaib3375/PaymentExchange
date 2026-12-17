@@ -1,0 +1,144 @@
+name: Publish images (no deploy)
+
+# Builds the three production images and pushes them to GHCR under an explicit, non-production tag.
+# It NEVER deploys, never touches the VPS and never moves the :latest tag (the VPS pulls :latest).
+#
+# Run it by pushing a git tag that starts with "image-" from any branch, for example:
+#   git tag image-phase2-20261214 && git push origin image-phase2-20261214
+# or, once this file is on the default branch, from Actions > Publish images > Run workflow.
+on:
+  push:
+    tags: ['image-*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        required: true
+        type: string
+      tag:
+        description: Image tag to publish (not latest, main or production)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and push images (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 1
+
+      - name: Resolve tag and owner
+        id: meta
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${INPUT_TAG}"
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'; then
+            echo "::error::Invalid image tag: $TAG"; exit 1
+          fi
+          case "${TAG,,}" in
+            latest|main|master|production|prod|stable)
+              echo "::error::Refusing to publish the protected tag '$TAG'."; exit 1 ;;
+          esac
+          if [ -z "$NEXT_PUBLIC_APP_URL" ]; then
+            echo "::error::Repository variable NEXT_PUBLIC_APP_URL is not set (see CICD.md)."; exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push app
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          target: app
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-app:${{ steps.meta.outputs.tag }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-app:sha-${{ steps.meta.outputs.sha }}
+          cache-from: type=gha,scope=snap-app
+          cache-to: type=gha,mode=max,scope=snap-app
+
+      - name: Build and push web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          target: web
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-web:${{ steps.meta.outputs.tag }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-web:sha-${{ steps.meta.outputs.sha }}
+          cache-from: |
+            type=gha,scope=snap-web
+            type=gha,scope=snap-app
+          cache-to: type=gha,mode=max,scope=snap-web
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile.prod
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-frontend:${{ steps.meta.outputs.tag }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/paymentexchange-frontend:sha-${{ steps.meta.outputs.sha }}
+          build-args: |
+            BACKEND_URL=${{ vars.BACKEND_URL || 'http://web:8080' }}
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_APP_ENV=${{ vars.NEXT_PUBLIC_APP_ENV || 'production' }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.meta.outputs.sha }}
+          cache-from: type=gha,scope=snap-frontend
+          cache-to: type=gha,mode=max,scope=snap-frontend
+
+      - name: Verify the pushed images exist
+        env:
+          OWNER: ${{ steps.meta.outputs.owner }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          {
+            echo "### Published images (no deploy, :latest untouched)"
+            echo "Commit: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for name in app web frontend; do
+            ref="ghcr.io/${OWNER}/paymentexchange-${name}:${TAG}"
+            docker buildx imagetools inspect "$ref" > /dev/null
+            echo "- \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "verified $ref"
+          done
